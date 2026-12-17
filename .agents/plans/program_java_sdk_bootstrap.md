@@ -1,0 +1,69 @@
+# Program plan: Bootstrap the JVM SDK and Gradle plugin for ocx 0.7.0
+
+- Date: 2026-12-18
+- Mandate: [java-sdk-bootstrap.md](../discussions/java-sdk-bootstrap.md), ratified 2026-12-18, landing `→ loop`.
+- Tier: xhigh. Each track plan carries its own Status block.
+- Landing: every track lands on `main` of `ocx-sh/ocx-sdk-java` by commit and push. Work in another
+  repository lands there by pull request, merged once its CI is green.
+
+## Objective
+
+Deliver the 17 Requirements of the mandate. This file orders the work into tracks. A track is one
+plan, one build and one review of at most two fix rounds. The closing review runs at most five
+rounds and stops at the first round with no functional finding.
+
+## Tracks
+
+| Track | Title | Depends on | Record consumed | Wave | Plan |
+|---|---|---|---|---|---|
+| T1 | Foundation: conventions baseline, `ocx.toml` tool groups, Gradle build, quality gates, green `verify-basic` | — | mandate | 1 | `.agents/plans/plan_t1_foundation.md` |
+| T2 | `sdkgen` Java backend in `ocx-sh/ocx`, built in a worktree of `../ocx` | — | `adr_0001_generated_java_layer.md` | 1 | `.agents/plans/plan_t2_sdkgen_java_backend.md` |
+| T3 | Generated layer in this repository: committed output, decode and spawn conformance, regenerate-and-diff gate, then the `ocx-sh/ocx` pull request and the canary pin | T1, T2 | `adr_0001_generated_java_layer.md` | 2 | to write |
+| T4 | Hand-written layer: session config, retry, provision; integration run per `ocx` binding; dependency gate and API-diff gate; Kotlin and Groovy consumer tests | T3 | `adr_0002_library_hand_layer.md` | 3 | to write |
+| T5 | Gradle plugin `sh.ocx`: tool loading, exec-style and action-style APIs, configuration-time loading, incremental build, build cache, TestKit matrix | T4 | `adr_0003_gradle_plugin.md` | 4 | to write |
+| T6 | Documentation site on the ocx theme: guides, tested examples, recordings | T4, T5 | the `docs-plan` output | 5 | to write |
+| T7 | Release pipeline for Maven Central and the Gradle Plugin Portal, release dry run, deep matrix on three systems | T4, T5 | the `jvm-release` runbook | 5 | to write |
+| T8 | Follow-ups in other repositories: `ocx-sh/website` claim, `ocx-sh/ocx` docs page, `ocx-sh/grimoire-lore` Java table, `ocx-sh/conventions` fleet entry | T4 | `discover_cross_repo_followups.md` | 4 | to write |
+| T9 | Closing review over the whole repository, at most five rounds | T5, T6, T7, T8 | this file | 6 | to write |
+
+## Requirement coverage
+
+| Requirement | Tracks |
+|---|---|
+| 1 SDK for `ocx` 0.7.0, older refused | T3, T4 |
+| 2 Conventions baseline and sibling stack | T1 |
+| 3 Grim artifacts committed | done, commit `0d61a59` |
+| 4 `ocx` loads the binary under test, one run per binding | T1, T4 |
+| 5 `sdkgen` Java backend, merged, layer from the published package | T2, T3 |
+| 6 Rust-SDK parity | T3, T4 |
+| 7 Eleven family clauses with their checks | T3, T4 |
+| 8 Java, Kotlin and Groovy callers | T4 |
+| 9 Gradle plugin, incremental builds and build cache | T5 |
+| 10 Established Gradle patterns | T5 |
+| 11 Documentation site | T6 |
+| 12 CI green, release dry run | T1, T7 |
+| 13 Follow-ups merged | T8 |
+| 14 Lands on `main` unattended | every track |
+| 15 Java and Gradle version coverage | T1, T5, T7 |
+| 16 Usage guides with tested examples and recordings | T6 |
+| 17 Release pipeline ready for credentials | T7 |
+
+## Rules for every track
+
+- The design records are the three ADRs named in the table. A track builds what its ADR decides and
+  reopens nothing the mandate settled.
+- T2 and T3 iterate together. The backend is proven by compiling its output and running the
+  conformance tests in this repository. The `ocx-sh/ocx` pull request opens only after that proof is
+  green on a local generator build.
+- The `ocx-sh/website` claim of T8 merges before T6 wires the site deploy.
+- A track never publishes, releases or tags. The canary that `ocx` CI publishes after a merge is the
+  one exception.
+- An act only the owner can perform is recorded as `blocked: <act>` in the track's handoff. The track
+  finishes everything else.
+
+## Owner-only acts known today
+
+- The Bunny storage zone and its secret for the site deploy.
+- The `run-deep` label and the `basic-gate` ruleset on this repository.
+- The Maven Central namespace `sh.ocx`, the signing key and the Plugin Portal key.
+- The release of `ocx` 0.7.0 and any tag in `ocx-sh/website` or `ocx-sh/conventions`.
