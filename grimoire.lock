@@ -1,0 +1,260 @@
+agent = []
+
+[metadata]
+lock_version = 1
+declaration_hash_version = 1
+declaration_hash = "sha256:4aa22ee17390e5eaeadbbc8320b393026848044889676879355c8a5d7139da75"
+generated_by = "grim 0.17.2"
+generated_at = "2026-12-17T22:45:35Z"
+
+[[skill]]
+name = "code-docs-cleanup"
+pinned = "ghcr.io/ocx-sh/lore/code-docs-cleanup:latest@sha256:3951e99376a27f2a4e542f59164e44211f5ad8f299bf62432e254f1f114ad6ba"
+
+[[skill.bundles]]
+repo = "ghcr.io/ocx-sh/lore/code-docs-essentials"
+tag = "latest"
+
+[[skill.bundles]]
+repo = "ghcr.io/ocx-sh/lore/jvm-essentials"
+tag = "latest"
+
+[[skill]]
+name = "code-docs-reference"
+pinned = "ghcr.io/ocx-sh/lore/code-docs-reference:0@sha256:2e8564f0cd61424e2921040f61f40e578fae61cdfac37736d7edcabc436b857a"
+
+[[skill]]
+name = "docs-instrument"
+pinned = "ghcr.io/ocx-sh/lore/docs-instrument:latest@sha256:9ef3f683001dd05f0297b2515bab4231826a1518d62a00f18c47c20a276badcc"
+bundle = "ghcr.io/ocx-sh/lore/docs-essentials"
+bundle_tag = "latest"
+
+[[skill]]
+name = "docs-plan"
+pinned = "ghcr.io/ocx-sh/lore/docs-plan:latest@sha256:311b5da3a083e04e82a06f83a13983e731eee27512e57ca26d3e1da4c5852b0e"
+bundle = "ghcr.io/ocx-sh/lore/docs-essentials"
+bundle_tag = "latest"
+
+[[skill]]
+name = "docs-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/docs-quality-reference:0@sha256:a7cf6bd0a284f9c0ee7d36b5a8ba56251cca0f5822b68cce1f47fb9a281658a6"
+
+[[skill]]
+name = "docs-review"
+pinned = "ghcr.io/ocx-sh/lore/docs-review:latest@sha256:ab38a96db2d2106b657fd0cc91ff3f0ee68fe6e7f737744e92b1e7655a296700"
+bundle = "ghcr.io/ocx-sh/lore/docs-essentials"
+bundle_tag = "latest"
+
+[[skill]]
+name = "gradle-build-reference"
+pinned = "ghcr.io/ocx-sh/lore/gradle-build-reference:0@sha256:a62ce59eb0784950a6dff165c19e1756b9f7eeb64f211955fa6f356c2bc5c7a3"
+
+[[skill]]
+name = "java-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/java-quality-reference:0@sha256:4daa593b2c32121820c32653e8f458516cd395ef451860e77b42ac2dfd220264"
+
+[[skill]]
+name = "jvm-dependency-triage"
+pinned = "ghcr.io/ocx-sh/lore/jvm-dependency-triage:latest@sha256:7928f4e3fadad33630bf62bd639659f5801a88b5cdd71099378d3b7b38dbed56"
+bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
+bundle_tag = "latest"
+
+[[skill]]
+name = "jvm-release"
+pinned = "ghcr.io/ocx-sh/lore/jvm-release:latest@sha256:16067d82bb1197c702be0200a57669323865a0d2ee3cdbbe6524ff46f5ef4c29"
+bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
+bundle_tag = "latest"
+
+[[skill]]
+name = "kotlin-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/kotlin-quality-reference:0@sha256:fb9137882e0363bbd841e721de353d96e56f31fef18e1e5dc9e2da2155fbf631"
+
+[[skill]]
+name = "maven-build-reference"
+pinned = "ghcr.io/ocx-sh/lore/maven-build-reference:0@sha256:c913d8158258eda8e73980178e3c323eb486f30ddd06604515e9bb73214198d8"
+
+[[skill]]
+name = "ocx-sdk-reference"
+pinned = "ghcr.io/ocx-sh/lore/ocx-sdk-reference:0@sha256:68cc43e9071fa6f15ada14b666c4c0af97f3d7ecc4d3056bc07a5efa2bda2281"
+
+[[rule]]
+name = "code-docs"
+pinned = "ghcr.io/ocx-sh/lore/code-docs:latest@sha256:8ff5b00d106dfc077892d78a43beeb4c82438aedd4af4f2834368083c1454f13"
+
+[[rule.bundles]]
+repo = "ghcr.io/ocx-sh/lore/code-docs-essentials"
+tag = "latest"
+
+[[rule.bundles]]
+repo = "ghcr.io/ocx-sh/lore/jvm-essentials"
+tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "code-docs-reference"
+id = "./code-docs-reference:0"
+
+[[rule]]
+name = "docs-quality"
+pinned = "ghcr.io/ocx-sh/lore/docs-quality:latest@sha256:607b47b4f22092611fdc3eddd3f56f4f03bfef9b96ed1727d333db8185b41bfe"
+bundle = "ghcr.io/ocx-sh/lore/docs-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "docs-quality-reference"
+id = "./docs-quality-reference:0"
+
+[[rule]]
+name = "gradle-build"
+pinned = "ghcr.io/ocx-sh/lore/gradle-build:latest@sha256:ec93f644b32dbbb12022f65770cfe98d27280d3823aa7ae5c2c4eb2670e3ba94"
+bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "gradle-build-reference"
+id = "./gradle-build-reference:0"
+
+[[rule]]
+name = "java-quality"
+pinned = "ghcr.io/ocx-sh/lore/java-quality:latest@sha256:029161110079ac446adc7fbd893a0416fbd5c617b091a76c985a1b326b51cb8c"
+bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "java-quality-reference"
+id = "./java-quality-reference:0"
+
+[[rule]]
+name = "kotlin-quality"
+pinned = "ghcr.io/ocx-sh/lore/kotlin-quality:latest@sha256:8e59bbee9e598fa9f49073cee4b5e155b5c105936843bdcdd72af570921eb70b"
+bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "kotlin-quality-reference"
+id = "./kotlin-quality-reference:0"
+
+[[rule]]
+name = "maven-build"
+pinned = "ghcr.io/ocx-sh/lore/maven-build:latest@sha256:abf61fad005df46f55a6100e0b55224ebe85294ce210546cd261fc3dacf5216f"
+bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "maven-build-reference"
+id = "./maven-build-reference:0"
+
+[[rule]]
+name = "ocx-sdk"
+pinned = "ghcr.io/ocx-sh/lore/ocx-sdk:latest@sha256:bed3a834a2839f7db557d68dd70def27fd3a442adadc6d7b55bb8db4f91d5247"
+bundle = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "ocx-sdk-reference"
+id = "./ocx-sdk-reference:0"
+
+[[bundle]]
+name = "code-docs-essentials"
+repo = "ghcr.io/ocx-sh/lore/code-docs-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/code-docs-essentials@sha256:183da12123e068eb066bd211bd837e4a8fcd5f2de1f1db222b3c34e0b740039a"
+
+[[bundle.member]]
+kind = "skill"
+name = "code-docs-cleanup"
+id = "ghcr.io/ocx-sh/lore/code-docs-cleanup:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "code-docs"
+id = "ghcr.io/ocx-sh/lore/code-docs:latest"
+
+[[bundle]]
+name = "docs-essentials"
+repo = "ghcr.io/ocx-sh/lore/docs-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/docs-essentials@sha256:21469c134d44ace8bc6f0d2468aadb972394c29aaf0deb0d52b33636832abb6d"
+
+[[bundle.member]]
+kind = "skill"
+name = "docs-instrument"
+id = "ghcr.io/ocx-sh/lore/docs-instrument:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "docs-plan"
+id = "ghcr.io/ocx-sh/lore/docs-plan:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "docs-review"
+id = "ghcr.io/ocx-sh/lore/docs-review:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "docs-quality"
+id = "ghcr.io/ocx-sh/lore/docs-quality:latest"
+
+[[bundle]]
+name = "jvm-essentials"
+repo = "ghcr.io/ocx-sh/lore/jvm-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/jvm-essentials@sha256:06be9f3a9bd955649a87fc492a4ed1de66652a32ca00c200b607c99c93857857"
+
+[[bundle.member]]
+kind = "skill"
+name = "code-docs-cleanup"
+id = "ghcr.io/ocx-sh/lore/code-docs-cleanup:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "jvm-dependency-triage"
+id = "ghcr.io/ocx-sh/lore/jvm-dependency-triage:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "jvm-release"
+id = "ghcr.io/ocx-sh/lore/jvm-release:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "code-docs"
+id = "ghcr.io/ocx-sh/lore/code-docs:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "gradle-build"
+id = "ghcr.io/ocx-sh/lore/gradle-build:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "java-quality"
+id = "ghcr.io/ocx-sh/lore/java-quality:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "kotlin-quality"
+id = "ghcr.io/ocx-sh/lore/kotlin-quality:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "maven-build"
+id = "ghcr.io/ocx-sh/lore/maven-build:latest"
+
+[[bundle]]
+name = "ocx-sdk-essentials"
+repo = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials@sha256:358954a7e335dd1368669fce888e3203ead931f694662e82c83abaaf716f873e"
+
+[[bundle.member]]
+kind = "rule"
+name = "ocx-sdk"
+id = "ghcr.io/ocx-sh/lore/ocx-sdk:latest"
