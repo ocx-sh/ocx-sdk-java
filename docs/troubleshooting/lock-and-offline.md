@@ -10,6 +10,8 @@ The plugin adds a hint to a failure of `ocx`. It chooses the hint by the
 detail slug and the exit code of `ocx`, never by its message. A failure reads
 like this:
 
+<!-- error: plugin:HintTable "for task '" -->
+
 ```text
 Could not run ocx tool '<tool>' for task '<task>': <slug> (ocx exit <code>,
 <category>).
@@ -18,7 +20,9 @@ ocx: <message of ocx>
 ```
 
 The plugin throws `OcxCommandException`. `getDetail()` returns the slug and
-`getExitCode()` the code. The blocks below quote the hint.
+`getExitCode()` the code. The blocks below quote the hint. A long line in a
+block is wrapped to fit the page. The message has a line break only after the
+first sentence and before the `ocx:` line.
 
 ## Error: the lock does not match ocx.toml {#lock}
 
@@ -34,8 +38,12 @@ ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit
 ocx.lock.
 ```
 
-Run `./gradlew ocxLock` and commit `ocx.lock`. Without a slug, exit code 88
-gives this hint: `ocx.lock is stale. Run ./gradlew ocxLock and commit it.`
+Run `./gradlew ocxLock` and commit `ocx.lock`.
+
+<!-- error: plugin:HintTable "ocx.lock is stale" -->
+
+Without a slug, exit code 88 gives this hint: `ocx.lock is stale. Run
+./gradlew ocxLock and commit it.`
 
 <!-- error: plugin:lock_missing -->
 
@@ -55,24 +63,30 @@ another `ocx` can hold the project lock.
 
 <!-- error: plugin:offline_mode -->
 
-The slug is `offline_mode`. The hint reads:
+<!-- error: plugin:offline_manifest_missing -->
+
+<!-- error: plugin:package_not_found -->
+
+The slugs are `offline_mode`, `offline_manifest_missing` and, with `--offline`,
+`package_not_found`. The hint reads:
 
 ```text
 Not in the local ocx store. Run ./gradlew ocxPull once without --offline.
 ```
 
+For a launcher that runs one pinned package, `ocxPull` does not pull it. The
+hint then reads:
+
+```text
+Not in the local ocx store. Run the tool once without --offline.
+```
+
 Run `./gradlew ocxPull` once without `--offline`. Later offline builds use
 the store.
 
-<!-- error: plugin:offline_manifest_missing -->
+<!-- error: plugin:HintTable "A package, tag or file ocx needs" -->
 
-The slug is `offline_manifest_missing`. The hint is the same: `Not in the
-local ocx store. Run ./gradlew ocxPull once without --offline.`
-
-<!-- error: plugin:package_not_found -->
-
-The slug is `package_not_found`. With `--offline` the hint is the same as
-above. Without `--offline`, the slug has no hint of its own. The hint then
+Without `--offline`, `package_not_found` has no hint of its own. The hint then
 comes from the category `not_found`: `A package, tag or file ocx needs does
 not exist. Check the names.`
 
@@ -113,6 +127,9 @@ The slug is `command_not_found`. The hint reads:
 binaries.
 ```
 
+Where the plugin knows no executable, the hint starts with `The executable`
+and not with `'<cmd>'`.
+
 Check the spelling of `executable` and the binaries that the package names.
 
 <!-- error: plugin:binding_not_selected -->
@@ -123,6 +140,11 @@ The slug is `binding_not_selected`. The hint reads:
 '<binding>' is not in groups <groups>. Check ocx.groups or the launcher's
 groups.
 ```
+
+The words around the names change with the launcher. The start is
+`The binding` when the launcher names no binding, `'<binding>'` for one and
+`One of the bindings '<bindings>'` for several. The place is `the default
+group`, `group <group>` for one group and `groups <groups>` for several.
 
 Add the group to `ocx.groups`, or to the groups of the launcher.
 
