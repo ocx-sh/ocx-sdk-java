@@ -45,6 +45,7 @@ public final class FakeOcx {
             case "stdin" -> System.out.write(System.in.readAllBytes());
             case "argv" -> argv(real);
             case "env" -> env();
+            case "cwd" -> System.out.print(System.getProperty("user.dir"));
             case "flood" -> flood();
             case "graceful" -> graceful(modeArgs);
             case "stubborn" -> stubborn();

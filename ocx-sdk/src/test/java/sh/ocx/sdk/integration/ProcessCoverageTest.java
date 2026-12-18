@@ -120,12 +120,62 @@ class ProcessCoverageTest {
         assertEquals("stderr", err.getStream());
     }
 
+    /**
+     * The JDK swaps the pipe of an exited child for its buffered bytes unless a reader is blocked in a read at that
+     * moment, so a child that exits before the SDK's reader threads block reports no held pipe. The script therefore
+     * exits only after both readers block in a read, which {@link #releaseWhenTheReadersBlock} signals.
+     */
     @Test
     void aPipeThatStaysOpenAfterTheExitIsAnError() throws IOException {
-        Ocx ocx = ScriptBinary.in(dir).answering("done", "", 0).withEnv("FAKE_BACKGROUND", "20");
-        OcxSpawnException buffered = assertThrows(OcxSpawnException.class, () -> ocx.exec(TOOL));
-        assertTrue(buffered.getMessage().contains("stayed open"), buffered.getMessage());
-        assertThrows(OcxSpawnException.class, () -> ocx.exec(TOOL, discard()));
+        Ocx buffered = heldPipe("buffered");
+        OcxSpawnException held = assertThrows(OcxSpawnException.class, () -> buffered.exec(TOOL));
+        assertTrue(held.getMessage().contains("stayed open"), held.getMessage());
+        Ocx streamed = heldPipe("streamed");
+        assertThrows(OcxSpawnException.class, () -> streamed.exec(TOOL, discard()));
+    }
+
+    /** A script that holds its pipes and exits when {@link #releaseWhenTheReadersBlock} releases it. */
+    private Ocx heldPipe(String name) throws IOException {
+        Path ready = dir.resolve(name + ".ready");
+        Path release = dir.resolve(name + ".release");
+        releaseWhenTheReadersBlock(ready, release);
+        return ScriptBinary.in(dir)
+                .answering("", "", 0)
+                .withEnv("FAKE_BACKGROUND", "20")
+                .withEnv("FAKE_READY", ready.toString())
+                .withEnv("FAKE_RELEASE", release.toString());
+    }
+
+    /** Creates {@code release} once {@code ready} exists and the stdout and stderr readers are blocked in a read. */
+    private static void releaseWhenTheReadersBlock(Path ready, Path release) {
+        Thread watcher =
+                new Thread(() -> {
+                    long deadline = System.nanoTime() + 20_000_000_000L;
+                    try {
+                        while (System.nanoTime() < deadline
+                                && !(Files.exists(ready)
+                                        && blockedInRead("ocx-sdk-stdout-")
+                                        && blockedInRead("ocx-sdk-stderr-"))) {
+                            Thread.sleep(5); // a bounded poll, never the synchronisation itself
+                        }
+                        Files.createFile(release);
+                    } catch (IOException | InterruptedException ended) {
+                        // the script gives up waiting on its own, and the test then fails on the
+                        // missing exception
+                    }
+                });
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
+    private static boolean blockedInRead(String threadNamePrefix) {
+        return Thread.getAllStackTraces().entrySet().stream()
+                .filter(entry -> entry.getKey().getName().startsWith(threadNamePrefix))
+                .anyMatch(entry ->
+                        java.util.Arrays.stream(entry.getValue())
+                                .anyMatch(frame ->
+                                        frame.getClassName().equals("java.io.FileInputStream")
+                                                && frame.getMethodName().startsWith("read")));
     }
 
     @Test

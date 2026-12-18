@@ -27,7 +27,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,6 +43,9 @@ class FakeChildTest {
             System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win");
     private static final Duration GRACE = Duration.ofSeconds(1);
     private static final long WAIT_MILLIS = 20_000L;
+
+    /** How long the holder child outlives its fork, so the periodic refresh sees the grandchild. */
+    private static final long LINGER_MILLIS = 1_500L;
 
     /**
      * Slack on every deadline. A bound only has to tell a call that ends from a call that hangs, so it is generous: a
@@ -174,7 +176,20 @@ class FakeChildTest {
         public Process start(
                 List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe)
                 throws IOException {
-            Process process = delegate.start(argv, environment, stdinPipe);
+            return keep(delegate.start(argv, environment, stdinPipe));
+        }
+
+        @Override
+        public Process start(
+                List<String> argv,
+                List<Map.Entry<String, String>> environment,
+                boolean stdinPipe,
+                Path directory)
+                throws IOException {
+            return keep(delegate.start(argv, environment, stdinPipe, directory));
+        }
+
+        private Process keep(Process process) {
             processes.add(process);
             exits.put(process, process.onExit().thenApply(ended -> System.nanoTime()));
             return process;
@@ -265,6 +280,11 @@ class FakeChildTest {
     private static void assertDead(String mode, long pid) {
         await(mode + " grandchild " + pid + " to die", () -> !alive(pid));
         assertFalse(alive(pid), mode + ": leaked pid " + pid);
+    }
+
+    private static long pidOf(Path pidFile) throws IOException {
+        assertTrue(Files.exists(pidFile), "the holder wrote no pid file " + pidFile);
+        return Long.parseLong(Files.readString(pidFile).trim());
     }
 
     private static long firstPid(Collect stdout) {
@@ -453,9 +473,9 @@ class FakeChildTest {
      * {@code max(grace, 1 s)} of the child's exit, on a buffered and on a stream call. The bound runs from the exit
      * of the child, which the launcher records, so no JVM start sits inside it.
      *
-     * <p>The grandchild is removed here and never asserted dead: {@code ProcessTree.refresh} can lose it for the
-     * child's last 50 to 100 ms, which {@link #aRefreshInTheExitWindowKeepsTheSnapshot} shows and
-     * {@link #killLeftoversKillsWhatTheLastSnapshotSaw} covers for the kill itself.
+     * <p>The grandchild is dead after the exception, awaited by pid with no fixed sleep. The {@link Holder} stays
+     * alive for {@link #LINGER_MILLIS} after the fork, so the 100 ms refresh sees the grandchild however loaded the
+     * machine is, and {@link #aRefreshInTheExitWindowKeepsTheSnapshot} covers the refresh in the child's exit window.
      */
     @Test
     void heldPipeKillsTheSnapshot(@TempDir Path dir) throws IOException {
@@ -475,6 +495,7 @@ class FakeChildTest {
                     bufferedTook <= allowed,
                     "buffered: ended " + bufferedTook + " ms after the exit");
             assertEquals(0, bufferedChild.exitValue());
+            assertDead("buffered", pidOf(bufferedPid));
 
             Keeping streamedLauncher = new Keeping(holding(streamedPid));
             Ocx streamed =
@@ -492,6 +513,7 @@ class FakeChildTest {
             assertTrue(
                     streamedTook <= allowed,
                     "stream: ended " + streamedTook + " ms after the exit");
+            assertDead("stream", pidOf(streamedPid));
         } finally {
             for (Path pidFile : List.of(bufferedPid, streamedPid)) {
                 if (Files.exists(pidFile)) {
@@ -577,14 +599,10 @@ class FakeChildTest {
     }
 
     /**
-     * The generator finding {@code ProcessTree.refresh drops the descendants} of
-     * {@code .agents/plans/t3_generator_findings/review.md}: a refresh in the window where the child's descendants are
-     * already gone and {@code isAlive()} is still true replaces the snapshot with nothing. Enable it when the
-     * generator keeps what an earlier refresh saw.
+     * A refresh in the window where the child's descendants are already gone and {@code isAlive()} is still true
+     * (the kernel reparented them, the JDK has not reaped the child) keeps what an earlier refresh saw.
      */
     @Test
-    @Disabled(
-            "generator finding in t3_generator_findings/review.md: ProcessTree.refresh drops the descendants")
     void aRefreshInTheExitWindowKeepsTheSnapshot() throws IOException {
         Process grandchild = sleeper();
         try {
@@ -633,6 +651,55 @@ class FakeChildTest {
         assertTrue(
                 seen.keySet().stream().noneMatch(name -> name.equalsIgnoreCase("PATH")),
                 "the child still has a PATH");
+    }
+
+    private static String cwdOf(Ocx ocx) throws IOException {
+        Path seen = Path.of(ocx.callRaw("exec", List.of(), ocx.argv("exec")).getStdoutText());
+        return seen.toRealPath().toString();
+    }
+
+    @Test
+    void aChildStartsInTheWorkingDirectoryOfTheCall(@TempDir Path dir) throws IOException {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd"));
+        assertEquals(dir.toRealPath().toString(), cwdOf(ocx.withWorkingDir(dir)));
+    }
+
+    @Test
+    void aChildWithoutAWorkingDirectoryStartsInTheDirectoryOfTheJvm() throws IOException {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd"));
+        assertEquals(Path.of("").toAbsolutePath().toRealPath().toString(), cwdOf(ocx));
+    }
+
+    @Test
+    void aMissingWorkingDirectoryRefusesTheChild(@TempDir Path dir) {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd")).withWorkingDir(dir.resolve("absent"));
+        OcxSpawnException refused =
+                assertThrows(
+                        OcxSpawnException.class,
+                        () -> ocx.callRaw("exec", List.of(), ocx.argv("exec")));
+        assertInstanceOf(IOException.class, refused.getCause());
+    }
+
+    @Test
+    void withWorkingDirLeavesTheReceiverUnchanged(@TempDir Path dir) throws IOException {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd"));
+        Ocx moved = ocx.withWorkingDir(dir);
+        assertEquals(dir.toRealPath().toString(), cwdOf(moved));
+        assertEquals(Path.of("").toAbsolutePath().toRealPath().toString(), cwdOf(ocx));
+    }
+
+    @Test
+    void aRelativeWorkingDirectoryIsMadeAbsoluteAtTheCall(@TempDir Path dir) throws IOException {
+        Path relative;
+        try {
+            relative = Path.of("").toAbsolutePath().relativize(dir);
+        } catch (IllegalArgumentException differentRoots) {
+            Assumptions.abort(
+                    "the temporary directory has no relative path from the JVM directory: different roots");
+            return;
+        }
+        Ocx moved = warmed(TestLaunchers.fakeWith("cwd")).withWorkingDir(relative);
+        assertEquals(dir.toRealPath().toString(), cwdOf(moved));
     }
 
     @Test
@@ -716,7 +783,7 @@ class FakeChildTest {
 
     /**
      * The held-pipe child: starts a grandchild that keeps the inherited pipes for far longer than the drain window,
-     * writes its pid to the file named by the first argument, then exits 0.
+     * writes its pid to the file named by the first argument, stays alive for {@link FakeChildTest#LINGER_MILLIS}, then exits 0.
      */
     public static final class Holder {
         private Holder() {}
@@ -736,6 +803,7 @@ class FakeChildTest {
             Path partial = pidFile.resolveSibling(pidFile.getFileName() + ".part");
             Files.writeString(partial, Long.toString(held.pid()));
             Files.move(partial, pidFile, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            Thread.sleep(LINGER_MILLIS);
         }
     }
 
