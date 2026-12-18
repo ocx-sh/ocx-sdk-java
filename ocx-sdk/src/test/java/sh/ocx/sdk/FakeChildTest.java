@@ -3,6 +3,8 @@ package sh.ocx.sdk;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,19 +14,29 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.io.OutputStream;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * C-115, C-118, C-121, C-131 over a real child process: {@link FakeOcx} runs in place of {@code ocx} through
+ * C-115, C-116, C-118, C-119, C-120, C-121, C-131 over a real child process: {@link FakeOcx} runs in place of {@code ocx} through
  * {@link TestLaunchers}, so the whole spawn path is exercised.
  */
 class FakeChildTest {
     private static final Path BINARY = Path.of("/opt/ocx").toAbsolutePath();
     private static final String SECRET_TEXT = "s3cr3t-bytes";
+    private static final boolean WINDOWS = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win");
+    private static final Duration GRACE = Duration.ofSeconds(1);
+    private static final long WAIT_MILLIS = 20_000L;
+    /** Slack on every deadline: a loaded runner schedules the polling thread late. */
+    private static final long SLACK_MILLIS = 750L;
 
     @Test
     void versionRefusalSpawnsOnlyTheHandshake() {
@@ -121,6 +133,305 @@ class FakeChildTest {
         OcxUnsupportedException copy = roundTrip(none);
         assertEquals(none.getFound(), copy.getFound());
         assertEquals(none.getMinimum(), copy.getMinimum());
+    }
+
+    // ---- output cap, cancel, interrupt, timeout, tree kill, environment bytes ----
+
+    /** A launcher that keeps the processes it started. */
+    private static final class Keeping implements Launcher {
+        private final Launcher delegate;
+        private final List<Process> processes = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        Keeping(Launcher delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Process start(List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe)
+                throws IOException {
+            Process process = delegate.start(argv, environment, stdinPipe);
+            processes.add(process);
+            return process;
+        }
+
+        /** The one child of the command, after the handshake child. */
+        Process last() {
+            return processes.get(processes.size() - 1);
+        }
+    }
+
+    /** A caller stream that keeps what the child wrote. */
+    private static final class Collect extends OutputStream {
+        private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        @Override
+        public synchronized void write(int b) {
+            bytes.write(b);
+        }
+
+        @Override
+        public synchronized void write(byte[] b, int off, int len) {
+            bytes.write(b, off, len);
+        }
+
+        synchronized String text() {
+            return bytes.toString(StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void await(String what, BooleanSupplier condition) {
+        long deadline = System.nanoTime() + WAIT_MILLIS * 1_000_000L;
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > deadline) {
+                fail("timed out waiting for " + what);
+            }
+            Thread.onSpinWait();
+            try {
+                Thread.sleep(5); // a bounded poll, never the synchronisation itself
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                fail("interrupted while waiting for " + what);
+            }
+        }
+    }
+
+    private static boolean isDead(Process process) {
+        try {
+            return process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private static boolean alive(long pid) {
+        return ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false);
+    }
+
+    private static void assertDead(String mode, long pid) {
+        await(mode + " grandchild " + pid + " to die", () -> !alive(pid));
+        assertFalse(alive(pid), mode + ": leaked pid " + pid);
+    }
+
+    private static long firstPid(Collect stdout) {
+        await("the grandchild pid", () -> stdout.text().contains("\n"));
+        return Long.parseLong(stdout.text().lines().findFirst().orElseThrow().trim());
+    }
+
+    /** The outcome of one call run on its own thread. */
+    private static final class Running {
+        final Thread thread;
+        final AtomicReference<Throwable> thrown = new AtomicReference<>();
+        final AtomicReference<Boolean> flag = new AtomicReference<>();
+        volatile long endedAt;
+
+        Running(Runnable call) {
+            thread = new Thread(() -> {
+                try {
+                    call.run();
+                } catch (Throwable t) {
+                    thrown.set(t);
+                } finally {
+                    flag.set(Thread.currentThread().isInterrupted());
+                    endedAt = System.nanoTime();
+                }
+            }, "fake-child-call");
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        Throwable finish() {
+            await("the call to end", () -> !thread.isAlive());
+            assertTrue(thrown.get() != null, "the call returned normally");
+            return thrown.get();
+        }
+
+        long millisSince(long start) {
+            return (endedAt - start) / 1_000_000L;
+        }
+    }
+
+    @Test
+    void outputOverTheCapKillsTheTree() {
+        Keeping out = new Keeping(TestLaunchers.fake("flood"));
+        Ocx over = new Ocx(BINARY, out).withLimits(Limits.defaults().withMaxStdout(1024));
+        OcxOutputTooLargeException stdout = assertThrows(OcxOutputTooLargeException.class, over::env);
+        assertEquals("stdout", stdout.getStream());
+        assertEquals(1024, stdout.getLimit());
+        assertTrue(isDead(out.last()), "stdout flood: the child is still alive");
+
+        Keeping err = new Keeping(TestLaunchers.fake("flood"));
+        Ocx noisy = new Ocx(BINARY, err).withLimits(Limits.defaults().withMaxStderr(2048));
+        OcxOutputTooLargeException stderr = assertThrows(OcxOutputTooLargeException.class, noisy::env);
+        assertEquals("stderr", stderr.getStream());
+        assertEquals(2048, stderr.getLimit());
+        assertTrue(isDead(err.last()), "stderr flood: the child is still alive");
+
+        // The boundary: exactly the limit passes, one byte over fails. The json tool prints exactly `size` bytes.
+        int size = 200;
+        Launcher json = TestLaunchers.fakeWith("tool", "json", "" + size, "0");
+        List<String> argv = List.of(BINARY.toString(), "env");
+        Raw fits = Spawn.run(json, argv, List.of(), null, Limits.defaults().withMaxStdout(size), null, "env");
+        assertEquals(size, fits.getStdout().length);
+        OcxOutputTooLargeException one = assertThrows(OcxOutputTooLargeException.class,
+                () -> Spawn.run(json, argv, List.of(), null, Limits.defaults().withMaxStdout(size - 1), null, "env"));
+        assertEquals(size - 1, one.getLimit());
+    }
+
+    @Test
+    void cancelAndInterruptKillTheTree() {
+        for (String mode : List.of("tree", "graceful", "stubborn")) {
+            if (mode.equals("stubborn")) {
+                Assumptions.assumeFalse(WINDOWS, "stubborn ignores SIGTERM: Unix only");
+            }
+            for (boolean interrupt : new boolean[] {false, true}) {
+                String label = mode + (interrupt ? "/interrupt" : "/token");
+                CancelToken token = new CancelToken();
+                Collect stdout = new Collect();
+                Collect stderr = new Collect();
+                Keeping launcher = new Keeping(TestLaunchers.fake(mode));
+                Ocx ocx = new Ocx(BINARY, launcher)
+                        .withLimits(Limits.defaults().withCancelGrace(GRACE))
+                        .withCancel(token);
+                Running call = new Running(() -> ocx.exec(new ExecArgs(List.of("x")), new Stdio(stdout, stderr)));
+                long pid = mode.equals("tree") ? firstPid(stdout) : -1;
+                if (!mode.equals("tree")) {
+                    await(label + " ready", () -> stdout.text().contains("ready"));
+                }
+                Process child = launcher.last();
+                long start = System.nanoTime();
+                if (interrupt) {
+                    call.thread.interrupt();
+                } else {
+                    token.cancel();
+                }
+                Throwable thrown = call.finish();
+                assertInstanceOf(OcxCancelledException.class, thrown, label);
+                long allowed = GRACE.toMillis() + 1000 + SLACK_MILLIS;
+                assertTrue(call.millisSince(start) <= allowed, label + ": took " + call.millisSince(start) + " ms, allowed " + allowed);
+                assertEquals(interrupt, call.flag.get(), label + ": the thread's interrupt flag");
+                assertTrue(isDead(child), label + ": the child is still alive");
+                if (pid > 0) {
+                    assertDead(label, pid);
+                }
+                if (mode.equals("graceful") && !WINDOWS) {
+                    String text = stdout.text() + stderr.text();
+                    assertTrue(stderr.text().contains("hook-stderr"), label + ": the shutdown hook did not finish its writes: " + text);
+                }
+            }
+        }
+    }
+
+    @Test
+    void aTimeoutEndsTheCall() {
+        Keeping launcher = new Keeping(TestLaunchers.fake("sleep"));
+        Ocx ocx = new Ocx(BINARY, launcher)
+                .withLimits(Limits.defaults().withCancelGrace(GRACE).withTimeout(Duration.ofMillis(500)));
+        long start = System.nanoTime();
+        OcxTimedOutException timed = assertThrows(OcxTimedOutException.class, ocx::env);
+        long took = (System.nanoTime() - start) / 1_000_000L;
+        assertEquals(Duration.ofMillis(500), timed.getTimeout());
+        assertTrue(took <= 500 + GRACE.toMillis() + 1000 + SLACK_MILLIS, "took " + took + " ms");
+        assertTrue(isDead(launcher.last()), "the child is still alive");
+    }
+
+    @Test
+    void heldPipeKillsTheSnapshot() {
+        long allowed = Math.max(GRACE.toMillis(), 1000) + SLACK_MILLIS;
+        // buffered call
+        Collect pidLine = new Collect();
+        Ocx buffered = new Ocx(BINARY, holding()).withLimits(Limits.defaults().withCancelGrace(GRACE));
+        long start = System.nanoTime();
+        OcxSpawnException held = assertThrows(OcxSpawnException.class, buffered::env);
+        long took = (System.nanoTime() - start) / 1_000_000L;
+        assertTrue(took <= allowed + 1000, "buffered: took " + took + " ms");
+        assertTrue(held.getMessage() != null);
+
+        // stream call
+        Ocx streamed = new Ocx(BINARY, holding()).withLimits(Limits.defaults().withCancelGrace(GRACE));
+        Running call = new Running(() -> streamed.exec(new ExecArgs(List.of("x")), new Stdio(pidLine, new Collect())));
+        long begun = System.nanoTime();
+        Throwable thrown = call.finish();
+        assertInstanceOf(OcxSpawnException.class, thrown, "stream");
+        assertTrue(call.millisSince(begun) <= allowed + 1000, "stream: took " + call.millisSince(begun) + " ms");
+        assertDead("daemon/stream", firstPid(pidLine));
+    }
+
+    @Test
+    void inheritedBytesReachTheChild() throws Exception {
+        Assumptions.assumeFalse(WINDOWS, "the byte-exact environment case needs /usr/bin/env: Unix only");
+        ProcessBuilder fork = new ProcessBuilder("/bin/sh", "-c",
+                "exec /usr/bin/env \"OCX_PROBE=a$(printf '\\351')b\" \"$0\" \"$@\"",
+                FakeOcx.javaBinary(), "-cp", System.getProperty("java.class.path"), Probe.class.getName());
+        fork.redirectErrorStream(false);
+        Process process = fork.start();
+        byte[] out = process.getInputStream().readAllBytes();
+        byte[] err = process.getErrorStream().readAllBytes();
+        assertEquals(0, process.waitFor(), new String(err, StandardCharsets.UTF_8));
+                byte[] wanted = {'O', 'C', 'X', '_', 'P', 'R', 'O', 'B', 'E', '=', 'a', (byte) 0xE9, 'b', '\n'};
+        assertTrue(indexOf(out, wanted) >= 0, "the child did not read the inherited bytes: " + new String(out, StandardCharsets.ISO_8859_1).replace('\0', '|'));
+    }
+
+    private static int indexOf(byte[] haystack, byte[] needle) {
+        outer:
+        for (int i = 0; i + needle.length <= haystack.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (haystack[i + j] != needle[j]) {
+                    continue outer;
+                }
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    /**
+     * The held-pipe child: prints the pid of a grandchild that keeps the inherited pipes for far longer than the
+     * drain window, then exits 0.
+     */
+    public static final class Holder {
+        private Holder() {}
+
+        public static void main(String[] args) throws Exception {
+            Process held = new ProcessBuilder(FakeOcx.javaBinary(), "-cp", System.getProperty("java.class.path"),
+                    FakeOcx.class.getName(), "hold", "30000").inheritIO().start();
+            System.out.println(held.pid());
+            System.out.flush();
+        }
+    }
+
+    private static Launcher holding() {
+        ProcessLauncher real = new ProcessLauncher();
+        return (argv, environment, stdinPipe) -> {
+            List<String> line = new ArrayList<>(List.of(FakeOcx.javaBinary(), "-cp", System.getProperty("java.class.path")));
+            boolean handshake = new TestLaunchers.Start(argv, environment, stdinPipe).isHandshake();
+            if (handshake) {
+                line.addAll(List.of(FakeOcx.class.getName(), "version", "--"));
+            } else {
+                line.addAll(List.of(Holder.class.getName(), "--"));
+            }
+            line.addAll(argv.subList(1, argv.size()));
+            return real.start(line, environment, stdinPipe);
+        };
+    }
+
+    /**
+     * Runs in the forked JVM: the command child is {@code /usr/bin/env}, which prints the bytes it received. The JDK
+     * decodes every name as text, so only a child that is not a JVM shows the bytes unchanged.
+     */
+    public static final class Probe {
+        private Probe() {}
+
+        public static void main(String[] args) throws IOException {
+            Launcher handshake = TestLaunchers.fake("env");
+            ProcessLauncher real = new ProcessLauncher();
+            Launcher printing = (argv, environment, stdinPipe) -> new TestLaunchers.Start(argv, environment, stdinPipe).isHandshake()
+                    ? handshake.start(argv, environment, stdinPipe)
+                    : real.start(List.of("/usr/bin/env"), environment, stdinPipe);
+            Ocx ocx = new Ocx(BINARY, printing);
+            System.out.write(ocx.callRaw("env", List.of(), ocx.argv("env")).getStdout());
+            System.out.flush();
+        }
     }
 
     private static <T> T roundTrip(T value) throws IOException, ClassNotFoundException {
