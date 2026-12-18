@@ -1,0 +1,15 @@
+---
+// One constructor, method, field or constant under its h3. The id is the member id of the data, the anchor of every
+// link into the page.
+import { memberSignature, simpleName } from '../../../api/pages.mjs';
+import DocBlock from './DocBlock.astro';
+import Signature from './Signature.astro';
+const { m, group, owner, data } = Astro.props;
+const callable = group === 'methods' || group === 'constructors';
+const title = (group === 'constructors' ? simpleName(owner.name) : m.name) + (callable ? '()' : '');
+---
+<div class="api-member">
+  <h3 id={m.id}>{title}</h3>
+  <Signature parts={memberSignature(m, group, owner, data)} />
+  <DocBlock doc={m.doc} data={data} paramNames={m.params.map((p) => p.name)} />
+</div>

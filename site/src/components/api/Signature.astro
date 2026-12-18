@@ -1,0 +1,6 @@
+---
+// A declaration in the look of a code block of the site. `parts` come from typeSignature or memberSignature.
+import Tokens from './Tokens.astro';
+const { parts } = Astro.props;
+---
+<pre class="api-sig"><code><Tokens parts={parts} /></code></pre>

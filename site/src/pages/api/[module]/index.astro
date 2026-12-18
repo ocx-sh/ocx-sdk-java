@@ -1,0 +1,25 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { frag, packageUrl } from '../../../../api/data.mjs';
+import { PAGE, moduleLabel, modulePaths, optionalData } from '../../../../api/pages.mjs';
+import SummaryTable from '../../../components/api/SummaryTable.astro';
+
+export function getStaticPaths() {
+  const data = optionalData();
+  return data ? modulePaths(data) : [];
+}
+const data = optionalData();
+const { module } = Astro.props;
+const label = moduleLabel(module.name);
+---
+<StarlightPage frontmatter={{ ...PAGE, title: `${label} API`, description: `The packages of the ${label.toLowerCase()} API.`, tableOfContents: false }}>
+  <SummaryTable columns={['Package', 'Types', 'Summary']} label={`Packages of ${label}`}>
+    {module.packages.map((p) => (
+      <tr>
+        <td><code><a href={packageUrl(module.name, p.name, data)}>{p.name}</a></code></td>
+        <td data-label="Types">{p.types.length}</td>
+        <td data-label="Summary" set:html={p.doc ? frag(p.doc.summary, data) : ''} />
+      </tr>
+    ))}
+  </SummaryTable>
+</StarlightPage>

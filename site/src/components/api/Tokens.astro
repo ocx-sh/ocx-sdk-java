@@ -1,0 +1,8 @@
+---
+// Parts of a signature or a type list: plain text, a keyword, an annotation, or a link. A link to a page that does
+// not exist already threw in tokenParts, which fails the build.
+const { parts } = Astro.props;
+---
+{parts.map((p) => p.href
+  ? (p.external ? <a href={p.href} rel="external">{p.text}</a> : <a href={p.href}>{p.text}</a>)
+  : p.kind ? <span class={p.kind}>{p.text}</span> : p.text)}
