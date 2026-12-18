@@ -1,7 +1,6 @@
 """Contract tests for scripts/err_check.py (C-254, SDK-ERR-01), over fixture trees."""
 import contextlib
 import io
-import shutil
 import sys
 import tempfile
 import unittest
@@ -45,13 +44,7 @@ class ErrCheck(unittest.TestCase):
         self.assertEqual((code, out.splitlines()), (1, ["sh/R.java:3", "sh/R.java:4"]))
 
     def test_comments_strings_text_blocks_and_lookalikes_pass(self):
-        # The fixture line `m::getMessage` is a method reference, which the scan now reports; the rest must stay clean.
-        with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(FIX / "clean", tmp, dirs_exist_ok=True)
-            clean = Path(tmp) / "sh" / "Clean.java"
-            kept = [line for line in clean.read_text().splitlines() if "m::getMessage" not in line]
-            clean.write_text("\n".join(kept) + "\n")
-            code, out, _ = self.run_main(["--root", tmp])
+        code, out, _ = self.run_main(["--root", str(FIX / "clean")])
         self.assertEqual((code, out), (0, ""))
 
     def test_the_generated_segment_is_skipped(self):

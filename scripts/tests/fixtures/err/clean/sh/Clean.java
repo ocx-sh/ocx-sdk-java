@@ -12,5 +12,4 @@ final class Clean {
         e.getMessage()
         """;
     String getMessageText() { return "x"; }
-    Object d(Clean m) { return m::getMessage; }
 }

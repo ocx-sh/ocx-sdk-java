@@ -119,7 +119,8 @@ public class HandSourceScanTest {
                     Pattern.compile("\\bSystem\\s*\\.\\s*(out|err)\\b"),
                     Pattern.compile("\\bprintStackTrace\\b"),
                     Pattern.compile("\\bSystem\\s*\\.\\s*exit\\b"),
-                    Pattern.compile("\\bgetMessage\\s*\\("),
+                    Pattern.compile(
+                            "\\bget(?:Localized)?Message\\s*\\(|::\\s*get(?:Localized)?Message\\b"),
                     Pattern.compile("\\bnew\\s+ProcessBuilder\\b"));
     private static final List<String> ALLOWED_IMPORTS =
             List.of(
@@ -189,6 +190,11 @@ public class HandSourceScanTest {
                 findings(HandSources.strip(bad, false), true).stream()
                         .filter(f -> f.contains("getenv"))
                         .toList());
+        // A method reference reads the message too, and a longer name does not.
+        assertEquals(
+                1,
+                findings("class X { Object f = Throwable::getLocalizedMessage; }", false).size());
+        assertEquals(List.of(), findings("class X { Object f = X::getMessageId; }", false));
         // Prose and literals do not count.
         String quiet =
                 "class X { /* System.exit(1) */ String s = \"System.getenv org.apache.Foo getMessage()\"; // new ProcessBuilder()\n}";
