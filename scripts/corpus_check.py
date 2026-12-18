@@ -8,6 +8,8 @@
 Vendored directories, each with a PROVENANCE (header lines, then `<sha256>  <path>` per file):
   ocx-sdk/src/test/resources/conformance   the corpus and spawn/cases.json
   ocx-sdk/src/test/resources/contract      cli.json, errors.json, reports.json
+Both PROVENANCE files carry the header lines `commit:`, `generator:`, `repo:` and `source:`. The `tables` and `serde`
+directories (hand-extracted test data) are guarded the same way, without the header requirement.
 Always: each PROVENANCE lists exactly its directory's files with their sha256.
 Reference compare for the corpus (vendored files byte-equal to the generator's corpus):
   `SDKGEN_CORPUS` when set, else the `SDKGEN_CORPUS` of the package the `ocx-sdk.sdkgen` record names.
@@ -32,6 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RESOURCES = Path("ocx-sdk") / "src" / "test" / "resources"
 CORPUS = "conformance"
 CONTRACT = "contract"
+GUARDED = ("tables", "serde")
+HEADER = ("commit", "generator", "repo", "source")
 REPO = "https://github.com/ocx-sh/ocx"
 SOURCE = "crates/ocx_schema/contract/conformance"
 OCI_RE = re.compile(r"([^\s@]+:[^\s@:/]+)@(sha256:[0-9a-f]{64})")
@@ -70,10 +74,11 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def check_self(vendored: Path) -> dict[str, Path]:
-    _, digests = provenance(vendored)
+def check_self(vendored: Path, header_keys: tuple[str, ...] = ()) -> dict[str, Path]:
+    header, digests = provenance(vendored)
     files = vendored_files(vendored)
-    problems = [f"{name}: listed in PROVENANCE, not vendored" for name in sorted(digests.keys() - files.keys())]
+    problems = [f"{vendored.name}/PROVENANCE: no {key}: line" for key in header_keys if key not in header]
+    problems += [f"{name}: listed in PROVENANCE, not vendored" for name in sorted(digests.keys() - files.keys())]
     problems += [f"{name}: vendored, not listed in PROVENANCE" for name in sorted(files.keys() - digests.keys())]
     problems += [
         f"{name}: sha256 differs from PROVENANCE"
@@ -122,10 +127,12 @@ def compare(files: dict[str, Path], reference_files: dict[str, bytes], where: st
 
 
 def check(root: Path = ROOT, env: dict[str, str] | None = None) -> int:
-    """Check both directories; return the number of corpus files."""
+    """Check the vendored directories; return the number of corpus files."""
     env = dict(os.environ) if env is None else env
-    check_self(root / RESOURCES / CONTRACT)
-    files = check_self(root / RESOURCES / CORPUS)
+    check_self(root / RESOURCES / CONTRACT, HEADER)
+    for name in GUARDED:
+        check_self(root / RESOURCES / name)
+    files = check_self(root / RESOURCES / CORPUS, HEADER)
     ref, where = reference(root, env)
     compare(files, ref, where)
     return len(files)

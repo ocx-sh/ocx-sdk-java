@@ -1,10 +1,13 @@
 import sh.ocx.sdk.AboutArgs
+import sh.ocx.sdk.CleanArgs
 import sh.ocx.sdk.ConfigUpdateArgs
+import sh.ocx.sdk.ImportArgs
 import sh.ocx.sdk.Ocx
 import sh.ocx.sdk.OcxFailedException
 import sh.ocx.sdk.PackageInstallArgs
 import sh.ocx.sdk.types.EntrySource
 import sh.ocx.sdk.types.ErrorCategory
+import java.nio.file.Path
 
 /** The Kotlin caller corpus of the additive proof. */
 object KotlinCaller {
@@ -36,6 +39,12 @@ object KotlinCaller {
         ocx: Ocx,
         packages: List<String>,
     ): List<String> = ocx.packageInstall(PackageInstallArgs(packages).withSelect(true)).items.mapNotNull { it.path }
+
+    /** A dry-run clean and an import, whose one required argument goes in the constructor. */
+    fun cleanAndImport(
+        ocx: Ocx,
+        input: Path,
+    ): Int = ocx.clean(CleanArgs().withDryRun(true)).items.size + ocx.importCommand(ImportArgs(input)).items.size
 
     /** The failure of a command, branched on the category and the detail, never the message. */
     fun failure(ocx: Ocx): String =

@@ -10,15 +10,18 @@ Each run resolves the binding's binary with `task test:binary` and starts
   OCX_SDK_TEST_CORE    the tested core version of gradle.properties
 For an accepted binding the binary's directory also leads PATH and OCX_BINARY_PIN names the binary:
 `ocx exec -- task ...` runs under an outer ocx that pins itself, and the SDK reads the pin before PATH.
-No registry is needed. The JUnit files of every run are collected at the end, also after a failure.
-Exit 0 when every run passed, 1 otherwise.
+No registry is needed. Every run writes the same Gradle results directory, so it is emptied before a run and its
+JUnit files are collected into target/reports/junit/<binding>/ right after it, also after a failure; only the realBinaryTest files are collected.
+Exit 0 when every run passed, 1 otherwise, and 1 when the plan lacks an accept row or a refuse row (SDK-VER-01).
 """
 from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -27,6 +30,8 @@ import binding_plan  # noqa: E402
 import junit_collect  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+MODULE = Path("ocx-sdk")
+RESULTS = MODULE / "build" / "test-results" / "realBinaryTest"
 GRADLE_ARGS = ["--legs", "25", ":ocx-sdk:realBinaryTest"]
 
 
@@ -46,6 +51,14 @@ def binary_of(task: str, binding: str) -> str:
     return done.stdout.strip().splitlines()[-1]
 
 
+def collect_run(collect: Callable[[list[str]], int], root: Path, binding: str) -> int:
+    """Collect only the results of the run that just ended: a staged copy keeps the other test tasks' files out."""
+    with tempfile.TemporaryDirectory() as stage:
+        if (root / RESULTS).is_dir():
+            shutil.copytree(root / RESULTS, Path(stage) / RESULTS)
+        return collect([stage, str(root / "target" / "reports" / "junit" / binding)])
+
+
 def main(
     argv: list[str],
     root: Path = ROOT,
@@ -59,16 +72,22 @@ def main(
     if not rows:
         print("run_bindings: no ocx.sh/ocx/cli binding in [group.test.tools] of ocx.toml", file=sys.stderr)
         return 1
+    if problem := binding_plan.missing_side(rows, root):
+        print(f"run_bindings: {problem}", file=sys.stderr)
+        return 1
     core = binding_plan.tested_core(root)
     status = 0
     for binding, expect in rows:
         binary = binary_for(args.task, binding)
         print(f"== run_bindings: binding={binding} expect={expect} binary={binary}", flush=True)
         env = environment(os.environ, binary, expect, core)
-        code = subprocess.run([sys.executable, str(root / "scripts" / "gradle_run.py"), *GRADLE_ARGS], cwd=root, env=env).returncode
-        status = status or (1 if code else 0)
-    collected = collect([])
-    return status or (1 if collected else 0)
+        shutil.rmtree(root / RESULTS, ignore_errors=True)
+        try:
+            code = subprocess.run([sys.executable, str(root / "scripts" / "gradle_run.py"), *GRADLE_ARGS], cwd=root, env=env).returncode
+        finally:
+            collected = collect_run(collect, root, binding)
+        status = status or (1 if code or collected else 0)
+    return status
 
 
 if __name__ == "__main__":

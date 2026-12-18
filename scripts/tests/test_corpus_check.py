@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,7 @@ import corpus_check  # noqa: E402
 RECORD = "h/r/g:1@sha256:" + "c" * 64
 CASES = {"captured_a/instance.json": b'{"a":1}\n', "captured_a/expect.json": b"{}\n", "spawn/cases.json": b"[]\n"}
 DOCS = {"cli.json": b"{}\n", "errors.json": b"{}\n", "reports.json": b"{}\n"}
+GUARDED = {"data.txt": b"one\n"}
 
 
 def done(code: int, out: str = "", err: str = "") -> subprocess.CompletedProcess:
@@ -39,10 +41,12 @@ class Fixture(unittest.TestCase):
         (self.root).mkdir()
         (self.root / "gradle.properties").write_text("ocx-sdk.sdkgen=\n")
         corpus_check.vendor(self.reference, "abc123", "local build of abc123", self.root)
-        contract = self.root / corpus_check.RESOURCES / corpus_check.CONTRACT
-        write(contract, DOCS)
-        lines = [f"{corpus_check.sha256(data)}  {name}" for name, data in sorted(DOCS.items())]
-        (contract / "PROVENANCE").write_text("commit: abc123\n" + "\n".join(lines) + "\n")
+        header = "".join(f"{key}: x\n" for key in corpus_check.HEADER)
+        for name, files in ((corpus_check.CONTRACT, DOCS), *((n, GUARDED) for n in corpus_check.GUARDED)):
+            directory = self.root / corpus_check.RESOURCES / name
+            write(directory, files)
+            lines = [f"{corpus_check.sha256(data)}  {file}" for file, data in sorted(files.items())]
+            (directory / "PROVENANCE").write_text(header + "\n".join(lines) + "\n")
         self.env = {"SDKGEN_CORPUS": str(self.reference)}
         self.corpus = self.root / corpus_check.RESOURCES / corpus_check.CORPUS
 
@@ -100,6 +104,30 @@ class SelfCheck(Fixture):
         with self.assertRaisesRegex(corpus_check.CheckError, "stray.json: vendored, not listed in PROVENANCE"):
             self.check()
 
+    def test_the_tables_and_serde_digests_are_guarded_too(self):
+        for name in corpus_check.GUARDED:
+            with self.subTest(name):
+                data = self.root / corpus_check.RESOURCES / name / "data.txt"
+                data.write_bytes(b"two\n")
+                with self.assertRaisesRegex(corpus_check.CheckError, "data.txt: sha256 differs"):
+                    self.check()
+                data.write_bytes(b"one\n")
+                (data.parent / "stray.txt").write_bytes(b"x")
+                with self.assertRaisesRegex(corpus_check.CheckError, "stray.txt: vendored, not listed in PROVENANCE"):
+                    self.check()
+                (data.parent / "stray.txt").unlink()
+
+    def test_a_provenance_without_one_of_the_four_header_lines_is_named(self):
+        for directory in (corpus_check.CORPUS, corpus_check.CONTRACT):
+            for key in corpus_check.HEADER:
+                with self.subTest(directory=directory, key=key):
+                    path = self.root / corpus_check.RESOURCES / directory / "PROVENANCE"
+                    original = path.read_text()
+                    path.write_text("".join(l + "\n" for l in original.splitlines() if not l.startswith(f"{key}: ")))
+                    with self.assertRaisesRegex(corpus_check.CheckError, re.escape(f"{directory}/PROVENANCE: no {key}: line")):
+                        self.check()
+                    path.write_text(original)
+
     def test_a_missing_provenance_is_an_error(self):
         (self.corpus / "PROVENANCE").unlink()
         with self.assertRaisesRegex(corpus_check.CheckError, "PROVENANCE: missing"):
@@ -109,7 +137,7 @@ class SelfCheck(Fixture):
 class ReferenceCompare(Fixture):
     def test_a_file_only_in_the_reference_says_in_where_not_vendored(self):
         write(self.reference, {"synthetic_new/instance.json": b"{}"})
-        with self.assertRaisesRegex(corpus_check.CheckError, f"synthetic_new/instance.json: in {self.reference}, not vendored"):
+        with self.assertRaisesRegex(corpus_check.CheckError, f"synthetic_new/instance.json: in {re.escape(str(self.reference))}, not vendored"):
             self.check()
 
     def test_a_file_only_vendored_and_a_differing_file_are_red(self):
