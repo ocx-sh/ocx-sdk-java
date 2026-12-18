@@ -57,7 +57,8 @@ import sh.ocx.sdk.provision.support.TlsServer;
 class ProvisionNetTest {
     private static final String ARCHIVE_PATH = "/a/ocx.tar.gz";
     private static final byte[] BINARY = "a binary of the cache".getBytes(StandardCharsets.UTF_8);
-    private static final byte[] ARCHIVE = Archives.tar().file("ocx", BINARY).tgz();
+    private static final byte[] ARCHIVE =
+            Archives.tar().file(hostTargets().binaryName(), BINARY).tgz();
     private static final String ROW_DIGEST = sha256(ARCHIVE);
     private static final String WRONG_DIGEST = "ef".repeat(32);
     private static final Pattern STAGING = Pattern.compile("\\.tmp-[0-9a-f]{16}");
@@ -306,7 +307,12 @@ class ProvisionNetTest {
             return List.of();
         }
         try (Stream<Path> walk = Files.walk(root)) {
-            return walk.map(path -> root.relativize(path).toString()).sorted().toList();
+            return walk.map(path ->
+                            root.relativize(path)
+                                    .toString()
+                                    .replace(java.io.File.separatorChar, '/'))
+                    .sorted()
+                    .toList();
         }
     }
 
