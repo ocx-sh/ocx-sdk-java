@@ -29,7 +29,7 @@ class HintTableTest {
     private static final String COMMAND_NOT_FOUND =
             "'jqq' is not on the tool's PATH. Check executable and the binding's binaries.";
     private static final String BINDING_NOT_SELECTED =
-            "'jq, yq' is not in groups ci, lint. Check ocx.groups or the launcher's groups.";
+            "One of the bindings 'jq, yq' is not in groups ci, lint. Check ocx.groups or the launcher's groups.";
     private static final HintTable.Subject PROJECT =
             new HintTable.Subject("jqq", List.of("jq", "yq"), List.of("ci", "lint"), false);
     private static final String REGISTRY =
@@ -129,7 +129,10 @@ class HintTableTest {
         String binding = HintTable.hint("binding_not_selected", 64, "usage_error", false, PROJECT);
 
         assertTrue(command.startsWith("'jqq' "), command);
-        assertTrue(binding.contains("'jq, yq'") && binding.contains("groups ci, lint"), binding);
+        assertTrue(
+                binding.contains("One of the bindings 'jq, yq'")
+                        && binding.contains("groups ci, lint"),
+                binding);
         for (String text : List.of(command, binding)) {
             assertFalse(text.contains("<"), "an unfilled placeholder in: " + text);
         }

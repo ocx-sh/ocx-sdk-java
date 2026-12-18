@@ -158,7 +158,12 @@ public final class HintTable {
     private static String bindingNotSelected(Subject subject) {
         String bindings = String.join(", ", subject.bindings());
         String groups = String.join(", ", subject.groups());
-        String named = bindings.isEmpty() ? "The binding" : "'" + bindings + "'";
+        String named =
+                switch (subject.bindings().size()) {
+                    case 0 -> "The binding";
+                    case 1 -> "'" + bindings + "'";
+                    default -> "One of the bindings '" + bindings + "'";
+                };
         String where =
                 subject.groups().isEmpty()
                         ? "the default group"
