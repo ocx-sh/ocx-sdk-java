@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="a.ocx.AlphaTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-01-01T00:00:00" hostname="h" time="0.01">
+  <testcase name="passes" classname="a.ocx.AlphaTest" time="0.001"/>
+</testsuite>
