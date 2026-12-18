@@ -83,9 +83,9 @@ class CustomTaskTest {
         BuildResult second = FunctionalSupport.build(project.dir(), variant.task);
 
         FunctionalSupport.assertExecuted(first, path);
-        assertEquals(SORTED, text, "the task wrote what jq -S . writes");
+        assertEquals(SORTED, unix(text), "the task wrote what jq -S . writes");
         FunctionalSupport.assertUpToDate(second, path);
-        assertEquals(SORTED, project.read(variant.output));
+        assertEquals(SORTED, unix(project.read(variant.output)));
     }
 
     @ParameterizedTest
@@ -112,7 +112,7 @@ class CustomTaskTest {
                 TaskOutcome.SUCCESS,
                 FunctionalSupport.outcomeOf(ambient, path),
                 "the task stayed up to date after an ambient OCX_PATCHES change");
-        assertEquals(SORTED, project.read(variant.output));
+        assertEquals(SORTED, unix(project.read(variant.output)));
     }
 
     @ParameterizedTest
@@ -165,7 +165,7 @@ class CustomTaskTest {
                 TaskOutcome.SUCCESS,
                 FunctionalSupport.outcomeOf(otherLock, path),
                 "another lock was served from the cache entry of the first lock");
-        assertEquals(SORTED, project.read(variant.output));
+        assertEquals(SORTED, unix(project.read(variant.output)));
     }
 
     @Test
@@ -184,9 +184,9 @@ class CustomTaskTest {
         for (String task : new String[] {":formatJsonA", ":formatJsonB", ":prettyExec"}) {
             FunctionalSupport.assertExecuted(result, task);
         }
-        assertEquals(SORTED, project.read("build/a.json"));
-        assertEquals(SORTED, project.read("build/b.json"));
-        assertEquals(SORTED, project.read("build/pretty.json"));
+        assertEquals(SORTED, unix(project.read("build/a.json")));
+        assertEquals(SORTED, unix(project.read("build/b.json")));
+        assertEquals(SORTED, unix(project.read("build/pretty.json")));
         long lines = result.getOutput().lines().filter(l -> l.contains(USING_OCX)).count();
         assertEquals(1, lines, "one client for the parallel tasks: " + result.getOutput());
     }
@@ -214,7 +214,7 @@ class CustomTaskTest {
                 FunctionalSupport.outcomeOf(third, ":formatJson"),
                 "an ambient OCX_PATCHES change reruns the custom task");
         FunctionalSupport.assertExecuted(third, ":formatJson");
-        assertEquals(SORTED, project.read("build/data.json"));
+        assertEquals(SORTED, unix(project.read("build/data.json")));
     }
 
     /**
@@ -245,6 +245,11 @@ class CustomTaskTest {
         splice(project, "FormatParams", "worker-params", worker[0]);
         splice(project, "FormatWorkerTask", "worker-submit", worker[1]);
         return project;
+    }
+
+    /** jq writes the line ends of the host (CRLF on Windows). */
+    private static String unix(String text) {
+        return text.replace("\r\n", "\n");
     }
 
     private static void splice(FixtureProject project, String type, String marker, String text) {

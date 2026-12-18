@@ -55,11 +55,13 @@ class LifecycleSessionBuildTest {
         BuildResult failed = FunctionalSupport.buildAndFail(project.dir(), "ocxPull");
 
         assertTrue(failed.getOutput().contains("package_not_found"), failed.getOutput());
-        // On macOS ocx creates no store directory for a pull that fails offline (CI run 50352183938
-        // listed none),
-        // so the directory is asserted on the other hosts; package_not_found above already proves
-        // the cold store.
-        if (!System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac")) {
+        // Linux only: on macOS and Windows ocx creates no store directory for a pull that fails
+        // offline (CI runs
+        // 50352183938 and 50357645224 listed none). package_not_found above proves the cold store
+        // was read.
+        if (System.getProperty("os.name", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .contains("linux")) {
             assertTrue(
                     Files.isDirectory(project.dir().resolve(".session-store")),
                     () -> failed.getOutput() + "\nproject dir: " + listing(project.dir()));

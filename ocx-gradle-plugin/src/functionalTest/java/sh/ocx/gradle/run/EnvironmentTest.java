@@ -83,7 +83,16 @@ class EnvironmentTest {
         // The composed PATH of the jq package and the [env] row of the fixture ocx.toml.
         Set<String> declared = new TreeSet<>(Set.of("PATH", "FIXTURE_MARK", SET, PASSED));
         if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
-            declared.addAll(EnvRules.windowsBase());
+            // Windows names have no case: the tool reports them upper-case, so both sides are
+            // folded. The JDK adds
+            // SystemRoot to every child it starts on Windows (CI run 50357645224), so it is not a
+            // leaked variable.
+            EnvRules.windowsBase().forEach(name -> declared.add(name.toUpperCase(Locale.ROOT)));
+            declared.add("SYSTEMROOT");
+            Set<String> folded = new TreeSet<>();
+            keys.forEach(key -> folded.add(key.toUpperCase(Locale.ROOT)));
+            keys.clear();
+            keys.addAll(folded);
         }
         assertFalse(declared.isEmpty(), "the declared set is empty");
         assertFalse(
