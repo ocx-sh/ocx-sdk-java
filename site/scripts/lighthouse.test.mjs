@@ -15,12 +15,14 @@ import {
   LANE_BYTES,
   REPORTS,
   cachedKey,
+  existingReports,
   judgedRun,
   laneCount,
   launchBrowser,
   pageKey,
   pending,
   pool,
+  requirePages,
   runMetrics,
   storeKey,
 } from './lighthouse.mjs';
@@ -223,5 +225,23 @@ test('cache: read, write, and pending skips only a recorded green key', () => {
   assert.deepEqual(pending(['/a/', '/b/'], keys, dir, true), ['/a/', '/b/'], 'LH_NO_CACHE audits everything');
   keys.set('/a/', 'k1-changed');
   assert.deepEqual(pending(['/a/'], keys, dir, false), ['/a/'], 'a changed key audits again');
+  rmSync(dir, { recursive: true });
+});
+
+test('requirePages: an empty list names the dist directory and the filter', () => {
+  assert.deepEqual(requirePages(['/a/', '/b/'], '^/b'), ['/b/']);
+  assert.throws(() => requirePages([], undefined, '/x/dist'), /no page to audit under \/x\/dist/);
+  assert.throws(() => requirePages(['/a/'], '^/zzz', '/x/dist'), /--only=\^\/zzz/);
+});
+
+test('existingReports: a crashed run leaves no file and keeps the others at their own index', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lh-rep-'));
+  writeFileSync(join(dir, 'p-2.report.json'), '{"n":2}');
+  writeFileSync(join(dir, 'p-3.report.json'), '{"n":3}');
+  assert.deepEqual(existingReports(dir, 'p', 3), [
+    { lhr: { n: 2 }, index: 1 },
+    { lhr: { n: 3 }, index: 2 },
+  ]);
+  assert.deepEqual(existingReports(dir, 'p', 1), []);
   rmSync(dir, { recursive: true });
 });
