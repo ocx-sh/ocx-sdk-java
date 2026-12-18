@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.OcxException;
 import sh.ocx.sdk.OcxSpawnException;
+import sh.ocx.sdk.OcxTimedOutException;
 
 /**
  * C-212: the acceptance of one binary, run against a shell script that prints a handshake, so the unit tier reaches the
@@ -102,6 +104,16 @@ class SmokeCoverageTest {
         assertEquals(OcxProvisionException.Kind.INCOMPATIBLE, e.getKind());
         assertInstanceOf(OcxSpawnException.class, e.getCause());
         assertEquals(4, waits.get());
+    }
+
+    @Test
+    void aBinaryThatNeverAnswersIsRefusedWhenTheBoundRunsOut() throws IOException {
+        Path binary = script("ocx", "exec sleep 600");
+        Smoke smoke = new Smoke(delay -> {}, Duration.ofMillis(200));
+        OcxProvisionException e = refused(smoke, binary, Smoke.Requirement.none());
+        assertEquals(OcxProvisionException.Kind.INCOMPATIBLE, e.getKind());
+        assertInstanceOf(OcxTimedOutException.class, e.getCause());
+        assertTrue(e.detail().contains("did not answer"), e.detail());
     }
 
     @Test

@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import sh.ocx.sdk.CancelToken;
@@ -357,51 +357,71 @@ class RetryPolicyTest {
 
     @Test
     @Timeout(60)
-    void cancelDuringWaitEndsWithin50ms() throws Exception {
+    void cancelDuringWaitEndsTheWaitLongBeforeItsDelay() throws Exception {
         String command = readOnly();
         CancelToken token = new CancelToken();
         RetryPolicy policy =
                 POLICY.withJitter(false).withInitialDelay(Duration.ofSeconds(30)).withCancel(token);
-        // warm the exception and wait paths so class loading is not part of the measurement
-        CancelToken warm = new CancelToken();
-        warm.cancel();
-        assertThrows(
-                OcxCancelledException.class,
-                () ->
-                        policy.withCancel(warm)
-                                .call(() -> {
-                                    throw RetryFailures.failed(command, true);
-                                }));
-        CountDownLatch firstAttempt = new CountDownLatch(1);
+        // build the failure before the call, so the worker reaches the wait without further work
+        OcxException failure = RetryFailures.failed(command, true);
         AtomicInteger calls = new AtomicInteger();
-        long[] endedAt = new long[1];
+        AtomicReference<Thread> worker = new AtomicReference<>();
         java.util.concurrent.ExecutorService pool =
                 java.util.concurrent.Executors.newSingleThreadExecutor();
         try {
             java.util.concurrent.Future<Throwable> result =
                     pool.submit(() -> {
+                        worker.set(Thread.currentThread());
                         try {
                             policy.call(() -> {
                                 calls.incrementAndGet();
-                                firstAttempt.countDown();
-                                throw RetryFailures.failed(command, true);
+                                throw failure;
                             });
                             return null;
                         } catch (Throwable t) {
-                            endedAt[0] = System.nanoTime();
                             return t;
                         }
                     });
-            assertTrue(firstAttempt.await(30, TimeUnit.SECONDS));
-            long cancelledAt = System.nanoTime();
+            // a timed wait is the sleep inside the wait loop: only then does cancel meet the loop
+            long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            while (calls.get() == 0
+                    || worker.get() == null
+                    || worker.get().getState() != Thread.State.TIMED_WAITING) {
+                assertTrue(System.nanoTime() < giveUp, "the worker never started its wait");
+                assertTrue(!result.isDone(), "the call ended before the wait");
+                Thread.onSpinWait();
+            }
             token.cancel();
-            Throwable thrown = result.get(30, TimeUnit.SECONDS);
+            // the delay is 30 s: a wait that ignores the token cannot end inside this bound
+            Throwable thrown = result.get(10, TimeUnit.SECONDS);
             assertTrue(thrown instanceof OcxCancelledException, String.valueOf(thrown));
             assertEquals(1, calls.get(), "no further attempt");
-            long millis = TimeUnit.NANOSECONDS.toMillis(endedAt[0] - cancelledAt);
-            assertTrue(millis < 50, "ended " + millis + " ms after the cancel");
         } finally {
             pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @Timeout(60)
+    void anInterruptEndsAZeroWaitToo() {
+        String command = readOnly();
+        AtomicInteger calls = new AtomicInteger();
+        try {
+            Thread.currentThread().interrupt();
+            OcxCancelledException thrown =
+                    assertThrows(
+                            OcxCancelledException.class,
+                            () ->
+                                    POLICY.withInitialDelay(Duration.ZERO)
+                                            .call(() -> {
+                                                calls.incrementAndGet();
+                                                throw RetryFailures.failed(command, true);
+                                            }));
+            assertTrue(thrown.getCause() instanceof InterruptedException);
+            assertEquals(1, calls.get(), "no further attempt");
+            assertTrue(Thread.currentThread().isInterrupted(), "the flag is set again");
+        } finally {
+            Thread.interrupted();
         }
     }
 

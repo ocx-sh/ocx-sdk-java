@@ -156,6 +156,20 @@ class Main(unittest.TestCase):
         self.assertEqual(events[4][1], [])
         self.assertEqual(events[5][1], sorted(f"{rel.as_posix()}/TEST-5.xml" for rel in run_bindings.FIRST_RESULTS))
 
+    def test_the_results_directories_are_gone_after_the_collection_so_a_root_wide_collect_finds_nothing(self):
+        root = self.root()
+
+        def gradle_writes_the_results(*args, **kwargs):
+            own = run_bindings.FIRST_RESULTS if ":ocx-sdk:realBinaryTest" in args[0] else run_bindings.SECOND_RESULTS
+            for rel in own:
+                (root / rel).mkdir(parents=True, exist_ok=True)
+                (root / rel / "TEST-a.xml").write_text("<testsuite/>")
+            return subprocess.CompletedProcess([], 1)
+
+        with mock.patch.object(run_bindings.subprocess, "run", gradle_writes_the_results), contextlib.redirect_stdout(io.StringIO()):
+            run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=lambda argv: 0)
+        self.assertEqual(sorted(root.glob("**/build/test-results/*/TEST-*.xml")), [])
+
     def test_a_failing_run_exits_1_and_still_collects_every_binding(self):
         root, collected = self.root(), []
         code, _ = self.run_main(root, collected, exit_code="3")

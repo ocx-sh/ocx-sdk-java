@@ -242,7 +242,10 @@ class ManifestTest {
 
     @Test
     void tagAndFilenameMustBePlainSegments() {
-        for (String bad : new String[] {"../x", ".", "..", "a/b", "a\\b", ""}) {
+        for (String bad :
+                new String[] {
+                    "../x", ".", "..", "a/b", "a\\b", "", "v1 0", "v1?x", "v1#x", "v1%zz", "v1%2e"
+                }) {
             String tag =
                     linuxRow("")
                             .replace(
@@ -257,6 +260,44 @@ class ManifestTest {
             assertEquals(
                     Kind.MANIFEST, kind(() -> pickFrom(doc(null, null, name))), "filename " + bad);
         }
+    }
+
+    @Test
+    void aRowUrlWithoutAHostIsNotHttps() {
+        for (String bad : new String[] {"https:///x", "https://bad_host_/x"}) {
+            String text =
+                    doc(
+                            null,
+                            null,
+                            linuxRow("")
+                                    .replace(
+                                            "https://dl.example/v1.0.0/ocx-x86_64-unknown-linux-gnu.tar.gz",
+                                            bad));
+            assertEquals(Kind.NOT_HTTPS, kind(() -> pickFrom(text)), bad);
+        }
+    }
+
+    @Test
+    void anUnparsableRowUrlKeepsNeitherCauseNorSecret() {
+        String text =
+                doc(
+                        null,
+                        null,
+                        linuxRow("").replace("https://dl.example", "https://bob:s3cret@dl ex"));
+        OcxProvisionException failure =
+                assertThrows(OcxProvisionException.class, () -> pickFrom(text));
+        assertEquals(null, failure.getCause());
+        assertFalse(String.valueOf(failure.getMessage()).contains("s3cret"));
+    }
+
+    @Test
+    void aBodyThatIsNotJsonKeepsTheParserErrorAsCause() {
+        OcxProvisionException failure =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () -> Manifest.parse("{".getBytes(StandardCharsets.UTF_8), SOURCE));
+        assertEquals(Kind.MANIFEST, failure.getKind());
+        assertTrue(failure.getCause() instanceof sh.ocx.sdk.json.JsonException);
     }
 
     @Test

@@ -76,6 +76,111 @@ public final class Archives {
     }
 
     /**
+     * Writes a gzip-compressed tar of two regular members without holding the first in memory: a member of zero
+     * bytes, then a member with the given content, then the end marker.
+     *
+     * @param target the file to write
+     * @param zeroName the name of the first member
+     * @param zeroSize the size of the first member in bytes
+     * @param name the name of the second member
+     * @param data the content of the second member
+     * @throws IOException when the file cannot be written
+     */
+    public static void writeTgzOfZerosThenFile(
+            Path target, String zeroName, long zeroSize, String name, byte[] data)
+            throws IOException {
+        try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(target), 1 << 16)) {
+            out.write(header(zeroName, "", zeroSize, false, '0', "", false, 0644));
+            byte[] zeros = new byte[1 << 16];
+            for (long left = zeroSize; left > 0; ) {
+                int n = (int) Math.min(zeros.length, left);
+                out.write(zeros, 0, n);
+                left -= n;
+            }
+            out.write(new byte[(int) ((BLOCK - zeroSize % BLOCK) % BLOCK)]);
+            out.write(header(name, "", data.length, false, '0', "", false, 0644));
+            out.write(data);
+            out.write(new byte[(BLOCK - data.length % BLOCK) % BLOCK]);
+            out.write(new byte[2 * BLOCK]);
+        }
+    }
+
+    /**
+     * Writes a zip with one entry of zero bytes, without holding the entry in memory. The entry size is not known when
+     * the entry starts, so the writer records it after the data and the central directory holds the true size.
+     *
+     * @param target the file to write
+     * @param name the entry name
+     * @param size the entry size in bytes
+     * @throws IOException when the file cannot be written
+     */
+    public static void writeZipOfZeros(Path target, String name, long size) throws IOException {
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(target))) {
+            zip.putNextEntry(new ZipEntry(name));
+            byte[] zeros = new byte[1 << 16];
+            for (long left = size; left > 0; ) {
+                int n = (int) Math.min(zeros.length, left);
+                zip.write(zeros, 0, n);
+                left -= n;
+            }
+            zip.closeEntry();
+        }
+    }
+
+    /**
+     * Returns a zip whose central directory and local headers state another uncompressed size than the data holds.
+     *
+     * @param zip a zip with one entry
+     * @param declared the size to state
+     * @return the zip bytes
+     */
+    public static byte[] zipWithDeclaredSize(byte[] zip, long declared) {
+        byte[] copy = zip.clone();
+        patchZipField(copy, 0x04034b50, 22, declared);
+        patchZipField(copy, 0x02014b50, 24, declared);
+        return copy;
+    }
+
+    /**
+     * Returns a zip whose central directory states a compressed size of half the true one, so the entry data ends
+     * inside the compressed stream as far as a reader that trusts the directory can tell.
+     *
+     * @param zip a zip with one entry
+     * @return the zip bytes
+     */
+    public static byte[] zipWithHalfTheCompressedSize(byte[] zip) {
+        byte[] copy = zip.clone();
+        int header = findSignature(copy, 0x02014b50);
+        long size = readLe32(copy, header + 20);
+        patchZipField(copy, 0x02014b50, 20, size / 2);
+        return copy;
+    }
+
+    private static void patchZipField(byte[] zip, int signature, int offset, long value) {
+        int header = findSignature(zip, signature);
+        for (int i = 0; i < 4; i++) {
+            zip[header + offset + i] = (byte) (value >>> (8 * i));
+        }
+    }
+
+    private static long readLe32(byte[] bytes, int offset) {
+        long value = 0;
+        for (int i = 3; i >= 0; i--) {
+            value = (value << 8) | (bytes[offset + i] & 0xff);
+        }
+        return value;
+    }
+
+    private static int findSignature(byte[] bytes, int signature) {
+        for (int i = 0; i + 4 <= bytes.length; i++) {
+            if (readLe32(bytes, i) == (signature & 0xffffffffL)) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException("no zip header with that signature");
+    }
+
+    /**
      * Starts a zip builder.
      *
      * @return an empty builder

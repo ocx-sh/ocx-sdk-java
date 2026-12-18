@@ -833,6 +833,7 @@ class CacheTest {
 
     @Test
     @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    @Timeout(300)
     void identityIgnoresUserNameProperty() throws Exception {
         host();
         for (String userName : new String[] {"?", "root"}) {
@@ -845,10 +846,17 @@ class CacheTest {
                             System.getProperty("java.class.path"),
                             CacheChildMain.class.getName(),
                             root.toString());
-            builder.redirectErrorStream(true);
+            Path log = Files.createTempFile(temp, "child", ".out");
+            builder.redirectErrorStream(true).redirectOutput(log.toFile());
             Process child = builder.start();
-            String out = new String(child.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(child.waitFor(120, java.util.concurrent.TimeUnit.SECONDS), out);
+            boolean exited;
+            try {
+                exited = child.waitFor(120, java.util.concurrent.TimeUnit.SECONDS);
+            } finally {
+                child.destroyForcibly();
+            }
+            String out = Files.readString(log);
+            assertTrue(exited, "[" + userName + "] the child did not exit: " + out);
             assertEquals(0, child.exitValue(), "[" + userName + "] " + out);
             assertTrue(out.contains("OK 0.7.0"), "[" + userName + "] " + out);
             assertEquals(uidOf(temp), uidOf(root.resolve("ocx-sdk")), "[" + userName + "]");

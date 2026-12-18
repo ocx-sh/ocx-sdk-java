@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.Contract;
 import sh.ocx.sdk.Handshake;
@@ -63,8 +66,17 @@ class ProvisionIntegrationTest {
         assumeTrue(
                 expect.equals(refusedSide ? "refuse" : "accept"),
                 "this test describes the other binding side");
-        RAN.incrementAndGet();
     }
+
+    /** A case counts only when its body completed: an aborted assumption is not a case that ran. */
+    @RegisterExtension
+    static final TestWatcher COUNTER =
+            new TestWatcher() {
+                @Override
+                public void testSuccessful(ExtensionContext context) {
+                    RAN.incrementAndGet();
+                }
+            };
 
     @AfterAll
     static void eachSideRanItsFloor() {

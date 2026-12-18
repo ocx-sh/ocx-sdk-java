@@ -96,6 +96,16 @@ class Parity(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out.strip(), f"knob parity SKIPPED: {gone} not found")
 
+    def test_changed_vendored_byte_fails_without_an_installer_checkout(self):
+        root = self.tree()
+        with (root / "vendored" / "jvm-knobs.toml").open("a") as f:
+            f.write("# edited\n")
+        gone = root / "nope"
+        code, out, err = self.run_main("--vendored", str(root / "vendored"), "--installer", str(gone))
+        self.assertEqual(code, 1)
+        self.assertIn("jvm-knobs.toml", err)
+        self.assertEqual(out.strip(), f"knob parity SKIPPED: {gone} not found")
+
     def test_require_makes_absence_fail(self):
         root = self.tree()
         gone = root / "nope"

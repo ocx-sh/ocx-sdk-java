@@ -30,6 +30,10 @@ final class DisplayUrl {
         int at = authority.lastIndexOf('@');
         if (at >= 0) {
             authority = authority.substring(at + 1);
+        } else if (authority.indexOf(':') >= 0 && tail.indexOf('@') >= 0) {
+            // A password with a '/', '?' or '#' ends the authority early, so the userinfo reaches
+            // into the tail.
+            return UNREADABLE;
         }
         int cut = indexOfAny(tail, "?#");
         if (cut >= 0) {

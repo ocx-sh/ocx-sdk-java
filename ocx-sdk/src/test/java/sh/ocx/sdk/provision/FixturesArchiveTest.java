@@ -271,7 +271,10 @@ class FixturesArchiveTest {
     }
 
     @Test
-    @EnabledOnOs(OS.LINUX)
+    @EnabledOnOs(
+            value = OS.LINUX,
+            disabledReason =
+                    "lists the archives with the system tar, which only the Linux leg of verify-deep has")
     void tarListsTheSameMembersAsTheFixtureWroteForWellFormedArchives() throws Exception {
         Map<String, List<String>> cases = new LinkedHashMap<>();
         Map<String, byte[]> archives = new LinkedHashMap<>();
@@ -346,7 +349,16 @@ class FixturesArchiveTest {
         assertEquals(Binaries.binaryName(), garbage.getFileName().toString());
         byte[] bytes = Files.readAllBytes(garbage);
         assertEquals(4096, bytes.length);
-        assertNotEquals('#', bytes[0], "no script header");
+        String head =
+                new String(
+                        bytes,
+                        0,
+                        Binaries.GARBAGE_INTERPRETER.length() + 2,
+                        StandardCharsets.US_ASCII);
+        assertEquals("#!" + Binaries.GARBAGE_INTERPRETER, head, "the interpreter line");
+        assertFalse(
+                Files.exists(Path.of(Binaries.GARBAGE_INTERPRETER)),
+                "the interpreter must not exist");
         assertFalse(Binaries.standIn().length == 0);
         Path again = Binaries.garbage();
         assertNotEquals(garbage, again, "each call writes into its own directory");

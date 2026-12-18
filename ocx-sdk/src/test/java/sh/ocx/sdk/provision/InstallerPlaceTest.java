@@ -26,6 +26,8 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.provision.OcxProvisionException.Kind;
@@ -435,6 +437,29 @@ class InstallerPlaceTest {
         }
         assertEquals(Source.DOWNLOAD, found.getSource());
         assertEquals(List.of(), leftovers(), "the emptied staging directory is removed");
+    }
+
+    @Test
+    @DisabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "the test plants a symbolic link, which needs a privilege on Windows")
+    void onWindowsForceNeverWritesThroughALinkedEntry() throws IOException {
+        Cache cache = cache();
+        Path outside = Files.createDirectory(temp.resolve("outside"));
+        Path outsideBinary = Files.write(outside.resolve("ocx.exe"), OLD);
+        Path outsideRecord = Files.write(outside.resolve("source.json"), OLD);
+        Path entry = cache.createVersionDir(VERSION).resolve(WINDOWS.cacheTarget());
+        Files.createSymbolicLink(entry, outside);
+        Found found =
+                installer(options(WINDOWS, true), new TestSmoke((source, call) -> true))
+                        .placeAndAccept(cache, row(WINDOWS), WINDOWS, staged(cache, WINDOWS, NEW));
+        assertEquals(Source.DOWNLOAD, found.getSource());
+        assertEquals("the old binary", content(outsideBinary));
+        assertEquals("the old binary", content(outsideRecord));
+        assertEquals(List.of(), operations.stream().filter(o -> !o.startsWith("move")).toList());
+        assertFalse(Files.isSymbolicLink(entry), "the link was moved aside, not followed");
+        assertEquals("the new binary", content(entry.resolve("ocx.exe")));
+        assertEquals(List.of(), leftovers());
     }
 
     // ---- step 16: accept --------------------------------------------------------------------
