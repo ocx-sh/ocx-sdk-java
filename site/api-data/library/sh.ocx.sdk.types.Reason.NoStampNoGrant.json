@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.Reason.NoStampNoGrant",
+  "name": "Reason.NoStampNoGrant",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "Reason", "r": "sh.ocx.sdk.types.Reason"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.Reason",
+  "doc": {
+    "summary": "No valid stamp and no matching grant &#x2014; with the project's derived source set and the\ngrants it was tested against, so the user can see what to add.",
+    "body": "Also surfaces a\n<code>paths</code> **near-miss**: an entry differing from the canonical directory only by\nASCII case."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    },
+    {
+      "from": [{"t": "Reason", "r": "sh.ocx.sdk.types.Reason"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getDerivedSources",
+      "id": "getDerivedSources",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The source set derived from <code>ocx.lock</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPathsTested",
+      "id": "getPathsTested",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The <code>paths</code> entries compared against the canonical directory.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getNamespacesTested",
+      "id": "getNamespacesTested",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The <code>namespaces</code> patterns the derived sources were matched against.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

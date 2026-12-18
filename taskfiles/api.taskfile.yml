@@ -1,0 +1,15 @@
+version: '3'
+
+tasks:
+  generate:
+    desc: Regenerate site/api-data from the sources of ocx-sdk and ocx-gradle-plugin (the doclet of tools/apidoc runs under javadoc)
+    cmds:
+      - "{{.PYTHON}} scripts/api_data.py generate"
+  check:
+    desc: Regenerate the API data into a temporary directory and diff it against site/api-data
+    cmds:
+      - "{{.PYTHON}} scripts/api_data.py check"
+  test:
+    desc: Run the doclet over tools/apidoc/fixture and compare with the golden data, a second run and the failing sources
+    cmds:
+      - "{{.PYTHON}} scripts/api_data.py fixture"

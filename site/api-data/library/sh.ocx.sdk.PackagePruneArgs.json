@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackagePruneArgs",
+  "name": "PackagePruneArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package prune</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "package_",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPrerelease",
+      "id": "withPrerelease-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Select every build of this pre-release and its rolling tag, e.g.",
+        "body": "<code>0.5.0-canary</code>"
+      }
+    },
+    {
+      "name": "withKeepBuilds",
+      "id": "withKeepBuilds-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "With <code>--prerelease</code>: keep the newest N builds and the rolling tag (N &gt;= 1)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withForce",
+      "id": "withForce-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Delete tags the index does not mark ephemeral, or with no index to ask.",
+        "body": "A forced tag's index\nrow stays until a reviewed announce removes it"
+      }
+    },
+    {
+      "name": "withTagsFile",
+      "id": "withTagsFile-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Append each gone tag the index lists, one per line, for <code>ocx package announce\n--tags-file</code>.",
+        "body": "Creates the file if absent and keeps the tags already in it. Written on\nevery run that gets past selection, empty included and even when the run then fails partway,\nnever on a dry run. A forced delete of a tag the index does not list writes nothing"
+      }
+    },
+    {
+      "name": "withForge",
+      "id": "withForge-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Delete through this forge's package API, for a registry that has no tag DELETE\n(<code>github</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDryRun",
+      "id": "withDryRun-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Run the safeguard and report; delete nothing, write nothing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTags",
+      "id": "withTags-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Delete exactly these tags",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

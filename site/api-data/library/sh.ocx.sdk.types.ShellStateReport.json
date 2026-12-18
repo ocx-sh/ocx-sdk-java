@@ -1,0 +1,309 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ShellStateReport",
+  "name": "ShellStateReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "What <code>ocx shell state</code> reports: all derived, none of it mutating.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getOcxHome",
+      "id": "getOcxHome",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>$OCX_HOME</code>.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getOcxHomePresent",
+      "id": "getOcxHomePresent",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether <code>$OCX_HOME</code> exists on disk.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getShellIntegrationInstalled",
+      "id": "getShellIntegrationInstalled",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether <code>ocx self setup</code> has ever wired this machine's shell.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getToolchainTree",
+      "id": "getToolchainTree",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The **resolved toolchain tree**, a machine-readable contract field.",
+        "body": "A\n<code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getToolchainBin",
+      "id": "getToolchainBin",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The **PATH-facing trampoline directory** for the same tier, which a consumer outside ocx puts\non <code>PATH</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getActivate",
+      "id": "getActivate",
+      "modifiers": ["public"],
+      "returns": [{"t": "ActivateMode", "r": "sh.ocx.sdk.types.ActivateMode"}],
+      "doc": {
+        "summary": "The **effective** <code>activate</code> mode, past the whole ladder.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPinned",
+      "id": "getPinned",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "The **effective** <code>pinned</code> value, resolved through the same ladder.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getLockRefusal",
+      "id": "getLockRefusal",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Why the project's <code>ocx.lock</code> refuses composition, when it does, as text.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCarrierPresent",
+      "id": "getCarrierPresent",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether the <code>__OCX_ENV_STATE</code> carrier is set at all.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCarrierBytes",
+      "id": "getCarrierBytes",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The carrier's encoded length in bytes, measured against the carrier cap.",
+        "body": "A\n<code>ByteSize</code>."
+      }
+    },
+    {
+      "name": "getEnvState",
+      "id": "getEnvState",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvStateReport", "r": "sh.ocx.sdk.types.EnvStateReport"}],
+      "doc": {
+        "summary": "The decoded execution state, **rendered as fields, never as base64**.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBinaryPin",
+      "id": "getBinaryPin",
+      "modifiers": ["public"],
+      "returns": [{"t": "BinaryPinReport", "r": "sh.ocx.sdk.types.BinaryPinReport"}],
+      "doc": {
+        "summary": "The <code>ocx</code> binary generated launchers re-enter, and whether it is still there.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFingerprintCurrent",
+      "id": "getFingerprintCurrent",
+      "modifiers": ["public"],
+      "returns": [{"t": "FingerprintStatus", "r": "sh.ocx.sdk.types.FingerprintStatus"}],
+      "doc": {
+        "summary": "Whether the state's recorded <code>fp</code> still matches the watch set on disk now.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getWatchSet",
+      "id": "getWatchSet",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "WatchMember", "r": "sh.ocx.sdk.types.WatchMember"}, ">"],
+      "doc": {
+        "summary": "The watch set, with each member's presence, size and modification time.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getProjectDir",
+      "id": "getProjectDir",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The project the CWD walk resolved, canonicalized; absent when none resolved.",
+        "body": "A\n<code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getProjectKey",
+      "id": "getProjectKey",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The 16-hex state key of <code>project_dir</code>; absent with it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getProjectStamped",
+      "id": "getProjectStamped",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether a usable consent stamp exists for that key; an unusable stamp counts as absent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getGrant",
+      "id": "getGrant",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Grant", "r": "sh.ocx.sdk.types.Grant"}],
+      "doc": {
+        "summary": "**Which clause activated this project**; absent when it is inert.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getStampWrittenAt",
+      "id": "getStampWrittenAt",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "When the consent stamp was written, when there is one.",
+        "body": "A <code>Timestamp</code>."
+      }
+    },
+    {
+      "name": "getPriors",
+      "id": "getPriors",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "PriorStatus", "r": "sh.ocx.sdk.types.PriorStatus"}, ">"],
+      "doc": {
+        "summary": "Prior intactness for each constant the project scope owns.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getHook",
+      "id": "getHook",
+      "modifiers": ["public"],
+      "returns": [{"t": "HookStatus", "r": "sh.ocx.sdk.types.HookStatus"}],
+      "doc": {
+        "summary": "The hook's enablement and the rung that decided it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getYieldedTo",
+      "id": "getYieldedTo",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Observation", "r": "sh.ocx.sdk.types.Observation"}, ">"],
+      "doc": {
+        "summary": "Every coexisting tool observed live in this shell.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getInertReason",
+      "id": "getInertReason",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Reason", "r": "sh.ocx.sdk.types.Reason"}],
+      "doc": {
+        "summary": "Why the shell is not active, when it is not &#x2014; **the command's reason to exist**.",
+        "body": "Absent when the project is active."
+      }
+    },
+    {
+      "name": "getNotes",
+      "id": "getNotes",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Note", "r": "sh.ocx.sdk.types.Note"}, ">"],
+      "doc": {
+        "summary": "Reason rows that explain an answer without being an inertness verdict of their own.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ShellStateReport", "r": "sh.ocx.sdk.types.ShellStateReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

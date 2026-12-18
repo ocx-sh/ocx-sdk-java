@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxToolSpec",
+  "name": "OcxToolSpec",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "The block of <code><a data-ref=\"sh.ocx.gradle.OcxExtension#launcherFor-Action\">OcxExtension#launcherFor(org.gradle.api.Action)</a></code>: bindings, groups, the project file and the host\nkey of one launcher.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getBindings",
+      "id": "getBindings",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "ListProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ListProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The bindings of <code>ocx.toml</code> to compose; at least one is required.",
+        "body": "",
+        "returns": "the bindings"
+      }
+    },
+    {
+      "name": "getGroups",
+      "id": "getGroups",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "ListProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ListProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The groups of <code>ocx.toml</code>; the convention is the extension's groups.",
+        "body": "",
+        "returns": "the groups"
+      }
+    },
+    {
+      "name": "getProjectFile",
+      "id": "getProjectFile",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "RegularFileProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/RegularFileProperty.html"}],
+      "doc": {
+        "summary": "The project file this launcher reads; the convention is the project file of the extension.",
+        "body": "<p>Set it to run tools of another <code>ocx.toml</code>. Its sibling <code>ocx.lock</code> must exist: the plugin never\nwrites it, so run <code>ocx lock</code> for that file. The plugin passes the file to <code>ocx</code> as <code>--project</code>.\nThe launcher key holds the content of both files and never their path. A value set here changes only this\nlauncher; <code>ocxLock</code>, <code>ocxPull</code> and <code>ocxVerify</code> keep handling the project file of the root\nextension. The value is read when the launcher is read, so a later assignment to the extension's file reaches a\nlauncher that did not set its own.</p>",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getHostIndependent",
+      "id": "getHostIndependent",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}, ">"],
+      "doc": {
+        "summary": "Whether the launcher leaves the host out of its key; the convention is the extension's value.",
+        "body": "",
+        "returns": "the flag"
+      }
+    }
+  ]
+}

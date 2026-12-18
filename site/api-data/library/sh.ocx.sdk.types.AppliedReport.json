@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.AppliedReport",
+  "name": "AppliedReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "One value ocx applied to an environment.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getKey",
+      "id": "getKey",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Environment-variable name.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The exact string ocx wrote.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getKind",
+      "id": "getKind",
+      "modifiers": ["public"],
+      "returns": [{"t": "ValueKindReport", "r": "sh.ocx.sdk.types.ValueKindReport"}],
+      "doc": {
+        "summary": "How the value combines.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSeparator",
+      "id": "getSeparator",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The effective list separator; present only for a <code>list</code> record.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPreExisting",
+      "id": "getPreExisting",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "The element was already present and was only moved; reverting keeps it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOwner",
+      "id": "getOwner",
+      "modifiers": ["public"],
+      "returns": [{"t": "OwnerReport", "r": "sh.ocx.sdk.types.OwnerReport"}],
+      "doc": {
+        "summary": "Who applied it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getScope",
+      "id": "getScope",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "ScopeIdReport", "r": "sh.ocx.sdk.types.ScopeIdReport"}],
+      "doc": {
+        "summary": "The scope of a session record.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOrigin",
+      "id": "getOrigin",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "OriginReport", "r": "sh.ocx.sdk.types.OriginReport"}],
+      "doc": {
+        "summary": "The origin of a session record.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPrior",
+      "id": "getPrior",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "PriorReport", "r": "sh.ocx.sdk.types.PriorReport"}],
+      "doc": {
+        "summary": "What a constant held before; absent for a path or list record.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "AppliedReport", "r": "sh.ocx.sdk.types.AppliedReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

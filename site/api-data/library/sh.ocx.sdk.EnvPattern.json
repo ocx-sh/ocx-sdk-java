@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.EnvPattern",
+  "name": "EnvPattern",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "A public variable whose name carries one <code>{...}</code> placeholder, such as one variable per registry.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getPattern",
+      "id": "getPattern",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The declared name, placeholder included.",
+        "body": "",
+        "returns": "the pattern"
+      }
+    },
+    {
+      "name": "fill",
+      "id": "fill-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "params": [
+        {
+          "name": "segment",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The name with the placeholder replaced by <code>segment</code>, exactly as given: the SDK neither changes\nthe case nor the characters of the segment.",
+        "body": "",
+        "params": {
+          "segment": "the text that stands for the placeholder"
+        },
+        "returns": "the variable name"
+      }
+    },
+    {
+      "name": "isSecret",
+      "id": "isSecret",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether the value of a variable of this pattern must stay out of logs.",
+        "body": "",
+        "returns": "true for a secret variable"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

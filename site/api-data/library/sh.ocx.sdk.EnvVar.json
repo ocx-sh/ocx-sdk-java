@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.EnvVar",
+  "name": "EnvVar",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "One variable <code>ocx</code> documents as public.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getName",
+      "id": "getName",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The declared name, with the placeholder of a pattern kept.",
+        "body": "",
+        "returns": "the name"
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The kind of value the variable takes, as the contract spells it.",
+        "body": "",
+        "returns": "the value kind"
+      }
+    },
+    {
+      "name": "getSummary",
+      "id": "getSummary",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "What the variable does, in one line.",
+        "body": "",
+        "returns": "the summary"
+      }
+    },
+    {
+      "name": "isSecret",
+      "id": "isSecret",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether the value of this variable must stay out of logs.",
+        "body": "",
+        "returns": "true for a secret variable"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

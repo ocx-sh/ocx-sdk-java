@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Handshake",
+  "name": "Handshake",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "What the running <code>ocx</code> binary reports about itself.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getVersion",
+      "id": "getVersion",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The version text the binary printed.",
+        "body": "",
+        "returns": "the version, or <code>unknown</code> when the binary printed none"
+      }
+    },
+    {
+      "name": "getContract",
+      "id": "getContract",
+      "modifiers": ["public"],
+      "returns": [{"t": "ContractVersions", "r": "sh.ocx.sdk.types.ContractVersions"}],
+      "doc": {
+        "summary": "The contract versions the binary reports.",
+        "body": "",
+        "returns": "the errors, command and report versions"
+      }
+    }
+  ]
+}

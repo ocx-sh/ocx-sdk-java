@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxSpawnException",
+  "name": "OcxSpawnException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "The process could not be started or waited on, its output stayed open after it exited, or a stream of\nthe caller failed.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand", "isRetryable"]
+    }
+  ]
+}

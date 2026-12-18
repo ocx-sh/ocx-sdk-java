@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.BundleMetadataVersion",
+  "name": "BundleMetadataVersion",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Bundle metadata format version.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "CODE_1",
+      "id": "CODE_1",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BundleMetadataVersion", "r": "sh.ocx.sdk.types.BundleMetadataVersion"}],
+      "doc": {
+        "summary": "The first bundle metadata format.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-long",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "BundleMetadataVersion", "r": "sh.ocx.sdk.types.BundleMetadataVersion"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "BundleMetadataVersion", "r": "sh.ocx.sdk.types.BundleMetadataVersion"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": ["long"],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonNumber", "r": "sh.ocx.sdk.json.JsonNumber"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

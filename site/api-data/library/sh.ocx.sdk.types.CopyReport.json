@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.CopyReport",
+  "name": "CopyReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Result of <code>ocx package copy</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getSource",
+      "id": "getSource",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The source reference as given.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getTarget",
+      "id": "getTarget",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The resolved target reference.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "CopyStatus", "r": "sh.ocx.sdk.types.CopyStatus"}],
+      "doc": {
+        "summary": "<code>copied</code>, or <code>would_copy</code> under <code>--dry-run</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getManifests",
+      "id": "getManifests",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "CopiedPlatformRow", "r": "sh.ocx.sdk.types.CopiedPlatformRow"}, ">"],
+      "doc": {
+        "summary": "One row per platform manifest the target offers after this copy, including any it already had\nthat the source does not ship.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRollingTagsWritten",
+      "id": "getRollingTagsWritten",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Rolling tags written in addition to the target's own tag.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getKeepTagsWritten",
+      "id": "getKeepTagsWritten",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Digest-named <code>__ocx.keep.&lt;algorithm&gt;-&lt;hex&gt;</code> tags written, one per\ndistinct manifest.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCopiedReferrerCount",
+      "id": "getCopiedReferrerCount",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "Referrer manifests carried over &#x2014; signatures, SBOMs, attestations.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCopiedSidecarCount",
+      "id": "getCopiedSidecarCount",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "cosign <code>&lt;algorithm&gt;-&lt;hex&gt;.{sig,att,sbom}</code> sidecar tags carried over.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSidecarConflicts",
+      "id": "getSidecarConflicts",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Sidecar tags the target already held under a different manifest, and this copy therefore\nrefused to overwrite.",
+        "body": "Non-empty means exit 65."
+      }
+    },
+    {
+      "name": "getBlobCounts",
+      "id": "getBlobCounts",
+      "modifiers": ["public"],
+      "returns": [{"t": "BlobCounts", "r": "sh.ocx.sdk.types.BlobCounts"}],
+      "doc": {
+        "summary": "Blob traffic, summed over every platform.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDescriptionStatus",
+      "id": "getDescriptionStatus",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "DescriptionOutcome", "r": "sh.ocx.sdk.types.DescriptionOutcome"}],
+      "doc": {
+        "summary": "What became of the repository description; absent when <code>--with-description</code> was\nnot passed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "CopyReport", "r": "sh.ocx.sdk.types.CopyReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Stdio",
+  "name": "Stdio",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "Where a stream call sends the child's output, and where it reads the child's input.",
+    "body": "<p>Immutable. The two sinks are required, the source is optional; pass\n<code>java.io.OutputStream.nullOutputStream()</code> to discard a stream. The SDK never closes a stream of the caller,\nand only its pump threads touch one. Two limits hold. A lone JSON object on stdout, finished or not, with only\nwhitespace after it, is held back until the child exits, a further non-whitespace byte arrives, or 64 KiB are\nheld, so a request-and-response tool stalls. A background process that keeps the inherited stdout or stderr fails\nthe call after the tool exits; redirect its output. For the stdin limit see <code><a data-ref=\"sh.ocx.sdk.Stdio#withStdin-InputStream\">withStdin(java.io.InputStream)</a></code>.</p>"
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-OutputStream-OutputStream",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "stdout",
+          "type": [{"t": "OutputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html"}]
+        },
+        {
+          "name": "stderr",
+          "type": [{"t": "OutputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sends the child's stdout and stderr to the given sinks; the child reads end of file on stdin at once.",
+        "body": "",
+        "params": {
+          "stdout": "receives every byte the child writes to stdout, except an error document of\n    <code>ocx</code>",
+          "stderr": "receives every byte the child writes to stderr"
+        }
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withStdin",
+      "id": "withStdin-InputStream",
+      "modifiers": ["public"],
+      "returns": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}],
+      "params": [
+        {
+          "name": "stdin",
+          "type": [{"t": "InputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/InputStream.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Returns a copy that feeds the child's stdin from <code>stdin</code> up to its end of file.",
+        "body": "<p>A <code>read</code> in progress when the call ends may finish later, its bytes are discarded, and\nits thread lives until that <code>read</code> returns. Close or end a stdin that never reaches end of\nfile.</p>",
+        "params": {
+          "stdin": "the source of the child's input"
+        },
+        "returns": "a copy of this object with the source set"
+      }
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ValueKindReport",
+  "name": "ValueKindReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "How an applied value combines with the variable's existing value.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "PATH",
+      "id": "PATH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ValueKindReport", "r": "sh.ocx.sdk.types.ValueKindReport"}],
+      "doc": {
+        "summary": "A path-list element, prepended.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LIST",
+      "id": "LIST",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ValueKindReport", "r": "sh.ocx.sdk.types.ValueKindReport"}],
+      "doc": {
+        "summary": "A list element joined by a separator.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONSTANT",
+      "id": "CONSTANT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ValueKindReport", "r": "sh.ocx.sdk.types.ValueKindReport"}],
+      "doc": {
+        "summary": "The whole value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ValueKindReport", "r": "sh.ocx.sdk.types.ValueKindReport"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ValueKindReport", "r": "sh.ocx.sdk.types.ValueKindReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

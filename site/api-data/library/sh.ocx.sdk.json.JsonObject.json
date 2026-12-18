@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.json",
+  "id": "sh.ocx.sdk.json.JsonObject",
+  "name": "JsonObject",
+  "kind": "RECORD",
+  "modifiers": ["public", "final"],
+  "implements": [
+    [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+  ],
+  "recordComponents": [
+    {
+      "name": "members",
+      "type": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}, ">"]
+    }
+  ],
+  "doc": {
+    "summary": "A JSON object.",
+    "body": "Members keep the order they were read in.",
+    "params": {
+      "members": "the members, copied into an unmodifiable map"
+    }
+  },
+  "inherited": [
+    {
+      "from": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "names": ["at"]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-Map",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "members",
+          "type": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Copies the members; a key holding a lone surrogate is refused.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "get",
+      "id": "get-String",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "params": [
+        {
+          "name": "key",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Reads one member.",
+        "body": "",
+        "params": {
+          "key": "the member name"
+        },
+        "returns": "the member; <code>null</code> when absent, <code><a data-ref=\"sh.ocx.sdk.json.JsonNull#INSTANCE\">JsonNull#INSTANCE</a></code> when <code>null</code> on the wire"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Compact JSON text, as <code>Json.writeUtf8</code> writes it.",
+        "body": "Strings and structure match serde_json's compact\nform byte for byte; a number is its stored lexeme, which serde_json may rewrite.",
+        "returns": "the compact JSON text"
+      }
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public", "final"],
+      "returns": ["int"]
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public", "final"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "o",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "members",
+      "id": "members",
+      "modifiers": ["public"],
+      "returns": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}, ">"]
+    }
+  ]
+}

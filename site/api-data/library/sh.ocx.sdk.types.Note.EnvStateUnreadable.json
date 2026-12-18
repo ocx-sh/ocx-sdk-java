@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.Note.EnvStateUnreadable",
+  "name": "Note.EnvStateUnreadable",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "Note", "r": "sh.ocx.sdk.types.Note"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.Note",
+  "doc": {
+    "summary": "<code>__OCX_ENV_STATE</code> is set and cannot be read, so its payload is ignored.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    },
+    {
+      "from": [{"t": "Note", "r": "sh.ocx.sdk.types.Note"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getMajor",
+      "id": "getMajor",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The major this ocx reads.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFoundMajor",
+      "id": "getFoundMajor",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The major the header carries, when the header parsed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReason",
+      "id": "getReason",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Why the value was refused, as a stable slug.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getField",
+      "id": "getField",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The record or payload field that failed validation; present for <code>invalid</code>\nonly.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

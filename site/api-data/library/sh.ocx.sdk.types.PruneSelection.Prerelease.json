@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.PruneSelection.Prerelease",
+  "name": "PruneSelection.Prerelease",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "PruneSelection", "r": "sh.ocx.sdk.types.PruneSelection"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.PruneSelection",
+  "doc": {
+    "summary": "Every build of one pre-release, plus its rolling tag.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    },
+    {
+      "from": [{"t": "PruneSelection", "r": "sh.ocx.sdk.types.PruneSelection"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getPrerelease",
+      "id": "getPrerelease",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "A pre-release without a build, e.g.",
+        "body": "<code>0.5.0-canary</code>. A\n<code>PackageVersion</code>."
+      }
+    },
+    {
+      "name": "getKeepBuildCount",
+      "id": "getKeepBuildCount",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "Keep the newest this many builds and the rolling tag; 0 selects every build.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.json",
+  "id": "sh.ocx.sdk.json.JsonValue",
+  "name": "JsonValue",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract", "sealed"],
+  "doc": {
+    "summary": "A JSON value as <code>ocx</code> printed it.",
+    "body": "The six kinds are closed by RFC 8259, so the type is sealed."
+  },
+  "subtypes": [
+    "sh.ocx.sdk.json.JsonArray",
+    "sh.ocx.sdk.json.JsonBoolean",
+    "sh.ocx.sdk.json.JsonNull",
+    "sh.ocx.sdk.json.JsonNumber",
+    "sh.ocx.sdk.json.JsonObject",
+    "sh.ocx.sdk.json.JsonString"
+  ],
+  "methods": [
+    {
+      "name": "at",
+      "id": "at-String",
+      "modifiers": ["public", "default"],
+      "returns": ["@Nullable ", {"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "params": [
+        {
+          "name": "pointer",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Looks a value up by RFC 6901 pointer.",
+        "body": "",
+        "params": {
+          "pointer": "the pointer; the empty pointer addresses this value"
+        },
+        "returns": "the value at the pointer, or <code>null</code> when nothing is there or the pointer is malformed"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Compact JSON text, as <code>Json.writeUtf8</code> writes it.",
+        "body": "Strings and structure match serde_json's compact\nform byte for byte; a number is its stored lexeme, which serde_json may rewrite.",
+        "returns": "the compact JSON text"
+      }
+    }
+  ]
+}

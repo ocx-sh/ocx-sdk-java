@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageImportArgs",
+  "name": "PackageImportArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package import</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-Path",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "input",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatforms",
+      "id": "withPlatforms-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageImportArgs", "r": "sh.ocx.sdk.PackageImportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Import only this platform; repeat for several.",
+        "body": "Defaults to the host platform"
+      }
+    },
+    {
+      "name": "withPackages",
+      "id": "withPackages-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageImportArgs", "r": "sh.ocx.sdk.PackageImportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Packages to import; without any, every package the export lists.",
+        "body": "A named package may move a\ntag the local index pins differently"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

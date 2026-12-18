@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PatchPushArgs",
+  "name": "PatchPushArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx patch push</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String-Path",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifier",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "rules",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withCascade",
+      "id": "withCascade-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Update rolling tags derived from the version tag",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSign",
+      "id": "withSign-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Sign the pushed document before any tag is written",
+        "body": ""
+      }
+    },
+    {
+      "name": "withFulcioUrl",
+      "id": "withFulcioUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Fulcio CA endpoint (the keyless certificate issuer)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRekorUrl",
+      "id": "withRekorUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Rekor transparency-log endpoint [config: sigstore.{name}.rekor_url]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withIdentityTokenFile",
+      "id": "withIdentityTokenFile-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Read the OIDC identity token from this file (highest precedence)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withIdentityTokenStdin",
+      "id": "withIdentityTokenStdin-Secret",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Secret", "r": "sh.ocx.sdk.Secret"}]
+        }
+      ],
+      "doc": {
+        "summary": "Read the OIDC identity token from stdin (second precedence)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoTty",
+      "id": "withNoTty-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Suppress the interactive browser OAuth fallback (CI / headless)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSignatureFormat",
+      "id": "withSignatureFormat-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Signature wire format: bundle (default), simplesigning, or both.",
+        "body": "A sidecar appends a layer,\nnever replacing one; <code>attest</code> with no signing identity refuses it (exit 64)"
+      }
+    },
+    {
+      "name": "withKey",
+      "id": "withKey-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sign or verify with a key pair instead of keyless Sigstore",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRekorUpload",
+      "id": "withRekorUpload-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoRekorUpload",
+      "id": "withNoRekorUpload-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the Rekor entry [config: sigstore.{name}.rekor_upload]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

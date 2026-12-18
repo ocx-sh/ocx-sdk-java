@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SignatureEntry",
+  "name": "SignatureEntry",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "One discovered, verified signature.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getSignatureFormat",
+      "id": "getSignatureFormat",
+      "modifiers": ["public"],
+      "returns": [{"t": "SignatureFormat", "r": "sh.ocx.sdk.types.SignatureFormat"}],
+      "doc": {
+        "summary": "Which cosign wire shape carried this signature.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDiscoveryMethod",
+      "id": "getDiscoveryMethod",
+      "modifiers": ["public"],
+      "returns": [{"t": "DiscoveryMethod", "r": "sh.ocx.sdk.types.DiscoveryMethod"}],
+      "doc": {
+        "summary": "How the signature was found.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getKeyBackend",
+      "id": "getKeyBackend",
+      "modifiers": ["public"],
+      "returns": [{"t": "KeyBackendKind", "r": "sh.ocx.sdk.types.KeyBackendKind"}],
+      "doc": {
+        "summary": "What produced it: <code>keyless</code>, <code>file</code>, or a key-backend scheme.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReferrerDigest",
+      "id": "getReferrerDigest",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Digest of the referrer manifest or sidecar layer carrying it.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getCertificateIdentity",
+      "id": "getCertificateIdentity",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Certificate SAN (identity) embedded in the Fulcio cert.",
+        "body": "Absent under a key &#x2014; a legal\nshape, not malformed input. Registry-served, so it is untrusted input."
+      }
+    },
+    {
+      "name": "getCertificateOidcIssuer",
+      "id": "getCertificateOidcIssuer",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Certificate OIDC issuer embedded in the Fulcio cert.",
+        "body": "Absent under a key. Registry-served, so\nit is untrusted input."
+      }
+    },
+    {
+      "name": "getSignedAt",
+      "id": "getSignedAt",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Rekor <code>integratedTime</code>.",
+        "body": "A <code>Timestamp</code>."
+      }
+    },
+    {
+      "name": "getTransparencyLogIndex",
+      "id": "getTransparencyLogIndex",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "Rekor log index, the dedup key when present.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SignatureEntry", "r": "sh.ocx.sdk.types.SignatureEntry"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

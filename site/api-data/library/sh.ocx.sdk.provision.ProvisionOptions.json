@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.ProvisionOptions",
+  "name": "ProvisionOptions",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "What discovery and provision read besides the environment snapshot.",
+    "body": "Immutable; every setter returns a copy. Each value\nresolves as the setter, then its variable in the snapshot, then the default; an empty variable is unset. <code>toString</code>\nlists the names of the snapshot only and shows URLs without userinfo, query or fragment."
+  },
+  "methods": [
+    {
+      "name": "defaults",
+      "id": "defaults",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "doc": {
+        "summary": "Returns options with nothing set: every value comes from the environment or its default.",
+        "body": "",
+        "returns": "the default options"
+      }
+    },
+    {
+      "name": "withBinary",
+      "id": "withBinary-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "binary",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Names a binary to use; it is decisive like <code>OCX_BINARY_PIN</code> and checked before it.",
+        "body": "No variable names it. A\nrelative path is made absolute against <code>user.dir</code> when the call runs, so a Gradle caller passes an absolute\npath: a daemon's <code>user.dir</code> is not the project directory.",
+        "params": {
+          "binary": "the path of an <code>ocx</code> binary"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withVersion",
+      "id": "withVersion-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "version",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Names the exact version to accept and to download (<code>OCX_INSTALL_VERSION</code>).",
+        "body": "The texts <code>latest</code> and <code>\nlatest-next</code> name channels.",
+        "params": {
+          "version": "the version"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withChannel",
+      "id": "withChannel-Channel",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "channel",
+          "type": [{"t": "Channel", "r": "sh.ocx.sdk.provision.Channel"}]
+        }
+      ],
+      "doc": {
+        "summary": "Downloads the newest row of a channel when no exact version is set.",
+        "body": "No variable names it.",
+        "params": {
+          "channel": "the channel"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withDistUrl",
+      "id": "withDistUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "url",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the dist manifest URL (<code>OCX_INSTALL_DIST_URL</code>); the default is <code>https://setup.ocx.sh/dist.json</code>.",
+        "body": "",
+        "params": {
+          "url": "an https URL"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withMirrorUrl",
+      "id": "withMirrorUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "url",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Names a mirror that serves archives as <code>&lt;mirror&gt;/&lt;tag&gt;/&lt;filename&gt;</code> (<code>OCX_INSTALL_MIRROR_URL</code>).",
+        "body": "",
+        "params": {
+          "url": "an https URL"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withCaBundle",
+      "id": "withCaBundle-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "pathOrPem",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Names a PEM file path or inline PEM text that replaces the trust roots for downloads (<code>\nOCX_INSTALL_CA_BUNDLE</code>).",
+        "body": "",
+        "params": {
+          "pathOrPem": "a file path, or PEM text that contains <code>-----BEGIN</code>"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withMinVersion",
+      "id": "withMinVersion-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "version",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the lowest acceptable core version <code>X.Y.Z</code>.",
+        "body": "No variable names it.",
+        "params": {
+          "version": "the minimum version"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withCacheDir",
+      "id": "withCacheDir-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "root",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the cache root instead of the per-OS cache directory.",
+        "body": "No variable names it. A relative path is made absolute\nagainst <code>user.dir</code> when the call runs, so a Gradle caller passes an absolute path.",
+        "params": {
+          "root": "the cache root"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withForce",
+      "id": "withForce-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "force",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Installs a fresh binary even when an acceptable one exists (<code>OCX_INSTALL_FORCE</code>).",
+        "body": "",
+        "params": {
+          "force": "true to install a fresh binary"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "withEnvironment",
+      "id": "withEnvironment-Map",
+      "modifiers": ["public"],
+      "returns": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}],
+      "params": [
+        {
+          "name": "environment",
+          "type": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the snapshot every variable is read from, instead of the process environment taken at call time.",
+        "body": "The map is\ncopied. On Windows a lookup in it ignores letter case.",
+        "params": {
+          "environment": "the variables"
+        },
+        "returns": "new options"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Renders the options without a secret: the names of the snapshot, never its values, and URLs without userinfo, query\nor fragment.",
+        "body": "",
+        "returns": "the rendering"
+      }
+    }
+  ]
+}

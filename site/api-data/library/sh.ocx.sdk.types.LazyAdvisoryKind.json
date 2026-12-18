@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.LazyAdvisoryKind",
+  "name": "LazyAdvisoryKind",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "What a lazy advisory flags.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "INSTALL_PATH_ROOTED_NON_PATH_VAR",
+      "id": "INSTALL_PATH_ROOTED_NON_PATH_VAR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LazyAdvisoryKind", "r": "sh.ocx.sdk.types.LazyAdvisoryKind"}],
+      "doc": {
+        "summary": "A <code>constant</code> or <code>list</code> variable interpolating\n<code>${self.installPath}</code>, which a tool may read before the package is materialized.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNDECLARED_BINARIES",
+      "id": "UNDECLARED_BINARIES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LazyAdvisoryKind", "r": "sh.ocx.sdk.types.LazyAdvisoryKind"}],
+      "doc": {
+        "summary": "No <code>binaries</code> claim, so the deferred package's launcher names cannot be\nenumerated.",
+        "body": ""
+      }
+    },
+    {
+      "name": "COMBINED_PATH_VALUE",
+      "id": "COMBINED_PATH_VALUE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LazyAdvisoryKind", "r": "sh.ocx.sdk.types.LazyAdvisoryKind"}],
+      "doc": {
+        "summary": "A <code>path</code> value combining <code>${self.installPath}</code> with anything else,\nwhich the launcher cannot substitute.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LazyAdvisoryKind", "r": "sh.ocx.sdk.types.LazyAdvisoryKind"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LazyAdvisoryKind", "r": "sh.ocx.sdk.types.LazyAdvisoryKind"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

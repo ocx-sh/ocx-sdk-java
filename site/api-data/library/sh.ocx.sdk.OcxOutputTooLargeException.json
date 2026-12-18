@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxOutputTooLargeException",
+  "name": "OcxOutputTooLargeException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "The stdout or stderr of a buffered call passed its limit, and the process was killed.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand", "isRetryable"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getStream",
+      "id": "getStream",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The stream that passed its limit.",
+        "body": "",
+        "returns": "<code>stdout</code> or <code>stderr</code>"
+      }
+    },
+    {
+      "name": "getLimit",
+      "id": "getLimit",
+      "modifiers": ["public"],
+      "returns": ["long"],
+      "doc": {
+        "summary": "The limit that was passed.",
+        "body": "",
+        "returns": "the limit in bytes"
+      }
+    }
+  ]
+}

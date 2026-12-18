@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxExecResult",
+  "name": "OcxExecResult",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "extends": [
+    [{"t": "Serializable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html"}]
+  ],
+  "doc": {
+    "summary": "The result of a tool run.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getExitValue",
+      "id": "getExitValue",
+      "modifiers": ["public", "abstract"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "Returns the exit value of the tool.",
+        "body": "",
+        "returns": "the exit value"
+      }
+    },
+    {
+      "name": "assertNormalExitValue",
+      "id": "assertNormalExitValue",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OcxExecResult", "r": "sh.ocx.gradle.OcxExecResult"}],
+      "doc": {
+        "summary": "Throws when the exit value is not zero.",
+        "body": "",
+        "returns": "this result",
+        "throws": [
+          {
+            "type": [{"t": "OcxToolException", "r": "sh.ocx.gradle.OcxToolException"}],
+            "doc": "when the exit value is not zero"
+          }
+        ]
+      }
+    }
+  ]
+}

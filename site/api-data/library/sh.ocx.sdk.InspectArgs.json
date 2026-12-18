@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.InspectArgs",
+  "name": "InspectArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx inspect</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withResolve",
+      "id": "withResolve-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Select this host's leaf and emit its metadata plus the OCI resolution chain",
+        "body": ""
+      }
+    },
+    {
+      "name": "withClosure",
+      "id": "withClosure-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compute each binding's dependency closure from metadata alone, without installing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNames",
+      "id": "withNames-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Binding names to inspect; defaults to every binding in the selected groups",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

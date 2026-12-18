@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.EntrySource.Package",
+  "name": "EntrySource.Package",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "EntrySource", "r": "sh.ocx.sdk.types.EntrySource"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.EntrySource",
+  "doc": {
+    "summary": "Declared by the package itself.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "EntrySource", "r": "sh.ocx.sdk.types.EntrySource"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    },
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

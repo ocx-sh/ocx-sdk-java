@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxException",
+  "name": "OcxException",
+  "kind": "CLASS",
+  "modifiers": ["public", "abstract"],
+  "extends": [
+    [{"t": "RuntimeException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/RuntimeException.html"}]
+  ],
+  "doc": {
+    "summary": "The root of every failure of the SDK.",
+    "body": "It is unchecked, so a Kotlin or Groovy caller and a lambda need no\ndeclaration.\n\n<p>The constructor is package-private, so no code outside this package adds a kind. Branch on the class\nand on the typed getters, never on the message.</p>"
+  },
+  "subtypes": [
+    "sh.ocx.sdk.OcxBinaryNotFoundException",
+    "sh.ocx.sdk.OcxCancelledException",
+    "sh.ocx.sdk.OcxContractMismatchException",
+    "sh.ocx.sdk.OcxDecodeException",
+    "sh.ocx.sdk.OcxExitedException",
+    "sh.ocx.sdk.OcxFailedException",
+    "sh.ocx.sdk.OcxInvalidArgumentException",
+    "sh.ocx.sdk.OcxOutputTooLargeException",
+    "sh.ocx.sdk.OcxSpawnException",
+    "sh.ocx.sdk.OcxTimedOutException",
+    "sh.ocx.sdk.OcxUnsupportedException"
+  ],
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getCommand",
+      "id": "getCommand",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The command words as the contract spells them, such as <code>package push</code>.",
+        "body": "",
+        "returns": "the words, or null when no command ran"
+      }
+    },
+    {
+      "name": "isRetryable",
+      "id": "isRetryable",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether the same call may succeed when it runs again unchanged.",
+        "body": "",
+        "returns": "what the wire says; false unless a subclass overrides it"
+      }
+    }
+  ]
+}

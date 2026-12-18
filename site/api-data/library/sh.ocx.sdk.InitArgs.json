@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.InitArgs",
+  "name": "InitArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx init</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withConsent",
+      "id": "withConsent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "InitArgs", "r": "sh.ocx.sdk.InitArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Record a consent stamp (the default unless OCX_NO_CONSENT is set)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoConsent",
+      "id": "withNoConsent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "InitArgs", "r": "sh.ocx.sdk.InitArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Run without consenting to this project's shell activation [env: OCX_NO_CONSENT]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

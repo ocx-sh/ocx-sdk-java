@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.VendorReport",
+  "name": "VendorReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Result of <code>ocx vendor</code> and <code>ocx package vendor</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getOcxVersion",
+      "id": "getOcxVersion",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>ocx</code> that wrote the directory.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOutputPath",
+      "id": "getOutputPath",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The vendor directory, absolute.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getManifestPath",
+      "id": "getManifestPath",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The written <code>manifest.json</code>, absolute.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getContent",
+      "id": "getContent",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorContentWord", "r": "sh.ocx.sdk.types.VendorContentWord"}],
+      "doc": {
+        "summary": "<code>present</code>, or <code>absent</code> under <code>--manifest-only</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPlatform",
+      "id": "getPlatform",
+      "modifiers": ["public"],
+      "returns": [{"t": "Platform", "r": "sh.ocx.sdk.types.Platform"}],
+      "doc": {
+        "summary": "The platform the set was resolved for.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPackages",
+      "id": "getPackages",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "VendoredPackageRow", "r": "sh.ocx.sdk.types.VendoredPackageRow"}, ">"],
+      "doc": {
+        "summary": "One entry per package, in manifest order.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getLauncherCount",
+      "id": "getLauncherCount",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "Launchers the manifest lists; 0 under <code>--manifest-only</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getWrittenBytes",
+      "id": "getWrittenBytes",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "Bytes this run wrote.",
+        "body": "A <code>ByteSize</code>."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "VendorReport", "r": "sh.ocx.sdk.types.VendorReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

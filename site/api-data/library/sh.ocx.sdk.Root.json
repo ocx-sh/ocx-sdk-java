@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Root",
+  "name": "Root",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "typeParams": [
+    {
+      "name": "T",
+      "bounds": [
+        [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+      ]
+    }
+  ],
+  "doc": {
+    "summary": "A typed key for one report document of the contract.",
+    "body": "Pass it to <code>Raw.decode</code> to read the\ndocument a command printed as its report type.\n\n<p>Every key is a constant of <code>Roots</code>. A key reads the same in every SDK and survives two\nroots that share one payload type.</p>",
+    "params": {
+      "<T>": "the report type the key decodes to"
+    }
+  },
+  "methods": [
+    {
+      "name": "getName",
+      "id": "getName",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The root name as the contract spells it.",
+        "body": "",
+        "returns": "the name, such as <code>LockReport</code>"
+      }
+    },
+    {
+      "name": "getVersion",
+      "id": "getVersion",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "The contract version this SDK was generated for.",
+        "body": "",
+        "returns": "the version; read from the contract tables on each call, never inlined"
+      }
+    }
+  ]
+}

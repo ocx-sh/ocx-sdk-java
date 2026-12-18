@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.Reason.YieldedTo",
+  "name": "Reason.YieldedTo",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "Reason", "r": "sh.ocx.sdk.types.Reason"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.Reason",
+  "doc": {
+    "summary": "Yielded to another live per-prompt hook &#x2014; naming the **live signal observed**.",
+    "body": "One row\nper observed tool."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    },
+    {
+      "from": [{"t": "Reason", "r": "sh.ocx.sdk.types.Reason"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getTool",
+      "id": "getTool",
+      "modifiers": ["public"],
+      "returns": [{"t": "Tool", "r": "sh.ocx.sdk.types.Tool"}],
+      "doc": {
+        "summary": "The tool observed live in this shell.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSignal",
+      "id": "getSignal",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The env-var evidence, rendered for a human.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

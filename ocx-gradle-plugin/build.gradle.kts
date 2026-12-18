@@ -11,6 +11,7 @@ plugins {
     `java-gradle-plugin`
     id("ocx.java-conventions")
     id("ocx.api-compat")
+    id("ocx.api-data")
     id("ocx.test-repo")
     id("ocx.publishing")
     id("ocx.plugin-functional")
@@ -38,6 +39,11 @@ apiCompatExcludes {
 // The Javadoc, in the site and in the published javadoc jar, leaves the internal package out: it is no API.
 tasks.javadoc {
     exclude("sh/ocx/gradle/internal/**")
+}
+
+// The API data leaves the internal package out of its pages; its sources stay in the run so the symbols resolve.
+tasks.named<Javadoc>("apiData") {
+    (options as StandardJavadocDocletOptions).addStringOption("-exclude-package", "sh.ocx.gradle.internal")
 }
 
 // C-505: the data the Plugin Portal shows. The check below fails the build when one of these is empty, so a blank value

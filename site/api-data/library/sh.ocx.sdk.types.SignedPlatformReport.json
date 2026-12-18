@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SignedPlatformReport",
+  "name": "SignedPlatformReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "One platform manifest's inline-signing row.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getPlatform",
+      "id": "getPlatform",
+      "modifiers": ["public"],
+      "returns": [{"t": "Platform", "r": "sh.ocx.sdk.types.Platform"}],
+      "doc": {
+        "summary": "The platform whose manifest was signed; its canonical spelling keys\n<code>platform_digests</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "SweptStatus", "r": "sh.ocx.sdk.types.SweptStatus"}],
+      "doc": {
+        "summary": "What the inline signing did to this platform.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReport",
+      "id": "getReport",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "SignatureReport", "r": "sh.ocx.sdk.types.SignatureReport"}],
+      "doc": {
+        "summary": "That platform's own sign report, verbatim.",
+        "body": "Present for every platform whose run produced one,\n<code>failed</code> rows included: a <code>--signature-format both</code> platform where one\nleg landed and one did not is a failure that still carries the leg that landed."
+      }
+    },
+    {
+      "name": "getKind",
+      "id": "getKind",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The error's category: the <code>error.kind</code> its error document would carry.",
+        "body": "Present\nexactly when <code>status</code> is <code>failed</code>."
+      }
+    },
+    {
+      "name": "getDetail",
+      "id": "getDetail",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The error's slug: the <code>error.detail</code> its error document would carry.",
+        "body": "Present on a\n<code>failed</code> row whose error has one."
+      }
+    },
+    {
+      "name": "getMessage",
+      "id": "getMessage",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Human-readable cause, sanitized for the terminal (CWE-150).",
+        "body": "Present exactly when\n<code>status</code> is <code>failed</code>."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SignedPlatformReport", "r": "sh.ocx.sdk.types.SignedPlatformReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

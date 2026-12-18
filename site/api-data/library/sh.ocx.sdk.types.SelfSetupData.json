@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SelfSetupData",
+  "name": "SelfSetupData",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Report of <code>ocx self setup</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupStatus", "r": "sh.ocx.sdk.types.SelfSetupStatus"}],
+      "doc": {
+        "summary": "The run's overall outcome; <code>skipped_dirty</code> when a managed block was left dirty.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBootstrap",
+      "id": "getBootstrap",
+      "modifiers": ["public"],
+      "returns": [{"t": "BootstrapEntry", "r": "sh.ocx.sdk.types.BootstrapEntry"}],
+      "doc": {
+        "summary": "Whether this run installed ocx into its own object store.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getEnvFiles",
+      "id": "getEnvFiles",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The env files this run wrote.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getProfiles",
+      "id": "getProfiles",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "ProfileEntry", "r": "sh.ocx.sdk.types.ProfileEntry"}, ">"],
+      "doc": {
+        "summary": "One entry per shell profile this run considered.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSessionPathStores",
+      "id": "getSessionPathStores",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "SessionPathEntry", "r": "sh.ocx.sdk.types.SessionPathEntry"}, ">"],
+      "doc": {
+        "summary": "One entry per session-PATH store this host owns, the skipped ones included; empty only where\nthe platform has no session-PATH facility.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDirtyProfiles",
+      "id": "getDirtyProfiles",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Profiles skipped because the user edited the managed block; present iff status =\n<code>skipped_dirty</code>.",
+        "body": "Carried separately for a script to <code>case</code> on without\nscanning the <code>profiles</code> list."
+      }
+    },
+    {
+      "name": "getExecPolicyWarning",
+      "id": "getExecPolicyWarning",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Windows execution-policy <code>Restricted</code> advisory, if applicable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getConflictingOcx",
+      "id": "getConflictingOcx",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "An <code>ocx</code> on <code>PATH</code> ahead of the directory the shim prepends, if found.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReloadHint",
+      "id": "getReloadHint",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether this run changed a PATH surface that the user must act on: a shim or managed profile\nblock (re-source the shell), or a session-PATH store (log out and back in, so programs\nstarted outside a shell see it too).",
+        "body": ""
+      }
+    },
+    {
+      "name": "getManagedConfig",
+      "id": "getManagedConfig",
+      "modifiers": ["public"],
+      "returns": [{"t": "ManagedConfigEntry", "r": "sh.ocx.sdk.types.ManagedConfigEntry"}],
+      "doc": {
+        "summary": "Result of adopting/clearing the <code>--managed-config</code> tier.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getExtraCaCerts",
+      "id": "getExtraCaCerts",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExtraCaCertsEntry", "r": "sh.ocx.sdk.types.ExtraCaCertsEntry"}],
+      "doc": {
+        "summary": "Result of persisting <code>OCX_EXTRA_CA_CERTS</code> into <code>config.toml</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SelfSetupData", "r": "sh.ocx.sdk.types.SelfSetupData"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxLauncher",
+  "name": "OcxLauncher",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "A tool as a task input, the counterpart of a Java launcher.",
+    "body": "Obtain one from <code><a data-ref=\"sh.ocx.gradle.OcxExtension\">OcxExtension</a></code>; do not implement it.\nThe implementation is an immutable, serializable final class of the plugin."
+  },
+  "methods": [
+    {
+      "name": "getMode",
+      "id": "getMode",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The mode: <code>&quot;project&quot;</code> or <code>&quot;package&quot;</code>.",
+        "body": "",
+        "returns": "the mode"
+      }
+    },
+    {
+      "name": "getBindings",
+      "id": "getBindings",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The bindings of <code>ocx.toml</code>; empty in package mode.",
+        "body": "",
+        "returns": "the bindings"
+      }
+    },
+    {
+      "name": "getGroups",
+      "id": "getGroups",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The groups of <code>ocx.toml</code>; empty means the default group.",
+        "body": "",
+        "returns": "the groups"
+      }
+    },
+    {
+      "name": "getIdentifier",
+      "id": "getIdentifier",
+      "modifiers": ["public", "abstract"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest-pinned identifier; package mode only.",
+        "body": "",
+        "returns": "the identifier, or null in project mode"
+      }
+    },
+    {
+      "name": "getDeclarationFiles",
+      "id": "getDeclarationFiles",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "File", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html"}, ">"],
+      "doc": {
+        "summary": "<code>ocx.toml</code> and its sibling <code>ocx.lock</code>; empty in package mode.",
+        "body": "",
+        "returns": "the files"
+      }
+    },
+    {
+      "name": "getPatchSnapshot",
+      "id": "getPatchSnapshot",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "File", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html"}, ">"],
+      "doc": {
+        "summary": "The file <code>OCX_PATCH_SNAPSHOT</code> names, or empty.",
+        "body": "The session value wins over the process environment. Gradle\nreads this getter while it builds the task graph, so the plugin reads the one variable by name and no other. Gradle\nthen records that variable as a configuration input, and a change of it configures the build again.",
+        "returns": "the files"
+      }
+    },
+    {
+      "name": "getHost",
+      "id": "getHost",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The host as <code>&lt;os.name&gt;/&lt;os.arch&gt;</code>, or empty when the launcher is host-independent.",
+        "body": "",
+        "returns": "the host key"
+      }
+    },
+    {
+      "name": "getSettings",
+      "id": "getSettings",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The result-class <code>OCX_*</code> values, with the session values laid over the process environment.",
+        "body": "Gradle reads\nthis getter when it fingerprints a task. A build script that reads it while the build is configured makes Gradle\nrecord every environment variable as a configuration input. An ambient name that the generated public\nenvironment manifest does not list, which may be a credential a newer <code>ocx</code> knows, holds <code>sha256:</code>\nand the lower-case hex SHA-256 of its value instead of the value, so a change of it still changes the key and\nthe value never reaches the execution history. Listed names and session values keep their plain value.",
+        "returns": "the settings"
+      }
+    },
+    {
+      "name": "getDefaultExecutable",
+      "id": "getDefaultExecutable",
+      "modifiers": ["public", "abstract"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The binding name when the launcher has exactly one, else null.",
+        "body": "",
+        "returns": "the default executable"
+      }
+    },
+    {
+      "name": "getTransportSettings",
+      "id": "getTransportSettings",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The session values of transport class; they change where bytes come from, never which bytes.",
+        "body": "It reads no\nenvironment, because the child process inherits the ambient transport values when it starts. Secrets are never in\nit.",
+        "returns": "the settings"
+      }
+    },
+    {
+      "name": "getProjectFile",
+      "id": "getProjectFile",
+      "modifiers": ["public", "abstract"],
+      "returns": ["@Nullable ", {"t": "File", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html"}],
+      "doc": {
+        "summary": "The absolute path of <code>ocx.toml</code>; never a key.",
+        "body": "",
+        "returns": "the file, or null in package mode"
+      }
+    },
+    {
+      "name": "getDisplayName",
+      "id": "getDisplayName",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "A short text for messages, such as <code>jq (ocx.toml, group default)</code>.",
+        "body": "",
+        "returns": "the display name"
+      }
+    }
+  ]
+}

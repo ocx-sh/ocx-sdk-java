@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageCreateArgs",
+  "name": "PackageCreateArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package create</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-Path",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "path",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withIdentifier",
+      "id": "withIdentifier-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Identifier the bundle will be published under (e.g.",
+        "body": "<code>repo:2.0.0</code>)"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Platform of the package content (e.g.",
+        "body": "<code>linux/amd64</code>, or <code>any</code> for\nplatform-agnostic content)"
+      }
+    },
+    {
+      "name": "withOutput",
+      "id": "withOutput-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Output file or directory, if a directory is provided the filename will be inferred",
+        "body": ""
+      }
+    },
+    {
+      "name": "withForce",
+      "id": "withForce-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Force overwrite of output file if it already exists",
+        "body": ""
+      }
+    },
+    {
+      "name": "withMetadata",
+      "id": "withMetadata-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to a <code>metadata.json</code> file to validate, resolve, and write alongside the\noutput bundle",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCompressionLevel",
+      "id": "withCompressionLevel-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Compression level to use for the package bundle",
+        "body": ""
+      }
+    },
+    {
+      "name": "withThreads",
+      "id": "withThreads-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Number of compression threads (0 = auto-detect, 1 = single-threaded)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withBinScan",
+      "id": "withBinScan-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Scan the content tree for executables the package puts on <code>PATH</code>, verifying a\ndeclared <code>binaries</code> claim or filling an absent one",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoBinScan",
+      "id": "withNoBinScan-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the executable scan; the <code>binaries</code> field passes through unchanged, whether\ndeclared or absent",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoLibcLint",
+      "id": "withNoLibcLint-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the libc check on the packaged binaries",
+        "body": ""
+      }
+    },
+    {
+      "name": "withExtract",
+      "id": "withExtract-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Treat PATH as an archive (tar family or zip) and bundle its contents",
+        "body": ""
+      }
+    },
+    {
+      "name": "withStripComponents",
+      "id": "withStripComponents-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Drop the leading N path components of every extracted entry",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

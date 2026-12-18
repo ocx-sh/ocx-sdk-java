@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.Channel",
+  "name": "Channel",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "A release channel of the dist manifest.",
+    "body": "A <code>switch</code> over it keeps a default branch: a later release may add a\nconstant."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "STABLE",
+      "id": "STABLE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Channel", "r": "sh.ocx.sdk.provision.Channel"}],
+      "doc": {
+        "summary": "The newest stable release.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NEXT",
+      "id": "NEXT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Channel", "r": "sh.ocx.sdk.provision.Channel"}],
+      "doc": {
+        "summary": "The newest release of the next channel.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Channel", "r": "sh.ocx.sdk.provision.Channel"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Channel", "r": "sh.ocx.sdk.provision.Channel"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    }
+  ]
+}

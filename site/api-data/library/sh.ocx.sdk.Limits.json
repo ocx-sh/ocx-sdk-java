@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Limits",
+  "name": "Limits",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "How much output a buffered call may collect before its process is killed, how long a call may run, and\nhow long a cancelled or timed-out process has to wind down.",
+    "body": "<p>The object is immutable; each <code>with</code> method returns a copy. A stream call applies the\ntimeout and the cancel grace, and no output limit.</p>"
+  },
+  "methods": [
+    {
+      "name": "defaults",
+      "id": "defaults",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Limits", "r": "sh.ocx.sdk.Limits"}],
+      "doc": {
+        "summary": "The limits a client starts with: 64 MiB of stdout, 4 MiB of stderr, a cancel grace of 5 seconds and no\ntimeout.",
+        "body": "",
+        "returns": "the default limits"
+      }
+    },
+    {
+      "name": "withMaxStdout",
+      "id": "withMaxStdout-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "Limits", "r": "sh.ocx.sdk.Limits"}],
+      "params": [
+        {
+          "name": "bytes",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Returns a copy with another stdout limit.",
+        "body": "",
+        "params": {
+          "bytes": "the most stdout bytes a buffered call collects, zero or more"
+        },
+        "returns": "a copy with the limit set"
+      }
+    },
+    {
+      "name": "withMaxStderr",
+      "id": "withMaxStderr-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "Limits", "r": "sh.ocx.sdk.Limits"}],
+      "params": [
+        {
+          "name": "bytes",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Returns a copy with another stderr limit.",
+        "body": "",
+        "params": {
+          "bytes": "the most stderr bytes a buffered call collects, zero or more"
+        },
+        "returns": "a copy with the limit set"
+      }
+    },
+    {
+      "name": "withCancelGrace",
+      "id": "withCancelGrace-Duration",
+      "modifiers": ["public"],
+      "returns": [{"t": "Limits", "r": "sh.ocx.sdk.Limits"}],
+      "params": [
+        {
+          "name": "grace",
+          "type": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Returns a copy with another cancel grace: how long a cancelled or timed-out process has to exit after\nthe interrupt before it is killed, and how long its output may stay open once it has exited.",
+        "body": "Windows\nhas no interrupt to send, so a process there is killed at once.",
+        "params": {
+          "grace": "the time to wait, zero or more"
+        },
+        "returns": "a copy with the grace set"
+      }
+    },
+    {
+      "name": "withTimeout",
+      "id": "withTimeout-Duration",
+      "modifiers": ["public"],
+      "returns": [{"t": "Limits", "r": "sh.ocx.sdk.Limits"}],
+      "params": [
+        {
+          "name": "timeout",
+          "type": ["@Nullable ", {"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Returns a copy with another timeout: how long one call may run, from the process start, before it is\nended and throws <code><a data-ref=\"sh.ocx.sdk.OcxTimedOutException\">OcxTimedOutException</a></code>.",
+        "body": "A retried call gives each attempt its own.",
+        "params": {
+          "timeout": "the deadline, or null for none"
+        },
+        "returns": "a copy with the timeout set"
+      }
+    },
+    {
+      "name": "getMaxStdout",
+      "id": "getMaxStdout",
+      "modifiers": ["public"],
+      "returns": ["long"],
+      "doc": {
+        "summary": "The most stdout bytes a buffered call collects.",
+        "body": "",
+        "returns": "the limit in bytes"
+      }
+    },
+    {
+      "name": "getMaxStderr",
+      "id": "getMaxStderr",
+      "modifiers": ["public"],
+      "returns": ["long"],
+      "doc": {
+        "summary": "The most stderr bytes a buffered call collects.",
+        "body": "",
+        "returns": "the limit in bytes"
+      }
+    },
+    {
+      "name": "getCancelGrace",
+      "id": "getCancelGrace",
+      "modifiers": ["public"],
+      "returns": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}],
+      "doc": {
+        "summary": "The time a cancelled or timed-out process has to exit before it is killed.",
+        "body": "",
+        "returns": "the grace"
+      }
+    },
+    {
+      "name": "getTimeout",
+      "id": "getTimeout",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}],
+      "doc": {
+        "summary": "The deadline of one call.",
+        "body": "",
+        "returns": "the timeout, or null when a call has none"
+      }
+    }
+  ]
+}

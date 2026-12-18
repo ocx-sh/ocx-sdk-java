@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.Found",
+  "name": "Found",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "An <code>ocx</code> binary that passed the acceptance checks.",
+    "body": "Immutable; not serializable, because it holds a client."
+  },
+  "methods": [
+    {
+      "name": "getPath",
+      "id": "getPath",
+      "modifiers": ["public"],
+      "returns": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}],
+      "doc": {
+        "summary": "Returns the absolute path of the binary.",
+        "body": "",
+        "returns": "the path"
+      }
+    },
+    {
+      "name": "getVersion",
+      "id": "getVersion",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the version the binary reported in its handshake.",
+        "body": "",
+        "returns": "the version"
+      }
+    },
+    {
+      "name": "getSource",
+      "id": "getSource",
+      "modifiers": ["public"],
+      "returns": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "doc": {
+        "summary": "Returns where the binary came from.",
+        "body": "",
+        "returns": "the source"
+      }
+    },
+    {
+      "name": "toOcx",
+      "id": "toOcx",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "doc": {
+        "summary": "Returns a client for the binary that reuses the handshake the acceptance check ran.",
+        "body": "When a download trusted a CA\nbundle, the client carries it as <code>OCX_EXTRA_CA_CERTS</code>, unless the environment snapshot already named that\nvariable.",
+        "returns": "the client"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Renders the path, the version and the source.",
+        "body": "The CA bundle never appears.",
+        "returns": "the rendering"
+      }
+    }
+  ]
+}

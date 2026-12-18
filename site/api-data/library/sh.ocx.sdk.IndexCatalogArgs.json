@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.IndexCatalogArgs",
+  "name": "IndexCatalogArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx index catalog</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withWithTags",
+      "id": "withWithTags-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexCatalogArgs", "r": "sh.ocx.sdk.IndexCatalogArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "List tags for each repository in the catalog",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRegistries",
+      "id": "withRegistries-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexCatalogArgs", "r": "sh.ocx.sdk.IndexCatalogArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Registries to list repositories from (defaults to OCX_DEFAULT_REGISTRY)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVerify",
+      "id": "withVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexCatalogArgs", "r": "sh.ocx.sdk.IndexCatalogArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Check the signed index catalog even when <code>OCX_NO_VERIFY</code> is set",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoVerify",
+      "id": "withNoVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexCatalogArgs", "r": "sh.ocx.sdk.IndexCatalogArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the signed index catalog check for this run [env: OCX_NO_VERIFY]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

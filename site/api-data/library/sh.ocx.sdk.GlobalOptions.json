@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.GlobalOptions",
+  "name": "GlobalOptions",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The options <code>ocx</code> takes before its subcommand.",
+    "body": "The SDK sets <code>--format</code>\nitself and never passes <code>--quiet</code>."
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withConfig",
+      "id": "withConfig-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to the OCX configuration file [env: OCX_CONFIG]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withProject",
+      "id": "withProject-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Project directory, or the project file itself (project-tier toolchain config) [env:\nOCX_PROJECT]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withGlobal",
+      "id": "withGlobal-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Select the global toolchain (<code>$OCX_HOME/ocx.toml</code>) as the project file in effect,\ninstead of discovering a project by CWD walk",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRemote",
+      "id": "withRemote-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Route mutable lookups (tag list, catalog, tag-&gt;manifest) to the remote registry instead of\nthe local index [env: OCX_REMOTE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withOffline",
+      "id": "withOffline-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Disable all network access [env: OCX_OFFLINE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withFrozen",
+      "id": "withFrozen-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Freeze tag resolution to the local index; never fetch an unknown tag [env: OCX_FROZEN]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withJobs",
+      "id": "withJobs-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Limit how many root packages are pulled at once (default: unbounded) [env: OCX_JOBS]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withIndex",
+      "id": "withIndex-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Overrides the local index home directory [env: OCX_INDEX]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withBlobDir",
+      "id": "withBlobDir-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Directory searched, read-only, for blobs before a registry is contacted [env: OCX_BLOB_DIR]\n[config: blobs.dirs]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withBlobCacheDir",
+      "id": "withBlobCacheDir-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Directory where blobs fetched from a registry are kept for later runs [env:\nOCX_BLOB_CACHE_DIR] [config: blobs.cache_dir]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLogLevel",
+      "id": "withLogLevel-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The log level to use [env: OCX_LOG_LEVEL]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withColor",
+      "id": "withColor-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "When to use ANSI colors in output",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

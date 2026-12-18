@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.SelfSetupArgs",
+  "name": "SelfSetupArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx self setup</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withHook",
+      "id": "withHook-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Turn the per-prompt shell hook on: writes <code>[shell] hook = true</code> [config:\nshell.hook]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoHook",
+      "id": "withNoHook-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Turn the per-prompt shell hook off: writes <code>[shell] hook = false</code> [env:\nOCX_NO_HOOK] [config: shell.hook]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCompletion",
+      "id": "withCompletion-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Turn shell completions on: writes <code>[shell] completions = true</code> [config:\nshell.completions]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoCompletion",
+      "id": "withNoCompletion-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Turn shell completions off: writes <code>[shell] completions = false</code> [env:\nOCX_NO_COMPLETION] [config: shell.completions]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withToolchainActivate",
+      "id": "withToolchainActivate-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Record how a toolchain reaches PATH: writes <code>activate</code> to\n<code>$OCX_HOME/ocx.toml</code> [env: OCX_TOOLCHAIN_ACTIVATE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVersion",
+      "id": "withVersion-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Version to install: tag, <code>sha256:&lt;hex&gt;</code>, or\n<code>tag&#64;sha256:&lt;hex&gt;</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoModifyPath",
+      "id": "withNoModifyPath-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write the env files but touch neither a shell profile nor the session PATH [env:\nOCX_NO_MODIFY_PATH] [config: shell.modify_path]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withProfile",
+      "id": "withProfile-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Target an explicit profile file.",
+        "body": "Repeatable [config: shell.profiles]"
+      }
+    },
+    {
+      "name": "withNoProfile",
+      "id": "withNoProfile-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write no profile blocks at all [config: shell.profiles]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDryRun",
+      "id": "withDryRun-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Report the intended actions without writing anything",
+        "body": ""
+      }
+    },
+    {
+      "name": "withForce",
+      "id": "withForce-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Overwrite a managed block that carries user edits (the dirty state)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withManagedConfig",
+      "id": "withManagedConfig-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Adopt the corporate managed-config tier; an empty value (<code>--managed-config &quot;&quot;</code>)\nclears the seed and deletes the snapshot [env: OCX_MANAGED_CONFIG] [config: managed.source]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

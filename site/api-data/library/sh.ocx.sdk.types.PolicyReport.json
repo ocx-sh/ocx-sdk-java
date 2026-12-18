@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.PolicyReport",
+  "name": "PolicyReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "The inherited settings; same names as the state's <code>policy</code>.",
+    "body": "A flag the parent did not\nrecord is <code>false</code>."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getRemote",
+      "id": "getRemote",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_REMOTE</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getNoProject",
+      "id": "getNoProject",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_NO_PROJECT</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getNoConfigRefresh",
+      "id": "getNoConfigRefresh",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_NO_CONFIG_REFRESH</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getNoUpdateCheck",
+      "id": "getNoUpdateCheck",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_NO_UPDATE_CHECK</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getConfigPaths",
+      "id": "getConfigPaths",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The config files the parent named, in order: <code>OCX_CONFIG</code>'s list and/or\n<code>--config</code>.",
+        "body": "Omitted when none. A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getNoConfig",
+      "id": "getNoConfig",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_NO_CONFIG</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getIndexDir",
+      "id": "getIndexDir",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_INDEX</code>.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getToolchainDir",
+      "id": "getToolchainDir",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_TOOLCHAIN_DIR</code>.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getMirrors",
+      "id": "getMirrors",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_MIRRORS</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPatches",
+      "id": "getPatches",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_PATCHES</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPatchSnapshotPath",
+      "id": "getPatchSnapshotPath",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_PATCH_SNAPSHOT</code>.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getManagedConfig",
+      "id": "getManagedConfig",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_MANAGED_CONFIG</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getNoVerify",
+      "id": "getNoVerify",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_NO_VERIFY</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRecordsDir",
+      "id": "getRecordsDir",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_RECORDS_DIR</code>.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getRecordsName",
+      "id": "getRecordsName",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_RECORDS_NAME</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getAllowYanked",
+      "id": "getAllowYanked",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "<code>OCX_ALLOW_YANKED</code>; <code>false</code> when the parent did not record it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDefaultRegistry",
+      "id": "getDefaultRegistry",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_DEFAULT_REGISTRY</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getInsecureRegistries",
+      "id": "getInsecureRegistries",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_INSECURE_REGISTRIES</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBlobDirs",
+      "id": "getBlobDirs",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The blob directories the parent named, in order: <code>OCX_BLOB_DIR</code> and/or\n<code>--blob-dir</code>.",
+        "body": "Omitted when none. A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getBlobCacheDir",
+      "id": "getBlobCacheDir",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "<code>OCX_BLOB_CACHE_DIR</code>.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "PolicyReport", "r": "sh.ocx.sdk.types.PolicyReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

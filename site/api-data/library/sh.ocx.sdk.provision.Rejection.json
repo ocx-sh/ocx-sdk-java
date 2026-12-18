@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.Rejection",
+  "name": "Rejection",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "implements": [
+    [{"t": "Serializable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html"}]
+  ],
+  "doc": {
+    "summary": "One candidate discovery turned down.",
+    "body": "Serializable, for Gradle worker isolation. The path is stored as text, because\n<code><a href=\"https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html\">Path</a></code> is not serializable."
+  },
+  "methods": [
+    {
+      "name": "getPath",
+      "id": "getPath",
+      "modifiers": ["public"],
+      "returns": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}],
+      "doc": {
+        "summary": "Returns the candidate.",
+        "body": "",
+        "returns": "the path of the binary"
+      }
+    },
+    {
+      "name": "getReason",
+      "id": "getReason",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the reason in prose for people.",
+        "body": "The SDK never reads it back.",
+        "returns": "the reason"
+      }
+    },
+    {
+      "name": "getCause",
+      "id": "getCause",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "doc": {
+        "summary": "Returns the handshake failure, when there was one.",
+        "body": "",
+        "returns": "a generated exception, or null"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

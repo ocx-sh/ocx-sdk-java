@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageExecArgs",
+  "name": "PackageExecArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package exec</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        },
+        {
+          "name": "command",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withIsolate",
+      "id": "withIsolate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Remove every value OCX applied to the calling environment before composing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withClean",
+      "id": "withClean-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Start the child from an empty environment holding only the composed variables (plus\n<code>SystemRoot</code> on Windows)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSelfView",
+      "id": "withSelfView-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Expose the package's full env, including its private (self-only) entries.",
+        "body": "Off by default:\nonly public + interface entries are loaded (the interface surface). Generated launchers use\n<code>ocx launcher exec</code> which enables self-view internally"
+      }
+    },
+    {
+      "name": "withRm",
+      "id": "withRm-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Remove the packages from the store once the command finishes",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCandidate",
+      "id": "withCandidate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve the content path via the installed candidate symlink\n(<code>~/.ocx/symlinks/&lt;registry&gt;/&lt;repo&gt;/candidates/&lt;tag&gt;</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCurrent",
+      "id": "withCurrent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve the content path via the current-selected symlink\n(<code>~/.ocx/symlinks/&lt;registry&gt;/&lt;repo&gt;/current</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLink",
+      "id": "withLink-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve the content path via a link written by <code>ocx package install --link\n&lt;PATH&gt;</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLazyMode",
+      "id": "withLazyMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Control when a package's content downloads: now, or on first use [env: OCX_LAZY_MODE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDir",
+      "id": "withDir-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Directory to write this invocation's execution record into [env: OCX_RECORDS_DIR] [config:\nrecords.dir]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withName",
+      "id": "withName-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Filename template for the record, e.g.",
+        "body": "<code>{time}-{host}-{pid}.json</code> [env:\nOCX_RECORDS_NAME] [config: records.name]"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

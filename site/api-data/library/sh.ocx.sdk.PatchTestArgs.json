@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PatchTestArgs",
+  "name": "PatchTestArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx patch test</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "base",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withDescriptor",
+      "id": "withDescriptor-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to the version 1 patch descriptor JSON file to compose",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRules",
+      "id": "withRules-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to the authored rule document (version 2) to evaluate",
+        "body": ""
+      }
+    },
+    {
+      "name": "withFacts",
+      "id": "withFacts-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Fact to evaluate the rules with, as <code>NAME=VALUE</code>.",
+        "body": "Repeatable"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform for composing the environment.",
+        "body": "Defaults to the host platform"
+      }
+    },
+    {
+      "name": "withSelfView",
+      "id": "withSelfView-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Use the base's own surface, the one its launchers see, instead of its consumers'",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCompanionArchives",
+      "id": "withCompanionArchives-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Path to a local archive for a companion package, read without a registry round-trip; needs a\n<code>&lt;archive-stem&gt;-metadata.json</code> sidecar whose identifier names a companion\nthe descriptor lists.",
+        "body": "Repeatable"
+      }
+    },
+    {
+      "name": "withRegistry",
+      "id": "withRegistry-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Patch registry to compose against, as <code>HOST/PATH</code> (e.g.",
+        "body": "registry.corp.example/ocx-patches) [config: patches.registry]"
+      }
+    },
+    {
+      "name": "withScript",
+      "id": "withScript-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to a Starlark test script to run in the composed environment.",
+        "body": "Mutually exclusive with a\ntrailing command"
+      }
+    },
+    {
+      "name": "withIsolate",
+      "id": "withIsolate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Remove every value OCX applied to the calling environment before composing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withClean",
+      "id": "withClean-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Start the child from an empty environment holding only the composed variables (plus\n<code>SystemRoot</code> on Windows)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withCommand",
+      "id": "withCommand-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Command to run in the composed environment, after <code>--</code>.",
+        "body": "Mutually exclusive with\n<code>--script</code>. When neither is given, the composed environment is printed"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

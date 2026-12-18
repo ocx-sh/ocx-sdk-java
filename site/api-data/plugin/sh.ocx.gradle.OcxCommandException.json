@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxCommandException",
+  "name": "OcxCommandException",
+  "kind": "CLASS",
+  "modifiers": ["public"],
+  "extends": [
+    [{"t": "GradleException", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/GradleException.html"}]
+  ],
+  "doc": {
+    "summary": "<code>ocx</code> itself failed, or no usable <code>ocx</code> was found.",
+    "body": "The library exception is the cause."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "GradleException", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/GradleException.html"}],
+      "names": ["addResolution", "clearResolutions", "getResolutions"]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String-Throwable-String-int-String-String-boolean",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "message",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "cause",
+          "type": ["@Nullable ", {"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}]
+        },
+        {
+          "name": "command",
+          "type": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "exitCode",
+          "type": ["int"]
+        },
+        {
+          "name": "detail",
+          "type": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "category",
+          "type": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "retryable",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Creates the exception.",
+        "body": "",
+        "params": {
+          "message": "the message",
+          "cause": "the library exception, or null",
+          "command": "the <code>ocx</code> command, or null for a setup failure",
+          "exitCode": "the exit code of <code>ocx</code>, or -1 for a setup failure",
+          "detail": "the detail slug, or null",
+          "category": "the exit category, or null",
+          "retryable": "whether the wire marks the error retryable"
+        }
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "getCommand",
+      "id": "getCommand",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the <code>ocx</code> command, such as <code>exec</code> or <code>lock</code>.",
+        "body": "",
+        "returns": "the command, or null for a setup failure"
+      }
+    },
+    {
+      "name": "getExitCode",
+      "id": "getExitCode",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "Returns the exit code of <code>ocx</code>.",
+        "body": "",
+        "returns": "the exit code, or -1 for a setup failure"
+      }
+    },
+    {
+      "name": "getDetail",
+      "id": "getDetail",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the detail slug.",
+        "body": "",
+        "returns": "the slug, or null"
+      }
+    },
+    {
+      "name": "getCategory",
+      "id": "getCategory",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the exit category.",
+        "body": "",
+        "returns": "the category, or null"
+      }
+    },
+    {
+      "name": "isRetryable",
+      "id": "isRetryable",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Returns whether the wire marks the error retryable.",
+        "body": "",
+        "returns": "the flag"
+      }
+    }
+  ]
+}

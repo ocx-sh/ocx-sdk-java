@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.Provision",
+  "name": "Provision",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "Finds or downloads an <code>ocx</code> binary without changing the machine outside the SDK's own cache.",
+    "body": "It holds no static\nmutable state; every call reads its environment snapshot afresh."
+  },
+  "methods": [
+    {
+      "name": "testedOcx",
+      "id": "testedOcx",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the <code>ocx</code> version this SDK release was tested against.",
+        "body": "A download fetches it when no version or\nchannel is named.",
+        "returns": "the version, such as <code>0.7.0</code>"
+      }
+    },
+    {
+      "name": "discover",
+      "id": "discover-ProvisionOptions",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Found", "r": "sh.ocx.sdk.provision.Found"}],
+      "params": [
+        {
+          "name": "options",
+          "type": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}]
+        }
+      ],
+      "doc": {
+        "summary": "Adopts an acceptable binary: the explicit binary, else <code>OCX_BINARY_PIN</code>, else the first <code>ocx</code> on <code>\nPATH</code>, else the cache, newest version first.",
+        "body": "Opens no connection and writes, renames, deletes and hashes nothing.\nSpawns only <code>ocx --format=json version</code>, once per candidate it checks.",
+        "params": {
+          "options": "the options"
+        },
+        "returns": "the accepted binary",
+        "throws": [
+          {
+            "type": [{"t": "OcxProvisionException", "r": "sh.ocx.sdk.provision.OcxProvisionException"}],
+            "doc": "kind <code>PIN_REJECTED</code> when the explicit binary or the pin is unusable, <code>\n    NOT_FOUND</code> when no candidate is acceptable, with each rejected candidate listed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "download",
+      "id": "download-ProvisionOptions",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Found", "r": "sh.ocx.sdk.provision.Found"}],
+      "params": [
+        {
+          "name": "options",
+          "type": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}]
+        }
+      ],
+      "doc": {
+        "summary": "Downloads, verifies and installs a binary into the cache, or reuses the cache entry built from the same archive\ndigest.",
+        "body": "Does not look at the explicit binary, the pin or <code>PATH</code>. This is the explicit call SDK-PROV-01 names.",
+        "params": {
+          "options": "the options"
+        },
+        "returns": "the installed binary",
+        "throws": [
+          {
+            "type": [{"t": "OcxProvisionException", "r": "sh.ocx.sdk.provision.OcxProvisionException"}],
+            "doc": "every kind except <code>NOT_FOUND</code> and <code>PIN_REJECTED</code>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ensure",
+      "id": "ensure-ProvisionOptions",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Found", "r": "sh.ocx.sdk.provision.Found"}],
+      "params": [
+        {
+          "name": "options",
+          "type": [{"t": "ProvisionOptions", "r": "sh.ocx.sdk.provision.ProvisionOptions"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code><a data-ref=\"sh.ocx.sdk.provision.Provision#discover-ProvisionOptions\">discover</a></code>, then <code><a data-ref=\"sh.ocx.sdk.provision.Provision#download-ProvisionOptions\">download</a></code> when discovery found nothing or force is set.",
+        "body": "A rejected explicit\nbinary or pin never reaches the network.",
+        "params": {
+          "options": "the options"
+        },
+        "returns": "the accepted or installed binary",
+        "throws": [
+          {
+            "type": [{"t": "OcxProvisionException", "r": "sh.ocx.sdk.provision.OcxProvisionException"}],
+            "doc": "when discovery is decisive and refuses, or the download fails"
+          }
+        ]
+      }
+    }
+  ]
+}

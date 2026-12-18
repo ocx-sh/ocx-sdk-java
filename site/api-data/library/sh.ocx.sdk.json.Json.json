@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.json",
+  "id": "sh.ocx.sdk.json.Json",
+  "name": "Json",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "Reads and writes JSON text.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "parse",
+      "id": "parse-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "params": [
+        {
+          "name": "text",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Parses JSON text.",
+        "body": "The input size is not capped here; inside the SDK it is already bounded by the output\nlimits.",
+        "params": {
+          "text": "the JSON text"
+        },
+        "returns": "the value",
+        "throws": [
+          {
+            "type": [{"t": "JsonException", "r": "sh.ocx.sdk.json.JsonException"}],
+            "doc": "when the text is not JSON, or holds a lone surrogate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parseUtf8",
+      "id": "parseUtf8-byteArray",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "params": [
+        {
+          "name": "utf8",
+          "type": ["byte", "[]"]
+        }
+      ],
+      "doc": {
+        "summary": "Parses UTF-8 encoded JSON.",
+        "body": "A byte order mark is refused.",
+        "params": {
+          "utf8": "the encoded document"
+        },
+        "returns": "the value",
+        "throws": [
+          {
+            "type": [{"t": "JsonException", "r": "sh.ocx.sdk.json.JsonException"}],
+            "doc": "when the bytes are not strict UTF-8 JSON"
+          }
+        ]
+      }
+    },
+    {
+      "name": "writeUtf8",
+      "id": "writeUtf8-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": ["byte", "[]"],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Writes a value as compact UTF-8 JSON.",
+        "body": "",
+        "params": {
+          "value": "the value"
+        },
+        "returns": "the encoded text"
+      }
+    }
+  ]
+}

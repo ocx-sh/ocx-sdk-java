@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.AttestationOutcome",
+  "name": "AttestationOutcome",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "What <code>--sbom</code> did after the push landed.",
+    "body": "A failed attestation emits the error document\ninstead of this report."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "AttestationStatus", "r": "sh.ocx.sdk.types.AttestationStatus"}],
+      "doc": {
+        "summary": "Whether the attestation was published.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReferrerDigest",
+      "id": "getReferrerDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Digest of the published OCI referrer manifest.",
+        "body": "Absent under <code>--signature-format\nsimplesigning</code>, which publishes the <code>sha256-&lt;hex&gt;.att</code> sidecar alone\nand no referrer. A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getSidecarDigest",
+      "id": "getSidecarDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Digest of the <code>sha256-&lt;hex&gt;.att</code> sidecar manifest, when\n<code>--signature-format</code> asked for one.",
+        "body": "Spelled as in the <code>ocx package\nattest</code> report, so one vocabulary names both addresses. A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getPredicateType",
+      "id": "getPredicateType",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The resolved <code>predicateType</code> URI written into the Statement.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSigned",
+      "id": "getSigned",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether the referrer carries a signature.",
+        "body": "<code>false</code> means the SBOM was attached raw\nbecause the run had no signing identity available &#x2014; the push still succeeded, and\nnothing vouches for the document."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "AttestationOutcome", "r": "sh.ocx.sdk.types.AttestationOutcome"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

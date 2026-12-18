@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.PatchWhyReport",
+  "name": "PatchWhyReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "<code>ocx patch why &lt;base&gt;</code>: each env var a companion contributes to\n<code>base</code>, with the matching rule and companion.",
+    "body": "Empty is never an error: either no\ncompanion applies, or those that apply add nothing to this surface."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getItems",
+      "id": "getItems",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "PatchWhyEntry", "r": "sh.ocx.sdk.types.PatchWhyEntry"}, ">"],
+      "doc": {
+        "summary": "One entry per contributed variable; empty when no companion applies or none adds a var here.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getWorld",
+      "id": "getWorld",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "PatchWorld", "r": "sh.ocx.sdk.types.PatchWorld"}],
+      "doc": {
+        "summary": "The patch world that answered; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDecidedBy",
+      "id": "getDecidedBy",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The tier name, or <code>snapshot</code>, that decided; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getIgnoredStatements",
+      "id": "getIgnoredStatements",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "IgnoredOut", "r": "sh.ocx.sdk.types.IgnoredOut"}, ">"],
+      "doc": {
+        "summary": "Statements of the other world this host ignores; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMessage",
+      "id": "getMessage",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Why the configuration fell back to an earlier tier; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRuleSets",
+      "id": "getRuleSets",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "RuleSetWhyOut", "r": "sh.ocx.sdk.types.RuleSetWhyOut"}, ">"],
+      "doc": {
+        "summary": "Every rule set consulted, with its rules; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getUnannotatedBases",
+      "id": "getUnannotatedBases",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Base identities that carry no version annotation; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "PatchWhyReport", "r": "sh.ocx.sdk.types.PatchWhyReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}
