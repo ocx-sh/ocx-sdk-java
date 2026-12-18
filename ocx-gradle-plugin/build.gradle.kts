@@ -1,3 +1,5 @@
+import org.gradle.plugin.compatibility.compatibility
+
 // Buildscript classpaths are not covered by lockAllConfigurations(), so this one is locked by name (C-021).
 buildscript {
     configurations.classpath {
@@ -10,7 +12,9 @@ plugins {
     id("ocx.java-conventions")
     id("ocx.api-compat")
     id("ocx.test-repo")
+    id("ocx.publishing")
     id("ocx.plugin-functional")
+    alias(libs.plugins.plugin.publish)
 }
 
 dependencies {
@@ -31,25 +35,77 @@ apiCompatExcludes {
     excludes.addAll("sh.ocx.gradle.internal.*", "sh.ocx.gradle.OcxService#internalState()")
 }
 
+// C-505: the data the Plugin Portal shows. The check below fails the build when one of these is empty, so a blank value
+// never reaches `publishPlugins`.
 gradlePlugin {
+    website = "https://github.com/ocx-sh/ocx-sdk-java"
+    vcsUrl = "https://github.com/ocx-sh/ocx-sdk-java.git"
     plugins {
         register("ocx") {
             id = "sh.ocx"
             implementationClass = "sh.ocx.gradle.OcxPlugin"
-            // Placeholders the plugin portal requires; the website and vcsUrl are decided in T7.
             displayName = "OCX"
             description = "Provisions OCX packages for a Gradle build."
             tags = listOf("ocx", "packages", "environment")
+            // S-312 proves the configuration cache on the floor and the current Gradle. Isolated projects stay undeclared.
+            compatibility {
+                features {
+                    configurationCache = true
+                }
+            }
         }
     }
 }
+
+// The task reads plain strings through providers, so its action holds no Project object and stays configuration-cache
+// safe (C-011). Each plugin is one row: `id|displayName|description|tags`.
+abstract class VerifyPortalMetadata : DefaultTask() {
+    @get:Input
+    abstract val website: Property<String>
+
+    @get:Input
+    abstract val vcsUrl: Property<String>
+
+    @get:Input
+    abstract val rows: ListProperty<String>
+
+    @TaskAction
+    fun verify() {
+        val missing = mutableListOf<String>()
+        if (website.getOrElse("").isBlank()) missing += "website"
+        if (vcsUrl.getOrElse("").isBlank()) missing += "vcsUrl"
+        check(rows.get().isNotEmpty()) { "No plugin is registered in gradlePlugin { plugins { } }" }
+        rows.get().forEach { row ->
+            val (id, displayName, description, tags) = row.split("|")
+            if (displayName.isBlank()) missing += "$id: displayName"
+            if (description.isBlank()) missing += "$id: description"
+            if (tags.isBlank()) missing += "$id: tags"
+        }
+        check(missing.isEmpty()) { "The Plugin Portal metadata is incomplete, empty: ${missing.joinToString(", ")}" }
+    }
+}
+
+val verifyPortalMetadata =
+    tasks.register<VerifyPortalMetadata>("verifyPortalMetadata") {
+        group = "verification"
+        description = "Fails when website, vcsUrl, displayName, description or tags of a registered plugin is empty."
+        website.set(gradlePlugin.website)
+        vcsUrl.set(gradlePlugin.vcsUrl)
+        rows.set(
+            provider {
+                gradlePlugin.plugins.map { p ->
+                    listOf(p.id, p.displayName.orEmpty(), p.description.orEmpty(), p.tags.get().joinToString(",")).joinToString("|")
+                }
+            },
+        )
+    }
 
 tasks.validatePlugins {
     enableStricterValidation = true
 }
 
 tasks.named("lint") {
-    dependsOn(tasks.validatePlugins)
+    dependsOn(tasks.validatePlugins, verifyPortalMetadata)
 }
 
 // The functional-test classes compile and their classpath resolves under `check`, so the dependency lock run

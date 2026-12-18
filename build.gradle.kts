@@ -69,3 +69,18 @@ val lint =
 tasks.named("check") {
     dependsOn(lint, modules.map { "$it:check" })
 }
+
+// C-504: the staging repository of the release. One task cleans it and fills it from both modules, so the directory holds
+// one run, which the bundle check and the upload read.
+val cleanCentralStaging =
+    tasks.register<Delete>("cleanCentralStaging") {
+        delete(layout.buildDirectory.dir("central-staging"))
+    }
+
+tasks.register("publishToStaging") {
+    group = "publishing"
+    description = "Cleans build/central-staging and publishes both modules into it."
+    dependsOn(cleanCentralStaging)
+    // The consumer samples are never published.
+    dependsOn(listOf(":ocx-sdk", ":ocx-gradle-plugin").map { "$it:publishAllPublicationsToStagingRepository" })
+}

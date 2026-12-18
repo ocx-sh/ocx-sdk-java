@@ -18,6 +18,7 @@ includes:
   lint: ./taskfiles/lint.taskfile.yml
   publish: ./taskfiles/publish.taskfile.yml
   plugin: ./taskfiles/plugin.taskfile.yml
+  release: ./taskfiles/release.taskfile.yml
 
 vars:
   # `python3` is absent on Windows runners; the interpreter is `python` there.
