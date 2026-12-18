@@ -1,3 +1,10 @@
+// Buildscript classpaths are not covered by lockAllConfigurations(), so this one is locked by name (C-021).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     `java-gradle-plugin`
     id("ocx.java-conventions")

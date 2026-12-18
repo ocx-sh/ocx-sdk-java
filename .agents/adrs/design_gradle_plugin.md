@@ -166,13 +166,14 @@ An author whose tool output is host-independent sets `hostIndependent = true`.
 `patches.snapshot.json` beside the lock is not keyed on its own: `ocx` reads it only when `OCX_PATCH_SNAPSHOT` names
 it (`../ocx/website/src/content/docs/publishing/maintain-patches.mdx:211,236`).
 
-The `Provider<OcxLauncher>` that `launcherFor` returns is built from `providers.environmentVariablesPrefixedBy("OCX_")`
-zipped with the session values, through named static `Transformer` and `BiFunction` classes (no lambdas), so the
-configuration cache can serialise it and the ambient `OCX_*` read happens through Gradle's tracked provider. The
-factory first builds an ambient-free view (mode, bindings, groups, identifier, project file, session values) and
-zips the ambient settings onto it; it keeps the view of each provider it returns in an extension-local identity map,
-for `capture` and `environment` (section 2.6). Whether this mapped provider keeps the configuration cache on 8.14.9
-when an ambient value changes is unproven; S-312 runs on 8.14.9 and 9.9.4 before R6 declares support.
+The `Provider<OcxLauncher>` that `launcherFor` returns is built from declared providers only: the project file, the
+groups, the host through `providers.systemProperty`, and the session values. Named static classes do the mapping, with
+no lambdas. Gradle resolves a nested launcher while it configures the build and stores its value, so the value holds no
+ambient `OCX_*` variable. The ambient part of the key is read when Gradle fingerprints the task: `getSettings()` and
+`getPatchSnapshot()` read the process environment each time they are called, lay the session values over it, and keep
+only the result classes of section 7. Every task that nests a launcher, a custom task included, reruns on a change of
+a result class while the configuration cache entry stays. The launcher is its own ambient-free view. S-312 proves
+this on 8.14.9 and 9.9.4.
 
 ### 2.4 The exec-style task
 
@@ -216,8 +217,9 @@ action then fails with "OcxExec needs the sh.ocx plugin. Apply it with pluginMan
 Environment rules, checked at configuration (C-311): an `environment` or `passEnvironment` name starting with
 `OCX_` fails, because `ocx` refuses such a key in `--env`; `PATH` in `environment` fails, because a bare `--env PATH`
 replaces the composed `PATH` and drops every package directory (`ocx exec --help`). `passEnvironment("PATH")`
-appends the daemon's `PATH` after the composed one as `--env=PATH:list=<value>`, so a tool that runs `sh`, `git` or
-a compiler finds it; its value is untracked like every passed value, and it is the one value in argv. On Windows the
+appends the daemon's `PATH` after the composed one as `--env=PATH:list:<separator>=<value>`, where the separator is
+`:`, or `;` on Windows, because the default list separator of `ocx` is a space. A tool that runs `sh`, `git` or a
+compiler finds it; its value is untracked like every passed value, and it is the one value in argv. On Windows the
 plugin always passes `TEMP`, `TMP`, `PATHEXT`, `USERPROFILE` and `ComSpec` by name, untracked, because `--clean`
 keeps only `SystemRoot` there. `executable` has no convention when the launcher has several bindings or is a
 package launcher, so Gradle's missing-value validation names `executable`.
@@ -331,9 +333,11 @@ Internal value sources, in `sh.ocx.gradle.internal`:
 | `EnvironmentValueSource` | binary source, offline, launcher view | adopt-only discovery, handshake, `env --pinned` or `package env`; `EnvironmentValue` |
 
 One part per value source means a stderr line that varies (a warning, a timing) never invalidates a build that
-reads only stdout. A build that reads two parts runs the tool twice per build. The launcher view is the ambient-free
-view of section 2.3, looked up from the extension's identity map; `capture` and `environment` refuse a launcher
-provider the extension did not create ("pass ocx.launcherFor(...) itself, not a mapped provider"). The view carries
+reads only stdout. A build that reads two parts runs the tool twice per build. The launcher view is the launcher
+value itself (section 2.3); `capture` and `environment` read it while the build is configured, and refuse only a
+launcher provider the plugin did not create ("pass a launcher of ocx.launcherFor(...)").
+`ConfigTime` gets the `ObjectFactory` and the `ProviderFactory` from `LauncherFactory.of(extension)`, which the
+extension creates in its constructor. The view carries
 no ambient `OCX_*`, so a rotating `OCX_AUTH_*_TOKEN` or a changed `OCX_LOG_LEVEL` neither invalidates the
 configuration cache nor enters its fingerprint; `obtain()` inherits the ambient `OCX_*` at spawn, and its output is
 the fingerprint, so nothing that shapes the output goes untracked.
@@ -371,7 +375,7 @@ Both are `Serializable` (worker failures cross a thread boundary), carry only da
 |---|---|
 | `OcxServiceState` | lazy client, handshake, live `CancelToken`, built once per build on first use |
 | `LauncherImpl` | the `OcxLauncher` value |
-| `LauncherFactory` | builds launchers from the extension; the shape check of C-306; named transformers; the ambient-free views |
+| `LauncherFactory` | builds launchers from the extension; the shape check of C-306; named transformers; hands the object and provider factories to `ConfigTime` |
 | `CapturedBytes`, `ExecResultValue`, `EnvironmentValue` | content-equal value-source results |
 | `SettingClasses` | the transport table of section 7, keyed by generated `EnvName` constants |
 | `ExecRunner` | argv assembly (C-310), environment (C-311), classification (C-312), shared by `OcxExec`, `OcxService` and `CaptureValueSource` |
@@ -721,8 +725,8 @@ offline. Project-mode calls carry `--project=<projectFile>`. Every command and f
 | Plugin feature | ocx command | Report or fields used | Contract |
 |---|---|---|---|
 | Handshake, version refusal | `version` | `VersionData` contract versions (library C-115) | C-315 |
-| Project-mode run | `exec --pinned --clean --no-consent --lazy-mode=never [--group=G]... [--env=NAME]... [--env=PATH:list=V] <bindings> -- <cmd> <args>` | exit code; on failure the error document: `command`, `exit_code`, `error.kind`, `error.detail`, `error.retryable` | C-310, C-311, C-312 |
-| Ad-hoc run | `package exec --clean --lazy-mode=never [--env=NAME]... [--env=PATH:list=V] <identifier> -- <cmd> <args>` | same | C-310, C-312 |
+| Project-mode run | `exec --pinned --clean --no-consent --lazy-mode=never [--group=G]... [--env=NAME]... [--env=PATH:list:<separator>=V] <bindings> -- <cmd> <args>` | exit code; on failure the error document: `command`, `exit_code`, `error.kind`, `error.detail`, `error.retryable` | C-310, C-311, C-312 |
+| Ad-hoc run | `package exec --clean --lazy-mode=never [--env=NAME]... [--env=PATH:list:<separator>=V] <identifier> -- <cmd> <args>` | same | C-310, C-312 |
 | `capture` | the run above, buffered | the one part read: stdout, stderr or exit code | C-318 |
 | `environment`, `OcxService.environment` | `env --pinned [--group=G]...` or `package env <identifier>` | `EnvVars`: `items[]` (`key`, `value`, `kind`, `separator`, optional `package`), `binaries[].name`, `entrypoints[].name`, `advisories`; `integrations[]` not copied | C-319 |
 | `ocxVerify` | `lock --check` | exit 0, 88 (stale), 78 `lock_missing` | C-320 |
@@ -756,7 +760,7 @@ The plugin reads no path from any report. `WarmedPaths` and `LocatedPaths` paths
 | `declarationFiles` | `@InputFiles @PathSensitive(NAME_ONLY) @NormalizeLineEndings` | their bytes carry every lock digest and every `[env]` table (C-304, C-305) |
 | `patchSnapshot` | `@InputFiles @PathSensitive(NONE)` | the frozen companion digests, by content (C-304) |
 | `host` | `@Input` | the host runs its own platform leaf of the lock (C-304) |
-| `settings` | `@Input` | result-class `OCX_*` values change what the tool sees (section 7) |
+| `settings` | `@Input` | result-class `OCX_*` values change what the tool sees (section 7); read from the process environment and the session values when the task is fingerprinted, never stored |
 | `defaultExecutable`, `displayName` | `@Internal` | derived or cosmetic |
 | `transportSettings` | `@Internal` | change where bytes come from, never which bytes |
 | `projectFile` | `@Internal` | absolute path |
@@ -807,8 +811,8 @@ tool task with `lock_stale` (ocx exit 65) and the hint "run ./gradlew ocxLock", 
 
 ## 7 Setting classes
 
-Every `OCX_*` value that can reach `ocx` (the session value, else the ambient one read through
-`providers.environmentVariablesPrefixedBy("OCX_")`) falls in one class. An ambient name is classified as a string:
+Every `OCX_*` value that can reach `ocx` (the session value, else the ambient one read from the
+process environment when the task is fingerprinted) falls in one class. An ambient name is classified as a string:
 first `PublicEnv.isSecret(String)`, which matches the generated `EnvPattern`s (so `OCX_AUTH_GHCR_IO_TOKEN` is
 secret), then the rows below, where a pattern row matches every filled name.
 
@@ -843,7 +847,7 @@ keys on the string, not the file content; the user-tier and managed config under
 | Read versus wired | a provider read at configuration is a configuration input; one only wired into a task input is evaluated when that task is fingerprinted; the docs say "wire it, do not `get()` it" |
 | Service to value source | never; GRADLE-PLUG-08's direction holds |
 | Service provider in a task input | never mapped; tasks use `@ServiceReference` |
-| Launcher provider | built from `environmentVariablesPrefixedBy("OCX_")` plus session providers through named transformer classes; it holds no lambda and no `Project`; value sources get its ambient-free view (section 2.6) |
+| Launcher provider | built from declared providers (project file, groups, host, session values) through named transformer classes; it holds no lambda, no `Project` and no ambient `OCX_*`; value sources get it (section 2.6) |
 | Value-source results | immutable, content-equal classes; Gradle compares them by `equals` (section 2.6) |
 | Offline | `startParameter.isOffline()` is read into service and value-source parameters; it is part of the configuration-cache key (Gradle internal source `ConfigurationCacheKey.kt`, read for the fact only), pinned by S-316 |
 | Task actions | no `Project`, no `Task.project`, only the task's own properties and the service |

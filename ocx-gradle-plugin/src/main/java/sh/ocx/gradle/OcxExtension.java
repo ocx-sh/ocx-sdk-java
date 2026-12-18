@@ -16,8 +16,6 @@ import sh.ocx.gradle.internal.DefaultSession;
 import sh.ocx.gradle.internal.LauncherFactory;
 
 /** The {@code ocx} extension: where {@code ocx.toml} is, which groups to use, and the factories of launchers. */
-// Stub: capture and environment throw until their pipeline fills them.
-@SuppressWarnings("DoNotCallSuggester")
 public abstract class OcxExtension {
     private final ObjectFactory objects;
     private final DefaultSession session;

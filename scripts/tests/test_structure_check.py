@@ -1,4 +1,4 @@
-"""Contract tests for scripts/structure_check.py (C-011, C-015, C-018, C-033), over a throwaway git tree."""
+"""Contract tests for scripts/structure_check.py (C-011, C-015, C-018, C-021, C-033), over a throwaway git tree."""
 import subprocess
 import tempfile
 import unittest
@@ -10,6 +10,7 @@ GOOD = {
     "gradle.properties": "org.gradle.caching=true\n",
     "build-logic/src/conv.gradle.kts": 'options.compilerArgs.addAll(listOf("-Xlint:removal", "-Werror"))\n',
     "ocx-sdk/build.gradle.kts": "plugins { id(\"conv\") }\n",
+    "ocx-sdk/buildscript-gradle.lockfile": "empty=classpath\n",
     "ocx-sdk/src/test/resources/junit-platform.properties": "# comment\njunit.jupiter.execution.parallel.enabled = false\n",
     "taskfile.yml": "vars:\n  # `python3` is absent on Windows.\n  PYTHON: '{{if eq OS \"windows\"}}python{{else}}python3{{end}}'\n",
     "taskfiles/x.taskfile.yml": "tasks:\n  a:\n    cmds:\n      - \"{{.PYTHON}} scripts/a.py\"\n",
@@ -60,6 +61,11 @@ class Structure(unittest.TestCase):
         out = self.problems(**{"build-logic__src__conv.gradle.kts": '"-Xlint:all", "-Werror"\n'})
         self.assertEqual(len(out), 1)
         self.assertIn("-Xlint:all", out[0])
+
+    def test_a_module_without_a_buildscript_lockfile_fails(self):
+        out = self.problems(**{"ocx-sdk__buildscript-gradle.lockfile": None})
+        self.assertEqual([p[:5] for p in out], ["C-021"])
+        self.assertIn("ocx-sdk/buildscript-gradle.lockfile", out[0])
 
     def test_a_foreign_junit_key_fails(self):
         out = self.problems(**{"ocx-sdk__src__test__resources__junit-platform.properties": "cucumber.x = 1\n"})
