@@ -51,5 +51,23 @@ class MarkdownlintConfig(unittest.TestCase):
         self.assertEqual(other_rule_diffs({k: v for k, v in ours.items() if k != "MD036"}, ours), ["MD036"])
 
 
+MDX = ROOT / "config/markdownlint/docs-mdx.jsonc"
+
+
+class MdxConfig(unittest.TestCase):
+    def test_it_extends_the_docs_config_and_changes_four_rules_only(self):
+        ours = load(MDX)
+        self.assertEqual(ours["extends"], "./docs.jsonc")
+        self.assertEqual(sorted(set(ours) - {"extends"}), ["MD013", "MD024", "MD033", "MD037"])
+
+    def test_only_the_theme_elements_are_allowed_as_html(self):
+        self.assertEqual(load(MDX)["MD033"]["allowed_elements"], ["Tabs", "TabItem", "Terminal"])
+
+    def test_the_rules_that_guard_headings_fences_and_links_stay_on(self):
+        for rule in ("MD001", "MD040", "MD054", "MD025", "MD036", "MD045"):
+            self.assertIn(rule, load(OURS))
+            self.assertNotIn(rule, load(MDX))
+
+
 if __name__ == "__main__":
     unittest.main()

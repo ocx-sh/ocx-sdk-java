@@ -74,7 +74,7 @@ export function assertMatrix(budget = BUDGET, caps = SCRIPT_CAPS) {
 
 /**
  * Every HTML page of the build as a sorted URL path under `base` (`index.html` -> base,
- * `x/index.html` -> `base x/`), except the 404 page and the noindex frag/ fragments (C-415).
+ * `x/index.html` -> `base x/`), except the 404 page, the noindex frag/ fragments (C-415) and the Javadoc under api/.
  * @param {string} [dist]
  * @param {string} [base]
  * @returns {string[]}
@@ -83,8 +83,8 @@ export function pages(dist = DIST, base = BASE) {
   if (!existsSync(dist)) throw new Error(`missing dist: ${dist}`);
   return readdirSync(dist, { recursive: true, encoding: 'utf8' })
     .map((f) => f.split('\\').join('/'))
-    // frag/ pages are noindex Deferred fragments and 404 is no page of the IA: neither is audited.
-    .filter((f) => f.endsWith('.html') && f !== '404.html' && !/(?:^|\/)frag\//.test(f))
+    // frag/ pages are noindex Deferred fragments, 404 is no page of the IA and api/ is generated Javadoc: none is audited.
+    .filter((f) => f.endsWith('.html') && f !== '404.html' && !/(?:^|\/)frag\//.test(f) && !f.startsWith('api/'))
     .map((f) => base + f.replace(/(?:^|\/)index\.html$/, (m) => (m.startsWith('/') ? '/' : '')))
     .sort();
 }

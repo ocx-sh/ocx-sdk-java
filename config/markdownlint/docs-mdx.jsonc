@@ -1,0 +1,15 @@
+// markdownlint config of the .mdx pages: docs.jsonc plus the deviations MDX needs. Run with:
+// npx markdownlint-cli2 --config config/markdownlint/docs-mdx.jsonc "docs/**/*.mdx"
+{
+  "extends": "./docs.jsonc",
+
+  // The theme elements of a page. Any other tag is still a finding.
+  "MD033": { "allowed_elements": ["Tabs", "TabItem", "Terminal"] },
+
+  // The `{/* doc_type: ... */}` declaration reads as emphasis with spaces inside it.
+  "MD037": false,
+
+  // The pages carry long prose lines; the same heading may open two sections.
+  "MD013": false,
+  "MD024": { "siblings_only": true }
+}

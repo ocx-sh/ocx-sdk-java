@@ -1,0 +1,64 @@
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
+import Tabs from '@ocx-sh/theme/components/Tabs.astro';
+import TabItem from '@ocx-sh/theme/components/TabItem.astro';
+
+# Pick a `language`
+
+Choose the language of the call.
+
+## Call it {#call}
+
+See [the first page](page.md) for the setup.
+
+<Tabs syncKey="lang">
+<TabItem label="Java">
+
+```java-run
+// doc: tabs-java
+// doc-begin
+String link = "[not a link](page.md)";
+<TabItem label="Inside a fence">
+// doc-end
+```
+
+</TabItem>
+<TabItem label='Kotlin'>
+
+Kotlin keeps its [own link](../reference/library.md#names).
+
+```kotlin-run
+// doc: tabs-kotlin
+val x = 1
+```
+
+</TabItem>
+</Tabs>
+
+### Deeper {#deeper}
+
+<Tabs syncKey="lang">
+  <TabItem label="Groovy">
+
+  ```groovy-run
+  // doc: tabs-groovy
+  def x = 1
+  ```
+
+  ```properties-run
+  # doc: tabs-props.properties
+  a.b=1
+  ```
+
+  </TabItem>
+</Tabs>
+
+###### Deepest
+
+<Tabs>
+<TabItem label="Java">
+
+Last words.
+
+</TabItem>
+</Tabs>

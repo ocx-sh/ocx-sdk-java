@@ -11,7 +11,8 @@ Modes, each over the pages named on the command line (scoped: page to source onl
   --keys      DOC-EX-01 and DOC-EX-02: the keys the fences cite and the keys the example files and the plugin snippet
               index declare are one set. A plugin key is `<index key>.<language>`.
   --verbatim  DOC-EX-07: a run fence, or a `-no-run` fence bound by its marker reason, equals its source (the lines between `// doc-begin` and `// doc-end` of an example
-              file, or the whole snippet file), trailing whitespace and a final newline aside.
+              file, or the whole snippet file), trailing whitespace and a final newline aside. The source loses the leading
+              whitespace all its non-blank lines share, and a fence that still shares some is a finding: a fence starts at column 0.
   --tests     every example key is a `DocExample.run("<key>"` literal under the example tests, and every index key is
               spliced by a fixture or read by a functional test.
   --tags      DOC-EX-05: the tag of every fence is in `allowed_languages` of config/markdownlint/docs.jsonc.
@@ -23,6 +24,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -146,6 +148,16 @@ def norm(lines: list[str]) -> list[str]:
     return out
 
 
+def common_indent(lines: list[str]) -> str:
+    """The leading whitespace every non-blank line starts with; a tab against spaces shares none."""
+    return os.path.commonprefix([x[: len(x) - len(x.lstrip())] for x in lines if x.strip()])
+
+
+def dedent(lines: list[str]) -> list[str]:
+    cut = len(common_indent(lines))
+    return [x[cut:] if x.strip() else x for x in lines]
+
+
 def cited(fs: list[Fence]) -> list[tuple[str, Fence]]:
     """(key, fence) for the run fences and for the `-no-run` fences whose marker reason names a plugin key."""
     out = []
@@ -189,7 +201,10 @@ def mode_verbatim(all_fences, src, root) -> list[str]:
         if path is None or not path.is_file():
             continue  # --keys names a key with no source
         shown = norm([b for n, b in enumerate(f.body) if n != f.key_at])
-        wanted = norm(region(path))
+        if indent := common_indent(shown):
+            out.append(f"{rel(root, f.page)}:{f.line}: DOC-EX-07: fence {key} carries a common leading indent of {len(indent)}; start the fence at column 0")
+            continue
+        wanted = dedent(norm(region(path)))
         if shown == wanted:
             continue
         n = next((i for i in range(max(len(shown), len(wanted))) if (shown[i] if i < len(shown) else None) != (wanted[i] if i < len(wanted) else None)), 0)

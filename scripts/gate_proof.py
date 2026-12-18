@@ -303,7 +303,7 @@ public abstract class BadTask extends DefaultTask {
          subs=(("taskfile.yml", "      - task: docs:lighthouse\n", "      - task: docs:lighthouse\n      - task: docs:record\n"),)),
     # The generator test runs on the node of the docs group; a scratch tree has no install, and the test needs none.
     Case("key line left in a built page", ["ocx", "exec", "-g", "docs", "--", "node", "--test", "site/scripts/gen-content.test.mjs"], "failing tests",
-         subs=((GEN_CONTENT, "const KEY_LINE = /^\\/\\/ doc: ", "const KEY_LINE = /^\\/\\/ gate: "),)),
+         subs=((GEN_CONTENT, "const KEY_LINE = /^\\s*(?:\\/\\/|#) doc: ", "const KEY_LINE = /^\\s*(?:\\/\\/|#) gate: "),)),
     # The plugin module allows `:ocx-sdk` and nothing else; a second project dependency must be named by the gate.
     Case("second plugin dependency", gradle(":ocx-gradle-plugin:verifyNoRuntimeDependencies"), "implementation:project :ocx-sdk-consumers",
          subs=(("ocx-gradle-plugin/build.gradle.kts", "dependencies {\n", 'dependencies {\n    implementation(project(":ocx-sdk-consumers"))\n'),)),

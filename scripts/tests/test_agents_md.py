@@ -27,7 +27,7 @@ PLUGIN_TASKS = [
 # The tasks of the docs site (C-416) that AGENTS.md must name.
 DOCS_TASKS = [
     "docs:check", "docs:install", "docs:build", "docs:links", "docs:lighthouse", "docs:examples", "docs:bridge",
-    "docs:inventory", "docs:sources", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
+    "docs:inventory", "docs:sources", "docs:javadoc", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
 ]
 
 

@@ -1,8 +1,10 @@
 """Contract tests for scripts/docs_links.py (C-415)."""
 import contextlib
 import io
+import re
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +26,19 @@ def run(*args):
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         code = docs_links.main(list(args))
     return code, out.getvalue().strip(), err.getvalue()
+
+
+class Lychee(unittest.TestCase):
+    config = tomllib.loads((Path(__file__).resolve().parents[2] / "lychee.toml").read_text(encoding="utf-8"))
+
+    def test_the_javadoc_files_are_not_read_as_input(self):
+        self.assertIn("/integrations/java/api/", self.config["exclude_path"])
+
+    def test_a_link_into_the_javadoc_is_still_checked(self):
+        # `exclude` drops a link target; `exclude_path` only skips the files a link is read from.
+        probe = "file:///x/docs-links/integrations/java/api/library/sh.ocx.sdk/sh/ocx/sdk/Ocx.html"
+        hits = [p for p in self.config["exclude"] if re.search(p, probe)]
+        self.assertEqual(hits, [])
 
 
 class Stage(unittest.TestCase):

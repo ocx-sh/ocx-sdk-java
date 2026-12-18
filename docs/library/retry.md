@@ -15,8 +15,9 @@ call](errors.md).
 
 `RetryPolicy.defaults()` retries a failed call up to three attempts in total,
 with a growing wait between attempts. The example wraps the same failing call
-and counts how often it ran. Each fence starts at the counter. Above it, `ocx`
-is `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
+and counts how often it ran. Each fence shows the counter without its
+surrounding method. Above it, `ocx` is
+`Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
 `Ocx.discover()`.
 
 The whole file, with its imports, is
@@ -27,30 +28,30 @@ Kotlin and Groovy files sit beside it, in `kotlin/` and `groovy/`.
 
 ```java-run
 // doc: errors-retry-java
-        AtomicInteger runs = new AtomicInteger();
-        try {
-            RetryPolicy.defaults().call(() -> {
-                runs.incrementAndGet();
-                return ocx.packageInstall(new PackageInstallArgs(List.of("ocx.sh/no/such:1.0.0")));
-            });
-        } catch (OcxFailedException failure) {
-            System.out.println("ran " + runs.get() + " time, retryable " + failure.isRetryable());
-        }
+AtomicInteger runs = new AtomicInteger();
+try {
+    RetryPolicy.defaults().call(() -> {
+        runs.incrementAndGet();
+        return ocx.packageInstall(new PackageInstallArgs(List.of("ocx.sh/no/such:1.0.0")));
+    });
+} catch (OcxFailedException failure) {
+    System.out.println("ran " + runs.get() + " time, retryable " + failure.isRetryable());
+}
 ```
 
 ### Retry in Kotlin
 
 ```kotlin-run
 // doc: errors-retry-kotlin
-    val runs = AtomicInteger()
-    try {
-        RetryPolicy.defaults().call {
-            runs.incrementAndGet()
-            ocx.packageInstall(PackageInstallArgs(listOf("ocx.sh/no/such:1.0.0")))
-        }
-    } catch (failure: OcxFailedException) {
-        println("ran ${runs.get()} time, retryable ${failure.isRetryable}")
+val runs = AtomicInteger()
+try {
+    RetryPolicy.defaults().call {
+        runs.incrementAndGet()
+        ocx.packageInstall(PackageInstallArgs(listOf("ocx.sh/no/such:1.0.0")))
     }
+} catch (failure: OcxFailedException) {
+    println("ran ${runs.get()} time, retryable ${failure.isRetryable}")
+}
 ```
 
 ### Retry in Groovy

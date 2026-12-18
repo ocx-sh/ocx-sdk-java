@@ -20,7 +20,7 @@ const slugOf = (rel) => rel.replace(PAGE, '');
 
 const DECLARATION = /^(?:<!-- doc_(?:type|tier): [\w-]+ -->|\{\/\* doc_(?:type|tier): [\w-]+ \*\/\})[ \t]*\n/gm;
 const FENCE = /^(\s*)(`{3,}|~{3,})/;
-const KEY_LINE = /^\/\/ doc: [\w.-]+\s*$/;
+const KEY_LINE = /^\s*(?:\/\/|#) doc: [\w.-]+\s*$/;
 const MARKER_LINE = /^\s*\/\/ doc-(?:begin|end)\s*$/;
 
 /** Maps the lines outside fences with `fn`; inside a fence drops the key line and the doc-begin and doc-end markers. */
@@ -81,9 +81,24 @@ export function siteBody(rel, body) {
   return rewriteLinks(body, rel, (abs) => `${posix.relative(from, posix.join('/', urlOf(abs))) || '.'}/`);
 }
 
+const TAB_ITEM = /^\s*<TabItem\s[^>]*?\blabel=(?:"([^"]*)"|'([^']*)')[^>]*>\s*$/;
+const TAB_WRAP = /^\s*<\/?(?:Tabs(?:\s[^>]*)?|\/TabItem)>\s*$/;
+
+/** A line mapper for `eachLine`: a TabItem becomes its label as a heading (a bold line below H5), Tabs wrappers go. */
+function tabLines() {
+  let level = 1; // the twin opens with the page title, an H1
+  return (line) => {
+    const h = /^(#{1,6})\s/.exec(line);
+    if (h) level = h[1].length;
+    const tab = TAB_ITEM.exec(line);
+    if (tab) return level < 6 ? `${'#'.repeat(level + 1)} ${tab[1] ?? tab[2]}` : `**${tab[1] ?? tab[2]}**`;
+    return TAB_WRAP.test(line) ? '' : line;
+  };
+}
+
 /** Plain Markdown twin: no import lines, no component tags, no JSX comments; links point at the other twins. */
 export function twinBody(rel, title, body) {
-  let text = eachLine(body, (l) => l);
+  let text = eachLine(body, tabLines());
   text = text
     .split('\n')
     .filter((l) => !/^import\s.+from\s.+;?\s*$/.test(l) && !/^\s*\{\/\*.*\*\/\}\s*$/.test(l))
