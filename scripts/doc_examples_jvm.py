@@ -210,12 +210,14 @@ def mode_tests(all_fences, src, ex, ft, root, scoped) -> list[str]:
     # SnippetKeysTest lists every key to check the index itself; it runs no snippet, so its literals are no use of a key.
     reads = "\n".join(t for p in sorted((ft / "java").rglob("*.java")) if p.name != "SnippetKeysTest.java" and (t := p.read_text(encoding="utf-8", errors="replace")) and ("SnippetLibrary" in t or "FixtureProject" in t)) if (ft / "java").is_dir() else ""
     keys = {k for k, _ in cited(all_fences)} if scoped else set(src.examples) | set(src.snippets)
+    # A key whose every citing fence is `-no-run` is the recorded exception (DOC-EX-06): no fixture or test runs it yet.
+    norun_only = {k for k, _ in cited(all_fences)} - {k for k, f in cited(all_fences) if f.runs}
     out = []
     for key in sorted(keys):
         if key in src.examples:
             if f'DocExample.run("{key}"' not in tests:
                 out.append(f"{rel(root, src.examples[key])}:1: DOC-EX-02: example key '{key}' has no DocExample.run(\"{key}\" literal under {rel(root, ex / 'src/test/java/docs')}")
-        elif key in src.snippets:
+        elif key in src.snippets and key not in norun_only:
             name = key.split(".")[0]
             spliced = any(m == name or m.startswith(name + "-") for m in markers)
             if not spliced and f'"{name}"' not in reads:
