@@ -8,6 +8,11 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
 PUBLISH_JOBS = ("publish-central", "publish-plugin-portal")
 UPLOAD_TASKS = {"release:publish-central", "release:publish-plugin"}
+SETUP_OCX = "ocx-sh/setup-ocx"
+# The commit that the setup action of ocx-sh/conventions pins for setup-ocx; the publish jobs call it with the cache off.
+SETUP_OCX_SHA = "25fa771f8572572dc64528db89560de68a163a0e"
+VERSION_CHECK = r'\[\[ "\$VERSION" =~ \^\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$ \]\]'
+CALLER_VARS = ("VERSION", "SHA", "PUBLISHING_TYPE", "DRY_RUN", "BUMP")
 SHA_USES = re.compile(r"^\s*(?:- )?uses: \S+@[0-9a-f]{40} # v\d")
 
 
@@ -151,10 +156,40 @@ class ReleaseWorkflowTest(unittest.TestCase):
         runs = [(i, s) for i, s in enumerate(steps) if "run:" in step_runs(s)]
         first_task = [t for _, s in runs for t in task_calls(s)]
         self.assertEqual(["release:check-tag", "release:verify"], first_task[:2])
-        first_run = runs[0][1]
-        self.assertIn("release:check-tag", step_runs(first_run))
+        gate = [i for i, s in runs if "release:check-tag" in step_runs(s)][0]
         uses = [i for i, s in enumerate(steps) if "uses:" in step_runs(s)]
-        self.assertLess(max(uses), runs[0][0], "checkout and setup come before the first run")
+        self.assertLess(max(uses), gate, "checkout and setup come before the tag gate")
+
+    def test_every_job_starts_with_the_version_check(self):
+        for name, lines in self.jobs.items():
+            first = split_steps(lines)[0]
+            body = step_runs(first)
+            self.assertIn("name: Check the version input", body, name)
+            self.assertRegex(body, r"VERSION: \$\{\{ inputs\.version \}\}", name)
+            self.assertRegex(body, VERSION_CHECK, name)
+            self.assertNotIn("uses:", body, name)
+            self.assertNotIn("${{", "\n".join(l for l in first if not l.strip().startswith("VERSION:")), name)
+
+    def test_no_publish_job_restores_a_cache(self):
+        for name in PUBLISH_JOBS:
+            body = "\n".join(self.jobs[name])
+            self.assertNotIn("ocx-sh/conventions/.github/actions/setup", body, f"{name}: the setup action cannot turn the cache off")
+            self.assertNotIn("actions/cache", body, name)
+            setups = [s for s in split_steps(self.jobs[name]) if f"uses: {SETUP_OCX}@" in step_runs(s)]
+            self.assertEqual(1, len(setups), name)
+            self.assertRegex(step_runs(setups[0]), r'(?m)^          cache: "false"$', name)
+            self.assertIn(f"uses: {SETUP_OCX}@{SETUP_OCX_SHA} # v", step_runs(setups[0]), name)
+
+    def test_job_timeout_is_above_the_poll_timeout(self):
+        taskfile = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
+        poll = int(re.search(r"(?m)^      POLL_TIMEOUT_SECONDS: (\d+)", taskfile).group(1))
+        self.assertIn("--timeout-seconds {{.POLL_TIMEOUT_SECONDS}}", taskfile)
+        minutes = int(re.search(r"(?m)^    timeout-minutes: (\d+)", "\n".join(self.jobs["publish-central"])).group(1))
+        self.assertGreaterEqual(minutes * 60 - poll, 600, "the job needs 10 minutes beyond the poll for setup and the build")
+
+    def test_bundle_artifact_retention(self):
+        step = [s for s in split_steps(self.jobs["publish-central"]) if "actions/upload-artifact@" in step_runs(s)][0]
+        self.assertRegex(step_runs(step), r"(?m)^          retention-days: 7\b")
 
     def test_check_tag_receives_dry_run_and_sha(self):
         step = [s for s in split_steps(self.jobs["verify"]) if "release:check-tag" in step_runs(s)][0]
@@ -190,8 +225,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
             return [m for l in lines for m in re.findall(rf"uses: ({action}\S*)@([0-9a-f]{{40}})", l)]
 
         for name in PUBLISH_JOBS:
-            for action in ("actions/checkout", "ocx-sh/conventions/.github/actions/setup"):
-                self.assertEqual(set(uses(self.jobs["verify"], action)), set(uses(self.jobs[name], action)), name)
+            self.assertEqual(set(uses(self.jobs["verify"], "actions/checkout")), set(uses(self.jobs[name], "actions/checkout")), name)
             self.assertEqual(["default,test"], re.findall(r"groups: ([\w,]+)", "\n".join(self.jobs[name])))
         deep = (WORKFLOWS / "verify-deep.yml").read_text(encoding="utf-8")
         deep_groups = set(re.findall(r"groups: ([\w,]+)", deep))
@@ -206,7 +240,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
         for f in ("verify-basic.yml", "verify-deep.yml"):
             known.update(action_pins((WORKFLOWS / f).read_text(encoding="utf-8")))
         for action, sha in ours.items():
-            self.assertEqual(known.get(action), sha, action)
+            self.assertEqual(SETUP_OCX_SHA if action == SETUP_OCX else known.get(action), sha, action)
 
     def test_publish_tasks_are_exercised_by_dry_run(self):
         taskfile = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
@@ -240,6 +274,51 @@ class ReleaseWorkflowTest(unittest.TestCase):
         bad = re.sub(r"(uses: actions/checkout@)[0-9a-f]{40}", r"\1main", self.text, count=1)
         lines = [l for l in bad.splitlines() if re.match(r"^\s*(?:- )?uses:", l)]
         self.assertTrue(any(not SHA_USES.match(l) for l in lines))
+
+
+class ReleaseTaskfileTest(unittest.TestCase):
+    """No caller value reaches a shell unquoted, and every VERSION is checked first (S-22)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
+
+    def tasks(self):
+        out, name = {}, None
+        for line in self.text.splitlines():
+            m = re.match(r"^  ([a-z][\w-]*):\s*$", line)
+            if m:
+                name = m.group(1)
+                out[name] = []
+            elif name:
+                out[name].append(line)
+        return out
+
+    def test_no_caller_variable_is_unquoted(self):
+        names = "|".join(CALLER_VARS)
+        seen = 0
+        for block in re.findall(r"\{\{(.*?)\}\}", self.text):
+            if not re.search(rf"\.({names})\b", block):
+                continue
+            seen += 1
+            ok = "shellQuote" in block or re.match(r"\s*(if|default)\b", block)
+            self.assertTrue(ok, "caller variable outside shellQuote: {{" + block + "}}")
+        self.assertGreaterEqual(seen, 8)
+
+    def test_every_task_with_version_checks_it_first(self):
+        found = 0
+        for name, lines in self.tasks().items():
+            body = "\n".join(lines)
+            if ".VERSION" not in body:
+                continue
+            found += 1
+            pre = body.split("    cmds:")[0]
+            self.assertIn(r"=~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]", pre, f"{name}: no VERSION precondition")
+        self.assertGreaterEqual(found, 4)
+
+    def test_sha_and_publishing_type_are_checked(self):
+        self.assertIn("=~ ^[0-9a-f]{40}$", self.text)
+        self.assertIn("== USER_MANAGED || ", self.text)
 
 
 class ReleasingRunbookTest(unittest.TestCase):
@@ -300,6 +379,17 @@ class ReleasingRunbookTest(unittest.TestCase):
             pos = idx
         for marker in ("gradle-plug-19", "user_managed", "never re-dispatch", "codeowners", "cannot prove"):
             self.assertIn(marker, text, marker)
+
+    def test_signing_key_id_is_the_short_form(self):
+        self.assertIn("--keyid-format short", self.runbook)
+        self.assertNotIn("--keyid-format long", self.runbook)
+        self.assertNotRegex(self.runbook, r"(?i)\blong key id\b(?! fails)")
+
+    def test_required_check_is_one_that_verify_basic_reports(self):
+        basic = (WORKFLOWS / "verify-basic.yml").read_text(encoding="utf-8")
+        self.assertRegex(basic, r"(?m)^  basic-gate:$")
+        self.assertIn("require the status check `basic-gate`", " ".join(self.runbook.split()))
+        self.assertIn("require review from Code Owners", " ".join(self.runbook.split()))
 
     def test_runbook_names_the_residual_gap(self):
         self.assertIn("no step exercises a publish job before the first real run", self.runbook.lower())

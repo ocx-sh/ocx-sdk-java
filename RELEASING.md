@@ -41,23 +41,32 @@ only for this project.
 
 ```sh
 gpg --quick-generate-key "OCX SDK Release <release@ocx.sh>" rsa3072 sign 2y
-gpg --list-secret-keys --keyid-format long
+gpg --list-secret-keys --keyid-format short
 gpg --armor --export-secret-keys <KEYID>
 gpg --keyserver keyserver.ubuntu.com --send-keys <KEYID>
 ```
 
 1. Run the first command and choose a passphrase.
-2. Read the long key id from the second command.
+2. Read the short key id from the second command. It is the 8 hex digits after
+   the slash, for example `0123ABCD`.
 3. Export the secret key with the third command.
 4. Publish the public half to a keyserver with the fourth command. Central
    checks signatures against the keyservers.
 5. Add the secret `SIGNING_KEY` to the environment `maven-central`. Its value is
    the armored export.
-6. Add the secret `SIGNING_KEY_ID`. Its value is the long key id.
+6. Add the secret `SIGNING_KEY_ID`. Its value is the 8 hex digits, with no
+   prefix.
 7. Add the secret `SIGNING_KEY_PASSWORD`. Its value is the passphrase.
 
 Only the step `release:bundle` reads these three secrets.
 The workflow passes them to Gradle as the in-memory signing properties.
+
+Gradle accepts only 8 hex digits, or 10 characters with the prefix `0x`. It
+rejects the 16-digit long id, and the first signing step fails.
+Gradle uses the id only to pick a signing subkey. The key of this runbook has no
+subkey, so Gradle would sign with the primary key without an id.
+The workflow maps the secret without a condition, and Gradle rejects an empty
+id, so always set `SIGNING_KEY_ID`.
 
 ## Plugin Portal account and key {#plugin-portal-key}
 
@@ -76,8 +85,9 @@ Only the step `release:publish-plugin` reads these two secrets.
 2. Open the environment `gradle-plugin-portal` and add yourself as a required
    reviewer.
 3. In both environments, limit deployment branches to `main`.
-4. Add a branch rule for `main`: require a pull request and require the `verify`
-   status checks.
+4. Add a branch rule for `main`: require a pull request, require review from
+   Code Owners, and require the status check `basic-gate`. That check is the
+   gate job of `verify-basic.yml`.
 
 Each publish job waits for the reviewers of its environment before it starts.
 That wait is the last point where you can stop a release.
@@ -107,6 +117,13 @@ Expect a delay between the first publish and the first visible version.
 
 ## Release steps {#release-steps}
 
+Step 1 needs two things first. Run `gh auth login` once. Then dispatch
+`verify-deep` on `main` and wait until it is green.
+Without them the task stops with one line that says which is missing.
+
+`task --force release:prepare` skips the `verify-deep` check. Use it only when you
+accept that risk.
+
 1. Run `ocx exec -- task release:prepare VERSION=X.Y.Z`. It bumps
    `gradle.properties` and writes the changelog.
 2. Review the diff. `CHANGELOG.md` is written by the release tooling, so do not
@@ -116,12 +133,14 @@ Expect a delay between the first publish and the first visible version.
    commit you dispatch.
 5. Dispatch the workflow `release` from `main` with `version` set to `X.Y.Z` and
    `dry_run` true.
-      The run checks the version and the tag, then runs `release:verify`. It
+   The run checks the version and the tag, then runs `release:verify`. It
    uploads nothing.
 6. Read the summary. It must say that the release was validated locally and that
    nothing was uploaded.
 7. Dispatch the workflow again with `dry_run` false.
    Approve the deployment of `maven-central` when GitHub asks.
+   With `AUTOMATIC`, also approve the deployment of `gradle-plugin-portal` when
+   the plugin job asks.
 
 The input `publishing_type` has two values.
 `USER_MANAGED` is the default. Central validates the bundle and waits for you.
@@ -134,9 +153,12 @@ Use `USER_MANAGED` for the first release.
 
 1. Dispatch with `dry_run` false and `publishing_type` set to `USER_MANAGED`.
 2. Open the deployment in the Central Portal and inspect the files and the
-   signatures.
+   signatures. The run also keeps the bundle as the artifact `central-bundle`
+   for 7 days.
 3. Choose Publish in the Portal. Wait until the deployment shows `PUBLISHED`.
-4. Publish the plugin from your machine. Export `GRADLE_PUBLISH_KEY` and
+4. Publish the plugin from your machine. Run `git switch --detach vX.Y.Z` and
+   check that `git status` shows a clean tree. The plugin must come from the
+   tagged commit, as the library did. Export `GRADLE_PUBLISH_KEY` and
    `GRADLE_PUBLISH_SECRET`, then run `ocx exec -- task release:publish-plugin`.
 
 The plugin job of the workflow does not run in this path, because it starts only
@@ -153,8 +175,12 @@ job. Never re-dispatch the workflow.
 A new dispatch builds and uploads the library again, and Central refuses the
 second upload of the same version.
 
-If `publish-central` fails before the deployment is `PUBLISHED`, drop the
-deployment in the Portal.
+If `publish-central` fails, open the deployment in the Portal first.
+If it shows `PUBLISHED`, treat the release as done and never dispatch again.
+The upload step stops polling after 30 minutes and fails with the last state it
+saw. Central may still publish after that, so check the Portal before you act.
+
+If the deployment is not `PUBLISHED`, drop it in the Portal.
 Fix the cause and dispatch again.
 
 ## After the release {#after-the-release}
@@ -170,9 +196,14 @@ From then on `apiCompat` compares the next build with this release.
 Code that runs in a publish job can read the secrets of its environment. Two
 controls guard it.
 
-- CODEOWNERS review covers `release.yml`, the release taskfile and the release
-  scripts.
-  A change to these files needs your review before it reaches `main`.
+- CODEOWNERS names you as owner of every file that runs in a step with a
+  secret: `release.yml`, the release scripts, `taskfiles/`, `build-logic/`, every
+  `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `taskfile.yml`,
+  `scripts/gradle_run.py`, `ocx.toml`, `ocx.lock` and `.github/CODEOWNERS`
+  itself.
+  CODEOWNERS alone enforces nothing. A change to these files needs your review
+  only because the branch rule of the [environments section](#environments)
+  requires review from Code Owners.
 - The environment reviewers gate each deployment. A publish job does not start
   without your approval.
 

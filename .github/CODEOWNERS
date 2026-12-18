@@ -13,3 +13,16 @@ scripts/central_bundle.py @michael-herwig
 scripts/version_gate.py @michael-herwig
 scripts/repro_check.py @michael-herwig
 RELEASING.md @michael-herwig
+.github/CODEOWNERS @michael-herwig
+build.gradle.kts @michael-herwig
+settings.gradle.kts @michael-herwig
+ocx-sdk/build.gradle.kts @michael-herwig
+ocx-gradle-plugin/build.gradle.kts @michael-herwig
+ocx-sdk-consumers/build.gradle.kts @michael-herwig
+ocx-docs-examples/build.gradle.kts @michael-herwig
+gradle.properties @michael-herwig
+taskfile.yml @michael-herwig
+taskfiles/ @michael-herwig
+scripts/gradle_run.py @michael-herwig
+ocx.toml @michael-herwig
+ocx.lock @michael-herwig
