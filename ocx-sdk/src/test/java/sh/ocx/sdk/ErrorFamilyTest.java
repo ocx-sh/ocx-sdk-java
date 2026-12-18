@@ -29,9 +29,14 @@ import sh.ocx.sdk.types.ErrorDocument;
 /** C-121, C-122, C-131, C-134 over the twelve exception classes, built through their package-private constructors. */
 class ErrorFamilyTest {
     private static ErrorDocument document(String exitCode, String retryable) {
-        return ErrorDocument.fromJson(Json.parse("{\"schema_version\":2,\"command\":\"about\",\"exit_code\":" + exitCode
-                + ",\"error\":{\"kind\":\"not_found\",\"detail\":\"build_receipt_not_found\","
-                + "\"message\":\"gone\",\"retryable\":" + retryable + ",\"context\":{}}}"));
+        return ErrorDocument.fromJson(
+                Json.parse(
+                        "{\"schema_version\":2,\"command\":\"about\",\"exit_code\":"
+                                + exitCode
+                                + ",\"error\":{\"kind\":\"not_found\",\"detail\":\"build_receipt_not_found\","
+                                + "\"message\":\"gone\",\"retryable\":"
+                                + retryable
+                                + ",\"context\":{}}}"));
     }
 
     private static <T> T roundTrip(T value) throws IOException, ClassNotFoundException {
@@ -39,7 +44,8 @@ class ErrorFamilyTest {
         try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
             out.writeObject(value);
         }
-        try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+        try (ObjectInputStream in =
+                new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
             @SuppressWarnings("unchecked")
             T copy = (T) in.readObject();
             return copy;
@@ -60,7 +66,8 @@ class ErrorFamilyTest {
         assertTrue(retryable.isRetryable());
         assertEquals(failed.getMessage(), failedCopy.getMessage());
 
-        OcxContractMismatchException mismatch = new OcxContractMismatchException("VersionData", "version", 2, 1);
+        OcxContractMismatchException mismatch =
+                new OcxContractMismatchException("VersionData", "version", 2, 1);
         OcxContractMismatchException mismatchCopy = roundTrip(mismatch);
         assertEquals("VersionData", mismatchCopy.getSubject());
         assertEquals(2, mismatchCopy.getExpected());
@@ -73,7 +80,8 @@ class ErrorFamilyTest {
         assertEquals("0.6.9", unsupportedCopy.getFound());
         assertEquals(unsupported.getMinimum(), unsupportedCopy.getMinimum());
 
-        OcxExitedException exited = new OcxExitedException(75, "oops".getBytes(StandardCharsets.UTF_8), "about");
+        OcxExitedException exited =
+                new OcxExitedException(75, "oops".getBytes(StandardCharsets.UTF_8), "about");
         OcxExitedException exitedCopy = roundTrip(exited);
         assertEquals(75, exitedCopy.getStatus());
         assertArrayEquals(exited.getStderr(), exitedCopy.getStderr());
@@ -85,23 +93,28 @@ class ErrorFamilyTest {
         OcxBinaryNotFoundException missing = roundTrip(new OcxBinaryNotFoundException("/a:/b"));
         assertEquals("/a:/b", missing.getSearched());
 
-        OcxInvalidArgumentException invalid = roundTrip(new OcxInvalidArgumentException("arg", "why"));
+        OcxInvalidArgumentException invalid =
+                roundTrip(new OcxInvalidArgumentException("arg", "why"));
         assertEquals("arg", invalid.getArg());
         assertEquals("why", invalid.getReason());
 
-        OcxTimedOutException timedOut = roundTrip(new OcxTimedOutException(Duration.ofSeconds(3), "exec"));
+        OcxTimedOutException timedOut =
+                roundTrip(new OcxTimedOutException(Duration.ofSeconds(3), "exec"));
         assertEquals(Duration.ofSeconds(3), timedOut.getTimeout());
         assertEquals("exec", timedOut.getCommand());
 
-        OcxOutputTooLargeException large = roundTrip(new OcxOutputTooLargeException("stderr", 10L, "exec"));
+        OcxOutputTooLargeException large =
+                roundTrip(new OcxOutputTooLargeException("stderr", 10L, "exec"));
         assertEquals("stderr", large.getStream());
         assertEquals(10L, large.getLimit());
 
-        OcxSpawnException spawn = roundTrip(new OcxSpawnException("no exec", "exec", new java.io.IOException("io")));
+        OcxSpawnException spawn =
+                roundTrip(new OcxSpawnException("no exec", "exec", new java.io.IOException("io")));
         assertEquals("exec", spawn.getCommand());
         assertEquals("io", Objects.requireNonNull(spawn.getCause()).getMessage());
 
-        OcxDecodeException decode = roundTrip(new OcxDecodeException("about", new JsonException("bad")));
+        OcxDecodeException decode =
+                roundTrip(new OcxDecodeException("about", new JsonException("bad")));
         assertEquals("about", decode.getCommand());
         assertEquals(JsonException.class, Objects.requireNonNull(decode.getCause()).getClass());
 
@@ -129,7 +142,8 @@ class ErrorFamilyTest {
         }
 
         OcxCancelledException copy = roundTrip(cancelled);
-        assertEquals(InterruptedException.class, Objects.requireNonNull(copy.getCause()).getClass());
+        assertEquals(
+                InterruptedException.class, Objects.requireNonNull(copy.getCause()).getClass());
         assertEquals("stop", Objects.requireNonNull(copy.getCause()).getMessage());
         assertNull(roundTrip(OcxCancelledException.of(null)).getCause());
 
@@ -142,7 +156,8 @@ class ErrorFamilyTest {
         assertTrue(Files.isDirectory(main), main.toAbsolutePath().toString());
         List<String> hits = new ArrayList<>();
         try (Stream<Path> files = Files.walk(main)) {
-            for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+            for (Path file :
+                    (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
                 if (Files.readString(file).contains("getMessage()")) {
                     hits.add(file.toString());
                 }

@@ -11,9 +11,12 @@ final class TestLaunchers {
     private TestLaunchers() {}
 
     /** One process start a {@link Counting} launcher saw. */
-    record Start(List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe) {
+    record Start(
+            List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe) {
         boolean isHandshake() {
-            return argv.size() == 3 && argv.get(1).equals("--format=json") && argv.get(2).equals("version");
+            return argv.size() == 3
+                    && argv.get(1).equals("--format=json")
+                    && argv.get(2).equals("version");
         }
     }
 
@@ -27,7 +30,8 @@ final class TestLaunchers {
         }
 
         @Override
-        public Process start(List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe)
+        public Process start(
+                List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe)
                 throws IOException {
             starts.add(new Start(List.copyOf(argv), List.copyOf(environment), stdinPipe));
             return delegate.start(argv, environment, stdinPipe);
@@ -66,8 +70,13 @@ final class TestLaunchers {
         ProcessLauncher real = new ProcessLauncher();
         return (argv, environment, stdinPipe) -> {
             boolean handshake = new Start(argv, environment, stdinPipe).isHandshake();
-            List<String> line = new ArrayList<>(List.of(
-                    FakeOcx.javaBinary(), "-cp", System.getProperty("java.class.path"), FakeOcx.class.getName()));
+            List<String> line =
+                    new ArrayList<>(
+                            List.of(
+                                    FakeOcx.javaBinary(),
+                                    "-cp",
+                                    System.getProperty("java.class.path"),
+                                    FakeOcx.class.getName()));
             if (handshake && handshakeIsCurrent) {
                 line.add("version");
             } else {

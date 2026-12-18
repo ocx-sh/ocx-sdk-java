@@ -21,7 +21,9 @@ import org.junit.jupiter.api.Test;
  */
 class PlatformRefusalTest {
     private static final boolean WINDOWS =
-            System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+            System.getProperty("os.name", "")
+                    .toLowerCase(java.util.Locale.ROOT)
+                    .startsWith("windows");
     private static final Path BINARY = Path.of(WINDOWS ? "C:\\opt\\ocx.exe" : "/opt/ocx");
     private static final String EURO = "\u20ac";
 
@@ -44,7 +46,8 @@ class PlatformRefusalTest {
                 assertThrows(OcxInvalidArgumentException.class, () -> Ocx.of(Path.of(name)), name);
             }
         } else {
-            // A JVM under LANG=C encodes tokens as ASCII: a non-ASCII token or caller pair is refused.
+            // A JVM under LANG=C encodes tokens as ASCII: a non-ASCII token or caller pair is
+            // refused.
             assertEquals("REFUSED:0", fork(List.of(), "C", "argv", EURO));
             assertEquals("REFUSED:0", fork(List.of(), "C", "env", "NAME", EURO));
             assertEquals("REFUSED:0", fork(List.of(), "C", "env", EURO, "v"));
@@ -55,7 +58,8 @@ class PlatformRefusalTest {
 
     @Test
     void windowsParentEqualsNameReachesTheChild() throws Exception {
-        Assumptions.assumeTrue(WINDOWS, "the parent =C: variable is a Windows rule; this is not Windows");
+        Assumptions.assumeTrue(
+                WINDOWS, "the parent =C: variable is a Windows rule; this is not Windows");
         ProcessBuilder builder = new ProcessBuilder(forkLine(List.of(), "parent"));
         builder.environment().put("=C:", "C:\\work");
         Process process = builder.redirectErrorStream(true).start();
@@ -67,13 +71,20 @@ class PlatformRefusalTest {
     @Test
     void jdk17FileEncodingLegs() throws Exception {
         Assumptions.assumeFalse(WINDOWS, "the charset legs are Unix rules");
-        Assumptions.assumeTrue(Runtime.version().feature() == 17,
+        Assumptions.assumeTrue(
+                Runtime.version().feature() == 17,
                 "the JDK 17 leg only: later JDKs encode with sun.jnu.encoding, not file.encoding");
         // JDK 17 encodes with the default charset: file.encoding wins over the locale.
-        assertEquals("REFUSED:0", fork(List.of("-Dfile.encoding=ISO-8859-1"), "C.UTF-8", "argv", EURO));
-        assertEquals("REFUSED:0", fork(List.of("-Dfile.encoding=ISO-8859-1"), "C.UTF-8", "env", "NAME", EURO));
-        assertTrue(fork(List.of("-Dfile.encoding=UTF-8"), "C", "argv", EURO).startsWith("ACCEPTED"));
-        assertTrue(fork(List.of("-Dfile.encoding=UTF-8"), "C", "env", "NAME", EURO).startsWith("ACCEPTED"));
+        assertEquals(
+                "REFUSED:0", fork(List.of("-Dfile.encoding=ISO-8859-1"), "C.UTF-8", "argv", EURO));
+        assertEquals(
+                "REFUSED:0",
+                fork(List.of("-Dfile.encoding=ISO-8859-1"), "C.UTF-8", "env", "NAME", EURO));
+        assertTrue(
+                fork(List.of("-Dfile.encoding=UTF-8"), "C", "argv", EURO).startsWith("ACCEPTED"));
+        assertTrue(
+                fork(List.of("-Dfile.encoding=UTF-8"), "C", "env", "NAME", EURO)
+                        .startsWith("ACCEPTED"));
     }
 
     /** Runs the probe in this JVM. */
@@ -86,7 +97,8 @@ class PlatformRefusalTest {
     }
 
     /** Runs the probe in a JVM with the locale {@code lang} and the extra JVM options. */
-    private static String fork(List<String> jvmOptions, String lang, String mode, String... values) throws Exception {
+    private static String fork(List<String> jvmOptions, String lang, String mode, String... values)
+            throws Exception {
         List<String> line = forkLine(jvmOptions, mode);
         line.add(codePoints(values[0]));
         line.add(values.length > 1 ? codePoints(values[1]) : "");
@@ -95,7 +107,8 @@ class PlatformRefusalTest {
         builder.environment().put("LANG", lang);
         builder.redirectErrorStream(true);
         Process process = builder.start();
-        String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+        String out =
+                new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
         assertTrue(process.waitFor(60, TimeUnit.SECONDS), out);
         return out;
     }
@@ -103,13 +116,17 @@ class PlatformRefusalTest {
     private static List<String> forkLine(List<String> jvmOptions, String mode) {
         List<String> line = new ArrayList<>(List.of(FakeOcx.javaBinary()));
         line.addAll(jvmOptions);
-        line.addAll(List.of("-cp", System.getProperty("java.class.path"), Probe.class.getName(), mode));
+        line.addAll(
+                List.of("-cp", System.getProperty("java.class.path"), Probe.class.getName(), mode));
         return line;
     }
 
     /** A token as comma-separated code points: a forked JVM under {@code LANG=C} cannot read non-ASCII arguments. */
     private static String codePoints(String text) {
-        return text.codePoints().mapToObj(Integer::toString).reduce((a, b) -> a + "," + b).orElse("");
+        return text.codePoints()
+                .mapToObj(Integer::toString)
+                .reduce((a, b) -> a + "," + b)
+                .orElse("");
     }
 
     /** The forked program: one attempt that must be refused before a process starts. */
@@ -140,20 +157,23 @@ class PlatformRefusalTest {
         static String attempt(String mode, String first, String second) {
             AtomicInteger starts = new AtomicInteger();
             Launcher handshake = TestLaunchers.fake("sleep");
-            Launcher launcher = (argv, environment, stdinPipe) -> {
-                // The version handshake runs before the argv check; only the command's own process counts.
-                if (new TestLaunchers.Start(argv, environment, stdinPipe).isHandshake()) {
-                    return handshake.start(argv, environment, stdinPipe);
-                }
-                starts.incrementAndGet();
-                throw new IOException("no process in a refusal test");
-            };
+            Launcher launcher =
+                    (argv, environment, stdinPipe) -> {
+                        // The version handshake runs before the argv check; only the command's own
+                        // process counts.
+                        if (new TestLaunchers.Start(argv, environment, stdinPipe).isHandshake()) {
+                            return handshake.start(argv, environment, stdinPipe);
+                        }
+                        starts.incrementAndGet();
+                        throw new IOException("no process in a refusal test");
+                    };
             try {
                 Ocx ocx = new Ocx(BINARY, launcher);
                 switch (mode) {
                     case "argv" -> ocx.exec(new ExecArgs(List.of(first)));
                     case "env" -> ocx.withEnv(first, second).exec(new ExecArgs(List.of("x")));
-                    case "secret" -> ocx.withSecretEnv(first, second).exec(new ExecArgs(List.of("x")));
+                    case "secret" ->
+                            ocx.withSecretEnv(first, second).exec(new ExecArgs(List.of("x")));
                     case "unset" -> ocx.withoutEnv(first).exec(new ExecArgs(List.of("x")));
                     default -> throw new IllegalArgumentException(mode);
                 }

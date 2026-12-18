@@ -20,12 +20,17 @@ class ClassInitTest {
         Path root = Path.of(Ocx.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         List<String> names;
         try (Stream<Path> files = Files.walk(root)) {
-            names = files.filter(f -> f.toString().endsWith(".class"))
-                    .map(f -> root.relativize(f).toString().replace('/', '.').replace('\\', '.'))
-                    .map(n -> n.substring(0, n.length() - ".class".length()))
-                    .filter(n -> !n.endsWith("module-info") && !n.endsWith("package-info"))
-                    .sorted()
-                    .toList();
+            names =
+                    files.filter(f -> f.toString().endsWith(".class"))
+                            .map(f ->
+                                    root.relativize(f)
+                                            .toString()
+                                            .replace('/', '.')
+                                            .replace('\\', '.'))
+                            .map(n -> n.substring(0, n.length() - ".class".length()))
+                            .filter(n -> !n.endsWith("module-info") && !n.endsWith("package-info"))
+                            .sorted()
+                            .toList();
         }
         assertFalse(names.isEmpty(), "no class under " + root);
         for (String name : names) {
