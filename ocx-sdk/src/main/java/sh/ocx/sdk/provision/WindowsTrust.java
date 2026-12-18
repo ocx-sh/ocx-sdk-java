@@ -43,7 +43,7 @@ final class WindowsTrust {
     static @Nullable String ownerProblem(UserPrincipal owner, CallerIdentity id) {
         return id.acceptsOwner(owner)
                 ? null
-                : "owned by " + owner.getName() + ", not by the user this JVM runs as";
+                : "is owned by " + owner.getName() + ", not by the user this JVM runs as";
     }
 
     /**
@@ -64,7 +64,10 @@ final class WindowsTrust {
             }
             for (AclEntryPermission permission : entry.permissions()) {
                 if (refused.contains(permission)) {
-                    return entry.principal().getName() + " is granted " + permission;
+                    return "has an entry that grants "
+                            + permission
+                            + " to "
+                            + entry.principal().getName();
                 }
             }
         }

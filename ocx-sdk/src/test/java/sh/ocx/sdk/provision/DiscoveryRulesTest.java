@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.Contract;
 import sh.ocx.sdk.Roots;
 
@@ -50,7 +51,7 @@ class DiscoveryRulesTest {
     }
 
     @Test
-    void relativePinIsRejected() throws Exception {
+    void relativePinIsRejected(@TempDir Path scratch) throws Exception {
         AtomicInteger started = new AtomicInteger();
         Smoke counting =
                 new Smoke() {
@@ -60,7 +61,6 @@ class DiscoveryRulesTest {
                         throw new AssertionError("a process would start for " + binary);
                     }
                 };
-        Path scratch = Files.createTempDirectory("ocx-relative-pin");
         Files.writeString(scratch.resolve("ocx"), "x");
         for (String pin : new String[] {"ocx", "./ocx", "bin/ocx", "../ocx"}) {
             Resolved resolved =

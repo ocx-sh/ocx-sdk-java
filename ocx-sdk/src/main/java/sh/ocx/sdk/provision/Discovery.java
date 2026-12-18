@@ -52,9 +52,13 @@ final class Discovery {
                 return found;
             }
         }
-        for (Path candidate : cacheCandidates(resolved)) {
+        CacheWalk walk = cacheCandidates(resolved);
+        for (Path candidate : walk.paths()) {
+            if (!stillTrusted(walk.cache())) {
+                break;
+            }
             Found found = tryOne(candidate, requirement, Source.CACHE, smoke, rejected);
-            if (found != null) {
+            if (found != null && stillTrusted(walk.cache())) {
                 return found;
             }
         }
@@ -135,21 +139,37 @@ final class Discovery {
         return null;
     }
 
+    /** The cache entries newest first, with the cache that holds them to check it again before each one is used. */
+    private record CacheWalk(@Nullable Cache cache, List<Path> paths) {}
+
+    /** Checks the cache again right before a binary below it runs or is returned; a changed cache ends the walk. */
+    private static boolean stillTrusted(@Nullable Cache cache) {
+        if (cache == null) {
+            return false;
+        }
+        try {
+            cache.recheck();
+            return true;
+        } catch (OcxProvisionException changed) {
+            return false;
+        }
+    }
+
     /** The cache entries newest first, only when the cache passes the read-only trust checks. */
-    private static List<Path> cacheCandidates(Resolved resolved) {
+    private static CacheWalk cacheCandidates(Resolved resolved) {
         List<Path> found = new ArrayList<>();
         Path root = Cache.defaultRoot(resolved);
         Targets targets = Targets.host(resolved.options());
         if (root == null || targets == null) {
-            return found;
+            return new CacheWalk(null, found);
         }
         Cache cache = Cache.openForRead(root, CallerIdentity.current());
         if (cache == null) {
-            return found;
+            return new CacheWalk(null, found);
         }
         for (String version : cache.trustedVersions(targets)) {
             found.add(cache.entry(version, targets.cacheTarget()).resolve(targets.binaryName()));
         }
-        return found;
+        return new CacheWalk(cache, found);
     }
 }

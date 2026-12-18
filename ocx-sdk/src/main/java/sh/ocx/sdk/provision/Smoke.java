@@ -10,10 +10,12 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.sdk.Contract;
 import sh.ocx.sdk.Handshake;
+import sh.ocx.sdk.Limits;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.OcxContractMismatchException;
 import sh.ocx.sdk.OcxException;
 import sh.ocx.sdk.OcxSpawnException;
+import sh.ocx.sdk.OcxTimedOutException;
 import sh.ocx.sdk.OcxUnsupportedException;
 import sh.ocx.sdk.types.ContractVersions;
 
@@ -32,10 +34,12 @@ class Smoke {
 
     private static final int ATTEMPTS = 5;
     private static final Duration BUSY_WAIT = Duration.ofMillis(50);
+    private static final Duration HANDSHAKE_TIMEOUT = Duration.ofSeconds(30);
     private static final boolean WINDOWS =
             System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     private final Fetch.Waits waits;
+    private final Duration timeout;
 
     /** An acceptance that waits for real between the attempts of the busy retry. */
     Smoke() {
@@ -48,7 +52,18 @@ class Smoke {
      * @param waits the wait between two attempts
      */
     Smoke(Fetch.Waits waits) {
+        this(waits, HANDSHAKE_TIMEOUT);
+    }
+
+    /**
+     * An acceptance with its own wait and its own bound on one handshake call.
+     *
+     * @param waits the wait between two attempts
+     * @param timeout how long one handshake call may run before the candidate is refused
+     */
+    Smoke(Fetch.Waits waits, Duration timeout) {
         this.waits = waits;
+        this.timeout = timeout;
     }
 
     /**
@@ -58,7 +73,8 @@ class Smoke {
      * @param requirement the version it must satisfy
      * @param source where the candidate came from
      * @return the accepted binary with its client
-     * @throws OcxProvisionException kind {@code INCOMPATIBLE} whose cause is the generated refusal, when there is one
+     * @throws OcxProvisionException kind {@code INCOMPATIBLE} whose cause is the generated refusal, when there is one;
+     *     a handshake that outlasts the bound is refused that way too, with the timeout as its cause
      */
     Found accept(Path binary, Requirement requirement, Source source) {
         Path name = binary.getFileName();
@@ -70,7 +86,9 @@ class Smoke {
         Handshake handshake;
         try {
             ocx = Ocx.of(binary);
-            handshake = handshake(ocx);
+            // The copy shares its handshake answer with ocx, but only the copy carries the time
+            // bound.
+            handshake = handshake(ocx.withLimits(Limits.defaults().withTimeout(timeout)));
         } catch (OcxException e) {
             throw OcxProvisionException.incompatible(binary, reason(e), e);
         }
@@ -114,6 +132,9 @@ class Smoke {
                     + mismatch.getFound()
                     + ", expected "
                     + mismatch.getExpected();
+        }
+        if (e instanceof OcxTimedOutException timedOut) {
+            return "did not answer the handshake within " + timedOut.getTimeout();
         }
         return e.getClass().getSimpleName();
     }

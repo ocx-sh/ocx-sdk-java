@@ -143,6 +143,7 @@ class WindowsTrustTest {
         String problem = WindowsTrust.aclProblem(acl, TRUSTED, false);
         assertNotNull(problem);
         assertTrue(problem.contains(OTHER.getName()), problem);
+        assertTrue(problem.startsWith("has an entry that grants "), problem);
     }
 
     @Test
@@ -179,6 +180,7 @@ class WindowsTrustTest {
         String problem = WindowsTrust.ownerProblem(OTHER, windows(false));
         assertNotNull(problem);
         assertTrue(problem.contains(OTHER.getName()), problem);
+        assertTrue(problem.startsWith("is owned by "), problem);
     }
 
     @Test

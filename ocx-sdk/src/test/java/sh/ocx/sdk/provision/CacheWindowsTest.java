@@ -111,7 +111,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void junctionAsOcxSdkIsRefused() throws Exception {
         Path real = Files.createDirectory(temp.resolve("real"));
         Path root = Files.createDirectory(temp.resolve("root"));
@@ -136,7 +138,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void createdDirectoryHasNoForeignWriter() throws Exception {
         CallerIdentity id = CallerIdentity.current();
         assertTrue(id.isKnown(), "the identity of the test process is unknown");
@@ -152,7 +156,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void stagingAndVersionDirectoriesHaveNoForeignWriter() throws Exception {
         CallerIdentity id = CallerIdentity.current();
         Cache cache = Cache.openForWrite(temp.resolve("root"), id);
@@ -166,7 +172,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void ownerCrossCheckRefusesAnUnacceptedOwner() throws Exception {
         CallerIdentity real = CallerIdentity.current();
         Path v1 = Files.createDirectories(temp.resolve("ocx-sdk").resolve("v1"));
@@ -191,7 +199,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void wellKnownSidsResolve() throws Exception {
         UserPrincipal system = lookup("S-1-5-18", "NT AUTHORITY\\SYSTEM");
         UserPrincipal administrators = lookup("S-1-5-32-544", "BUILTIN\\Administrators");
@@ -205,7 +215,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void sharedOcxSdkIsSkippedByDiscoverAndRefusedByDownload() throws Exception {
         CallerIdentity id = CallerIdentity.current();
         Path root = temp.resolve("root");
@@ -221,7 +233,9 @@ class CacheWindowsTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "reads Windows ACLs; verify-deep runs it on windows-latest")
     void localAppDataIsTheDefaultRoot() {
         Path appData = temp.resolve("AppData");
         Resolved named =
@@ -248,7 +262,10 @@ class CacheWindowsTest {
     }
 
     @Test
-    @DisabledOnOs(OS.WINDOWS)
+    @DisabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason =
+                    "checks the cache roots of Linux and macOS, which Windows does not use")
     void defaultRootFollowsTheOtherPlatforms() {
         Path home = temp.resolve("home");
         Path xdg = temp.resolve("xdg");

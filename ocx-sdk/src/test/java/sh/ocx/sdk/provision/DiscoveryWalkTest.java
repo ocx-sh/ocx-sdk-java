@@ -28,7 +28,9 @@ import sh.ocx.sdk.provision.support.Binaries;
 
 /** C-211, C-213, S-256: the order, the PATH and cache walks of discovery, with an acceptance that starts no process. */
 @Timeout(60)
-@DisabledOnOs(OS.WINDOWS)
+@DisabledOnOs(
+        value = OS.WINDOWS,
+        disabledReason = "the cache is built with POSIX modes; verify-deep covers Windows")
 class DiscoveryWalkTest {
     @TempDir Path temp;
 
@@ -97,8 +99,10 @@ class DiscoveryWalkTest {
     }
 
     private Path cacheEntry(Path root, String version) throws IOException {
+        // the same platform the walk resolves with, so the entry is found on every host
         Targets targets =
-                java.util.Objects.requireNonNull(Targets.host(ProvisionOptions.defaults()));
+                java.util.Objects.requireNonNull(
+                        Targets.host(ProvisionOptions.defaults().withPlatform("Linux", "amd64")));
         Path dir = root;
         for (String part : new String[] {"ocx-sdk", "v1", version, targets.cacheTarget()}) {
             dir = dir.resolve(part);
@@ -187,6 +191,55 @@ class DiscoveryWalkTest {
                         () -> Discovery.discover(linux(null, null, null, root), smoke(p -> true)));
         assertEquals(List.of(), failure.getRejected());
         assertEquals(List.of(), tried);
+    }
+
+    /** A smoke that makes {@code ocx-sdk} writable for everyone while it runs the first candidate. */
+    private Smoke loosening(Path root, boolean accepts) {
+        return new Smoke() {
+            @Override
+            Found accept(Path binary, Requirement requirement, Source source) {
+                tried.add(binary);
+                try {
+                    Files.setPosixFilePermissions(
+                            root.resolve("ocx-sdk"), PosixFilePermissions.fromString("rwxrwxrwx"));
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                if (!accepts) {
+                    throw OcxProvisionException.incompatible(binary, "refused by the test", null);
+                }
+                return new Found(binary, "0.7.0", source, Ocx.of(binary), null);
+            }
+        };
+    }
+
+    @Test
+    void aCacheThatChangesDuringTheWalkIsNotTriedAgain() throws IOException {
+        Path root = cacheRoot();
+        cacheEntry(root, "0.6.9");
+        Path newest = cacheEntry(root, "0.7.0");
+        OcxProvisionException failure =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () ->
+                                Discovery.discover(
+                                        linux(null, null, null, root), loosening(root, false)));
+        assertEquals(OcxProvisionException.Kind.NOT_FOUND, failure.getKind());
+        assertEquals(List.of(newest), tried, "the second entry is never run");
+        assertEquals(1, failure.getRejected().size());
+    }
+
+    @Test
+    void aCacheEntryIsNotReturnedWhenTheCacheChangedWhileItRan() throws IOException {
+        Path root = cacheRoot();
+        cacheEntry(root, "0.7.0");
+        OcxProvisionException failure =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () ->
+                                Discovery.discover(
+                                        linux(null, null, null, root), loosening(root, true)));
+        assertEquals(OcxProvisionException.Kind.NOT_FOUND, failure.getKind());
     }
 
     @Test

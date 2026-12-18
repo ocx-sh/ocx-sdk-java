@@ -159,30 +159,38 @@ class ProvisionParityTest {
         assertTrue(seen.size() >= 52, "rows checked: " + seen.size());
     }
 
+    /**
+     * Reads the installer rows of the vendored knob file and holds each to what the SDK does with its name. A row the
+     * table does not handle fails here, so a re-vendored file with a new installer knob stays red until the SDK
+     * decides on it. Only {@code lint:knobs} compares the file with the installer sources, and CI does not run it.
+     */
     @Test
-    void everyInstallerKnobIsListed() {
-        Set<String> listed = new HashSet<>();
-        for (Knob knob : knobs()) {
-            listed.add(knob.name());
+    void everyInstallerKnobIsHandledByTheTable() {
+        List<String> problems = new ArrayList<>();
+        int rows = 0;
+        for (Knob knob : TomlSubset.readResource("knobs/www-setup-knobs.toml")) {
+            if (!knob.origin().equals("www-setup")) {
+                continue;
+            }
+            rows++;
+            boolean read = ProvisionEnvironment.NAMES.contains(knob.name());
+            switch (knob.knobClass()) {
+                case "honoured" -> {
+                    if (!read && !knob.name().startsWith("with_")) {
+                        problems.add(knob.name() + " is honoured but the SDK does not read it");
+                    }
+                }
+                case "ignored", "session", "named" -> {
+                    if (read) {
+                        problems.add(
+                                knob.name() + " is " + knob.knobClass() + " but the SDK reads it");
+                    }
+                }
+                default -> problems.add(knob.name() + " has the unknown class " + knob.knobClass());
+            }
         }
-        List<String> installer =
-                List.of(
-                        "OCX_INSTALL_VERSION",
-                        "OCX_INSTALL_REPO",
-                        "OCX_INSTALL_CA_BUNDLE",
-                        "OCX_INSTALL_DIST_URL",
-                        "OCX_INSTALL_MIRROR_URL",
-                        "OCX_INSTALL_NO_SETUP",
-                        "OCX_INSTALL_NO_SMOKETEST",
-                        "OCX_INSTALL_FORCE",
-                        "OCX_INSTALL_QUIET",
-                        "OCX_INSTALL_PRINT_PATH",
-                        "OCX_INSTALL_DOWNLOADER",
-                        "OCX_NO_MODIFY_PATH");
-        assertEquals(12, installer.size());
-        for (String name : installer) {
-            assertTrue(listed.contains(name), name + " is a www-setup knob without an entry");
-        }
+        assertTrue(rows >= 15, "the vendored file lists the installer knobs: " + rows);
+        assertEquals(List.of(), problems);
     }
 
     @Test
@@ -227,10 +235,7 @@ class ProvisionParityTest {
         assertEquals(List.of(), problems);
     }
 
-    // Red until P8 lands: the download pipeline (Installer.download) is the first step that reads
-    // the dist URL, and
-    // it is a stub in the contract wave. Provision.ensure then ends in
-    // UnsupportedOperationException.
+    // An honoured OCX_INSTALL_DIST_URL that is not https is refused before any request.
     @Test
     void anHonouredDistUrlReachesTheDownload() throws IOException {
         Path cache = Files.createTempDirectory("ocx-parity");
