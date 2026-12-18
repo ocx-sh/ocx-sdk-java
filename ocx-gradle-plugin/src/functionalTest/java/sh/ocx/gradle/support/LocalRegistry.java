@@ -54,7 +54,7 @@ public final class LocalRegistry {
             Files.setPosixFilePermissions(tool, PosixFilePermissions.fromString("rwxr-xr-x"));
             Files.writeString(
                     metadata,
-                    "{\"type\":\"bundle\",\"version\":1,\"env\":[{\"key\":\"PATH\",\"type\":\"path\",\"required\":true,\"value\":\"${installPath}/bin\"}]}",
+                    "{\"type\":\"bundle\",\"version\":1,\"env\":[{\"key\":\"PATH\",\"type\":\"path\",\"required\":true,\"visibility\":\"public\",\"value\":\"${installPath}/bin\"}]}",
                     StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException("cannot write the package content below " + work, e);
