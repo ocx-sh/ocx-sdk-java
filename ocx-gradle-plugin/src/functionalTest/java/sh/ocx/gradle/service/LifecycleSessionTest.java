@@ -39,7 +39,8 @@ class LifecycleSessionTest {
     @TempDir Path tmp;
 
     private Path log;
-    private final List<String> warnings = new ArrayList<>();
+    private final List<String> infos = new ArrayList<>();
+    private final List<String> aboveInfo = new ArrayList<>();
 
     private OcxServiceState state(boolean offline) throws IOException {
         Path real = Path.of(FunctionalSupport.environment("OCX_SDK_TEST_BINARY"));
@@ -64,7 +65,7 @@ class LifecycleSessionTest {
         return new OcxServiceState(
                 parameters(script.toString(), offline),
                 Map.of("PATH", Files.createDirectories(tmp.resolve("none")).toString()),
-                warningLogger());
+                recordingLogger());
     }
 
     private Path fixtureProject() throws IOException {
@@ -102,14 +103,17 @@ class LifecycleSessionTest {
     }
 
     @Test
-    void lockCheckCarriesTheSessionAndLogsStderrOfASuccess() throws IOException {
+    void lockCheckCarriesTheSessionAndLogsStderrAtInfoOnly() throws IOException {
         OcxServiceState state = state(true);
         Path project = fixtureProject();
 
         state.lockCheck(project.resolve("ocx.toml").toFile(), session());
 
         assertCarriesSession("lock --check");
-        assertEquals(List.of("a warning of the recording ocx"), warnings);
+        assertTrue(infos.contains("a warning of the recording ocx"), infos.toString());
+        // The default level of Gradle shows lifecycle and above, so a line at those levels would
+        // show.
+        assertEquals(List.of(), aboveInfo);
     }
 
     @Test
@@ -164,18 +168,22 @@ class LifecycleSessionTest {
         }
     }
 
-    /** A logger that keeps the text of every WARN line that has one string argument. */
-    private Logger warningLogger() {
+    /** A logger that keeps the text of every INFO line, and of every line above INFO, that has one string argument. */
+    private Logger recordingLogger() {
         return (Logger)
                 Proxy.newProxyInstance(
                         Logger.class.getClassLoader(),
                         new Class<?>[] {Logger.class},
                         (proxy, method, arguments) -> {
-                            if (method.getName().equals("warn")
-                                    && arguments != null
+                            if (arguments != null
                                     && arguments.length == 1
                                     && arguments[0] instanceof String text) {
-                                warnings.add(text);
+                                switch (method.getName()) {
+                                    case "info" -> infos.add(text);
+                                    case "warn", "error", "lifecycle", "quiet" ->
+                                            aboveInfo.add(text);
+                                    default -> {}
+                                }
                             }
                             return method.getReturnType() == boolean.class ? Boolean.FALSE : null;
                         });
