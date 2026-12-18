@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * `task docs:lighthouse`: builds the site, serves it with `astro preview` under its base path and
- * audits every built HTML page with Lighthouse (mobile) through lhci's assertion engine: all four
- * categories at 1 plus the budgets in ../lighthouse.budgets.mjs. Lanes and the
+ * audits every built guide page and a sample of the generated API pages with Lighthouse (mobile) through lhci's
+ * assertion engine: all four categories at 1 plus, for a guide page, the budgets in ../lighthouse.budgets.mjs. An API
+ * page has no budget (the owner's rule, see `assertMatrix`) and is chosen by `apiPages`. Lanes and the
  * result cache are ported from ocx-sh/website `scripts/lighthouse.mjs` at commit 04f8fd6; the summary
  * comment, `--dev`, `--changed` and the example staging are left out (this site has no PR comment).
  *
@@ -25,7 +26,8 @@
  * Flags: `--no-build` reuse site/dist; `--list` print the pages and exit (no browser, no server);
  * `--only=<regex>` audit just the matching URL paths (a partial run for iterating; CI runs them all);
  * `--lane` is the internal child mode.
- * Env: `LH_SHARDS` lanes; `LH_NO_CACHE=1` skip the cache; `LH_HTML=1` adds HTML reports;
+ * Env: `LH_SHARDS` lanes; `LH_NO_CACHE=1` skip the cache; `LH_HTML=1` adds HTML reports; `LH_API=all` audits every
+ * API page instead of the sample (a manual run: about 500 pages);
  * `CHROME_PATH` overrides Playwright's Chromium.
  */
 import { fork, spawn, spawnSync } from 'node:child_process';
@@ -35,7 +37,7 @@ import Module, { createRequire } from 'node:module';
 import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE, DIST, assertMatrix, pages } from '../lighthouse.budgets.mjs';
+import { BASE, DIST, apiPages, assertMatrix, pages } from '../lighthouse.budgets.mjs';
 
 /**
  * @typedef {{ auditId: string, auditProperty?: string, name: string, operator: string,
@@ -341,7 +343,7 @@ async function main() {
     if (build.status !== 0) throw new Error('site build failed');
   }
   const only = args.find((a) => a.startsWith('--only='))?.slice(7);
-  const list = requirePages(pages(), only);
+  const list = requirePages(pages(DIST, BASE, apiPages(undefined, DIST, BASE, { all: process.env.LH_API === 'all' })), only);
   if (args.includes('--list')) return console.log(list.join('\n'));
 
   const preset = 'mobile';

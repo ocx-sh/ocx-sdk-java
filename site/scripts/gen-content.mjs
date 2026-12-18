@@ -3,6 +3,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadData, refUrl, twinUrl } from '../api/data.mjs';
+import { writeApiTwins } from './api-twin.mjs';
 
 export const BASE = '/integrations/java/';
 const PAGE = /\.mdx?$/;
@@ -75,10 +77,32 @@ function rewriteLinks(body, rel, to) {
   );
 }
 
-/** Body of a page for the site: directory-style links. */
-export function siteBody(rel, body) {
+const API_LINK = /\]\(api:([^)\s]+)\)/g;
+
+/**
+ * Rewrites `[text](api:<type id>[#<member id>])` outside fences. `to` maps the resolved reference to the new target
+ * and throws on an unknown type or member, which this names with the page and the link: a dead API link fails the build.
+ */
+function rewriteApiLinks(body, rel, to) {
+  return eachLine(body, (line) =>
+    line.replace(API_LINK, (_, ref) => {
+      try {
+        return `](${to(ref)})`;
+      } catch (error) {
+        throw new Error(`${rel}: link api:${ref}: ${error.message}`);
+      }
+    }),
+  );
+}
+
+/** Body of a page for the site: directory-style links, and the API links as site URLs relative to the page. */
+export function siteBody(rel, body, data) {
   const from = posix.join('/', urlOf(rel));
-  return rewriteLinks(body, rel, (abs) => `${posix.relative(from, posix.join('/', urlOf(abs))) || '.'}/`);
+  const pages = rewriteLinks(body, rel, (abs) => `${posix.relative(from, posix.join('/', urlOf(abs))) || '.'}/`);
+  return rewriteApiLinks(pages, rel, (ref) => {
+    const [target, member] = refUrl(ref, data).slice(BASE.length - 1).split('#');
+    return `${posix.relative(from, target)}/${member === undefined ? '' : `#${member}`}`;
+  });
 }
 
 const TAB_ITEM = /^\s*<TabItem\s[^>]*?\blabel=(?:"([^"]*)"|'([^']*)')[^>]*>\s*$/;
@@ -97,7 +121,7 @@ function tabLines() {
 }
 
 /** Plain Markdown twin: no import lines, no component tags, no JSX comments; links point at the other twins. */
-export function twinBody(rel, title, body) {
+export function twinBody(rel, title, body, data) {
   let text = eachLine(body, tabLines());
   text = text
     .split('\n')
@@ -107,6 +131,7 @@ export function twinBody(rel, title, body) {
     .replace(/^<([A-Z][\w.]*)(?:\s[^>]*)?>[\s\S]*?^<\/\1>[ \t]*$/gm, '');
   const here = posix.dirname(`${slugOf(rel)}.md`);
   text = rewriteLinks(text, rel, (abs) => posix.relative(here, `${slugOf(abs)}.md`));
+  text = rewriteApiLinks(text, rel, (ref) => posix.relative(`/${here}`, twinUrl(ref, data).slice(BASE.length - 1)));
   return `# ${title}\n\n${text.replace(/\n{3,}/g, '\n\n').trim()}\n`;
 }
 
@@ -121,9 +146,14 @@ const SECTIONS = [
 ];
 
 /** llms.txt in the spec shape: `# title`, a `> ` summary, `## ` sections of links. */
-export function llmsText(pages, base) {
+export function llmsText(pages, base, api = []) {
   const lines = ['# ocx-sdk-java', '', '> Java SDK for ocx and the sh.ocx Gradle plugin: typed calls from JVM programs and pinned tools in a Gradle build.', ''];
   for (const [label, dirs] of SECTIONS) {
+    if (label === 'Troubleshooting' && api.length) {
+      lines.push('## API', '');
+      for (const t of api) lines.push(`- [${t.title}](${base}${t.path})${t.summary ? `: ${t.summary}` : ''}`);
+      lines.push('');
+    }
     const own = pages.filter((p) => dirs.includes(p.slug.split('/')[0])).sort((a, b) => a.slug.localeCompare(b.slug));
     if (!own.length) continue;
     lines.push(`## ${label}`, '');
@@ -145,8 +175,11 @@ The page does not exist. It may have moved, or the link that brought you here ma
 - Check the address for a missing or extra trailing slash.
 `;
 
-/** Writes the content collection under `out`, the twins and llms.txt under `pub`. Returns the page list. */
-export function generate({ docs, out, pub, base = BASE }) {
+/**
+ * Writes the content collection under `out`, the twins (the API ones included) and llms.txt under `pub`. Returns the
+ * page list of the guides. `data` is the loaded API data: a guide may link it, and its pages get twins.
+ */
+export function generate({ docs, out, pub, base = BASE, data = loadData() }) {
   rmSync(out, { recursive: true, force: true });
   if (existsSync(pub)) for (const f of walk(pub, (n) => n.endsWith('.md'))) rmSync(f);
   rmSync(join(pub, 'llms.txt'), { force: true });
@@ -156,14 +189,14 @@ export function generate({ docs, out, pub, base = BASE }) {
     const { title, body, summary } = parsePage(rel, readFileSync(abs, 'utf8'));
     const file = join(out, rel);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `---\ntitle: ${JSON.stringify(title)}\n---\n\n${siteBody(rel, body).trimEnd()}\n`);
+    writeFileSync(file, `---\ntitle: ${JSON.stringify(title)}\n---\n\n${siteBody(rel, body, data).trimEnd()}\n`);
     const twin = join(pub, `${slugOf(rel)}.md`);
     mkdirSync(dirname(twin), { recursive: true });
-    writeFileSync(twin, twinBody(rel, title, body));
+    writeFileSync(twin, twinBody(rel, title, body, data));
     pages.push({ slug: slugOf(rel), title, summary });
   }
   writeFileSync(join(out, '404.md'), NOT_FOUND(base));
-  writeFileSync(join(pub, 'llms.txt'), llmsText(pages, base));
+  writeFileSync(join(pub, 'llms.txt'), llmsText(pages, base, writeApiTwins(data, pub)));
   return pages;
 }
 
