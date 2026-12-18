@@ -38,21 +38,29 @@ class PlatformRefusalTest {
         assertEquals("REFUSED:0", probe("secret", "NA=ME", "v"));
         assertEquals("REFUSED:0", probe("unset", "NA=ME", ""));
         assertEquals("REFUSED:0", probe("unset", "", ""));
-        assertTrue(probe("env", "NAME", "plain").startsWith("ACCEPTED"));
+        assertEquals("ACCEPTED:1", probe("env", "NAME", "plain"));
+    }
 
-        if (WINDOWS) {
-            assertEquals("REFUSED:0", probe("argv", "a\"b"));
-            for (String name : List.of("C:\\opt\\ocx.cmd", "C:\\opt\\ocx.bat", "C:\\opt\\ocx")) {
-                assertThrows(OcxInvalidArgumentException.class, () -> Ocx.of(Path.of(name)), name);
-            }
-        } else {
-            // A JVM under LANG=C encodes tokens as ASCII: a non-ASCII token or caller pair is
-            // refused.
-            assertEquals("REFUSED:0", fork(List.of(), "C", "argv", EURO));
-            assertEquals("REFUSED:0", fork(List.of(), "C", "env", "NAME", EURO));
-            assertEquals("REFUSED:0", fork(List.of(), "C", "env", EURO, "v"));
-            assertEquals("REFUSED:0", fork(List.of(), "C", "secret", "NAME", EURO));
-            assertTrue(fork(List.of(), "C", "env", "NAME", "ascii").startsWith("ACCEPTED"));
+    @Test
+    void asciiLocaleRefusesNonAsciiTokens() throws Exception {
+        Assumptions.assumeFalse(WINDOWS, "the LANG=C charset legs are Unix rules");
+        // A JVM under LANG=C encodes tokens as ASCII: a non-ASCII token or caller pair is
+        // refused.
+        assertEquals("REFUSED:0", fork(List.of(), "C", "argv", EURO));
+        assertEquals("REFUSED:0", fork(List.of(), "C", "env", "NAME", EURO));
+        assertEquals("REFUSED:0", fork(List.of(), "C", "env", EURO, "v"));
+        assertEquals("REFUSED:0", fork(List.of(), "C", "secret", "NAME", EURO));
+        assertEquals("ACCEPTED:1", fork(List.of(), "C", "env", "NAME", "ascii"));
+    }
+
+    @Test
+    void windowsTokensAndBinariesAreRefused() {
+        Assumptions.assumeTrue(
+                WINDOWS,
+                "the quote and .cmd/.bat/extensionless refusals are Windows rules; this is not Windows");
+        assertEquals("REFUSED:0", probe("argv", "a\"b"));
+        for (String name : List.of("C:\\opt\\ocx.cmd", "C:\\opt\\ocx.bat", "C:\\opt\\ocx")) {
+            assertThrows(OcxInvalidArgumentException.class, () -> Ocx.of(Path.of(name)), name);
         }
     }
 
@@ -80,11 +88,9 @@ class PlatformRefusalTest {
         assertEquals(
                 "REFUSED:0",
                 fork(List.of("-Dfile.encoding=ISO-8859-1"), "C.UTF-8", "env", "NAME", EURO));
-        assertTrue(
-                fork(List.of("-Dfile.encoding=UTF-8"), "C", "argv", EURO).startsWith("ACCEPTED"));
-        assertTrue(
-                fork(List.of("-Dfile.encoding=UTF-8"), "C", "env", "NAME", EURO)
-                        .startsWith("ACCEPTED"));
+        assertEquals("ACCEPTED:1", fork(List.of("-Dfile.encoding=UTF-8"), "C", "argv", EURO));
+        assertEquals(
+                "ACCEPTED:1", fork(List.of("-Dfile.encoding=UTF-8"), "C", "env", "NAME", EURO));
     }
 
     /** Runs the probe in this JVM. */

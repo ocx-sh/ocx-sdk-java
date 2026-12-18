@@ -12,7 +12,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,8 +19,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.json.Json;
 import sh.ocx.sdk.json.JsonException;
 import sh.ocx.sdk.types.ErrorDocument;
@@ -150,21 +151,59 @@ class ErrorFamilyTest {
         assertEquals(0, OcxCancelledException.class.getConstructors().length);
     }
 
+    /** Every read form of the message field: a call, a method reference, the localized variant. */
+    private static final Pattern MESSAGE_READ =
+            Pattern.compile("getMessage\\s*\\(|::\\s*getMessage|getLocalizedMessage");
+
+    private static List<Path> javaFiles(Path root) throws IOException {
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+        }
+    }
+
+    private static List<String> messageReads(Path root) throws IOException {
+        List<String> hits = new ArrayList<>();
+        for (Path file : javaFiles(root)) {
+            if (MESSAGE_READ.matcher(Files.readString(file)).find()) {
+                hits.add(file.toString());
+            }
+        }
+        return hits;
+    }
+
     @Test
     void noMessageReadsOutsideGeneratedCode() throws IOException {
-        Path main = Path.of("src/main/java");
+        String property = System.getProperty("ocx.main.java.dir");
+        assertTrue(
+                property != null && !property.isEmpty(),
+                "ocx.main.java.dir is not set by the build");
+        Path main = Path.of(property);
         assertTrue(Files.isDirectory(main), main.toAbsolutePath().toString());
-        List<String> hits = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(main)) {
-            for (Path file :
-                    (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
-                if (Files.readString(file).contains("getMessage()")) {
-                    hits.add(file.toString());
-                }
-            }
-        } catch (UncheckedIOException e) {
-            throw e.getCause();
+        // Floor: an empty or moved tree is not a pass. The scan covers the module descriptor today
+        // and
+        // grows with the hand-written session, retry and provision packages of T4.
+        assertTrue(
+                javaFiles(main).stream().anyMatch(p -> p.endsWith("module-info.java")),
+                "the scan did not reach module-info.java under " + main.toAbsolutePath());
+        assertEquals(List.of(), messageReads(main));
+    }
+
+    @Test
+    void messageScanFindsEveryReadForm(@TempDir Path root) throws IOException {
+        List<String> forms =
+                List.of(
+                        "e.getMessage()",
+                        "e.getMessage ()",
+                        "map(Throwable::getMessage)",
+                        "map(Throwable :: getMessage)",
+                        "e.getLocalizedMessage()");
+        for (int i = 0; i < forms.size(); i++) {
+            Files.writeString(
+                    root.resolve("F" + i + ".java"),
+                    "class F" + i + " { Object m(Throwable e) { return " + forms.get(i) + "; } }");
         }
-        assertEquals(List.of(), hits);
+        Files.writeString(
+                root.resolve("Clean.java"), "class Clean { int code(int c) { return c; } }");
+        assertEquals(forms.size(), messageReads(root).size());
     }
 }

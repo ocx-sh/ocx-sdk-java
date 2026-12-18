@@ -42,7 +42,19 @@ class SpawnConformanceTest {
             Path binary = Path.of(((JsonString) member(spawn, "binary")).value());
             List<Map.Entry<String, String>> parent = plain(pairs(member(spawn, "parent")));
             List<Map.Entry<String, @Nullable String>> caller = pairs(member(spawn, "caller"));
-            List<String> expected = sorted(plain(pairs(member(spawn, "child"))));
+            // The pin is the binary path as the OS renders it; the corpus spells it with `/`.
+            List<Map.Entry<String, String>> child =
+                    new ArrayList<>(plain(pairs(member(spawn, "child"))));
+            for (int i = 0; i < child.size(); i++) {
+                if (child.get(i).getKey().equals("OCX_BINARY_PIN")) {
+                    assertEquals(
+                            Path.of(((JsonString) member(spawn, "binary")).value()),
+                            Path.of(child.get(i).getValue()),
+                            "case " + name + ": the corpus pin names the binary");
+                    child.set(i, new SimpleImmutableEntry<>("OCX_BINARY_PIN", binary.toString()));
+                }
+            }
+            List<String> expected = sorted(child);
             for (boolean windowsNames : new boolean[] {false, true}) {
                 List<Map.Entry<String, String>> actual =
                         ChildEnvironment.build(
