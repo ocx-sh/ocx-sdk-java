@@ -9,16 +9,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * C-117, S-124: a token or a caller pair the JDK cannot pass on unchanged is refused with
  * {@link OcxInvalidArgumentException} before any process starts. The charset legs run in a forked JVM, because the
  * locale and {@code file.encoding} are fixed when a JVM starts.
  */
+@Timeout(120) // a hang guard for every test
 class PlatformRefusalTest {
     private static final boolean WINDOWS =
             System.getProperty("os.name", "")
@@ -71,8 +72,7 @@ class PlatformRefusalTest {
         ProcessBuilder builder = new ProcessBuilder(forkLine(List.of(), "parent"));
         builder.environment().put("=C:", "C:\\work");
         Process process = builder.redirectErrorStream(true).start();
-        String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertTrue(process.waitFor(60, TimeUnit.SECONDS), out);
+        String out = new String(FakeOcx.boundedOutput(process, 60), StandardCharsets.UTF_8);
         assertTrue(out.contains("=C:=C:\\work"), "the child got the parent =C: variable: " + out);
     }
 
@@ -113,10 +113,7 @@ class PlatformRefusalTest {
         builder.environment().put("LANG", lang);
         builder.redirectErrorStream(true);
         Process process = builder.start();
-        String out =
-                new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
-        assertTrue(process.waitFor(60, TimeUnit.SECONDS), out);
-        return out;
+        return new String(FakeOcx.boundedOutput(process, 60), StandardCharsets.UTF_8).strip();
     }
 
     private static List<String> forkLine(List<String> jvmOptions, String mode) {

@@ -131,7 +131,7 @@ class ValueCoverageTest {
             assertEquals(
                     variable.isSecret(),
                     PublicEnv.isSecret(variable.getName().replace("{", "x").replace("}", "")));
-            variable.getValue();
+            assertFalse(variable.getValue().isEmpty());
         }
     }
 

@@ -690,8 +690,8 @@ class FakeChildTest {
         fork.redirectErrorStream(
                 true); // one pipe: reading stdout and stderr in turn could deadlock
         Process process = fork.start();
-        byte[] out = process.getInputStream().readAllBytes();
-        assertEquals(0, process.waitFor(), new String(out, StandardCharsets.UTF_8));
+        byte[] out = FakeOcx.boundedOutput(process, 60);
+        assertEquals(0, process.exitValue(), new String(out, StandardCharsets.UTF_8));
         byte[] wanted = {
             'O', 'C', 'X', '_', 'P', 'R', 'O', 'B', 'E', '=', 'a', (byte) 0xE9, 'b', '\n'
         };

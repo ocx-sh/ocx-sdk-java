@@ -12,19 +12,20 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import sh.ocx.sdk.FakeOcx;
 
 /**
  * {@code Ocx.discover()} reads the environment of its own process, so each case starts a JVM with the environment it
  * needs. The JaCoCo agent of this JVM, when there is one, goes on to the child so that the run counts.
  */
+@Timeout(300) // a hang guard for every test
 class DiscoverCoverageTest {
     @TempDir Path dir;
 
-    private String probe(Map<String, String> set, String... remove)
-            throws IOException, InterruptedException {
+    private String probe(Map<String, String> set, String... remove) throws Exception {
         List<String> line = new ArrayList<>();
         line.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         for (String argument : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
@@ -43,10 +44,7 @@ class DiscoverCoverageTest {
         }
         builder.environment().putAll(set);
         Process process = builder.start();
-        String output =
-                new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
-        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "the probe did not end");
-        return output;
+        return new String(FakeOcx.boundedOutput(process, 60), StandardCharsets.UTF_8).strip();
     }
 
     private Path binary() throws IOException {

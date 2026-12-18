@@ -1,4 +1,4 @@
-commit: b05ea61f1308dcdb3917485475306204a4a1137c
+commit: 89cba95d2118400fbc7fbc5e13a2ee6845dff27e
 source: crates/ocx_sdkgen/src/command_traits.rs (MUTATING)
 repo: https://github.com/ocx-sh/ocx
 extract: awk over the MUTATING block, one command path per line

@@ -67,7 +67,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 Two variables point the gates at a local build:
 
 - `SDKGEN_SOURCE`: path of a built `ocx-sdkgen`; `sdkgen:generate` uses it instead of the recorded generator package.
-- `SDKGEN_CORPUS`: path of the generator's conformance corpus; the build and `sdkgen:corpus-check` read it instead of the vendored copy.
+- `SDKGEN_CORPUS`: path of the generator's conformance corpus; the build reads it instead of the vendored copy, and `sdkgen:corpus-check` compares the vendored copy with it.
 
 Rule G: Spotless, Checkstyle and JaCoCo skip the generated tree, and `sdkgen:check` guards its bytes. javac `-Werror`, Error Prone, NullAway and javadoc doclint still cover it, with no suppression.
 
