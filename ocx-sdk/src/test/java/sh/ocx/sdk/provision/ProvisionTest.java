@@ -7,15 +7,24 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -193,6 +202,97 @@ class ProvisionTest {
             assertNotNull(after);
             assertEquals(sha256(nested), after.archiveSha256(), "the entry was replaced");
             assertTrue(Files.isRegularFile(forced.getPath()));
+        }
+    }
+
+    private static final int THREADS = 8;
+    private static final int CHILDREN = 3;
+
+    @Test
+    void parallelInstallersConverge() throws Exception {
+        byte[] archive = archive(flatName(), binaryBytes(Binaries.accept()));
+        try (TlsServer server = TlsServer.start()) {
+            serve(server, DIST, ARCHIVE, archive);
+            Path cache = temp.resolve("cache");
+            List<Process> children = new ArrayList<>();
+            List<BufferedReader> outputs = new ArrayList<>();
+            List<PrintWriter> inputs = new ArrayList<>();
+            ExecutorService pool = Executors.newFixedThreadPool(THREADS);
+            try {
+                for (int i = 0; i < CHILDREN; i++) {
+                    Process child =
+                            new ProcessBuilder(
+                                            Path.of(System.getProperty("java.home"), "bin", "java")
+                                                    .toString(),
+                                            "-cp",
+                                            System.getProperty("java.class.path"),
+                                            ProvisionChildMain.class.getName(),
+                                            TestPki.get().caPem().toString(),
+                                            server.url(DIST),
+                                            cache.toString())
+                                    .redirectError(ProcessBuilder.Redirect.INHERIT)
+                                    .start();
+                    children.add(child);
+                    outputs.add(
+                            new BufferedReader(
+                                    new InputStreamReader(
+                                            child.getInputStream(), StandardCharsets.UTF_8)));
+                    inputs.add(
+                            new PrintWriter(child.getOutputStream(), true, StandardCharsets.UTF_8));
+                }
+                for (BufferedReader out : outputs) {
+                    assertEquals("READY", out.readLine(), "every child is warm before the start");
+                }
+                CountDownLatch start = new CountDownLatch(1);
+                ProvisionOptions options = options(server, DIST, cache);
+                List<Future<Found>> calls = new ArrayList<>();
+                for (int i = 0; i < THREADS; i++) {
+                    calls.add(
+                            pool.submit(() -> {
+                                start.await();
+                                return Provision.download(options);
+                            }));
+                }
+                start.countDown();
+                inputs.forEach(in -> in.println("go"));
+                Set<Path> paths = new java.util.HashSet<>();
+                for (Future<Found> call : calls) {
+                    paths.add(call.get(100, TimeUnit.SECONDS).getPath());
+                }
+                for (BufferedReader out : outputs) {
+                    String line = out.readLine();
+                    assertNotNull(line, "a child printed no result");
+                    assertTrue(line.startsWith("RESULT "), line);
+                    assertFalse(line.startsWith("RESULT FAILED"), line);
+                    paths.add(Path.of(line.substring("RESULT ".length())));
+                }
+                for (Process child : children) {
+                    assertTrue(child.waitFor(100, TimeUnit.SECONDS), "a child did not exit");
+                    assertEquals(0, child.exitValue());
+                }
+                assertEquals(
+                        Set.of(entry(cache).resolve(Binaries.binaryName())),
+                        paths,
+                        "every installer names the one entry");
+                assertEquals(THREADS + CHILDREN, calls.size() + children.size());
+                try (var versions = Files.list(entry(cache).getParent())) {
+                    assertEquals(
+                            List.of(hostTargets().cacheTarget()),
+                            versions.map(p -> p.getFileName().toString()).toList(),
+                            "one entry results");
+                }
+                try (var root = Files.list(cache.resolve("ocx-sdk").resolve("v1"))) {
+                    assertEquals(
+                            List.of(),
+                            root.map(p -> p.getFileName().toString())
+                                    .filter(n -> n.startsWith(".tmp-"))
+                                    .toList(),
+                            "no staging directory is left");
+                }
+            } finally {
+                children.forEach(Process::destroyForcibly);
+                pool.shutdownNow();
+            }
         }
     }
 
