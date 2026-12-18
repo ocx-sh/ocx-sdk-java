@@ -117,7 +117,7 @@ Chosen because no process runs before the action, the key is the bytes that carr
   installed, so download mode needs no ordering.
 - Con: coarse: any lock or `ocx.toml` edit reruns every project-mode tool task once; no executable path for
   third-party plugins until `ocx` reports one; the launcher is a mapped provider over
-  `environmentVariablesPrefixedBy`, whose configuration-cache behaviour on 8.14 is proven only by S-312.
+  declared providers only, and S-312 proves on 8.14.9 and 9.9.4 that it keeps the configuration cache.
 - Cost: medium; one extra short `ocx` process per tool run (about 11 ms warm).
 
 ```kotlin {title="build.gradle.kts, sketch"}
@@ -345,7 +345,7 @@ import sh.ocx.gradle.OcxService;
 :::not-verified{#nv-1}
 - No plugin code exists yet; every example is a sketch until rollout step R2, and S-305 compiles the guide snippets verbatim.
 - Whether Gradle interrupts a task thread on build cancellation is undocumented; the R1 spike decides, S-322 pins it.
-- Whether the mapped launcher provider keeps the configuration cache on 8.14.9 when an ambient `OCX_*` changes; S-312 decides.
+- The mapped launcher provider keeps the configuration cache on 8.14.9 and 9.9.4 when an ambient `OCX_*` changes, because it reads no environment; S-312 proves it.
 :::
 
 ## Non-Functional Requirements
@@ -407,7 +407,7 @@ ambient `OCX_*` value changes, the next run still reuses it and the tool task re
 **C-310 Argv.** A project-mode run starts `ocx` with `--format=json`, `--project=<ocx.toml>`, `--log-level=warn`,
 `--color=never`, `--offline` exactly when Gradle runs offline, then `exec --pinned --clean --no-consent
 --lazy-mode=never`, one `--group=<g>` per group, one `--env=<NAME>` per key of `environment` and per name of
-`passEnvironment` other than `PATH`, `--env=PATH:list=<daemon PATH>` when `PATH` is passed, the bindings, `--` and
+`passEnvironment` other than `PATH`, `--env=PATH:list:<separator>=<daemon PATH>` when `PATH` is passed (the separator is `:`, or `;` on Windows, because the default list separator of `ocx` is a space), the bindings, `--` and
 the command. An ad-hoc run uses `package exec --clean --lazy-mode=never`, the same `--env` tokens and the
 identifier instead.
 
