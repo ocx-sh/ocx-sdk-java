@@ -35,7 +35,7 @@ class ConsumerGroovyTest {
             .withSecret(PublicEnv.OCX_IDENTITY_TOKEN, token)
             .applyTo(found.toOcx())
         try {
-            def pulled = RetryPolicy.defaults().call { ocx.packagePull(new PackagePullArgs(['ocx.sh/jq:1.7'])) }
+            def pulled = RetryPolicy.defaults().call { ocx.packagePull(new PackagePullArgs(['ocx.sh/jqlang/jq:1.8.2'])) }
             return pulled != null
         } catch (OcxFailedException e) {
             if (e.exitCode != ExitCode.NOT_FOUND) throw e

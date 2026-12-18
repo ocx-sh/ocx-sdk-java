@@ -40,7 +40,7 @@ class ConsumerKotlinTest {
                 .withSecret(PublicEnv.OCX_IDENTITY_TOKEN, token)
                 .applyTo(found.toOcx())
         try {
-            val pulled = RetryPolicy.defaults().call { ocx.packagePull(PackagePullArgs(listOf("ocx.sh/jq:1.7"))) }
+            val pulled = RetryPolicy.defaults().call { ocx.packagePull(PackagePullArgs(listOf("ocx.sh/jqlang/jq:1.8.2"))) }
             return pulled
         } catch (e: OcxFailedException) {
             if (e.exitCode != ExitCode.NOT_FOUND) throw e

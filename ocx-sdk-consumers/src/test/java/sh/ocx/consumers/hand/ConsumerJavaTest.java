@@ -42,7 +42,9 @@ class ConsumerJavaTest {
             var pulled =
                     RetryPolicy.defaults()
                             .call(() ->
-                                    ocx.packagePull(new PackagePullArgs(List.of("ocx.sh/jq:1.7"))));
+                                    ocx.packagePull(
+                                            new PackagePullArgs(
+                                                    List.of("ocx.sh/jqlang/jq:1.8.2"))));
             return pulled != null;
         } catch (OcxFailedException e) {
             if (ExitCode.NOT_FOUND.equals(e.getExitCode())) {

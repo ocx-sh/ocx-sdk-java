@@ -31,9 +31,9 @@ final class GateProbe {{
 }}
 """
 CTOR = "    private GateProbe() {}\n"
-# The floor is a ratio over the whole bundle, so the planted method must outweigh every covered line of the SDK:
-# 2000 two-line branches against some 1600 counted lines today.
-# shortcut: sized for the current bundle, raise UNCOVERED_STATEMENTS when the covered code passes ~15000 lines.
+# The floor is a ratio over the hand packages session, retry and provision, so the planted method must outweigh every
+# covered line of them: 2000 two-line branches against some 2000 counted lines today.
+# shortcut: sized for the current hand layer, raise UNCOVERED_STATEMENTS when its counted lines pass ~15000.
 UNCOVERED_STATEMENTS = 2000
 PLUGIN_DIR = "ocx-gradle-plugin/src/main/java/sh/ocx/gradle"
 GENERATED = "ocx-sdk/src/generated/java/sh/ocx/sdk/Generated.java"
@@ -312,6 +312,9 @@ public abstract class BadTask extends DefaultTask {
          subs=(("ocx-gradle-plugin/gradle-matrix.json", '"8.14.9 21",', '"8.14.9 25",'),)),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),
+    # The generated contract says 0.8.0 while the record `ocx-sdk.minimum-ocx` says 0.7.0.
+    Case("skewed minimum-ocx", [sys.executable, "scripts/version_records.py"], "Contract.MINIMUM_OCX: 0.8.0 differs",
+         subs=(("ocx-sdk/src/generated/java/sh/ocx/sdk/Contract.java", 'MINIMUM_OCX = "0.7.0"', 'MINIMUM_OCX = "0.8.0"'),)),
     # The properties file says 0.0.1 while the release asks for 0.1.0.
     Case("version mismatch", [sys.executable, "scripts/version_gate.py", "validate", "--version", "0.1.0"],
          "gradle.properties: version=0.0.1 differs from the requested version 0.1.0",

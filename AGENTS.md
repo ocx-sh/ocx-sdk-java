@@ -24,11 +24,11 @@ The gate `verify-basic` runs, in its order: `ci:lint`, `lock:check`, `baseline:c
 
 Tasks in `taskfile.yml` and `taskfiles/`:
 
-- `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata`, `sdkgen:additive-proof`, `lint:knobs`, `lint:err`, `plugin:matrix-check` and `plugin:check-publication`. The Gradle `lint` task carries `spotbugsMain` over the three hand packages, `apiCompat` and `japicmpSelfTest`.
+- `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata`, `sdkgen:additive-proof`, `lint:knobs`, `lint:err`, `plugin:matrix-check`, `plugin:check-publication` and `release:check-bundle`. The Gradle `lint` task carries `spotbugsMain` over the three hand packages, `apiCompat` and `japicmpSelfTest`.
 - `ci:test`: `test:basic`, then `test:integration`, which runs the hand-layer tiers, then `plugin:functional`, then `test:docs`; JUnit XML to `target/reports/junit/`.
 - `ci:build`: Gradle `assemble`.
 - `ci:docs`: `docs:check`, `docs:sources`, `docs:inventory`, `docs:bridge`, `docs:build`, `docs:links`, then the Lighthouse gate `docs:lighthouse`. It never runs `docs:record` or `docs:render`.
-- `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, `test:integration`, `plugin:functional-deep`, the JUnit collection, then `gates:prove`.
+- `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, `test:integration`, `plugin:functional-deep`, `release:dry-run`, then `gates:prove`. The JUnit collection is deferred and runs last, also after a failure.
 - `setup`: pulls the default group, installs the grim client files and arms the hooks.
 - `hooks:install`: installs the prek pre-commit and commit-msg hooks.
 - `lock:check`: fails when `ocx.lock` or `grimoire.lock` is stale.
@@ -63,7 +63,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `test:basic`: unit tests on JDK 25 and 17 plus the coverage gate.
 - `lint:knobs`: always checks the vendored knob files against `PROVENANCE`, and compares the knob rows with the installer sources of `www-setup` (`WWW_SETUP_DIR`, default `../www-setup`); that comparison skips with one line when the directory is absent.
 - `lint:err`: fails on a `getMessage()` or `getLocalizedMessage()` call in the hand-written main sources (SDK-ERR-01).
-- `test:integration`: runs `:ocx-sdk:realBinaryTest`, `provisionTest` and `integrationTest` once per `ocx.sh/ocx/cli` binding of the `test` group, then `consumerTest` of `ocx-sdk-consumers`; no registry is needed. These tiers are not attached to Gradle `check`, because only this task resolves the binding binaries.
+- `test:integration`: runs `:ocx-sdk:realBinaryTest` and `integrationTest` once per `ocx.sh/ocx/cli` binding of the `test` group, and `provisionTest` and `consumerTest` of `ocx-sdk-consumers` once, on the accepted binding only; no registry is needed. These tiers are not attached to Gradle `check`, because only this task resolves the binding binaries.
 - `test:binary`: prints the absolute path of a binding's binary (`task test:binary BINDING=ocx`).
 - `gates:prove`: plants one violation per gate in a scratch copy and fails unless each is caught, among them a second runtime dependency of `:ocx-gradle-plugin` and a matrix row above a JDK maximum (Linux only).
 - `test:windows`: the scripts tests on the Windows host from WSL, staged under `OCX_WINTEST_DIR`; skips when it is unset.
@@ -78,7 +78,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `docs:examples`: `doc_examples_jvm.py` in its four modes `--keys`, `--verbatim`, `--tests` and `--tags`. Narrowed with `PAGES`, it checks page to source only. Unnarrowed, it also fails on a source key no page cites.
 - `docs:sources`: `doc_errors.py check`, `doc_facts.py facts` over the reference pages, `doc_facts.py names` over `docs/`, `docs_record.py check` and the node tests of `site/`.
 - `docs:inventory`: fails unless the pages on disk, the sidebar slugs and the inventory table of the docs plan are one set.
-- `docs:install`: installs the site dependencies from `site/pnpm-lock.yaml`. When pnpm fails, it runs `scripts/docs_bridge.py explain` and exits 1.
+- `docs:install`: installs the site dependencies from `site/pnpm-lock.yaml`. When pnpm fails on a patch, it runs `scripts/docs_bridge.py explain`; it exits 1 on any pnpm failure.
 - `docs:bridge`: fails once the installed theme carries the `/integrations/java/` claim itself, or the patch holds more than the claim.
 - `docs:build`: builds the Starlight site into `site/dist` and runs the `ocx-site check` layout check.
 - `docs:links`: runs lychee offline over a staged copy of `site/dist`, fragments included.
@@ -102,7 +102,7 @@ Two variables point the gates at a local build:
 - `SDKGEN_SOURCE`: path of a built `ocx-sdkgen`; `sdkgen:generate` uses it instead of the recorded generator package.
 - `SDKGEN_CORPUS`: path of the generator's conformance corpus; the build reads it instead of the vendored copy, and `sdkgen:corpus-check` compares the vendored copy with it.
 
-Rule G: Spotless, Checkstyle and JaCoCo skip the generated tree, and `sdkgen:check` guards its bytes. javac `-Werror`, Error Prone, NullAway and javadoc doclint still cover it, with no suppression.
+Rule G: Spotless and Checkstyle skip the generated tree, the coverage floor judges only the hand packages `session`, `retry` and `provision`, and `sdkgen:check` guards the bytes of the generated tree. javac `-Werror`, Error Prone, NullAway and javadoc doclint still cover it, with no suppression.
 
 ## Gradle plugin tests
 

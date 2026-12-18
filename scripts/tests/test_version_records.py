@@ -17,6 +17,13 @@ public final class Provision {
     }
 }
 """
+CONTRACT = "ocx-sdk/src/generated/java/sh/ocx/sdk/Contract.java"
+CONTRACT_SOURCE = """package sh.ocx.sdk;
+
+public final class Contract {
+    static final String MINIMUM_OCX = "0.7.0";
+}
+"""
 
 
 class Records(unittest.TestCase):
@@ -32,6 +39,9 @@ class Records(unittest.TestCase):
         old, new = edits.get("provision", ("", ""))
         (root / PROVISION).parent.mkdir(parents=True)
         (root / PROVISION).write_text(PROVISION_SOURCE.replace(old, new) if old else PROVISION_SOURCE)
+        old, new = edits.get("contract", ("", ""))
+        (root / CONTRACT).parent.mkdir(parents=True)
+        (root / CONTRACT).write_text(CONTRACT_SOURCE.replace(old, new) if old else CONTRACT_SOURCE)
         return root
 
     def test_all_agree(self):
@@ -57,6 +67,20 @@ class Records(unittest.TestCase):
         (root / PROVISION).unlink()
         problems, _ = version_records.check(root)
         self.assertEqual(problems, ["Provision.testedOcx(): no version found"])
+
+    def test_a_contract_minimum_that_differs_is_named(self):
+        problems, _ = version_records.check(self.tree(contract=('"0.7.0"', '"0.8.0"')))
+        self.assertEqual(problems, ["Contract.MINIMUM_OCX: 0.8.0 differs from gradle.properties ocx-sdk.minimum-ocx 0.7.0"])
+
+    def test_a_contract_without_the_literal_is_named(self):
+        problems, _ = version_records.check(self.tree(contract=("MINIMUM_OCX", "RENAMED")))
+        self.assertEqual(problems, ["Contract.MINIMUM_OCX: no version found"])
+
+    def test_a_missing_contract_file_is_named(self):
+        root = self.tree()
+        (root / CONTRACT).unlink()
+        problems, _ = version_records.check(root)
+        self.assertEqual(problems, ["Contract.MINIMUM_OCX: no version found"])
 
     def test_empty_sdkgen_is_loud_and_green(self):
         root = self.tree()

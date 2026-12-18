@@ -56,6 +56,19 @@ class AgentsMd(unittest.TestCase):
         self.assertGreater(len(spans), 20)
         self.assertEqual(sorted(spans - listed_tasks()), [])
 
+    def test_the_ci_lines_list_the_tasks_of_taskfile_yml_in_order(self):
+        # A ci:* bullet names the namespaced tasks its taskfile entry runs, in that order; `gradle:run` is written as "Gradle".
+        taskfile = (ROOT / "taskfile.yml").read_text(encoding="utf-8")
+        checked = 0
+        for name, line in re.findall(r"^- `(ci:[\w-]+)`: (.*)$", TEXT, re.M):
+            block = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  \S|\Z)", taskfile, re.M | re.S)
+            self.assertIsNotNone(block, name)
+            ran = [t for t in re.findall(r"- task: ([\w:-]+)", block.group(1)) if t != "gradle:run"]
+            named = re.findall(rf"`((?:{NAMESPACES}):[\w:-]+)`", re.split(r"\.(?:\s|$)", line)[0])  # the first sentence
+            self.assertEqual(named, ran, name)
+            checked += 1
+        self.assertGreaterEqual(checked, 5)
+
     @unittest.skipUnless(shutil.which("task"), "task is not installed")
     def test_every_plugin_task_exists(self):
         self.assertEqual([n for n in PLUGIN_TASKS if n not in listed_tasks()], [])

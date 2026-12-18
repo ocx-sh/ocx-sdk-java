@@ -6,6 +6,7 @@ Records, all `X.Y.Z`:
   ocx.toml           the core version of the `ocx` binding in [group.test.tools]
   README.md          "tested against `ocx` X.Y.Z"
   Provision.java     the literal `testedOcx()` returns, read from the method body and never an inlined constant (C-260)
+  Contract.java      the generated literal `MINIMUM_OCX`, which must equal gradle.properties ocx-sdk.minimum-ocx
 An empty `ocx-sdk.sdkgen` prints a loud line and still exits 0. Exits 1 with one line per
 disagreeing or missing record.
 """
@@ -19,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = ("ocx-sdk.sdkgen", "ocx-sdk.minimum-ocx", "ocx-sdk.tested-ocx")
 PROVISION = Path("ocx-sdk/src/main/java/sh/ocx/sdk/provision/Provision.java")
+CONTRACT = Path("ocx-sdk/src/generated/java/sh/ocx/sdk/Contract.java")
+MINIMUM_OCX = re.compile(r"\bString\s+MINIMUM_OCX\s*=\s*\"(\d+\.\d+\.\d+)\"\s*;")
 TESTED_OCX = re.compile(r"\bString\s+testedOcx\s*\(\s*\)\s*\{\s*return\s+\"(\d+\.\d+\.\d+)\"\s*;")
 SDKGEN_LOUD = "version_records: sdkgen not pinned yet (ocx-sdk.sdkgen is empty)"
 
@@ -46,6 +49,12 @@ def check(root: Path = ROOT) -> tuple[list[str], list[str]]:
             problems.append(f"{name}: no version found")
         elif tested is not None and match.group(1) != tested:
             problems.append(f"{name}: {match.group(1)} differs from gradle.properties ocx-sdk.tested-ocx {tested}")
+    contract = root / CONTRACT
+    minimum = MINIMUM_OCX.search(contract.read_text(encoding="utf-8")) if contract.is_file() else None
+    if minimum is None:
+        problems.append("Contract.MINIMUM_OCX: no version found")
+    elif "ocx-sdk.minimum-ocx" in props and minimum.group(1) != props["ocx-sdk.minimum-ocx"]:
+        problems.append(f"Contract.MINIMUM_OCX: {minimum.group(1)} differs from gradle.properties ocx-sdk.minimum-ocx {props['ocx-sdk.minimum-ocx']}")
     return problems, notes
 
 
