@@ -35,11 +35,25 @@ import sh.ocx.gradle.support.FunctionalSupport;
 @Timeout(1800)
 class ApplyTest {
     private static final String USING = "sh.ocx: using ocx";
-    private static final String VERSION_LINE_KTS = "plugins { id(\"sh.ocx\") version \"0.1.0\" }\n";
-    private static final String VERSION_LINE_GROOVY = "plugins { id 'sh.ocx' version '0.1.0' }\n";
     private static final Pattern TASK_ROW = Pattern.compile("^([A-Za-z][A-Za-z0-9:_-]*)( - .*)?$");
 
     @TempDir Path tmp;
+
+    /** Returns the plugin version of {@code gradle.properties}, the record the build publishes by. */
+    private static String pluginVersion() {
+        Path properties =
+                Path.of(FunctionalSupport.property("ocx.root.dir")).resolve("gradle.properties");
+        try {
+            for (String line : Files.readAllLines(properties, StandardCharsets.UTF_8)) {
+                if (line.startsWith("version=")) {
+                    return line.substring("version=".length()).trim();
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("cannot read " + properties, e);
+        }
+        throw new IllegalStateException(properties + " has no version= line");
+    }
 
     private static int count(String text, String needle) {
         int found = 0;
@@ -84,21 +98,34 @@ class ApplyTest {
     void applyIsInert(String fixture) throws IOException {
         FixtureProject project = FixtureProject.create(fixture);
         Path emptyPath = Files.createDirectory(tmp.resolve("empty-path"));
-        // No ocx on PATH and a pin that names no file: a process started by the apply could only
-        // fail.
+        // No ocx on PATH, a pin that names no file and a sh.ocx.binary that names no file. The
+        // later -P wins over the one of the runner, so a process started by the apply fails the
+        // build.
         Map<String, String> unreachable =
                 Map.of(
                         "PATH", emptyPath.toString(),
                         "OCX_BINARY_PIN", tmp.resolve("no-such-ocx").toString());
+        String missing = "-Psh.ocx.binary=" + tmp.resolve("no-such-ocx");
 
         BuildResult first =
                 FunctionalSupport.build(
-                        project.dir(), unreachable, "help", "--configuration-cache", "--info");
+                        project.dir(),
+                        unreachable,
+                        "help",
+                        "--configuration-cache",
+                        "--info",
+                        missing);
         BuildResult second =
                 FunctionalSupport.build(
-                        project.dir(), unreachable, "help", "--configuration-cache", "--info");
+                        project.dir(),
+                        unreachable,
+                        "help",
+                        "--configuration-cache",
+                        "--info",
+                        missing);
         BuildResult listing =
-                FunctionalSupport.build(project.dir(), unreachable, "tasks", "--all", "--info");
+                FunctionalSupport.build(
+                        project.dir(), unreachable, "tasks", "--all", "--info", missing);
 
         assertTrue(
                 first.getOutput().contains("Configuration cache entry stored."), first.getOutput());
@@ -152,7 +179,11 @@ class ApplyTest {
         FixtureProject project = FixtureProject.create(fixture);
         boolean kotlin = fixture.startsWith("kts");
         String script = kotlin ? "build.gradle.kts" : "build.gradle";
-        String line = kotlin ? VERSION_LINE_KTS : VERSION_LINE_GROOVY;
+        String version = pluginVersion();
+        String line =
+                kotlin
+                        ? "plugins { id(\"sh.ocx\") version \"" + version + "\" }\n"
+                        : "plugins { id 'sh.ocx' version '" + version + "' }\n";
         // Two siblings with the same plugin classpath share one classloader, so the second one
         // carries a marker jar on
         // its own buildscript classpath. The classpath differs, and Gradle loads a second copy of
@@ -194,7 +225,8 @@ class ApplyTest {
                 FunctionalSupport.buildAndFail(
                         project.dir(),
                         "pretty",
-                        "-Pfixture.repo=" + FunctionalSupport.pluginRepository());
+                        "-Pfixture.repo=" + FunctionalSupport.pluginRepository(),
+                        "-Pfixture.version=" + pluginVersion());
 
         assertTrue(
                 failed.getOutput().contains("OcxExec needs the sh.ocx plugin"), failed.getOutput());
