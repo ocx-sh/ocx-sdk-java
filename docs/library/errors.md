@@ -14,8 +14,9 @@ safe to repeat](retry.md).
 
 The example runs `packageInstall` for a package that cannot exist, with
 `OCX_OFFLINE` set. It catches the exception and branches on `getExitCode()`
-against the `ExitCode` constants. Each fence starts at the call. Above it,
-`ocx` is `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
+against the `ExitCode` constants. Each fence shows the call without its
+surrounding method. Above it, `ocx` is
+`Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
 `Ocx.discover()`.
 
 The whole file, with its imports, is
@@ -26,39 +27,39 @@ Kotlin and Groovy files sit beside it, in `kotlin/` and `groovy/`.
 
 ```java-run
 // doc: errors-call-java
-        try {
-            ocx.packageInstall(new PackageInstallArgs(List.of("ocx.sh/no/such:1.0.0")));
-        } catch (OcxFailedException failure) {
-            ExitCode code = failure.getExitCode();
-            if (code.equals(ExitCode.NOT_FOUND)) {
-                System.out.println("missing package, exit code " + code.getValue());
-            } else if (code.equals(ExitCode.POLICY_BLOCKED)) {
-                System.out.println("offline, exit code " + code.getValue());
-            } else {
-                System.out.println("other failure, exit code " + code.getValue());
-            }
-            String category = failure.getCategory().getValue();
-            System.out.println("category " + category + ", retryable " + failure.isRetryable());
-        }
+try {
+    ocx.packageInstall(new PackageInstallArgs(List.of("ocx.sh/no/such:1.0.0")));
+} catch (OcxFailedException failure) {
+    ExitCode code = failure.getExitCode();
+    if (code.equals(ExitCode.NOT_FOUND)) {
+        System.out.println("missing package, exit code " + code.getValue());
+    } else if (code.equals(ExitCode.POLICY_BLOCKED)) {
+        System.out.println("offline, exit code " + code.getValue());
+    } else {
+        System.out.println("other failure, exit code " + code.getValue());
+    }
+    String category = failure.getCategory().getValue();
+    System.out.println("category " + category + ", retryable " + failure.isRetryable());
+}
 ```
 
 ### Branch in Kotlin
 
 ```kotlin-run
 // doc: errors-call-kotlin
-    try {
-        ocx.packageInstall(PackageInstallArgs(listOf("ocx.sh/no/such:1.0.0")))
-    } catch (failure: OcxFailedException) {
-        val code = failure.exitCode
-        if (code == ExitCode.NOT_FOUND) {
-            println("missing package, exit code " + code.value)
-        } else if (code == ExitCode.POLICY_BLOCKED) {
-            println("offline, exit code " + code.value)
-        } else {
-            println("other failure, exit code " + code.value)
-        }
-        println("category " + failure.category.value + ", retryable " + failure.isRetryable)
+try {
+    ocx.packageInstall(PackageInstallArgs(listOf("ocx.sh/no/such:1.0.0")))
+} catch (failure: OcxFailedException) {
+    val code = failure.exitCode
+    if (code == ExitCode.NOT_FOUND) {
+        println("missing package, exit code " + code.value)
+    } else if (code == ExitCode.POLICY_BLOCKED) {
+        println("offline, exit code " + code.value)
+    } else {
+        println("other failure, exit code " + code.value)
     }
+    println("category " + failure.category.value + ", retryable " + failure.isRetryable)
+}
 ```
 
 ### Branch in Groovy

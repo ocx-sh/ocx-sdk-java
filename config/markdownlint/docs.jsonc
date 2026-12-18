@@ -3,6 +3,7 @@
 // overwrites an edit to it. Only the MD040 list differs; test_markdownlint_config.py fails when any other rule differs
 // from the vendored file or when the list drops a vendored value, so a skill update shows as a failing test.
 // Run with: npx markdownlint-cli2 --config config/markdownlint/docs.jsonc "docs/**/*.md"
+// The .mdx pages use docs-mdx.jsonc, which extends this file.
 {
   // Heading levels increment by one. Owns heading order so no other tool does.
   "MD001": true,

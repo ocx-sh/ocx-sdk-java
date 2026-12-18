@@ -96,3 +96,38 @@ test('C-403 llms.txt has a title, a summary line and sections of links', () => {
   assert.ok(lines.some((l) => l.startsWith('## ')));
   assert.ok(txt.includes('(/integrations/java/start/library.md)'));
 });
+
+test('C-403 the twin keeps each tab as its label and its content, one heading level below its section', () => {
+  const g = run();
+  const twin = g.twin('library/tabs.md');
+  assert.ok(!/<\/?(Tabs|TabItem)\b/.test(twin.replace(/^```[\s\S]*?^```$/gm, '')), twin);
+  assert.ok(!twin.includes('import '), twin);
+  // Under "## Call it" the labels are H3; under "### Deeper" the label is H4; under H6 it is a bold line.
+  assert.match(twin, /^### Java\n/m);
+  assert.match(twin, /^### Kotlin\n/m);
+  assert.match(twin, /^#### Groovy\n/m);
+  assert.match(twin, /^\*\*Java\*\*\n/m);
+  assert.ok(twin.includes('System.out') === false && twin.includes('String link = "[not a link](page.md)";'), twin);
+  assert.ok(!twin.includes('doc: tabs-') && twin.includes('a.b=1'), twin);
+  assert.ok(twin.includes('val x = 1') && twin.includes('def x = 1') && twin.includes('Last words.'), twin);
+});
+
+test('C-403 a tag line inside a fence stays, and a link inside a tab is rewritten while a fence link is not', () => {
+  const g = run();
+  const twin = g.twin('library/tabs.md');
+  assert.ok(twin.includes('<TabItem label="Inside a fence">'), twin);
+  assert.ok(twin.includes('[not a link](page.md)'), twin);
+  assert.ok(twin.includes('](page.md)') && twin.includes('](../reference/library.md#names)'), twin);
+  const site = g.site('library/tabs.mdx');
+  assert.ok(site.includes('[the first page](../page/)') && site.includes('(../../reference/library/#names)'), site);
+  assert.ok(site.includes('<Tabs syncKey="lang">'), 'the site page keeps the component');
+});
+
+test('C-403 the twin of a tabs page keeps its fences closed and its text in order', () => {
+  const twin = run().twin('library/tabs.md');
+  assert.equal(twin.match(/^\s*```/gm).length % 2, 0, twin);
+  const order = ['### Java', 'String link', '### Kotlin', 'val x', '#### Groovy', 'def x', '**Java**', 'Last words.'];
+  const at = order.map((t) => twin.indexOf(t));
+  assert.deepEqual([...at].sort((a, b) => a - b), at, twin);
+  assert.ok(at.every((i) => i >= 0), twin);
+});

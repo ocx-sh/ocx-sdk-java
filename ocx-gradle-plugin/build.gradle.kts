@@ -35,6 +35,11 @@ apiCompatExcludes {
     excludes.addAll("sh.ocx.gradle.internal.*", "sh.ocx.gradle.OcxService#internalState()")
 }
 
+// The Javadoc, in the site and in the published javadoc jar, leaves the internal package out: it is no API.
+tasks.javadoc {
+    exclude("sh/ocx/gradle/internal/**")
+}
+
 // C-505: the data the Plugin Portal shows. The check below fails the build when one of these is empty, so a blank value
 // never reaches `publishPlugins`.
 gradlePlugin {

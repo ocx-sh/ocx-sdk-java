@@ -140,6 +140,66 @@ class Verbatim(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("page '<end of fence>' source ''", out)
 
+def indented(body, java_body):
+    """A tree whose Java region is `java_body` and whose page fence is `body`."""
+    java = f"// doc: ex-java\n// doc-begin\n{java_body}// doc-end\n"
+    return tree(page=PAGE.replace("import x.Y;\n\nclass A {}\n", body), java=java)
+
+
+class Indent(unittest.TestCase):
+    def test_a_fence_at_column_0_matches_a_source_that_sits_in_a_method(self):
+        tmp, root = indented("try {\n    x();\n}\n", "        try {\n            x();\n        }\n")
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+
+    def test_a_fence_that_keeps_the_source_indent_is_a_finding(self):
+        tmp, root = indented("        try {\n            x();\n        }\n", "        try {\n            x();\n        }\n")
+        code, out, _ = run(root, "--verbatim")
+        self.assertEqual(code, 1)
+        self.assertIn("docs/start/lib.md:5: DOC-EX-07: fence ex-java carries a common leading indent of 8; start the fence at column 0", out)
+
+    def test_a_fence_dedented_by_too_little_or_too_much_differs(self):
+        tmp, root = indented("  try {\n      x();\n  }\n", "    try {\n        x();\n    }\n")
+        self.assertIn("carries a common leading indent of 2", run(root, "--verbatim")[1])
+        tmp, root = indented("try {\nx();\n}\n", "    try {\n        x();\n    }\n")
+        self.assertIn("differs from", run(root, "--verbatim")[1])
+
+    def test_blank_lines_do_not_set_the_indent_and_a_blank_first_line_stays(self):
+        tmp, root = indented("\ntry {\n\n    x();\n}\n", "\n    try {\n\n        x();\n    }\n")
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+        tmp, root = indented("\n    try {\n\n        x();\n    }\n", "\n    try {\n\n        x();\n    }\n")
+        self.assertIn("carries a common leading indent of 4", run(root, "--verbatim")[1])
+
+    def test_a_whitespace_only_line_is_blank(self):
+        tmp, root = indented("try {\n\n    x();\n}\n", "    try {\n  \n        x();\n    }\n")
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+
+    def test_tabs_are_stripped_as_a_prefix_and_never_counted_as_spaces(self):
+        tmp, root = indented("try {\n\tx();\n}\n", "\ttry {\n\t\tx();\n\t}\n")
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+        # A tab line and a space line share no prefix: nothing is stripped and the fence must equal the source.
+        mixed = "\ttry {\n        x();\n"
+        tmp, root = indented(mixed, mixed)
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+        tmp, root = indented("try {\n    x();\n", mixed)
+        self.assertIn("differs from", run(root, "--verbatim")[1])
+
+    def test_a_source_that_mixes_indents_keeps_its_shallowest_line_at_column_0(self):
+        src = "    a();\nb();\n    c();\n"
+        tmp, root = indented(src, src)
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+        tmp, root = indented("a();\nb();\nc();\n", src)
+        self.assertIn("differs from", run(root, "--verbatim")[1])
+
+    def test_a_fence_with_one_line_at_column_0_carries_no_common_indent(self):
+        tmp, root = indented("    a();\nb();\n", "    a();\nb();\n")
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+
+    def test_an_indented_snippet_file_is_dedented_too(self):
+        tmp, root = tree(page=PAGE.replace('plugins { id("sh.ocx") }', 'plugins {\n    id("sh.ocx")\n}'))
+        snippet = root / "ocx-gradle-plugin/src/functionalTest/snippets/kotlin/apply.kts"
+        snippet.write_text('  plugins {\n      id("sh.ocx")\n  }\n', encoding="utf-8")
+        self.assertEqual(run(root, "--verbatim")[:2], (0, ""))
+
 
 class Tests(unittest.TestCase):
     def test_an_example_with_no_run_literal_is_reported(self):

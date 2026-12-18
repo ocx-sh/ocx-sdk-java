@@ -84,13 +84,18 @@ test('assertions: four categories at 1 plus every budget', () => {
   assert.deepEqual(ASSERT_MATRIX[0].assertions, a);
 });
 
-test('pages: every built HTML file but 404 and frag/, under the base path, sorted', () => {
+test('pages: every built HTML file but 404, frag/ and api/, under the base path, sorted', () => {
   const dist = mkdtempSync(join(tmpdir(), 'lh-'));
-  for (const f of ['index.html', '404.html', 'start/library/index.html', 'frag/x/index.html', 'pagefind/pagefind.js']) {
+  const built = [
+    'index.html', '404.html', 'start/library/index.html', 'frag/x/index.html', 'pagefind/pagefind.js',
+    'api/library/index.html', 'api/plugin/sh/ocx/gradle/OcxExec.html', 'reference/api/index.html',
+  ];
+  for (const f of built) {
     mkdirSync(join(dist, f, '..'), { recursive: true });
     writeFileSync(join(dist, f), '');
   }
-  assert.deepEqual(pages(dist), [`${BASE}`, `${BASE}start/library/`]);
+  // Only the top-level api/ directory is the Javadoc: a docs page of that name stays audited.
+  assert.deepEqual(pages(dist), [`${BASE}`, `${BASE}reference/api/`, `${BASE}start/library/`]);
   assert.equal(BASE, '/integrations/java/');
   assert.throws(() => pages(join(dist, 'nope')), /missing dist/);
 });

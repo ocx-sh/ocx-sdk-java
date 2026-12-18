@@ -2,6 +2,7 @@
 import starlight from '@astrojs/starlight';
 import ocxTheme from '@ocx-sh/theme/starlight';
 import { defineConfig } from 'astro/config';
+import { groovyCalls } from './src/groovy-injection.mjs';
 
 export default defineConfig({
   base: '/integrations/java/',
@@ -19,6 +20,7 @@ export default defineConfig({
       // The docs use ```java-run and ```java-no-run style fences (the example module runs them); Shiki has no such grammars.
       expressiveCode: {
         shiki: {
+          langs: [groovyCalls],
           langAlias: {
             'java-run': 'java',
             'kotlin-run': 'kotlin',

@@ -14,9 +14,11 @@ vars:
     sh: printf '%s\n' {{.PAGES}} | grep -v '^CHANGELOG.md$' | tr '\n' ' ' || true
   DOC_PAGES:
     sh: printf '%s\n' {{.PAGES}} | grep '^docs/' | tr '\n' ' ' || true
-  # markdownlint's glob skips the two .mdx pages; `--tags` of doc_examples_jvm.py reads their fence tags.
+  # The .md and the .mdx pages are linted by two configs: docs-mdx.jsonc extends docs.jsonc with what MDX needs.
   MD_PAGES:
     sh: printf '%s\n' {{.HAND_PAGES}} | grep '\.md$' | tr '\n' ' ' || true
+  MDX_PAGES:
+    sh: printf '%s\n' {{.HAND_PAGES}} | grep '\.mdx$' | tr '\n' ' ' || true
   REF_PAGES:
     sh: printf '%s\n' {{.PAGES}} | grep '^docs/reference/' | tr '\n' ' ' || true
   # Empty when PAGES is the default list (a whole-tree run), else the narrowed docs pages.
@@ -59,12 +61,24 @@ tasks:
       - '{{.PYTHON}} scripts/docs_inventory.py check'
 
   build:
-    desc: Build the Starlight site into site/dist and run the ocx.sh layout check
+    desc: Build the Starlight site into site/dist, run the ocx.sh layout check, then add the Javadoc under site/dist/api
     deps: [install]
     dir: site
     cmds:
       - ocx exec -g docs -- pnpm build
+      - task: javadoc
       - ocx exec -g docs -- pnpm check
+
+  # Copied after the Astro build, so the search index and the content pipeline never see these pages. The Gradle JDK
+  # comes from gradle_run.py, which pulls Temurin 25 when it is missing.
+  javadoc:
+    desc: Build the HTML Javadoc of the library and the plugin and copy it to site/dist/api/library and site/dist/api/plugin
+    cmds:
+      - '{{.PYTHON}} scripts/gradle_run.py --legs 25 :ocx-sdk:javadoc :ocx-gradle-plugin:javadoc'
+      - rm -rf site/dist/api
+      - mkdir -p site/dist/api
+      - cp -R ocx-sdk/build/docs/javadoc site/dist/api/library
+      - cp -R ocx-gradle-plugin/build/docs/javadoc site/dist/api/plugin
 
   links:
     desc: Check every link and fragment of the built site, offline, with lychee over a staged copy
@@ -75,18 +89,19 @@ tasks:
         ocx exec -g docs -- lychee --config lychee.toml --offline --include-fragments --root-dir "$stage" "$stage/integrations/java"
 
   lighthouse:
-    desc: Build the site, serve it under its base path and audit every page with Lighthouse (mobile, 100 x4 plus budgets)
-    deps: [install]
+    desc: Build the site, serve it under its base path and audit every page but api/ with Lighthouse (mobile, 100 x4 plus budgets)
+    # The site is built by docs:build, which adds the Javadoc; a rebuild by the audit script would delete it again.
+    deps: [build]
     dir: site
     cmds:
       # CI runners also need chromium's system libraries.
       - ocx exec -g docs -- pnpm exec playwright-core install ${CI:+--with-deps} chromium
-      - ocx exec -g docs -- pnpm lighthouse {{.CLI_ARGS}}
+      - ocx exec -g docs -- pnpm lighthouse --no-build {{.CLI_ARGS}}
 
   clean:
-    desc: Remove the generated docs content and the build output
+    desc: Remove the generated docs content, the build output and the Javadoc
     cmds:
-      - rm -rf site/dist site/.astro site/src/content/docs site/public/llms.txt target/reports/lighthouse target/docs-links
+      - rm -rf site/dist site/.astro site/src/content/docs site/public/llms.txt target/reports/lighthouse target/docs-links ocx-sdk/build/docs/javadoc ocx-gradle-plugin/build/docs/javadoc
 
   # The four modes of doc_examples_jvm.py (C-406). Under a narrowed PAGES they run page to source only.
   examples:
@@ -126,6 +141,7 @@ tasks:
       # DOC-NAV-07: explicit anchors on cross-file link targets, for the docs/ pages.
       - test -z "{{.DOC_PAGES}}" || {{.PYTHON}} {{.CHECKS}}/links_raw.py --root docs {{.DOC_PAGES}}
       - test -z "{{.MD_PAGES}}" || ocx exec -g docs -- npx --yes markdownlint-cli2@0.24.2 --config config/markdownlint/docs.jsonc {{.MD_PAGES}}
+      - test -z "{{.MDX_PAGES}}" || ocx exec -g docs -- npx --yes markdownlint-cli2@0.24.2 --config config/markdownlint/docs-mdx.jsonc {{.MDX_PAGES}}
 
   sources:
     desc: Check the pages against the sources, the records and the recordings, then the node tests of the site (PAGES=<files> narrows)
