@@ -19,11 +19,7 @@ import sh.ocx.gradle.OcxExecResult;
 import sh.ocx.gradle.OcxExtension;
 import sh.ocx.gradle.OcxLauncher;
 
-/**
- * The configuration-time features of the extension: {@code capture} and {@code environment}. The environment method
- * throws until step P4.3 fills it.
- */
-@SuppressWarnings("DoNotCallSuggester")
+/** The configuration-time features of the extension: {@code capture} and {@code environment}. */
 public final class ConfigTime {
     private static final String CAPTURE = "ocx.capture";
 
@@ -101,15 +97,36 @@ public final class ConfigTime {
     }
 
     /**
-     * Builds the provider of an environment report.
+     * Builds the provider of an environment report: one value source, read when the provider is read.
      *
      * @param extension the extension
      * @param launcher a launcher provider the extension created
      * @return the provider of the report
+     * @throws IllegalArgumentException when the launcher is not one the extension created
      */
     public static Provider<OcxEnvironment> environment(
             OcxExtension extension, Provider<OcxLauncher> launcher) {
-        throw new UnsupportedOperationException("not implemented: P4");
+        LauncherFactory factory = LauncherFactory.of(extension);
+        OcxLauncherView view = factory.viewOf(launcher);
+        ProviderFactory providers = factory.providers();
+        Gradle gradle = factory.objects().newInstance(BuildFacts.class).gradle();
+        String binary = providers.gradleProperty("sh.ocx.binary").getOrNull();
+        boolean download =
+                Boolean.parseBoolean(providers.gradleProperty("sh.ocx.download").getOrNull());
+        boolean offline = gradle.getStartParameter().isOffline();
+        String cacheDir = new File(gradle.getGradleUserHomeDir(), "caches/sh.ocx").getPath();
+        return providers
+                .of(
+                        EnvironmentValueSource.class,
+                        source ->
+                                source.parameters(parameters -> {
+                                    parameters.getBinary().set(binary);
+                                    parameters.getCacheDir().set(cacheDir);
+                                    parameters.getOffline().set(offline);
+                                    parameters.getDownload().set(download);
+                                    parameters.getLauncher().set(view);
+                                }))
+                .map(new AsEnvironment());
     }
 
     private record Settings(
@@ -211,6 +228,14 @@ public final class ConfigTime {
         @Override
         public OcxExecResult transform(Serializable value) {
             return (ExecResultValue) value;
+        }
+    }
+
+    private static final class AsEnvironment
+            implements Transformer<OcxEnvironment, EnvironmentValue> {
+        @Override
+        public OcxEnvironment transform(EnvironmentValue value) {
+            return value;
         }
     }
 }
