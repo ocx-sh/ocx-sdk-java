@@ -42,6 +42,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check the version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version input is not of the form X.Y.Z"; exit 1; }
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,19 +82,30 @@ jobs:
     needs: [verify]
     if: github.ref == 'refs/heads/main' && !inputs.dry_run
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # the poll of `release:publish-central` ends after 1800 s (POLL_TIMEOUT_SECONDS), leaving 15 minutes for setup and the build
     environment: maven-central
     permissions:
       contents: read
     steps:
+      - name: Check the version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version input is not of the form X.Y.Z"; exit 1; }
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The setup action of ocx-sh/conventions has no input to turn the cache off. It only calls setup-ocx with
+      # `version` and `groups`, so a publish job calls setup-ocx itself with the same two and `cache: "false"`
+      # (GHA-CACHE-01). Keep `version` equal to the one in the setup action of the pinned conventions commit.
       - name: Setup
-        uses: ocx-sh/conventions/.github/actions/setup@438174bc35bbbf030cf15eb8663a3e5e90559f8c # v0.3.8
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
         with:
+          version: 0.6.6
           groups: default,test
+          cache: "false"
       - name: Build and sign the bundle
         env:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
@@ -101,6 +118,7 @@ jobs:
           name: central-bundle
           path: build/central-bundle
           if-no-files-found: error
+          retention-days: 7 # long enough to inspect a USER_MANAGED bundle before you drop or publish it
       - name: Upload the bundle to the Central Portal
         env:
           VERSION: ${{ inputs.version }}
@@ -119,14 +137,25 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check the version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version input is not of the form X.Y.Z"; exit 1; }
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The setup action of ocx-sh/conventions has no input to turn the cache off. It only calls setup-ocx with
+      # `version` and `groups`, so a publish job calls setup-ocx itself with the same two and `cache: "false"`
+      # (GHA-CACHE-01). Keep `version` equal to the one in the setup action of the pinned conventions commit.
       - name: Setup
-        uses: ocx-sh/conventions/.github/actions/setup@438174bc35bbbf030cf15eb8663a3e5e90559f8c # v0.3.8
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
         with:
+          version: 0.6.6
           groups: default,test
+          cache: "false"
       - name: Publish the plugin
         env:
           GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
