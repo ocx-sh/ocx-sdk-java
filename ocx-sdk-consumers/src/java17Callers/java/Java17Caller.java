@@ -2,10 +2,12 @@ import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
 import java.util.List;
 import sh.ocx.sdk.AboutArgs;
+import sh.ocx.sdk.CleanArgs;
 import sh.ocx.sdk.ConfigUpdateArgs;
 import sh.ocx.sdk.DirenvInitArgs;
 import sh.ocx.sdk.ExecArgs;
 import sh.ocx.sdk.GlobalOptions;
+import sh.ocx.sdk.ImportArgs;
 import sh.ocx.sdk.Limits;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.OcxException;
@@ -18,11 +20,13 @@ import sh.ocx.sdk.Stdio;
 import sh.ocx.sdk.Streamed;
 import sh.ocx.sdk.VersionArgs;
 import sh.ocx.sdk.types.About;
+import sh.ocx.sdk.types.Clean;
 import sh.ocx.sdk.types.ConfigUpdateData;
 import sh.ocx.sdk.types.ErrorBody;
 import sh.ocx.sdk.types.ErrorCategory;
 import sh.ocx.sdk.types.ErrorDetail;
 import sh.ocx.sdk.types.ExitCode;
+import sh.ocx.sdk.types.ImportReport;
 import sh.ocx.sdk.types.InstallEntry;
 import sh.ocx.sdk.types.Installs;
 import sh.ocx.sdk.types.Platform;
@@ -66,6 +70,18 @@ public final class Java17Caller {
             }
         }
         return withPath;
+    }
+
+    /** A dry-run clean: a command with only optional arguments, and the report it returns. */
+    public static int cleanCount(Ocx ocx) {
+        Clean clean = ocx.clean(new CleanArgs().withDryRun(true));
+        return clean.getItems().size();
+    }
+
+    /** An import: its one required argument, the input file, goes in the constructor. */
+    public static int importCount(Ocx ocx, Path input) {
+        ImportReport report = ocx.importCommand(new ImportArgs(input));
+        return report.getItems().size();
     }
 
     /** A command whose report arrives with a success or a failure exit. */

@@ -1,6 +1,7 @@
 """Contract tests for scripts/gate_proof.py (C-032), over a throwaway git tree and `python -c` commands."""
 import contextlib
 import io
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,11 +48,34 @@ class GateProof(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual((self.root / "f.txt").read_text(), "good\n")
 
+    def test_a_base_file_is_in_the_tree_before_the_plant(self):
+        probe = gate_proof.Case("probe", [sys.executable, "-c", CHECK.replace("f.txt", "p.txt")], "boom", subs=(("p.txt", "good", "BAD"),))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = gate_proof.run([probe], self.root, base=(("p.txt", "good\n"),))
+        self.assertEqual(code, 0)
+        self.assertFalse((self.root / "p.txt").exists())
+
     def test_a_plant_that_does_not_apply_fails(self):
         bad = gate_proof.Case("stale", [sys.executable, "-c", "pass"], "x", subs=(("f.txt", "nothing", "y"),))
         code, out = self.run_cases([bad])
         self.assertEqual(code, 1)
         self.assertIn("plant did not apply", out)
+
+
+class RealCases(unittest.TestCase):
+    """Every real case plants into the real tree: the failure that left gates:prove dead was a plant on a deleted file."""
+
+    def test_every_plant_applies_to_the_tracked_files(self):
+        base = ((gate_proof.SDK, gate_proof.PROBE),)
+        for c in gate_proof.CASES:
+            with self.subTest(c.name), tempfile.TemporaryDirectory() as tmp:
+                tree = Path(tmp)
+                for path in ({p for p, *_ in c.subs} | {c.flip}) - {"", gate_proof.SDK}:
+                    (tree / path).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(gate_proof.ROOT / path, tree / path)
+                gate_proof.plant(gate_proof.Case("base", [], "", adds=base), tree)
+                gate_proof.plant(c, tree)
 
 
 class Wiring(unittest.TestCase):
@@ -75,6 +99,10 @@ class Wiring(unittest.TestCase):
         self.assertEqual(gate_proof.gate_tasks(self.CASES),
                          {":ocx-sdk:checkstyleMain", "compileJava", "test", "jacocoTestCoverageVerification",
                           ":ocx-gradle-plugin:validatePlugins", ":spotlessCheck"})
+
+    def test_the_value_of_tests_is_not_a_task(self):
+        cases = [gate_proof.Case("t", gate_proof.gradle(":ocx-sdk:test", "--tests", "a.B"), "x")]
+        self.assertEqual(gate_proof.gate_tasks(cases), {":ocx-sdk:test"})
 
     def test_a_root_only_task_is_not_expanded_per_module(self):
         gaps = gate_proof.wiring_gaps(self.CASES, self.LINT, self.CHECK)

@@ -1,7 +1,9 @@
 package sh.ocx.sdk.realbinary;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -75,6 +77,9 @@ class RealBinaryTest {
 
     @AfterAll
     static void eachSideRanItsFloor() {
+        assertNotNull(
+                expect,
+                "the binding was never read: OCX_SDK_TEST_EXPECT is unset or readTheBinding failed");
         int floor = expect.equals("accept") ? ACCEPT_FLOOR : REFUSE_FLOOR;
         assertTrue(
                 ran.get() >= floor,
@@ -119,7 +124,11 @@ class RealBinaryTest {
                     () -> "expected a refusal, found " + refusal);
         }
         // Every process the launcher saw is the handshake: no command process started.
-        for (String start : Files.readAllLines(log)) {
+        List<String> starts = Files.readAllLines(log);
+        assertFalse(
+                starts.isEmpty(),
+                "the launcher logged no process start: the probes never ran through it");
+        for (String start : starts) {
             assertEquals("--format=json version", start);
         }
     }

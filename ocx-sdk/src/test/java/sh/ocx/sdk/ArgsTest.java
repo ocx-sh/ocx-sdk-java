@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 /** C-113, S-117: every {@code <Words>Args} class returns a new object from each {@code withX} and leaves the base as it was. */
 class ArgsTest {
     private static final int FLOOR = 78;
+    private static final int SETTER_FLOOR = 400;
 
     private static List<Class<?>> argsClasses()
             throws IOException, URISyntaxException, ClassNotFoundException {
@@ -76,6 +77,8 @@ class ArgsTest {
         assertTrue(
                 classes.size() >= FLOOR,
                 "found " + classes.size() + " Args classes, floor is " + FLOOR);
+        int setters = 0;
+        List<String> lost = new java.util.ArrayList<>();
         for (Class<?> cls : classes) {
             Constructor<?> ctor = null;
             for (Constructor<?> c : cls.getConstructors()) {
@@ -94,6 +97,7 @@ class ArgsTest {
                     continue;
                 }
                 String before = base.toString();
+                setters++;
                 Object copy;
                 try {
                     copy = m.invoke(base, placeholder(m.getGenericParameterTypes()[0]));
@@ -106,7 +110,29 @@ class ArgsTest {
                 assertNotSame(base, copy, where + " returned the receiver");
                 assertEquals(cls, copy.getClass(), where + " returned another class");
                 assertEquals(before, base.toString(), where + " changed the receiver");
+                // Field diff, not toString: choice-limited flags refuse the placeholder when
+                // rendered.
+                if (!fieldsDiffer(base, copy)) {
+                    lost.add(where);
+                }
             }
         }
+        assertTrue(lost.isEmpty(), "setters that lost their value: " + lost);
+        assertTrue(
+                setters >= SETTER_FLOOR,
+                "exercised " + setters + " setters, floor is " + SETTER_FLOOR);
+    }
+
+    private static boolean fieldsDiffer(Object a, Object b) throws IllegalAccessException {
+        for (java.lang.reflect.Field f : a.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            f.setAccessible(true);
+            if (!java.util.Objects.equals(f.get(a), f.get(b))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

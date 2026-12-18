@@ -8,8 +8,10 @@ there), builds the jar with `-Pocx.generated.dir=<tree>`, compares it with the j
   additive  one case per row of design section 10: japicmp reports no incompatible change and the callers compile
   negative  a new required argument, an output mode added to a report command (H1), a required argument widened to
             optional (H2): japicmp or the caller compile must flag it, and the line names which
-A negative control that nothing flags is a failure, and so is an additive case that something flags. Exit 0 only when
-every case holds.
+A negative control that nothing flags is a failure, and so is an additive case that something flags. A step counts as
+flagging only when its output names an API break (the japicmp report lines or a compiler error): any other non-zero
+exit is a failure of the proof itself. A case whose mutation leaves the regenerated tree equal to the committed one is
+a failure too: the generator ignored it. Exit 0 only when every case holds.
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import argparse
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +27,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import NamedTuple
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,9 +37,18 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "ocx-sdk" / "src" / "test" / "resources" / "contract"
 LIBS = ROOT / "ocx-sdk" / "build" / "libs"
 DOCS = ("cli.json", "errors.json", "reports.json")
+# The report the build prints for a failed japicmp comparison, javac's `error:`, kotlinc's `e: ` and Groovy's static check.
+BREAK = re.compile(r"API changes \(report:|\berror: |^e: |startup failed:", re.MULTILINE)
 
 Docs = dict[str, dict]
-Run = Callable[[list[str]], int]
+
+
+class Done(NamedTuple):
+    code: int
+    output: str = ""
+
+
+Run = Callable[[list[str]], Done]
 Generate = Callable[[Path, Path], None]
 
 
@@ -232,30 +245,55 @@ def build_jar(run: Run, libs: Path, out: Path, *properties: str) -> Path:
     """Build `:ocx-sdk:jar` and copy the jar to `out`."""
     for stale in libs.glob("*.jar"):
         stale.unlink()
-    if run(gradle(":ocx-sdk:jar", *properties)):
+    if run(gradle(":ocx-sdk:jar", *properties)).code:
         raise ProofError(f"the jar build failed ({' '.join(properties) or 'committed tree'})")
     out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(built_jar(libs), out)
     return out
 
 
+def flagged(done: Done, step: str) -> bool:
+    """True when `step` failed with an API break in its output, False when it passed; any other failure is an error."""
+    if done.code == 0:
+        return False
+    if not BREAK.search(done.output):
+        raise ProofError(f"{step} exited {done.code} without naming an API break")
+    return True
+
+
 def compare(run: Run, old: Path, new: Path) -> bool:
-    return run(gradle(":ocx-sdk:proofCompare", f"-Pocx.proof.old={old}", f"-Pocx.proof.new={new}")) == 0
+    """True when japicmp reports no incompatible change."""
+    done = run(gradle(":ocx-sdk:proofCompare", f"-Pocx.proof.old={old}", f"-Pocx.proof.new={new}"))
+    return not flagged(done, "proofCompare")
 
 
 def compile_callers(run: Run, jar: Path) -> bool:
-    return run(gradle(":ocx-sdk-consumers:compileCallers", f"-Pocx.sdk.jar={jar}")) == 0
+    """True when every caller source set compiles against `jar`."""
+    return not flagged(run(gradle(":ocx-sdk-consumers:compileCallers", f"-Pocx.sdk.jar={jar}")), "compileCallers")
 
 
-def run_case(case: Case, work: Path, base_jar: Path, run: Run, generate: Generate, libs: Path, base: Path = BASE) -> tuple[bool, str]:
+def run_case(
+    case: Case,
+    work: Path,
+    base_jar: Path,
+    run: Run,
+    generate: Generate,
+    libs: Path,
+    base: Path = BASE,
+    committed: Path = sdkgen_check.OUT,
+) -> tuple[bool, str]:
     contract, tree = work / case.name / "contract", work / case.name / "generated"
     mutate(case, base, contract)
     generate(contract, tree)
+    if not sdkgen_check.diff_trees(tree, committed):
+        raise ProofError("the mutation changed nothing in the generated tree: the generator ignored it")
     jar = build_jar(run, libs, work / case.name / "ocx-sdk.jar", f"-Pocx.generated.dir={tree}")
     return verdict(case, compare(run, base_jar, jar), compile_callers(run, jar))
 
 
-def prove(cases, work: Path, run: Run, generate: Generate, libs: Path = LIBS, base: Path = BASE, out=sys.stdout) -> bool:
+def prove(
+    cases, work: Path, run: Run, generate: Generate, libs: Path = LIBS, base: Path = BASE, out=sys.stdout, committed: Path = sdkgen_check.OUT
+) -> bool:
     """Run every case; True when each holds. A case that cannot run counts as failed, and the rest still run."""
     base_jar = build_jar(run, libs, work / "base.jar")
     if not compile_callers(run, base_jar):
@@ -263,7 +301,7 @@ def prove(cases, work: Path, run: Run, generate: Generate, libs: Path = LIBS, ba
     good = True
     for case in cases:
         try:
-            ok, line = run_case(case, work, base_jar, run, generate, libs, base)
+            ok, line = run_case(case, work, base_jar, run, generate, libs, base, committed)
         except (ProofError, sdkgen_check.CheckError) as error:
             ok, line = False, f"FAIL  {case.kind:8}  {case.name}: {error}"
         print(line, file=out, flush=True)
@@ -271,8 +309,14 @@ def prove(cases, work: Path, run: Run, generate: Generate, libs: Path = LIBS, ba
     return good
 
 
-def run_process(cmd: list[str]) -> int:
-    return subprocess.run(cmd, cwd=ROOT).returncode
+def run_process(cmd: list[str]) -> Done:
+    """Run `cmd`, echo its output as it comes and keep it for the verdict."""
+    lines: list[str] = []
+    with subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as child:
+        for line in child.stdout:
+            sys.stdout.write(line)
+            lines.append(line)
+    return Done(child.returncode, "".join(lines))
 
 
 def main(argv: list[str], run: Run = run_process, env=os.environ) -> int:

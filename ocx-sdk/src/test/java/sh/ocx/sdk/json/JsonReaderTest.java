@@ -212,6 +212,8 @@ class JsonReaderTest {
             assertEquals(kept, new String(Json.writeUtf8(parsed), StandardCharsets.UTF_8));
         }
 
+        // No generated type has a decimal field today (Wire.decimal has no caller), so only
+        // decimalValue() is reachable here.
         JsonNumber huge = (JsonNumber) Json.parse("1e99999999999");
         assertThrows(JsonException.class, huge::decimalValue);
 

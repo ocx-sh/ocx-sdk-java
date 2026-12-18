@@ -265,6 +265,15 @@ class ApiShapeTest {
                                                     + ": Optional in the signature"));
                 }
             }
+            for (java.lang.reflect.Constructor<?> k : c.getDeclaredConstructors()) {
+                if (Modifier.isPublic(k.getModifiers()) || Modifier.isProtected(k.getModifiers())) {
+                    for (Type t : k.getGenericParameterTypes()) {
+                        if (t.getTypeName().contains("java.util.Optional")) {
+                            problems.add(c.getName() + ": Optional in a constructor signature");
+                        }
+                    }
+                }
+            }
             for (Field f : c.getDeclaredFields()) {
                 if (Modifier.isPublic(f.getModifiers())
                         && f.getGenericType().getTypeName().contains("java.util.Optional")) {

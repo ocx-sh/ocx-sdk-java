@@ -44,6 +44,14 @@ def plan(root: Path = ROOT) -> list[tuple[str, str]]:
     ]
 
 
+def missing_side(rows: list[tuple[str, str]], root: Path = ROOT) -> str | None:
+    """A line naming the side (`accept` or `refuse`) the plan lacks, or None when it holds both (SDK-VER-01)."""
+    for side, what in (("accept", "the SDK accepts"), ("refuse", "the SDK refuses")):
+        if side not in {expect for _, expect in rows}:
+            return f"no {side} row: no {CLI} binding of [group.test.tools] is one {what} (tested-ocx {tested_core(root)})"
+    return None
+
+
 def main(argv: list[str], root: Path = ROOT) -> int:
     if argv == ["--tested"]:
         print(tested_core(root))
@@ -51,6 +59,9 @@ def main(argv: list[str], root: Path = ROOT) -> int:
     rows = plan(root)
     if not rows:
         print(f"binding_plan: no {CLI} binding in [group.test.tools] of ocx.toml", file=sys.stderr)
+        return 1
+    if problem := missing_side(rows, root):
+        print(f"binding_plan: {problem}", file=sys.stderr)
         return 1
     for name, expect in rows:
         print(name, expect)

@@ -16,10 +16,11 @@ import java.util.Map;
  * <real argv>}. The launcher of {@link TestLaunchers} injects everything before the {@code --}; the client's own
  * arguments follow it. The corpus directory comes from {@code SDKGEN_CORPUS}, which the child inherits.
  *
- * <p>Modes: {@code version [current|old|none]}, {@code stdin}, {@code argv}, {@code env}, {@code flood},
- * {@code graceful}, {@code stubborn}, {@code daemon}, {@code tree}, {@code selfkill}, {@code sleep [millis]},
- * {@code error-document [exit]}, {@code report-then-fail}, {@code chunks <marker>}, {@code tool <kind> <size> <exit>
- * [marker]} and the internal {@code hold [millis]}.
+ * <p>Modes: {@code version [current|old|none]}, {@code stdin}, {@code argv} (each real argument, then a NUL), {@code env}
+ * (each variable as {@code name=value}, then a NUL), {@code flood}, {@code graceful [marker]}, {@code stubborn},
+ * {@code tree}, {@code selfkill}, {@code sleep [millis]}, {@code error-document [exit [command]]},
+ * {@code report-then-fail}, {@code chunks <marker>}, {@code tool <kind> <size> <exit> [marker]} and the internal
+ * {@code hold [millis]}.
  */
 public final class FakeOcx {
     private static final long PATIENCE_MILLIS = 60_000L;
@@ -42,18 +43,17 @@ public final class FakeOcx {
         switch (mode) {
             case "version" -> version(modeArgs.isEmpty() ? "current" : modeArgs.get(0));
             case "stdin" -> System.out.write(System.in.readAllBytes());
-            case "argv" -> real.forEach(System.out::println);
+            case "argv" -> argv(real);
             case "env" -> env();
             case "flood" -> flood();
-            case "graceful" -> graceful();
+            case "graceful" -> graceful(modeArgs);
             case "stubborn" -> stubborn();
-            case "daemon" -> daemon();
             case "tree" -> tree();
-            case "selfkill" -> ProcessHandle.current().destroyForcibly();
+            case "selfkill" -> selfKill();
             case "sleep", "hold" ->
                     Thread.sleep(
                             modeArgs.isEmpty() ? PATIENCE_MILLIS : Long.parseLong(modeArgs.get(0)));
-            case "error-document" -> errorDocument(real, modeArgs);
+            case "error-document" -> errorDocument(modeArgs);
             case "report-then-fail" -> reportThenFail();
             case "chunks" -> chunks(Path.of(modeArgs.get(0)));
             case "tool" -> tool(modeArgs);
@@ -89,6 +89,13 @@ public final class FakeOcx {
         }
     }
 
+    private static void argv(List<String> real) throws IOException {
+        for (String argument : real) {
+            System.out.write(argument.getBytes(StandardCharsets.UTF_8));
+            System.out.write(0);
+        }
+    }
+
     private static void flood() throws IOException {
         while (true) {
             System.out.write(CHUNK);
@@ -98,15 +105,28 @@ public final class FakeOcx {
         }
     }
 
-    private static void graceful() throws InterruptedException {
+    /**
+     * Writes to both pipes from a shutdown hook and creates the file of the first mode argument only when neither write failed, so the test
+     * learns whether the pipes were still open during the shutdown. {@link PrintStream} swallows an {@code IOException},
+     * which {@link PrintStream#checkError} reports.
+     */
+    private static void graceful(List<String> modeArgs) throws InterruptedException {
         Runtime.getRuntime()
                 .addShutdownHook(
                         new Thread(() -> {
                             System.out.println("hook-stdout");
                             System.err.println("hook-stderr");
-                            System.out.println("marker");
                             System.out.flush();
                             System.err.flush();
+                            if (!modeArgs.isEmpty()
+                                    && !System.out.checkError()
+                                    && !System.err.checkError()) {
+                                try {
+                                    Files.createFile(Path.of(modeArgs.get(0)));
+                                } catch (IOException e) {
+                                    // no marker: the test reports it
+                                }
+                            }
                         }));
         System.out.println("ready");
         System.out.flush();
@@ -144,12 +164,6 @@ public final class FakeOcx {
         return Path.of(System.getProperty("java.home"), "bin", "java").toString();
     }
 
-    private static void daemon() throws IOException {
-        Process child = grandchild("hold", "300");
-        System.out.println(child.pid());
-        System.out.flush();
-    }
-
     private static void tree() throws Exception {
         Process child = grandchild("sleep");
         System.out.println(child.pid());
@@ -157,20 +171,26 @@ public final class FakeOcx {
         Thread.sleep(PATIENCE_MILLIS);
     }
 
-    private static void errorDocument(List<String> real, List<String> modeArgs) {
-        List<String> words = new ArrayList<>();
-        for (String word : real) {
-            if (word.equals("--")) {
-                break;
-            }
-            if (!word.startsWith("-")) {
-                words.add(word);
-            }
+    /** Ends the process by SIGKILL, so the parent sees a signal exit; where there is no signal, a plain exit. */
+    private static void selfKill() throws Exception {
+        System.err.print("dying\n");
+        System.err.flush();
+        if (System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win")) {
+            Runtime.getRuntime().halt(1);
         }
+        new ProcessBuilder("kill", "-9", Long.toString(ProcessHandle.current().pid()))
+                .start()
+                .waitFor();
+        Thread.sleep(PATIENCE_MILLIS);
+    }
+
+    /** The command is a mode argument, the path of the command as the real binary prints it, never the argv words. */
+    private static void errorDocument(List<String> modeArgs) {
         int exit = modeArgs.isEmpty() ? 79 : Integer.parseInt(modeArgs.get(0));
+        String command = modeArgs.size() > 1 ? modeArgs.get(1) : "about";
         System.out.print(
                 "{\"schema_version\":2,\"command\":\""
-                        + String.join(" ", words)
+                        + command
                         + "\",\"exit_code\":79,"
                         + "\"error\":{\"kind\":\"not_found\",\"detail\":\"build_receipt_not_found\","
                         + "\"message\":\"gone\",\"retryable\":false,\"context\":{}}}");

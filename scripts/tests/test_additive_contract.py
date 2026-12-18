@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -147,29 +148,39 @@ class Verdict(unittest.TestCase):
 class FakeProof:
     """A fake `run`: Gradle fails the proof comparison or the caller compile for the jars named in `flag`."""
 
-    def __init__(self, libs: Path, flag: dict[str, set[str]] | None = None, fail_jar: str | None = None):
+    BREAKS = {":ocx-sdk:proofCompare": "API changes (report: x.txt):\n", ":ocx-sdk-consumers:compileCallers": "Caller.java:1: error: cannot find symbol\n"}
+
+    def __init__(self, libs: Path, flag: dict[str, set[str]] | None = None, fail_jar: str | None = None, silent_failure: bool = False):
         self.libs, self.flag, self.fail_jar, self.commands, self.generated = libs, flag or {}, fail_jar, [], []
+        self.silent_failure = silent_failure
         self.tree = None
 
     def generate(self, contract: Path, tree: Path) -> None:
         self.generated.append(contract.parent.name)
         tree.mkdir(parents=True)
+        (tree / "Changed.java").write_text(contract.parent.name)
 
-    def __call__(self, cmd: list[str]) -> int:
+    def __call__(self, cmd: list[str]) -> ac.Done:
+        code, output = self.run(cmd)
+        return ac.Done(code, output)
+
+    def run(self, cmd: list[str]) -> tuple[int, str]:
         self.commands.append(cmd)
         task = next(a for a in cmd if a.startswith(":"))
         props = [a for a in cmd if a.startswith("-P")]
         if task == ":ocx-sdk:jar":
             self.tree = next((p.split("=", 1)[1] for p in props if p.startswith("-Pocx.generated.dir=")), None)
-            if self.fail_jar and self.tree and self.tree.endswith(f"{self.fail_jar}/generated"):
-                return 1
+            if self.fail_jar and self.tree and self.tree.endswith(str(Path(self.fail_jar) / "generated")):
+                return 1, ""
             self.libs.mkdir(parents=True, exist_ok=True)
             (self.libs / "ocx-sdk-0.1.0.jar").write_bytes(self.tree.encode() if self.tree else b"base")
             (self.libs / "ocx-sdk-0.1.0-sources.jar").write_bytes(b"sources")
-            return 0
+            return 0, ""
         jar = Path(next(p.split("=", 1)[1] for p in props if p.startswith(("-Pocx.proof.new=", "-Pocx.sdk.jar="))))
         case = jar.parent.name
-        return 1 if case in self.flag.get(task, set()) else 0
+        if case not in self.flag.get(task, set()):
+            return 0, "BUILD SUCCESSFUL"
+        return 1, "BUILD FAILED" if self.silent_failure else self.BREAKS[task]
 
 
 class Prove(unittest.TestCase):
@@ -179,10 +190,10 @@ class Prove(unittest.TestCase):
         self.tmp = Path(tmp.name)
         self.libs = self.tmp / "libs"
 
-    def prove(self, flag=None, fail_jar=None, cases=ac.CASES):
-        fake = FakeProof(self.libs, flag, fail_jar)
+    def prove(self, flag=None, fail_jar=None, cases=ac.CASES, silent_failure=False):
+        fake = FakeProof(self.libs, flag, fail_jar, silent_failure)
         out = io.StringIO()
-        ok = ac.prove(cases, self.tmp / "work", fake, fake.generate, self.libs, out=out)
+        ok = ac.prove(cases, self.tmp / "work", fake, fake.generate, self.libs, out=out, committed=self.tmp / "committed")
         return ok, out.getvalue(), fake
 
     def flags_all_negatives(self):
@@ -200,14 +211,14 @@ class Prove(unittest.TestCase):
         jar_cmd = fake.commands[2]
         self.assertEqual(jar_cmd[:2], [sys.executable, str(ac.ROOT / "scripts" / "gradle_run.py")])
         self.assertIn(":ocx-sdk:jar", jar_cmd)
-        self.assertTrue(any(a.startswith("-Pocx.generated.dir=") and a.endswith("optional-field/generated") for a in jar_cmd))
+        self.assertTrue(any(a.startswith("-Pocx.generated.dir=") and a.endswith(str(Path("optional-field") / "generated")) for a in jar_cmd))
         compare = fake.commands[3]
         self.assertTrue(any(a.startswith("-Pocx.proof.old=") and a.endswith("base.jar") for a in compare))
-        self.assertTrue(any(a.startswith("-Pocx.proof.new=") and a.endswith("optional-field/ocx-sdk.jar") for a in compare))
+        self.assertTrue(any(a.startswith("-Pocx.proof.new=") and a.endswith(str(Path("optional-field") / "ocx-sdk.jar")) for a in compare))
         callers = fake.commands[4]
         self.assertEqual(callers[2:4], ["--legs", "25"])
         self.assertIn(":ocx-sdk-consumers:compileCallers", callers)
-        self.assertTrue(any(a.startswith("-Pocx.sdk.jar=") and a.endswith("optional-field/ocx-sdk.jar") for a in callers))
+        self.assertTrue(any(a.startswith("-Pocx.sdk.jar=") and a.endswith(str(Path("optional-field") / "ocx-sdk.jar")) for a in callers))
 
     def test_a_negative_control_that_passes_is_a_failure(self):
         flag = self.flags_all_negatives()
@@ -240,9 +251,42 @@ class Prove(unittest.TestCase):
         def generate(contract, tree):
             raise sdkgen_check.CheckError("generator exploded")
         out = io.StringIO()
-        ok = ac.prove([CASES["env-name"]], self.tmp / "work", fake, generate, self.libs, out=out)
+        ok = ac.prove([CASES["env-name"]], self.tmp / "work", fake, generate, self.libs, out=out, committed=self.tmp / "committed")
         self.assertFalse(ok)
         self.assertIn("env-name: generator exploded", out.getvalue())
+
+    def test_a_mutation_that_leaves_the_generated_tree_unchanged_is_a_failure(self):
+        committed = self.tmp / "committed"
+        committed.mkdir()
+        (committed / "Changed.java").write_text("same")
+        fake = FakeProof(self.libs)
+
+        def generate(contract, tree):
+            shutil.copytree(committed, tree)
+
+        out = io.StringIO()
+        ok = ac.prove([CASES["env-name"], CASES["required-argument"]], self.tmp / "work", fake, generate, self.libs, out=out, committed=committed)
+        self.assertFalse(ok)
+        self.assertEqual(out.getvalue().count("the mutation changed nothing in the generated tree"), 2)
+        self.assertEqual([c for c in fake.commands if ":ocx-sdk:proofCompare" in c], [])
+
+    def test_a_failure_that_names_no_api_break_is_not_a_flag_and_fails_every_kind_of_case(self):
+        for step in (":ocx-sdk:proofCompare", ":ocx-sdk-consumers:compileCallers"):
+            for name in ("env-name", "output-mode-h1"):
+                with self.subTest(step=step, case=name):
+                    shutil.rmtree(self.tmp / "work", ignore_errors=True)
+                    ok, out, _ = self.prove({step: {name}}, cases=[CASES[name]], silent_failure=True)
+                    self.assertFalse(ok)
+                    self.assertIn(f"{name}: {step.rsplit(':', 1)[1]} exited 1 without naming an API break", out)
+                    self.assertNotIn("flagged", out)
+
+    def test_the_break_pattern_reads_the_report_and_the_three_compilers(self):
+        for text in ("API changes (report: /x/proofCompare.txt):", "A.java:3: error: cannot find symbol", "e: file:///K.kt:3:1 Unresolved", "startup failed:\nG.groovy"):
+            with self.subTest(text=text):
+                self.assertTrue(ac.BREAK.search("noise\n" + text))
+        for text in ("BUILD FAILED", "Could not resolve org.x:y", "Daemon disappeared", "> Task :a:b FAILED"):
+            with self.subTest(text=text):
+                self.assertFalse(ac.BREAK.search(text))
 
     def test_callers_that_fail_against_the_committed_jar_stop_the_proof(self):
         fake = FakeProof(self.libs, {":ocx-sdk-consumers:compileCallers": {"work"}})
@@ -259,7 +303,7 @@ class CommandLine(unittest.TestCase):
             mock.patch.object(ac, "prove", side_effect=error, return_value=prove_result),
         ]
         with patches[0], patches[1] as prove, contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = ac.main(argv, run=lambda cmd: 0, env={})
+            code = ac.main(argv, run=lambda cmd: ac.Done(0), env={})
         return code, out.getvalue(), err.getvalue(), prove
 
     def test_exit_0_when_every_case_holds_and_the_time_is_printed(self):
@@ -289,9 +333,9 @@ class CommandLine(unittest.TestCase):
         with mock.patch.object(sdkgen_check, "run", side_effect=calls.append):
             with mock.patch.object(ac, "prove", return_value=True) as prove, mock.patch.object(sdkgen_check, "read_inputs", return_value=("", "")):
                 with contextlib.redirect_stdout(io.StringIO()):
-                    ac.main([], run=lambda cmd: 0, env={"SDKGEN_SOURCE": "/bin/gen"})
+                    ac.main([], run=lambda cmd: ac.Done(0), env={"SDKGEN_SOURCE": "/bin/gen"})
                 prove.call_args.args[3](Path("/c"), Path("/t"))
-        self.assertEqual(calls, [["/bin/gen", "--lang", "java", "--out", "/t", "--contract", "/c"]])
+        self.assertEqual(calls, [["/bin/gen", "--lang", "java", "--out", str(Path("/t")), "--contract", str(Path("/c"))]])
 
 
 if __name__ == "__main__":
