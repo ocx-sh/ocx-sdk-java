@@ -54,5 +54,37 @@ class GateProof(unittest.TestCase):
         self.assertIn("plant did not apply", out)
 
 
+class Wiring(unittest.TestCase):
+    CASES = [
+        gate_proof.Case("a", gate_proof.gradle(":ocx-sdk:checkstyleMain"), "x"),
+        gate_proof.Case("b", gate_proof.gradle("compileJava"), "x"),
+        gate_proof.Case("c", gate_proof.gradle("test", "jacocoTestCoverageVerification"), "x"),
+        gate_proof.Case("d", gate_proof.gradle(":ocx-gradle-plugin:validatePlugins"), "x"),
+        gate_proof.Case("e", [sys.executable, "scripts/version_records.py"], "x"),
+    ]
+    LINT = {
+        ":spotlessCheck",
+        *(f"{m}:{t}" for m in (":ocx-sdk", ":ocx-gradle-plugin") for t in ("compileJava", "checkstyleMain", "checkstyleTest", "javadoc")),
+        ":ocx-gradle-plugin:validatePlugins",
+    }
+    CHECK = LINT | {":ocx-sdk:test", ":ocx-sdk:testJdk17", ":ocx-sdk:jacocoTestCoverageVerification",
+                    ":ocx-gradle-plugin:test", ":ocx-gradle-plugin:testJdk17"}
+
+    def test_gate_tasks_are_the_gradle_arguments_without_flags(self):
+        self.assertEqual(gate_proof.gate_tasks(self.CASES),
+                         {":ocx-sdk:checkstyleMain", "compileJava", "test", "jacocoTestCoverageVerification",
+                          ":ocx-gradle-plugin:validatePlugins"})
+
+    def test_a_fully_wired_graph_has_no_gaps(self):
+        self.assertEqual(gate_proof.wiring_gaps(self.CASES, self.LINT, self.CHECK), [])
+
+    def test_a_gate_missing_from_lint_or_check_is_named(self):
+        gaps = gate_proof.wiring_gaps(self.CASES, self.LINT - {":ocx-sdk:checkstyleMain"}, self.CHECK - {":ocx-sdk:testJdk17"})
+        self.assertEqual(gaps, ["check lacks :ocx-sdk:testJdk17", "lint lacks :ocx-sdk:checkstyleMain"])
+
+    def test_test_legs_are_not_required_in_lint(self):
+        self.assertEqual([g for g in gate_proof.wiring_gaps(self.CASES, self.LINT, self.CHECK) if "test" in g.lower()], [])
+
+
 if __name__ == "__main__":
     unittest.main()

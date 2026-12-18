@@ -30,7 +30,8 @@ spotless {
         ).aosp().cleanup(false).formatJavadoc(false)
     }
     kotlinGradle {
-        target("*.gradle.kts", "**/*.gradle.kts")
+        // Named locations only: a `**` glob walks the file system and reaches worktree copies under .agents/.
+        target("*.gradle.kts", "build-logic/**/*.gradle.kts", "ocx-sdk/*.gradle.kts", "ocx-gradle-plugin/*.gradle.kts")
         targetExclude("**/build/**")
         ktlint(libs.versions.ktlint.get())
     }

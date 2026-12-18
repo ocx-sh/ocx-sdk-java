@@ -20,6 +20,7 @@ temurin-26 = "ocx.sh/adoptium/temurin:26.0.2"
 corretto-21 = "ocx.sh/amazon/corretto:21.0.13"
 """
 NOT_FOUND = {"exit_code": 79, "error": {"kind": "not_found", "detail": "package_not_found", "message": "gone"}}
+NOT_IN_INDEX = {"exit_code": 79, "error": {"kind": "not_found", "detail": "not_in_index", "message": "no such tag"}}
 T26 = "ocx.sh/adoptium/temurin:26.0.2"
 
 
@@ -98,6 +99,17 @@ class GradleRun(unittest.TestCase):
         self.assertEqual(err.count("SKIPPED"), 1)
         self.assertIn("temurin-26", err)
         self.assertEqual(env["JDK_TEMURIN_26"], "")
+
+    def test_unpublished_pin_fails_instead_of_skipping(self):  # exit 79 is not always "no build"
+        code, _, err = self.run_script(["--legs", "all", "0"], {**FIXTURE, T26: NOT_IN_INDEX})
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("SKIPPED", err)
+        self.assertIn("temurin-26", err)
+
+    def test_repeated_leading_legs_last_wins(self):  # the task prepends --legs 25
+        code, env, _ = self.run_script(["--legs", "25", "--legs", "all", "0"])
+        self.assertEqual(code, 0)
+        self.assertEqual(env["JDK_TEMURIN_17"], home("ocx.sh/adoptium/temurin:17.0.21"))
 
 
 if __name__ == "__main__":

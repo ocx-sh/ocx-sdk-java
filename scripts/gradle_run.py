@@ -17,8 +17,14 @@ Finding (experiment of step CW.4, `ocx` 0.6.8 on PATH, linux/amd64):
 * `ocx package exec <ref> -- java -version` per package printed the expected feature number
   and vendor: Temurin 17, 21, 25, 26 and Corretto 21 (`Corretto-21.0.13...`).
 * A package with no build for the host platform exits 79 with detail `package_not_found`.
-  That is the only case printed as SKIPPED; any other failure, or a report without a
-  `JAVA_HOME` row, is fatal and names the ocx.toml key.
+  That is the only case printed as SKIPPED; any other failure (a mistyped or unpublished pin
+  also exits 79, with detail `not_in_index`), or a report without a `JAVA_HOME` row, is
+  fatal and names the ocx.toml key.
+* Known gap: the JDK is resolved through the index by tag, not by the digest `ocx.lock` pins,
+  so the lock does not control the JDK Gradle runs on. `ocx package env` takes no lock
+  entry, and `ocx env -g test` composes the whole group, which conflicts. Reading the digest
+  out of `ocx.lock` here would be OCX logic (SDK-WRAP-01). Missing in `ocx`: resolving one
+  binding of a group from the lock (an `ocx env` or `ocx exec` selector by binding name).
 
 Because only the requested legs are resolved, `--legs 25` pulls Temurin 25 and nothing else:
 verified with a fresh OCX_HOME (one package directory afterwards).
@@ -37,7 +43,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOST_JDK = "temurin-25"
 JDK_KEY = re.compile(r"^(temurin|corretto)-\d+$")
-NOT_FOUND = 79
 
 
 class RunError(Exception):
@@ -71,7 +76,7 @@ def java_home(key: str, ref: str, ocx) -> str | None:
         report = json.loads(out)
     except ValueError:
         raise RunError(f"{key}: `ocx package env {ref}` printed no JSON report (exit {code})")
-    if report.get("exit_code") == NOT_FOUND or (report.get("error") or {}).get("detail") == "package_not_found":
+    if (report.get("error") or {}).get("detail") == "package_not_found":
         return None
     if code != 0 or "error" in report:
         raise RunError(f"{key}: `ocx package env {ref}` failed: {(report.get('error') or {}).get('message', code)}")
@@ -83,10 +88,14 @@ def java_home(key: str, ref: str, ocx) -> str | None:
 
 def main(argv: list[str], root: Path = ROOT, ocx=run_ocx) -> int:
     legs_spec, gradle_args = "25", list(argv)
-    if gradle_args[:1] == ["--legs"] and len(gradle_args) > 1:
-        legs_spec, gradle_args = gradle_args[1], gradle_args[2:]
-    elif gradle_args and gradle_args[0].startswith("--legs="):
-        legs_spec, gradle_args = gradle_args[0].split("=", 1)[1], gradle_args[1:]
+    # Leading --legs may repeat (the task prepends its default); the last one wins.
+    while True:
+        if gradle_args[:1] == ["--legs"] and len(gradle_args) > 1:
+            legs_spec, gradle_args = gradle_args[1], gradle_args[2:]
+        elif gradle_args and gradle_args[0].startswith("--legs="):
+            legs_spec, gradle_args = gradle_args[0].split("=", 1)[1], gradle_args[1:]
+        else:
+            break
     try:
         refs = jdk_refs(root)
         legs = select_legs(legs_spec, refs)

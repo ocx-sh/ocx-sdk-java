@@ -17,7 +17,9 @@ def rows():
 
 
 def lore_text():
-    return "\n".join(p.read_text(errors="ignore") for d in (".claude/rules", ".claude/skills") for p in (ROOT / d).rglob("*.md"))
+    return "\n".join(p.read_text(errors="ignore")
+        for d in (".claude/rules", ".claude/skills")
+        for p in (ROOT / d).rglob("*.md") if p.name != RULE.name)
 
 
 class DeviationRule(unittest.TestCase):

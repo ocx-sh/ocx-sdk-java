@@ -5,8 +5,8 @@ import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
 // The default build has no runtime dependency (SDK-IDIOM-01, C-020). The task takes lazy providers of plain strings,
-// so its action reads no Project or Configuration object and stays configuration-cache safe (C-011). A file
-// dependency such as gradleApi() is neither a module nor a project, so it passes.
+// so its action reads no Project or Configuration object and stays configuration-cache safe (C-011). A dependency
+// that is neither a module nor a project, such as files(...) or gradleApi(), cannot be classified and fails the gate.
 abstract class VerifyNoRuntimeDependencies : DefaultTask() {
     @get:Input
     abstract val resolved: SetProperty<String>
@@ -50,11 +50,11 @@ val verifyNoRuntimeDependencies =
         declared.set(
             provider {
                 declaredConfigurations.flatMap { name ->
-                    configurations.getByName(name).dependencies.mapNotNull { dependency ->
+                    configurations.getByName(name).dependencies.map { dependency ->
                         when (dependency) {
                             is ExternalModuleDependency -> "$name:${dependency.group}:${dependency.name}:${dependency.version}"
                             is ProjectDependency -> "$name:project ${dependency.path}"
-                            else -> null
+                            else -> "$name:unclassified ${dependency.javaClass.simpleName.removeSuffix("_Decorated")}"
                         }
                     }
                 }

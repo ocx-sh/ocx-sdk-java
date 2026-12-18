@@ -22,7 +22,7 @@ Set up the toolchain, then run every check:
 
 ```sh
 ocx exec -- task setup
-task verify
+ocx exec -- task verify
 ```
 
 ## License

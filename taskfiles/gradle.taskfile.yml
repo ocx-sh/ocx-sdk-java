@@ -2,7 +2,7 @@ version: '3'
 
 tasks:
   run:
-    desc: Run Gradle on the JDKs of ocx.toml (task gradle:run -- <gradle args>); --legs 25 by default
+    desc: Run Gradle on the JDKs of ocx.toml (task gradle:run -- <gradle args>); --legs 25 by default, a later --legs overrides it
     cmds:
       - "{{.PYTHON}} scripts/gradle_run.py --legs 25 {{.CLI_ARGS}}"
   format:

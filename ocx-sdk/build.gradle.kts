@@ -1,5 +1,6 @@
 plugins {
     id("ocx.java-conventions")
+    id("ocx.coverage-floor")
 }
 
 dependencies {

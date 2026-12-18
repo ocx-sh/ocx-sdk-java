@@ -3,7 +3,7 @@
 # Groups map to CI roles (D-04): [tools] is `task` only, which every shard needs;
 # lint = linters and the grim/uv/copier toolchain, test = runtimes and test tools,
 # build = compilers and bazelisk, docs = site tooling, release = git-cliff.
-# CI installs `default,<role>`; `ocx exec -- task setup` pulls every group locally.
+# CI installs `default,<role>`; `ocx exec -- task setup` pulls the default group; other groups install on first use.
 [tools]
 task = "ocx.sh/go-task/task:3.53.1"
 

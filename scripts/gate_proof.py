@@ -90,9 +90,53 @@ def run(cases: list[Case], root: Path = ROOT) -> int:
     return 1 if failed else 0
 
 
+# Each tree is new, so the configuration cache never hits; skip the cost of storing it.
+GRADLE = [sys.executable, "scripts/gradle_run.py", "--legs", "25", "--no-configuration-cache"]
+MODULES = (":ocx-sdk", ":ocx-gradle-plugin")
+# Only the SDK carries the coverage rule.
+SDK_ONLY = {"jacocoTestCoverageVerification"}
+# `check` holds the test legs; `lint` is the aggregate of every other gate.
+NOT_IN_LINT = {"test", "testJdk17", "jacocoTestCoverageVerification"}
+# Wired gates that no case plants a violation for.
+UNPLANTED = ("checkstyleTest", "javadoc", "testJdk17")
+
+
 def gradle(*args: str) -> list[str]:
-    # Each tree is new, so the configuration cache never hits; skip the cost of storing it.
-    return [sys.executable, "scripts/gradle_run.py", "--legs", "25", "--no-configuration-cache", *args]
+    return [*GRADLE, *args]
+
+
+def gate_tasks(cases: list[Case]) -> set[str]:
+    """The Gradle task names the cases run, so a new case cannot name a task `lint` and `check` do not reach."""
+    return {a for c in cases if c.cmd[:len(GRADLE)] == GRADLE for a in c.cmd[len(GRADLE):] if not a.startswith("-")}
+
+
+def wiring_gaps(cases: list[Case], lint: set[str], check: set[str]) -> list[str]:
+    """What `lint` and `check` leave out of the gates the cases prove; each graph is a set of task paths."""
+    paths = {":spotlessCheck"}
+    for name in gate_tasks(cases) | set(UNPLANTED):
+        paths |= {name} if name.startswith(":") else {f"{m}:{name}" for m in MODULES if name not in SDK_ONLY or m == MODULES[0]}
+    return [f"check lacks {p}" for p in sorted(paths - check)] + [
+        f"lint lacks {p}" for p in sorted(paths - lint) if p.rsplit(":", 1)[1] not in NOT_IN_LINT
+    ]
+
+
+def task_graph(task: str, root: Path = ROOT) -> set[str]:
+    """Task paths a dry run of `task` would execute; both legs so the 17 launcher resolves."""
+    cmd = [sys.executable, "scripts/gradle_run.py", "--legs", "25,17", "--no-configuration-cache", "--dry-run", task]
+    proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    if proc.returncode:
+        raise RuntimeError(f"{task} --dry-run exited {proc.returncode}: {proc.stderr.strip()[-300:]}")
+    return {line.split()[0] for line in proc.stdout.splitlines() if line.startswith(":")}
+
+
+def run_wiring(cases: list[Case], root: Path = ROOT) -> int:
+    try:
+        gaps = wiring_gaps(cases, task_graph("lint", root), task_graph("check", root))
+    except RuntimeError as err:
+        gaps = [str(err)]
+    print("caught  wiring: lint and check reach every gate" if not gaps
+          else "MISSED  wiring: " + "; ".join(gaps), flush=True)
+    return 1 if gaps else 0
 
 
 CASES = [
@@ -114,7 +158,7 @@ CASES = [
                 "            return 1;\n        }\n        return 2;\n    }\n"),)),
     Case("edited lock line", gradle("compileJava"), "not part of the dependency lock state",
          subs=(("ocx-sdk/gradle.lockfile", "com.github.kevinstern:software-and-algorithms:1.0=annotationProcessor,testAnnotationProcessor\n", ""),)),
-    Case("edited checksum", gradle("compileJava"), "Dependency verification failed",
+    Case("edited checksum", gradle("compileJava"), "failed verification: com.diffplug.spotless.gradle.plugin-8.12.0.pom",
          subs=(("gradle/verification-metadata.xml", '<sha256 value="9bcefd9e', '<sha256 value="0bcefd9e'),)),
     Case("tampered wrapper jar", [sys.executable, "scripts/wrapper_check.py"], "differs from the expected",
          flip="gradle/wrapper/gradle-wrapper.jar"),
@@ -139,10 +183,16 @@ public abstract class BadTask extends DefaultTask {
     public void run() {}
 }
 """),)),
+    Case("tab character", gradle(":ocx-sdk:checkstyleMain"), "tab character",
+         subs=((SDK, "    private Placeholder() {}", "\tprivate Placeholder() {}"),)),
+    Case("missing javadoc", gradle(":ocx-sdk:checkstyleMain"), "Missing a Javadoc comment",
+         subs=((SDK, "    /**\n     * Returns the SDK name.\n     *\n     * @return the constant {@code \"ocx-sdk\"}\n     */\n", ""),)),
+    Case("spotless unused import", gradle("spotlessCheck"), "had format violations",
+         subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.List;\n"),)),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),
 ]
 
 
 if __name__ == "__main__":
-    sys.exit(run(CASES))
+    sys.exit(run_wiring(CASES) | run(CASES))

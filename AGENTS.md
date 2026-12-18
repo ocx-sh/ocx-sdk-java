@@ -12,7 +12,7 @@ Publish `ocx-sdk` to Maven Central as a library, plus a Gradle plugin in `ocx-gr
 ocx exec -- task setup
 ```
 
-Pulls every tool from `ocx.toml`, installs the grim client directories and arms the git hooks. Re-running it is a no-op. Without `ocx`, install it first: see the [ocx install page](https://ocx.sh).
+Pulls the default group of `ocx.toml` (other groups install on first use), installs the grim client directories and arms the git hooks. Re-running it is a no-op. Without `ocx`, install it first: see the [ocx install page](https://ocx.sh).
 
 ## Verify
 
@@ -29,7 +29,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `ci:build`: Gradle `assemble`.
 - `ci:docs`: `docs:check`; the Lighthouse budget does not apply here.
 - `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, the JUnit collection, then `gates:prove`.
-- `setup`: pulls the toolchain, installs the grim client files and arms the hooks.
+- `setup`: pulls the default group, installs the grim client files and arms the hooks.
 - `hooks:install`: installs the prek pre-commit and commit-msg hooks.
 - `lock:check`: fails when `ocx.lock` or `grimoire.lock` is stale.
 - `grim:check`: fails on a `grimoire.toml` and `grimoire.lock` mismatch.

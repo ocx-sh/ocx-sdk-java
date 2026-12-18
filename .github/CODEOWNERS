@@ -2,3 +2,6 @@ gradle.lockfile @michael-herwig
 buildscript-gradle.lockfile @michael-herwig
 gradle/verification-metadata.xml @michael-herwig
 build-logic/ @michael-herwig
+gradle/verification-keyring.keys @michael-herwig
+settings-gradle.lockfile @michael-herwig
+gradle/wrapper/ @michael-herwig

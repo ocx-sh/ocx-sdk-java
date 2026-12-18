@@ -9,3 +9,7 @@ tasks:
     desc: Fail unless the tested ocx version and the generator record agree across the repository's records
     cmds:
       - "{{.PYTHON}} scripts/version_records.py"
+  structure:
+    desc: Fail on a layout rule a file read proves (gradle.properties keys, one -Werror home, junit keys, no literal interpreter in task files)
+    cmds:
+      - "{{.PYTHON}} scripts/structure_check.py"

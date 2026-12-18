@@ -5,13 +5,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Names owned by P3.1 and the baseline include. P3.2 and P3.4 add gradle:test-deep, test:windows,
-# docs:check and gates:prove to this list when those tasks land.
 NAMES = [
     "verify", "ci:lint", "ci:test", "ci:build", "ci:docs", "ci:deep",
     "setup", "hooks:install", "lock:check", "grim:check", "secrets", "baseline:check", "release:prepare", "copier:update",
     "gradle:run", "gradle:format", "gradle:lock", "gradle:wrapper-check", "scripts:test", "scripts:records",
     "gradle:test-deep", "test:windows", "docs:check", "gates:prove",
+    "scripts:structure",
 ]
 
 

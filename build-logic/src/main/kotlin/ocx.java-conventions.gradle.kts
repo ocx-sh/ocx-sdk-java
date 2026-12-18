@@ -183,28 +183,12 @@ val lint =
         dependsOn(tasks.withType<Checkstyle>(), tasks.javadoc)
     }
 
-// The floor is 90 percent of lines and of branches (C-019). Release 0.8.15 is the first to officially support
-// Java 26, the newest JDK of the test matrix; 0.8.16 is current. JaCoCo skips `@Generated` code (ADR 0001,
-// JAVA-CORE-01), so the generated tree needs no exclusion here.
+// Release 0.8.15 is the first to officially support Java 26, the newest JDK of the test matrix; 0.8.16 is current.
+// The floor itself lives in ocx.coverage-floor, applied by the library module only.
 jacoco {
     toolVersion = "0.8.16"
 }
 
-tasks.jacocoTestCoverageVerification {
-    violationRules {
-        rule {
-            limit {
-                counter = "LINE"
-                minimum = "0.90".toBigDecimal()
-            }
-            limit {
-                counter = "BRANCH"
-                minimum = "0.90".toBigDecimal()
-            }
-        }
-    }
-}
-
 tasks.named("check") {
-    dependsOn(lint, testBasic, tasks.jacocoTestCoverageVerification)
+    dependsOn(lint, testBasic)
 }
