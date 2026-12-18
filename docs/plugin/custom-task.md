@@ -102,6 +102,7 @@ worker](worker.md).
 
 ## Cancel a build
 
-A cancelled build ends the tool. Gradle interrupts the task thread on a cancel,
-and the plugin ends the child process. A test shows this on Gradle 8.14.9 and
-9.9.4, so this page states no cancellation limitation.
+A cancelled build ends the tool that `OcxExec` runs. Gradle interrupts the task
+thread on a cancel, and the plugin ends the child process. A test shows this on
+Gradle 8.14.9 and 9.9.4. Another test cancels the token of the service while
+`OcxService.exec` runs a tool, and the tool ends. No test cancels a worker.

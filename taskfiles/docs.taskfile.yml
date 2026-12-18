@@ -33,10 +33,19 @@ tasks:
 
   # C-402: a failed install is a patch that no longer applies or an unused patch after a theme bump.
   install:
-    desc: Install the site dependencies from the lockfile; on failure explain how to drop the claim bridge
+    desc: Install the site dependencies from the lockfile; when a patch fails, explain how to drop the claim bridge
     dir: site
     cmds:
-      - ocx exec -g docs -- pnpm install --frozen-lockfile || { {{.PYTHON}} ../scripts/docs_bridge.py explain; exit 1; }
+      - |
+        mkdir -p .tmp
+        # The task shell has no pipefail and stops on a failed command: tee keeps the output live, the exit code travels through a file.
+        echo 0 > .tmp/install.rc
+        { ocx exec -g docs -- pnpm install --frozen-lockfile 2>&1 || echo $? > .tmp/install.rc; } | tee .tmp/install.log
+        rc=$(cat .tmp/install.rc)
+        # patchedDependencies: a frozen install with a patch key that matches no theme release stops on a config mismatch.
+        if [ "$rc" -ne 0 ] && grep -Eq 'ERR_PNPM_(UNUSED_PATCH|INVALID_PATCH|PATCH_)|patchedDependencies' .tmp/install.log; then {{.PYTHON}} ../scripts/docs_bridge.py explain; fi
+        rm -f .tmp/install.log .tmp/install.rc
+        exit "$rc"
 
   bridge:
     desc: Fail once the installed theme carries the /integrations/java/ claim, or the patch holds more than the claim

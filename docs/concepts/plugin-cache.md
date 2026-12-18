@@ -12,7 +12,7 @@ outputs of the tool, then opts in with `outputs.cacheIf`. The plugin supplies
 the part of the input key that comes from `ocx`: the launcher.
 
 A launcher is a value, `OcxLauncher`. It describes which tool runs and in which
-conditions. It does not hold a path on the machine.
+conditions. It holds paths, but they are never part of the cache key.
 
 ## What the launcher adds to the key
 

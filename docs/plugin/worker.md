@@ -32,6 +32,10 @@ workerExecutor.noIsolation().submit(FormatAction.class, p -> {
 });
 ```
 
-The first part declares the parameters. The second part is the body of the task
-action. The worker action reads the two parameters and calls `exec`, as the task
-class does.
+The first part declares four parameters: the service, the launcher, the source
+and the target. The second part is the body of the task action. It uses the
+`WorkerExecutor` of the injected getter `@Inject protected abstract
+WorkerExecutor getWorkerExecutor()`. `FormatAction` is a class you
+write: an abstract class that implements `WorkAction<FormatParams>`. Its
+`execute` method reads `getParameters()` and calls `exec` on the service, as the
+task class does.

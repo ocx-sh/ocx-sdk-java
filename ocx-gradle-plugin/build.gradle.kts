@@ -129,7 +129,7 @@ tasks.jar {
 }
 
 // C-405: writes one fixture project of the functional tests to a directory, for the recording of the plugin guide
-// (scripts/doc_project.py). `-Pocx.fixture=kts-basic -Pocx.out=<dir>`; the plugin is published to the test repository first.
+// (scripts/recordings/plugin-incremental.sh). `-Pocx.fixture=kts-basic -Pocx.out=<dir>`; the plugin is published to the test repository first.
 tasks.register<JavaExec>("materializeFixture") {
     group = "documentation"
     description = "Writes the fixture named by -Pocx.fixture to the directory named by -Pocx.out."

@@ -2,12 +2,14 @@
 
 # A download failed
 
-Use this page when `Provision.download` or the plugin task `ocxProvision`
-fails. A word in angle brackets stands for a value that changes.
+Use this page when `Provision.download`, `Provision.ensure` or the plugin task
+`ocxProvision` fails. A word in angle brackets stands for a value that changes.
 
 The library never downloads on its own. A download happens only when you call
-`Provision.download`, or when the plugin property `sh.ocx.download` is true
-and you run `ocxProvision`. Failures of finding a binary are on
+`Provision.download`. It also happens when `Provision.ensure` finds no binary
+or force is set (`ProvisionOptions.withForce` or `OCX_INSTALL_FORCE`), and when
+the plugin property `sh.ocx.download` is true and you run `ocxProvision`.
+Failures of finding a binary are on
 [the binary is not found](find-ocx.md). Version checks are on
 [the binary is too old](ocx-version.md).
 
@@ -87,8 +89,8 @@ in `org.gradle.jvmargs`, not in a `systemProp` line.
 
 <!-- error: sdk:CA_BUNDLE -->
 
-The kind is `CA_BUNDLE`. `OCX_INSTALL_CA_BUNDLE` or `OCX_EXTRA_CA_CERTS` names
-a file or text that holds no usable certificate. Name a PEM file, or PEM text,
+The kind is `CA_BUNDLE`. `OCX_INSTALL_CA_BUNDLE` or `withCaBundle` names a
+file or text that holds no usable certificate. Name a PEM file, or PEM text,
 with at least one certificate. The message reads:
 
 ```text
@@ -184,6 +186,14 @@ its cache directory.
 
 <!-- error: sdk:ARCHIVE -->
 
+<!-- error: sdk:TarGzMember "it holds no ocx file" -->
+
+<!-- error: sdk:TarGzMember "it holds more than one ocx file" -->
+
+<!-- error: sdk:ZipMember "it holds no ocx file" -->
+
+<!-- error: sdk:ZipMember "it holds more than one ocx file" -->
+
 The kind is `ARCHIVE`. The archive is malformed or holds no single `ocx`
 member. The reason can be `it holds no ocx file` or `it holds more than one
 ocx file`. Do not use the archive. Try the download again, or install `ocx`
@@ -221,6 +231,8 @@ This issue occurs when the plugin task `ocxProvision` or a tool task fails
 with a download error. The plugin throws an `OcxCommandException`, and the
 `OcxProvisionException` is the cause. The message reads:
 
+<!-- error: plugin:ExecRunner "the ocx download failed (" -->
+
 ```text
 Could not run ocx tool '<tool>' for task '<task>': the ocx download failed
 (<kind>).
@@ -230,11 +242,15 @@ Could not run ocx tool '<tool>' for task '<task>': the ocx download failed
 `<kind>` is the kind in lower case, for example `network`. Find the kind
 above and follow its fix. The hint depends on the kind.
 
+<!-- error: plugin:ExecRunner "The downloaded ocx does not match" -->
+
 For `CHECKSUM_MISMATCH`:
 
 ```text
 The downloaded ocx does not match its manifest sha256; nothing was installed.
 ```
+
+<!-- error: plugin:ExecRunner "The proxy refused the ocx download" -->
 
 For `PROXY_AUTH`:
 
@@ -243,6 +259,13 @@ The proxy refused the ocx download. Set systemProp.https.proxyUser and
 proxyPassword, use OCX_INSTALL_MIRROR_URL, or install ocx and set
 sh.ocx.binary.
 ```
+
+The plugin reads these credentials, but they do not lift the 407 alone. A
+proxy that wants Basic authentication also needs
+`-Djdk.http.auth.tunneling.disabledSchemes=` in `org.gradle.jvmargs`, as the
+`PROXY_AUTH` entry above says.
+
+<!-- error: plugin:ExecRunner "The ocx download failed. Install ocx" -->
 
 For every other kind:
 
@@ -254,6 +277,8 @@ and run ./gradlew ocxProvision again.
 A downloaded binary can fail the acceptance check, for example on its
 version or contract. The plugin then names `sh.ocx.download` and not
 `sh.ocx.binary`. The message reads:
+
+<!-- error: plugin:ExecRunner "cannot be used" -->
 
 ```text
 Could not run ocx tool '<tool>' for task '<task>': the ocx binary from

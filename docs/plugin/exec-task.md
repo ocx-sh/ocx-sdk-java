@@ -21,7 +21,8 @@ makes the task run again.
 - `launcher`: The tool handle from `ocx.launcherFor` or
   `ocx.launcherForPackage`.
 - `executable`: A name looked up in the composed `PATH`. It defaults to the only
-  binding of the launcher. Set it when the launcher has more than one binding.
+  binding of a project-mode launcher. Set it when the launcher has more than
+  one binding, and always for a launcher from `ocx.launcherForPackage`.
 - `args`: Literal arguments. A `File` renders as its path.
 - `argumentProviders`: Files and other values that must stay relocatable.
 - `standardInputFile`: The file that feeds standard input. Unset means empty
@@ -30,7 +31,9 @@ makes the task run again.
   task log.
 - `errorOutputFile`: The file that receives the error output. Unset means the
   task log.
-- `environment`: Variables of the child. Gradle tracks their values as inputs.
+- `environment`: Variables of the child. Gradle tracks their values as inputs
+  and stores them in the configuration cache entry. Pass a credential with
+  `passEnvironment`.
 - `passEnvironment`: Names of variables the child inherits from the Gradle
   daemon. Gradle does not track their values.
 - `ignoreExitValue`: Tolerates a non-zero exit value. The default is `false`.

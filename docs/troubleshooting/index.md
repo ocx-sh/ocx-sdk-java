@@ -56,4 +56,10 @@ never on the message.
 - `Tool ... finished with non-zero exit value`
 
 The command `python3 scripts/doc_errors.py check` reads the marker of each
-block. It fails when the source no longer holds the message.
+block. A marker names a kind, an exception class, a hint slug, or a source
+class and a phrase of one message. The command fails when the source no longer
+holds the message or the block does not quote each fixed part of it. It
+compares a message with branches, such as the status message of
+`OcxExitedException` or a hint with variants, part by part and in any order.
+It does not check the value that a word in angle brackets stands for, nor the
+prose around a message.

@@ -31,7 +31,7 @@ importers:
         specifier: 12.6.1
         version: 12.6.1(bare-buffer@3.7.4)(supports-color@5.5.0)
       playwright-core:
-        specifier: ^1.63.0
+        specifier: 1.66.0
         version: 1.66.0
 
 packages:

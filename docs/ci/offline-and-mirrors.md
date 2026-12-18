@@ -104,6 +104,9 @@ systemProp.https.proxyPort=3128
 A proxy that refuses the download gives a hint. Set
 `systemProp.https.proxyUser` and `systemProp.https.proxyPassword`, use
 `OCX_INSTALL_MIRROR_URL`, or set `sh.ocx.binary`.
+The credentials alone do not lift a 407 from a proxy that wants Basic
+authentication. [The plugin could not download ocx](../troubleshooting/download.md#plugin)
+names the JVM option that does.
 
 ## If the download still fails
 

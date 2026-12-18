@@ -2,11 +2,11 @@
 
 ## Status
 
-- State:   executing
+- State:   review
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
-- Next:    /hex-execute .agents/plans/plan_t6_docs_site.md
+- Next:    the closing review of the program (T9)
 - Program: .agents/plans/program_java_sdk_bootstrap.md · Track: T6
 - Feature-branch: hex/plan-t6-docs-site
 
@@ -714,3 +714,15 @@ Findings file: `FINDINGS/p7.md`. Every composing file. Starts from the tips of P
 - The first plugin release, so that the plugins block of the plugin quickstart resolves from the Plugin Portal or Central.
 
 External acts (orchestrator), listed for the program: none beyond the hand-offs above; T6 files no issue and opens no pull request.
+
+## Review record
+
+Two review rounds ran on this track, the limit of the goal loop.
+
+- Round 1 read the whole track with five seats and confirmed 44 of 46 findings: 10 functional, 4 checks that could not fail, the rest page statements and nits. All are fixed. Most functional findings were page statements the code contradicts, such as a command called mutating that the contract does not list.
+- Round 1 also made the error binding real: `doc_errors.py` now compares every quoted SDK and plugin message with its source string.
+- Round 2 read only the fixes with three seats and confirmed 8 findings: 5 functional, 3 nits. All are fixed. Two were gates that could pass wrongly: a Lighthouse page with a crashed run, and a quoted plugin message part with no binding.
+- Integration gate on the final tree: `task verify` exits 0, with all 27 pages inside the Lighthouse budgets.
+- Not fixed: the plugin's own `PROXY_AUTH` hint sentence in `ExecRunner` does not name the JVM option. The SDK message printed beside it does, and the pages say so.
+- Not run on this machine: `task test:windows`. The site gates run on Linux only.
+- Accepted limits: the errors and retry pages show the call only and name the whole example file. No library page links a JDK floor entry, because no such entry exists.
