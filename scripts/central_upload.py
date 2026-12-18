@@ -9,7 +9,9 @@ Reads `CENTRAL_PORTAL_USERNAME` and `CENTRAL_PORTAL_PASSWORD` from the environme
 retried, and polls the deployment status (C-514): `PUBLISHED` exits 0 with the last line `published`, `FAILED` and a
 timeout exit 1, and `VALIDATED` under `USER_MANAGED` exits 0 with the last line `validated, not published`.
 A status call retries on a connection error or a 5xx, three attempts in a row. A 401 or 403 on the upload exits 1.
-Only an `https` base URL is accepted, and a loopback host for tests. `OCX_RELEASE_DRY_RUN=1` refuses with exit 2.
+A base URL is accepted only as `https` on exactly `central.sonatype.com`, or on a loopback host for tests; any other
+exits 2 before a connection. No request follows a redirect: a 3xx is a failure and the token never reaches a second URL.
+`OCX_RELEASE_DRY_RUN=1` refuses with exit 2.
 Exit status: 0 clean, 1 findings, 2 usage.
 
 Publisher API read on 2026-12-18 from https://central.sonatype.org/publish/publish-portal-api/ (the Portal's
@@ -36,6 +38,7 @@ DEFAULT_BASE_URL = "https://central.sonatype.com/api/v1/publisher"
 STATUS_ATTEMPTS = 3
 REQUEST_TIMEOUT_SECONDS = 120
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+PORTAL_HOST = "central.sonatype.com"
 NOT_VERIFIED = "the namespace or the token is not verified; retrying does not help"
 
 
@@ -45,13 +48,24 @@ def bearer_token(username: str, password: str) -> str:
 
 
 def check_base_url(base_url: str) -> str | None:
-    """Return a refusal text for a base URL that is neither https nor a loopback host, else None."""
+    """Return a refusal text for a base URL that is neither https on the Portal host nor a loopback host, else None."""
     parts = urlsplit(base_url)
-    if parts.scheme == "https" and parts.hostname:
+    if parts.scheme == "https" and parts.hostname == PORTAL_HOST:
         return None
     if parts.scheme == "http" and parts.hostname in LOOPBACK_HOSTS:
         return None
-    return f"base URL must use https (http only on a loopback host): {parts.scheme}://{parts.hostname or ''}"
+    return (f"base URL must be https on {PORTAL_HOST} (http only on a loopback host): "
+            f"{parts.scheme}://{parts.hostname or ''}")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect: urllib then raises the 3xx as an HTTPError and the token stays with the first URL."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def multipart_body(bundle: Path) -> tuple[bytes, str]:
@@ -77,9 +91,10 @@ def post_bundle(base_url: str, token: str, bundle: Path, name: str, publishing_t
         url, data=body, method="POST", headers={"Authorization": f"Bearer {token}", "Content-Type": content_type}
     )
     try:
-        with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+        with _OPENER.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             return response.read().decode().strip()
     except urllib.error.HTTPError as error:
+        error.close()
         if error.code in (401, 403):
             raise PermissionError(NOT_VERIFIED) from None
         raise RuntimeError(f"upload failed with HTTP {error.code}") from None
@@ -90,7 +105,7 @@ def post_bundle(base_url: str, token: str, bundle: Path, name: str, publishing_t
 def _status_once(base_url: str, token: str, deployment_id: str) -> dict:
     url = f"{base_url.rstrip('/')}/status?id={quote(deployment_id)}"
     request = urllib.request.Request(url, data=b"", method="POST", headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+    with _OPENER.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
         return json.loads(response.read().decode())
 
 

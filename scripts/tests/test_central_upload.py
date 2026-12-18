@@ -6,6 +6,7 @@ Run: `python3 -m unittest scripts.tests.test_central_upload`.
 """
 from __future__ import annotations
 
+import base64
 import os
 import subprocess
 import sys
@@ -50,8 +51,7 @@ class CentralUploadTest(unittest.TestCase):
         )
 
     def assert_no_secret(self, *texts: str) -> None:
-        with FakePortal(USER, PASSWORD) as portal:
-            token = portal.token
+        token = base64.b64encode(f"{USER}:{PASSWORD}".encode()).decode()
         for text in texts:
             for secret in (USER, PASSWORD, token):
                 self.assertNotIn(secret, text)
@@ -166,12 +166,117 @@ class CentralUploadTest(unittest.TestCase):
                 self.assertIn(name, done.stdout + done.stderr)
                 self.assertEqual(len(portal.requests), 0)
 
-    def test_help_and_exception_text_hold_no_secret(self) -> None:
-        done = subprocess.run([sys.executable, str(SCRIPT), "upload", "--help"], capture_output=True, text=True, check=False)
-        self.assertEqual(done.returncode, 0)
-        self.assert_no_secret(done.stdout, done.stderr)
+    def test_automatic_validated_is_not_final(self) -> None:
+        with FakePortal(USER, PASSWORD, [("VALIDATED", None), ("PUBLISHING", None), ("PUBLISHED", None)]) as portal:
+            done = self.run_cli(portal.base_url, "--publishing-type", "AUTOMATIC")
+            polls = len(portal.posts("/status"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip().splitlines()[-1], "published")
+        self.assertGreaterEqual(polls, 3)
+
+    def test_automatic_validated_then_failed_exits_one(self) -> None:
+        with FakePortal(USER, PASSWORD, [("VALIDATED", None), ("FAILED", {"pkg": ["late failure"]})]) as portal:
+            done = self.run_cli(portal.base_url, "--publishing-type", "AUTOMATIC")
+        self.assertEqual(done.returncode, 1)
+        self.assertNotIn("published", done.stdout.splitlines())
+        self.assertIn("late failure", done.stderr)
+
+    def test_automatic_stuck_in_validated_times_out(self) -> None:
+        with FakePortal(USER, PASSWORD, [("VALIDATED", None)]) as portal:
+            clock = ManualClock()
+            status, lines = central_upload.poll_status(
+                portal.base_url, portal.token, "dep-0001", "AUTOMATIC", 10.0, 60.0, clock, clock.sleep
+            )
+        self.assertEqual(status, 1)
+        self.assertIn("VALIDATED", "\n".join(lines))
+        self.assertNotIn("published", lines)
+
+    def test_redirect_on_upload_is_a_failure_and_the_token_goes_nowhere(self) -> None:
+        for code in (301, 302, 303, 307, 308):
+            with self.subTest(code=code), FakePortal(USER, PASSWORD) as other, FakePortal(USER, PASSWORD) as portal:
+                portal.redirect_code = code
+                portal.redirect_upload_to = other.base_url + "/upload"
+                with self.assertRaises(RuntimeError) as caught:
+                    central_upload.post_bundle(portal.base_url, portal.token, self.bundle, "n", "AUTOMATIC")
+                self.assertIn(f"HTTP {code}", str(caught.exception))
+                self.assertEqual(other.requests, [])
+                self.assertEqual(len(portal.requests), 1)
+
+    def test_redirect_on_status_is_a_failure_and_the_token_goes_nowhere(self) -> None:
+        for code in (301, 302, 303, 307, 308):
+            with self.subTest(code=code), FakePortal(USER, PASSWORD) as other, FakePortal(USER, PASSWORD) as portal:
+                portal.redirect_code = code
+                portal.redirect_status_to = other.base_url + "/status"
+                status, lines = central_upload.poll_status(
+                    portal.base_url, portal.token, "dep-0001", "AUTOMATIC", 0.0, 60.0, ManualClock(), lambda _: None
+                )
+                self.assertEqual(status, 1)
+                self.assertIn(f"HTTP {code}", "\n".join(lines))
+                self.assertEqual(other.requests, [])
+                self.assertEqual(len(portal.posts("/status")), 1)
+
+    def test_redirect_through_the_command_ends_with_exit_one(self) -> None:
+        with FakePortal(USER, PASSWORD) as other, FakePortal(USER, PASSWORD) as portal:
+            portal.redirect_upload_to = other.base_url + "/upload"
+            done = self.run_cli(portal.base_url)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn("HTTP 302", done.stdout + done.stderr)
+            self.assertNotIn("uploaded", done.stdout)
+            self.assertEqual(other.requests, [])
+            self.assert_no_secret(done.stdout, done.stderr)
+
+    def test_base_url_is_https_on_the_portal_host_or_loopback_only(self) -> None:
+        refused = (
+            "https://attacker.example.invalid/api/v1/publisher",
+            "https://central.sonatype.com.evil.example.invalid/api/v1/publisher",
+            "https://central.sonatype.com@evil.example.invalid/api/v1/publisher",
+            "https://evilcentral.sonatype.com/api/v1/publisher",
+            "http://central.sonatype.com/api/v1/publisher",
+            "https://127.0.0.1.evil.example.invalid/api/v1/publisher",
+        )
+        for url in refused:
+            with self.subTest(url=url):
+                self.assertIsNotNone(central_upload.check_base_url(url))
+                done = self.run_cli(url)
+                self.assertEqual(done.returncode, 2)
+                self.assertIn("central.sonatype.com", done.stdout + done.stderr)
+                self.assert_no_secret(done.stdout, done.stderr)
+        for url in (central_upload.DEFAULT_BASE_URL, "http://127.0.0.1:1/x", "http://localhost/x", "http://[::1]:8/x"):
+            with self.subTest(url=url):
+                self.assertIsNone(central_upload.check_base_url(url))
+
+    def test_help_holds_no_secret(self) -> None:
+        for args in (["--help"], ["upload", "--help"]):
+            done = subprocess.run(
+                [sys.executable, str(SCRIPT), *args], capture_output=True, text=True, check=False,
+                env={**os.environ, "CENTRAL_PORTAL_USERNAME": USER, "CENTRAL_PORTAL_PASSWORD": PASSWORD},
+            )
+            self.assertEqual(done.returncode, 0)
+            self.assertIn("usage", done.stdout)
+            self.assert_no_secret(done.stdout, done.stderr)
+
+    def test_failing_runs_and_exceptions_hold_no_secret(self) -> None:
         token = central_upload.bearer_token(USER, PASSWORD)
-        self.assertNotIn(PASSWORD, token)
+        for name, setup in (
+            ("reset", lambda p: setattr(p, "reset_upload", True)),
+            ("http 500", lambda p: setattr(p, "upload_status", 500)),
+            ("http 401", lambda p: setattr(p, "upload_status", 401)),
+            ("redirect", lambda p: setattr(p, "redirect_upload_to", "http://127.0.0.1:1/x")),
+            ("status 5xx", lambda p: setattr(p, "status_errors", [500] * 5)),
+        ):
+            with self.subTest(name=name), FakePortal(USER, PASSWORD) as portal:
+                setup(portal)
+                done = self.run_cli(portal.base_url)
+                self.assertEqual(done.returncode, 1)
+                self.assertTrue(done.stdout + done.stderr)
+                self.assert_no_secret(done.stdout, done.stderr)
+                if name != "status 5xx":
+                    with self.assertRaises((PermissionError, RuntimeError)) as caught:
+                        central_upload.post_bundle(portal.base_url, token, self.bundle, "n", "AUTOMATIC")
+                    self.assert_no_secret(str(caught.exception), repr(caught.exception))
+        refused = self.run_cli("https://attacker.example.invalid/x")
+        self.assertEqual(refused.returncode, 2)
+        self.assert_no_secret(refused.stdout, refused.stderr)
 
 
 if __name__ == "__main__":

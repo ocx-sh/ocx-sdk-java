@@ -52,6 +52,12 @@ class Gate(unittest.TestCase):
         self.assertIn("1.2", findings[0])
         self.assertIn("X.Y.Z", findings[0])
 
+    def test_tag_rejects_non_ascii_digits(self):
+        version = "\u0661.\u0662.\u0663"
+        findings, _ = self.tag(self.repo(props=PROPS.replace("0.1.0", version)), version)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("X.Y.Z", findings[0])
+
     def test_tag_rejects_version_differing_from_properties(self):  # S-502
         findings, _ = self.tag(self.repo(), "0.2.0")
         self.assertEqual(len(findings), 1)
