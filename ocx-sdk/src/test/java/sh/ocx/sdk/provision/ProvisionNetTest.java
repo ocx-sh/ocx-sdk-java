@@ -6,9 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,13 +23,18 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HexFormat;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -32,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.provision.OcxProvisionException.Kind;
 import sh.ocx.sdk.provision.support.Archives;
+import sh.ocx.sdk.provision.support.ConnectProxy;
 import sh.ocx.sdk.provision.support.TestPki;
 import sh.ocx.sdk.provision.support.TlsServer;
 
@@ -60,6 +72,7 @@ class ProvisionNetTest {
             List<String> names,
             String content,
             Optional<SourceRecord> record,
+            String sourceJson,
             boolean executable) {}
 
     /** One call of the acceptance. */
@@ -115,6 +128,7 @@ class ProvisionNetTest {
                                 Files.readString(binary),
                                 Optional.ofNullable(
                                         SourceRecord.read(binary.resolveSibling("source.json"))),
+                                Files.readString(binary.resolveSibling("source.json")),
                                 Files.isExecutable(binary)));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -900,6 +914,517 @@ class ProvisionNetTest {
             installer(options(server), new TestSmoke(true), CallerIdentity.unknown())
                     .sweepIfTrusted();
             assertTrue(Files.exists(stale));
+        }
+    }
+
+    // ---- C-216, C-222: the proxy, the redirects and the secrets end to end -------------------
+
+    private static final String SECRET_QUERY = "QTOKEN9x";
+    private static final String SECRET_FRAGMENT = "FRAGX9x";
+    private static final String SECRET_USER = "USERNAME9x";
+    private static final String SECRET_PASSWORD = "USERPW9x";
+    private static final String SECRET_MIRROR = "MIRRORQ9x";
+    private static final String SECRET_LOCATION = "LOCQ9x";
+    private static final String SECRET_LOCATION_PASSWORD = "LOCPW9x";
+    private static final String SECRET_PROXY = "PROXYPW9x";
+    private static final List<String> SECRETS =
+            List.of(
+                    SECRET_QUERY,
+                    SECRET_FRAGMENT,
+                    SECRET_USER,
+                    SECRET_PASSWORD,
+                    SECRET_MIRROR,
+                    SECRET_LOCATION,
+                    SECRET_LOCATION_PASSWORD,
+                    SECRET_PROXY);
+    private static final String QUERY = "?t=" + SECRET_QUERY;
+    private static final String FRAGMENT = "#" + SECRET_FRAGMENT;
+    private static final String PROPERTY = "jdk.http.auth.tunneling.disabledSchemes";
+
+    private static String proxyUrl(ConnectProxy proxy) {
+        return "http://127.0.0.1:" + proxy.address().getPort();
+    }
+
+    private static String credentialedProxyUrl(ConnectProxy proxy) {
+        return "http://bob:" + SECRET_PROXY + "@127.0.0.1:" + proxy.address().getPort();
+    }
+
+    private static int closedPort() {
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Serves a manifest whose only row names the archive at the given URL. */
+    private static void serveArchiveAt(TlsServer server, String archiveUrl, String digest) {
+        server.body(
+                "/dist.json",
+                manifest("{\"version\":\"0.7.0\"}", row("0.7.0", archiveUrl, digest)));
+    }
+
+    /** Makes {@code /h0} to {@code /h<redirects-1>} each redirect to the next path, with a suffix on every Location. */
+    private static void chain(TlsServer server, int redirects, String suffix) {
+        for (int i = 0; i < redirects; i++) {
+            server.redirect("/h" + i, server.url("/h" + (i + 1)) + suffix);
+        }
+    }
+
+    @Test
+    void proxyFromSnapshotHonoursNoProxy() throws IOException {
+        try (TlsServer server = TlsServer.start().body(ARCHIVE_PATH, ARCHIVE);
+                ConnectProxy proxy = ConnectProxy.start()) {
+            // The manifest is named by localhost and goes through the proxy; the archive is named
+            // by
+            // 127.0.0.1, which NO_PROXY lists, and goes direct.
+            serveArchiveAt(server, "https://127.0.0.1:" + server.port() + ARCHIVE_PATH, ROW_DIGEST);
+            ProvisionOptions options =
+                    options(server)
+                            .withEnvironment(
+                                    Map.of(
+                                            "HTTPS_PROXY",
+                                            proxyUrl(proxy),
+                                            "NO_PROXY",
+                                            "example.invalid, 127.0.0.1"));
+            TestSmoke smoke = new TestSmoke(true);
+            pastStep9(installer(options, smoke));
+            assertEquals(List.of("localhost:" + server.port()), proxy.tunnels());
+            assertEquals(1, server.requestCount("/dist.json"));
+            assertEquals(1, server.requestCount(ARCHIVE_PATH));
+            assertEquals(1, smoke.staged.size());
+        }
+    }
+
+    @Test
+    void proxyDemandingBasicIsProxyAuth() {
+        try (TlsServer server = TlsServer.start().body("/dist.json", plainManifest());
+                ConnectProxy proxy = ConnectProxy.startDemandingBasic()) {
+            ProvisionOptions options =
+                    options(server).withEnvironment(Map.of("HTTPS_PROXY", proxyUrl(proxy)));
+            OcxProvisionException e = failure(installer(options, new TestSmoke(true)));
+            assertEquals(Kind.PROXY_AUTH, e.getKind());
+            assertEquals(407, e.getStatus());
+            String message = String.valueOf(e.getMessage());
+            assertTrue(message.contains(PROPERTY), message);
+            assertTrue(message.contains("org.gradle.jvmargs"), message);
+            assertTrue(proxy.refusals() >= 1, "the proxy refused a CONNECT");
+            assertEquals(0, server.requestCount(), "nothing reached the server");
+            assertEquals(List.of(), waited, "a 407 is final");
+        }
+    }
+
+    /** Runs {@link ProvisionNetChildMain} in a child JVM and returns its {@code RESULT} line. */
+    private String runChild(String mode, TlsServer server, String proxy) throws Exception {
+        Path out = Files.createTempFile(temp, "child-" + mode, ".out");
+        Process child =
+                new ProcessBuilder(
+                                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                                "-cp",
+                                System.getProperty("java.class.path"),
+                                ProvisionNetChildMain.class.getName(),
+                                mode,
+                                TestPki.get().caPem().toString(),
+                                server.url("/dist.json"),
+                                proxy)
+                        .redirectErrorStream(true)
+                        .redirectOutput(out.toFile())
+                        .start();
+        boolean exited = child.waitFor(150, TimeUnit.SECONDS);
+        if (!exited) {
+            child.destroyForcibly();
+        }
+        String text = Files.readString(out);
+        assertTrue(exited, "the child did not exit: " + text);
+        assertEquals(0, child.exitValue(), text);
+        return text.lines()
+                .filter(line -> line.startsWith("RESULT "))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("the child printed no result: " + text));
+    }
+
+    @Test
+    @Timeout(400)
+    void tunnelingPropertyIsReadOnce() throws Exception {
+        try (TlsServer server = TlsServer.start().body("/dist.json", plainManifest());
+                ConnectProxy late = ConnectProxy.startDemandingBasic();
+                ConnectProxy early = ConnectProxy.startDemandingBasic()) {
+            String afterLoad = runChild("after", server, credentialedProxyUrl(late));
+            String beforeLoad = runChild("before", server, credentialedProxyUrl(early));
+            // Evidence for the record of the JDK a run reports on: the refused CONNECT as the child
+            // saw it.
+            System.out.println("refused CONNECT on JDK " + Runtime.version() + ": " + afterLoad);
+            assertTrue(afterLoad.startsWith("RESULT PROXY_AUTH 407 "), afterLoad);
+            assertEquals(
+                    List.of(),
+                    late.authorizations(),
+                    "a property set after the client loaded does not enable Basic for the tunnel");
+            assertTrue(late.refusals() >= 1, "the proxy refused the CONNECT of the late child");
+            // The proxy refuses the credentials too, so the JDK ends the early child after its own
+            // attempt limit.
+            assertFalse(
+                    early.authorizations().isEmpty(),
+                    "positive control: set before the client loads, the property lets Basic out: "
+                            + beforeLoad);
+        }
+    }
+
+    @Test
+    void redirectHopsAreChecked() throws IOException {
+        // Five hops succeed.
+        try (TlsServer server = TlsServer.start().body("/h5", ARCHIVE)) {
+            chain(server, 5, "");
+            serveArchiveAt(server, server.url("/h0"), ROW_DIGEST);
+            TestSmoke smoke = new TestSmoke(true);
+            pastStep9(installer(options(server), smoke));
+            for (int i = 0; i <= 5; i++) {
+                assertEquals(1, server.requestCount("/h" + i), "/h" + i);
+            }
+            assertEquals(1, smoke.staged.size());
+        }
+        // A sixth Location is final and is never requested.
+        try (TlsServer server = TlsServer.start().body("/h6", ARCHIVE)) {
+            chain(server, 6, "");
+            serveArchiveAt(server, server.url("/h0"), ROW_DIGEST);
+            OcxProvisionException e = failure(installer(options(server), new TestSmoke(true)));
+            assertEquals(Kind.NETWORK, e.getKind());
+            assertEquals(1, server.requestCount("/h5"), "the sixth redirect was answered");
+            assertEquals(0, server.requestCount("/h6"), "no sixth request was sent");
+            assertEquals(List.of(), waited, "a redirect overflow is final");
+            assertNothingLeft("0.7.0");
+        }
+        // An https-to-http hop is refused.
+        try (TlsServer server = TlsServer.start().body("/h1", ARCHIVE)) {
+            server.redirect("/h0", "http://localhost:" + server.port() + "/h1");
+            serveArchiveAt(server, server.url("/h0"), ROW_DIGEST);
+            OcxProvisionException e = failure(installer(options(server), new TestSmoke(true)));
+            assertEquals(Kind.NOT_HTTPS, e.getKind());
+            assertEquals(0, server.requestCount("/h1"));
+            assertEquals(2, server.requestCount(), "the manifest and the redirect only");
+        }
+        // A hop that carries userinfo is refused before it is requested.
+        try (TlsServer server = TlsServer.start().body("/h1", ARCHIVE)) {
+            server.redirect("/h0", "https://bob:pw@localhost:" + server.port() + "/h1");
+            serveArchiveAt(server, server.url("/h0"), ROW_DIGEST);
+            OcxProvisionException e = failure(installer(options(server), new TestSmoke(true)));
+            assertEquals(Kind.URL_CREDENTIALS, e.getKind());
+            assertEquals(0, server.requestCount("/h1"));
+            assertEquals(List.of(), waited);
+        }
+    }
+
+    // ---- C-224: no secret in any failure path ------------------------------------------------
+
+    /** One failing download: what the server holds, the options it runs with and the kind it must end in. */
+    private record Scenario(
+            String name,
+            Kind kind,
+            Consumer<TlsServer> serve,
+            BiFunction<TlsServer, ConnectProxy, ProvisionOptions> options) {}
+
+    private OcxProvisionException run(Scenario scenario) {
+        try (TlsServer server = TlsServer.start();
+                ConnectProxy proxy = ConnectProxy.startDemandingBasic()) {
+            scenario.serve().accept(server);
+            ProvisionOptions options = scenario.options().apply(server, proxy);
+            return failure(installer(options, new TestSmoke(true)));
+        }
+    }
+
+    private List<Scenario> secretScenarios() {
+        String userinfo = SECRET_USER + ":" + SECRET_PASSWORD;
+        String locationUserinfo = SECRET_USER + ":" + SECRET_LOCATION_PASSWORD;
+        String locationSuffix = "?t=" + SECRET_LOCATION + FRAGMENT;
+        byte[] corrupt = "not a gzip stream".getBytes(StandardCharsets.UTF_8);
+        Consumer<TlsServer> plain = server -> server.body("/dist.json", plainManifest());
+        return List.of(
+                new Scenario(
+                        "dist url with userinfo",
+                        Kind.URL_CREDENTIALS,
+                        server -> {},
+                        (server, proxy) ->
+                                options(server)
+                                        .withDistUrl(
+                                                "https://"
+                                                        + userinfo
+                                                        + "@localhost:1/dist.json"
+                                                        + QUERY
+                                                        + FRAGMENT)),
+                new Scenario(
+                        "dist url over http",
+                        Kind.NOT_HTTPS,
+                        server -> {},
+                        (server, proxy) ->
+                                options(server)
+                                        .withDistUrl(
+                                                "http://localhost:1/dist.json" + QUERY + FRAGMENT)),
+                new Scenario(
+                        "mirror url with userinfo",
+                        Kind.URL_CREDENTIALS,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withMirrorUrl(
+                                                "https://"
+                                                        + userinfo
+                                                        + "@localhost:1/m?t="
+                                                        + SECRET_MIRROR
+                                                        + FRAGMENT)),
+                new Scenario(
+                        "mirror url over http",
+                        Kind.NOT_HTTPS,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withMirrorUrl(
+                                                "http://localhost:1/m?t="
+                                                        + SECRET_MIRROR
+                                                        + FRAGMENT)),
+                new Scenario(
+                        "dist url answered 404",
+                        Kind.HTTP,
+                        server -> server.status("/dist.json", 404),
+                        (server, proxy) ->
+                                options(server)
+                                        .withDistUrl(server.url("/dist.json" + QUERY + FRAGMENT))),
+                new Scenario(
+                        "dist url answered 503 until the attempts end",
+                        Kind.HTTP,
+                        server -> server.status("/dist.json", 503),
+                        (server, proxy) ->
+                                options(server)
+                                        .withDistUrl(server.url("/dist.json" + QUERY + FRAGMENT))),
+                new Scenario(
+                        "dist url refuses the connection",
+                        Kind.NETWORK,
+                        server -> {},
+                        (server, proxy) ->
+                                options(server)
+                                        .withDistUrl(
+                                                "https://localhost:"
+                                                        + closedPort()
+                                                        + "/dist.json"
+                                                        + QUERY
+                                                        + FRAGMENT)),
+                new Scenario(
+                        "location over http",
+                        Kind.NOT_HTTPS,
+                        server ->
+                                server.redirect(
+                                        "/dist.json", "http://localhost:1/x" + locationSuffix),
+                        (server, proxy) -> options(server)),
+                new Scenario(
+                        "location with userinfo",
+                        Kind.URL_CREDENTIALS,
+                        server ->
+                                server.redirect(
+                                        "/dist.json",
+                                        "https://"
+                                                + locationUserinfo
+                                                + "@localhost:1/x"
+                                                + locationSuffix),
+                        (server, proxy) -> options(server)),
+                new Scenario(
+                        "location that is no URL",
+                        Kind.NOT_HTTPS,
+                        server ->
+                                server.redirect(
+                                        "/dist.json",
+                                        "https://exa mple.invalid/x" + locationSuffix),
+                        (server, proxy) -> options(server)),
+                new Scenario(
+                        "more redirects than allowed, each with a secret",
+                        Kind.NETWORK,
+                        server -> chain(server, 6, locationSuffix),
+                        (server, proxy) -> options(server).withDistUrl(server.url("/h0"))),
+                new Scenario(
+                        "mirror answered 404",
+                        Kind.HTTP,
+                        server -> {
+                            server.body("/dist.json", manifestOf(server, "0.7.0"));
+                            server.status("/mirror", 404);
+                        },
+                        (server, proxy) ->
+                                options(server)
+                                        .withMirrorUrl(
+                                                server.url(
+                                                        "/mirror?t=" + SECRET_MIRROR + FRAGMENT))),
+                new Scenario(
+                        "archive url answered 404",
+                        Kind.HTTP,
+                        server -> {
+                            serveArchiveAt(
+                                    server,
+                                    server.url(ARCHIVE_PATH + QUERY + FRAGMENT),
+                                    ROW_DIGEST);
+                            server.status(ARCHIVE_PATH, 404);
+                        },
+                        (server, proxy) -> options(server)),
+                new Scenario(
+                        "archive of another digest",
+                        Kind.CHECKSUM_MISMATCH,
+                        server -> {
+                            serveArchiveAt(
+                                    server,
+                                    server.url(ARCHIVE_PATH + QUERY + FRAGMENT),
+                                    WRONG_DIGEST);
+                            server.body(ARCHIVE_PATH, ARCHIVE);
+                        },
+                        (server, proxy) -> options(server)),
+                new Scenario(
+                        "archive that cannot be extracted",
+                        Kind.ARCHIVE,
+                        server -> {
+                            serveArchiveAt(
+                                    server,
+                                    server.url(ARCHIVE_PATH + QUERY + FRAGMENT),
+                                    sha256(corrupt));
+                            server.body(ARCHIVE_PATH, corrupt);
+                        },
+                        (server, proxy) -> options(server)),
+                new Scenario(
+                        "proxy variable names an https proxy",
+                        Kind.PROXY,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withEnvironment(
+                                                Map.of(
+                                                        "HTTPS_PROXY",
+                                                        "https://bob:"
+                                                                + SECRET_PROXY
+                                                                + "@proxy.invalid:3128"))),
+                new Scenario(
+                        "proxy variable that does not parse",
+                        Kind.PROXY,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withEnvironment(
+                                                Map.of(
+                                                        "HTTPS_PROXY",
+                                                        "http://bob:" + SECRET_PROXY + "@[::1"))),
+                new Scenario(
+                        "proxy variable of another scheme",
+                        Kind.PROXY,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withEnvironment(
+                                                Map.of(
+                                                        "ALL_PROXY",
+                                                        "socks5://bob:"
+                                                                + SECRET_PROXY
+                                                                + "@proxy.invalid:1080"))),
+                new Scenario(
+                        "proxy that refuses the connection",
+                        Kind.NETWORK,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withEnvironment(
+                                                Map.of(
+                                                        "HTTPS_PROXY",
+                                                        "http://bob:"
+                                                                + SECRET_PROXY
+                                                                + "@127.0.0.1:"
+                                                                + closedPort()))),
+                new Scenario(
+                        "proxy that demands Basic",
+                        Kind.PROXY_AUTH,
+                        plain,
+                        (server, proxy) ->
+                                options(server)
+                                        .withEnvironment(
+                                                Map.of(
+                                                        "HTTPS_PROXY",
+                                                        credentialedProxyUrl(proxy)))));
+    }
+
+    /** Collects every text a throwable shows: message, rendering, URL, path, and those of its causes and suppressed. */
+    private static List<String> texts(Throwable root) {
+        List<String> found = new ArrayList<>();
+        IdentityHashMap<Throwable, Boolean> seen = new IdentityHashMap<>();
+        List<Throwable> queue = new ArrayList<>(List.of(root));
+        while (!queue.isEmpty()) {
+            Throwable t = queue.remove(queue.size() - 1);
+            if (seen.put(t, true) != null) {
+                continue;
+            }
+            found.add(String.valueOf(t.getMessage()));
+            found.add(t.toString());
+            found.add(String.valueOf(t.getLocalizedMessage()));
+            if (t instanceof OcxProvisionException p) {
+                found.add(String.valueOf(p.getUrl()));
+                found.add(String.valueOf(p.getPath()));
+                found.add(p.detail());
+                for (Rejection r : p.getRejected()) {
+                    found.add(r.toString());
+                    found.add(r.getReason());
+                }
+            }
+            if (t.getCause() != null) {
+                queue.add(t.getCause());
+            }
+            queue.addAll(List.of(t.getSuppressed()));
+        }
+        return found;
+    }
+
+    private static long secretHits(Throwable root) {
+        return texts(root).stream()
+                .filter(text -> SECRETS.stream().anyMatch(text::contains))
+                .count();
+    }
+
+    private static OcxProvisionException roundTrip(OcxProvisionException value) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(value);
+        }
+        try (ObjectInputStream in =
+                new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            return (OcxProvisionException) in.readObject();
+        }
+    }
+
+    @Test
+    void noSecretInAnyFailurePath() throws Exception {
+        // The positive control: the walk finds a secret in a message, a cause and a suppressed
+        // exception.
+        RuntimeException naive =
+                new RuntimeException(
+                        "failed: " + QUERY, new IllegalArgumentException("https://x/" + FRAGMENT));
+        naive.addSuppressed(new IOException("also " + SECRET_PROXY));
+        assertTrue(secretHits(naive) >= 3, "the walk reaches message, cause and suppressed");
+
+        List<Scenario> scenarios = secretScenarios();
+        assertTrue(scenarios.size() >= 8, "the floor of the scenario list");
+        EnumSet<Kind> kinds = EnumSet.noneOf(Kind.class);
+        for (Scenario scenario : scenarios) {
+            OcxProvisionException e = run(scenario);
+            assertEquals(scenario.kind(), e.getKind(), scenario.name());
+            kinds.add(e.getKind());
+            assertEquals(0, secretHits(e), scenario.name() + ": " + texts(e));
+            OcxProvisionException copy = roundTrip(e);
+            assertEquals(e.getKind(), copy.getKind(), scenario.name());
+            assertEquals(0, secretHits(copy), scenario.name() + " after serialization");
+        }
+        assertTrue(kinds.size() >= 7, "the scenarios reach many kinds: " + kinds);
+
+        // source.json of a download whose archive URL carries a query and a fragment.
+        try (TlsServer server = TlsServer.start().body(ARCHIVE_PATH, ARCHIVE)) {
+            serveArchiveAt(server, server.url(ARCHIVE_PATH + QUERY + FRAGMENT), ROW_DIGEST);
+            TestSmoke smoke = new TestSmoke(true);
+            pastStep9(installer(options(server), smoke));
+            String record = smoke.staged.get(0).sourceJson();
+            assertTrue(record.contains(server.url(ARCHIVE_PATH)), record);
+            for (String secret : SECRETS) {
+                assertFalse(record.contains(secret), record);
+            }
+            assertEquals(
+                    DisplayUrl.of(server.url(ARCHIVE_PATH)),
+                    smoke.staged.get(0).record().orElseThrow().url());
         }
     }
 }
