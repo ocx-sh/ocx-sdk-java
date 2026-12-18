@@ -81,14 +81,14 @@ class Main(unittest.TestCase):
         )
         self.assertEqual([c["env"]["OCX_BINARY_PIN"] for c in calls], ["/store/ocx/ocx", None])
 
-    def test_the_junit_files_of_each_run_are_collected_into_a_directory_of_the_binding(self):
+    def test_the_junit_files_of_each_run_are_collected_flat_under_a_name_of_the_binding(self):
         root, collected = self.root(), []
         (root / run_bindings.RESULTS).mkdir(parents=True)
         (root / "ocx-sdk" / "build" / "test-results" / "test").mkdir()
         with contextlib.redirect_stdout(io.StringIO()):
             run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=lambda argv: collected.append(argv[1]) or 0)
-        junit = root / "target" / "reports" / "junit"
-        self.assertEqual(collected, [str(junit / "ocx"), str(junit / "ocx-previous")])
+        junit = str(root / "target" / "reports" / "junit")
+        self.assertEqual(collected, [junit, junit])
 
     def test_each_run_is_collected_before_the_next_run_starts_and_from_an_emptied_results_directory(self):
         root = self.root()
@@ -96,8 +96,8 @@ class Main(unittest.TestCase):
         events = []
 
         def collect(argv):
-            staged = Path(argv[0]) / run_bindings.RESULTS
-            events.append(("collect", Path(argv[1]).name, sorted(p.name for p in staged.glob("*"))))
+            staged = next((Path(argv[0]) / run_bindings.RESULTS.parent).glob("realBinaryTest-*"))
+            events.append(("collect", staged.name, sorted(p.name for p in staged.glob("*"))))
             return 0
 
         def gradle_writes_the_results(*args, **kwargs):
@@ -114,7 +114,7 @@ class Main(unittest.TestCase):
             run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=collect)
         self.assertEqual(
             events,
-            [("run", []), ("collect", "ocx", ["TEST-1.xml"]), ("run", []), ("collect", "ocx-previous", ["TEST-3.xml"])],
+            [("run", []), ("collect", "realBinaryTest-ocx", ["TEST-1.xml"]), ("run", []), ("collect", "realBinaryTest-ocx-previous", ["TEST-3.xml"])],
         )
 
     def test_a_failing_run_exits_1_and_still_collects_every_binding(self):

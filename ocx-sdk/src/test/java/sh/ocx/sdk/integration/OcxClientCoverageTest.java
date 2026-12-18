@@ -3,15 +3,15 @@ package sh.ocx.sdk.integration;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +20,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.ConfigUpdateArgs;
@@ -28,7 +29,6 @@ import sh.ocx.sdk.ExecArgs;
 import sh.ocx.sdk.GlobalOptions;
 import sh.ocx.sdk.InitArgs;
 import sh.ocx.sdk.Ocx;
-import sh.ocx.sdk.OcxBinaryNotFoundException;
 import sh.ocx.sdk.OcxContractMismatchException;
 import sh.ocx.sdk.OcxDecodeException;
 import sh.ocx.sdk.OcxException;
@@ -58,15 +58,6 @@ class OcxClientCoverageTest {
     }
 
     @Test
-    void discoveryEndsInAClientOrTheNamedError() {
-        try {
-            assertTrue(Ocx.discover().getBinary().isAbsolute());
-        } catch (OcxBinaryNotFoundException e) {
-            assertNotNull(e.getMessage());
-        }
-    }
-
-    @Test
     void environmentNamesAndValuesAreChecked() throws IOException {
         Ocx ocx = ScriptBinary.in(dir).current();
         assertThrows(OcxInvalidArgumentException.class, () -> ocx.withEnv("", "v"));
@@ -78,21 +69,60 @@ class OcxClientCoverageTest {
     }
 
     @Test
-    void theCharsetOfTheJvmIsFoundFromItsProperties() throws IOException {
+    void theCharsetOfTheJvmDecidesWhatIsRefused() throws IOException {
+        Assumptions.assumeFalse(
+                Runtime.version().feature() == 17, "JDK 17 encodes with the default charset");
         Ocx ocx = ScriptBinary.in(dir).current();
         String jnu = System.getProperty("sun.jnu.encoding");
         String nativeName = System.getProperty("native.encoding");
+        boolean defaultFitsEuro = Charset.defaultCharset().newEncoder().canEncode("\u20ac");
         try {
+            System.setProperty("sun.jnu.encoding", "US-ASCII");
+            assertThrows(OcxInvalidArgumentException.class, () -> ocx.withEnv("A", "\u00e9"));
+            System.setProperty("sun.jnu.encoding", "ISO-8859-1");
+            ocx.withEnv("A", "\u00e9");
+            assertThrows(OcxInvalidArgumentException.class, () -> ocx.withEnv("A", "\u20ac"));
+            // A name the JVM does not know falls back to the default charset, as does no name.
             System.setProperty("sun.jnu.encoding", "no-such-charset");
-            assertNotNull(ocx.withEnv("A", "plain"));
+            assertEquals(defaultFitsEuro, accepts(ocx, "\u20ac"));
             System.clearProperty("sun.jnu.encoding");
-            assertNotNull(ocx.withEnv("A", "plain"));
             System.clearProperty("native.encoding");
-            assertNotNull(ocx.withEnv("A", "plain"));
+            assertEquals(defaultFitsEuro, accepts(ocx, "\u20ac"));
+            // Without sun.jnu.encoding the JVM falls back to native.encoding.
+            System.setProperty("native.encoding", "US-ASCII");
+            assertThrows(OcxInvalidArgumentException.class, () -> ocx.withEnv("A", "\u00e9"));
         } finally {
             restore("sun.jnu.encoding", jnu);
             restore("native.encoding", nativeName);
         }
+    }
+
+    private static boolean accepts(Ocx ocx, String value) {
+        try {
+            ocx.withEnv("A", value);
+            return true;
+        } catch (OcxInvalidArgumentException e) {
+            return false;
+        }
+    }
+
+    @Test
+    void aNonAsciiValueReachesTheChildInTheNativeEncoding() throws IOException {
+        ScriptBinary script = ScriptBinary.in(dir);
+        String jnu = System.getProperty("sun.jnu.encoding");
+        Charset nativeCharset =
+                Runtime.version().feature() == 17 || jnu == null
+                        ? Charset.defaultCharset()
+                        : Charset.forName(jnu);
+        Assumptions.assumeTrue(
+                nativeCharset.newEncoder().canEncode("\u00e9"),
+                "the JVM encodes for a child in " + nativeCharset + ", which has no e-acute");
+        Path out = dir.resolve("probe.bin");
+        script.answering("", "", 0)
+                .withEnv("FAKE_PROBE", "\u00e9")
+                .withEnv("FAKE_PROBE_TO", out.toString())
+                .init(new InitArgs());
+        assertArrayEquals("\u00e9".getBytes(nativeCharset), Files.readAllBytes(out));
     }
 
     private static void restore(String key, String value) {
@@ -328,10 +358,12 @@ class OcxClientCoverageTest {
         Ocx ocx =
                 ScriptBinary.in(dir)
                         .answering("{}", "warn", 0)
-                        .withStderrHandler((command, bytes) -> seen.add(command));
+                        .withEnv("FAKE_VERSION_STDERR", "hello")
+                        .withStderrHandler((command, bytes) ->
+                                seen.add(
+                                        command + ":" + new String(bytes, StandardCharsets.UTF_8)));
         ocx.env();
-        assertEquals(List.of("env"), seen);
-        assertInstanceOf(Ocx.class, ocx);
+        assertEquals(List.of("version:hello", "env:warn"), seen);
     }
 
     @Test

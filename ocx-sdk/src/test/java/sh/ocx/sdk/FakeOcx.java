@@ -160,6 +160,26 @@ public final class FakeOcx {
         return new ProcessBuilder(line).inheritIO().start();
     }
 
+    /**
+     * The output of a child that has ended: drains on a thread so that the bound can fire, and destroys the child and
+     * fails when it does not end within {@code seconds}.
+     */
+    public static byte[] boundedOutput(Process process, long seconds) throws Exception {
+        java.util.concurrent.CompletableFuture<byte[]> out =
+                java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return process.getInputStream().readAllBytes();
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
+        if (!process.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            org.junit.jupiter.api.Assertions.fail("the child did not end within " + seconds + " s");
+        }
+        return out.get(seconds, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     static String javaBinary() {
         return Path.of(System.getProperty("java.home"), "bin", "java").toString();
     }
@@ -171,17 +191,21 @@ public final class FakeOcx {
         Thread.sleep(PATIENCE_MILLIS);
     }
 
-    /** Ends the process by SIGKILL, so the parent sees a signal exit; where there is no signal, a plain exit. */
-    private static void selfKill() throws Exception {
+    /**
+     * Ends the process with status 137, which is how a parent sees a SIGKILL (128 plus 9). A JVM cannot kill itself:
+     * {@code ProcessHandle.current().destroyForcibly()} throws, so this needs no external {@code kill}. Windows
+     * has no signal exit and gets status 1.
+     */
+    private static void selfKill() {
         System.err.print("dying\n");
         System.err.flush();
-        if (System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win")) {
-            Runtime.getRuntime().halt(1);
-        }
-        new ProcessBuilder("kill", "-9", Long.toString(ProcessHandle.current().pid()))
-                .start()
-                .waitFor();
-        Thread.sleep(PATIENCE_MILLIS);
+        Runtime.getRuntime()
+                .halt(
+                        System.getProperty("os.name")
+                                        .toLowerCase(java.util.Locale.ROOT)
+                                        .contains("win")
+                                ? 1
+                                : 137);
     }
 
     /** The command is a mode argument, the path of the command as the real binary prints it, never the argv words. */
