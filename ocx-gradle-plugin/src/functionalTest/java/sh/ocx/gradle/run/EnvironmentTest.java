@@ -84,9 +84,8 @@ class EnvironmentTest {
         Set<String> declared = new TreeSet<>(Set.of("PATH", "FIXTURE_MARK", SET, PASSED));
         if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
             // Windows names have no case: the tool reports them upper-case, so both sides are
-            // folded. The JDK adds
-            // SystemRoot to every child it starts on Windows (CI run 50357645224), so it is not a
-            // leaked variable.
+            // folded. The JDK adds SystemRoot to every child it starts on Windows, so it is not
+            // a leaked variable.
             EnvRules.windowsBase().forEach(name -> declared.add(name.toUpperCase(Locale.ROOT)));
             declared.add("SYSTEMROOT");
             Set<String> folded = new TreeSet<>();
