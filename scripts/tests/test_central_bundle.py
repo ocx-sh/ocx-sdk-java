@@ -1,7 +1,11 @@
-"""Tests of `central_bundle.py`: the file-set rule (C-508) and the checksum rule (C-510) over the synthetic repository."""
+"""Tests of `central_bundle.py`: the file-set, checksum, POM, signature and pack rules over the synthetic repository."""
 import contextlib
+import hashlib
 import io
+import os
+import shutil
 import tempfile
+import zipfile
 import unittest
 from pathlib import Path
 
@@ -290,6 +294,186 @@ class CommandTest(TreeCase):
         self.assertEqual(code, 1)
         self.assertGreaterEqual(len(lines), 2)
         self.assertEqual(lines, sorted(lines))
+
+
+def run_main(*argv: str) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = cb.main(list(argv))
+    return code, out.getvalue(), err.getvalue()
+
+
+class UnsignedSignatureTest(TreeCase):
+    def test_unsigned_tree_passes_without_key(self) -> None:
+        self.assertEqual(cb.check_signatures(self.root, None), [])
+
+    def test_garbage_asc_fails_without_key(self) -> None:
+        cf.add_file(self.path("ocx-sdk", ".pom.asc"), b"not a signature\n")
+        found = cb.check_signatures(self.root, None)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("ocx-sdk-1.2.3.pom.asc", found[0])
+
+    def test_unreadable_key_file_exits_two_with_one_line(self) -> None:
+        code, out, err = run_main("check", str(self.root), "--version", VERSION, "--public-key", str(self.root / "no-such-key.asc"))
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+        self.assertIn("no-such-key.asc", err)
+
+
+@unittest.skipUnless(cf.gpg_available(), "gpg is not installed")
+class SignatureTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls._tmp.cleanup)
+        cls.signer = cf.Signer("first")
+        cls.addClassCleanup(cls.signer.close)
+        cls.other = cf.Signer("second")
+        cls.addClassCleanup(cls.other.close)
+        cls.template = cf.build_repo(Path(cls._tmp.name) / "template", VERSION, cls.signer)
+        cls.key = Path(cls._tmp.name) / "public.asc"
+        cls.key.write_text(cls.signer.public_key())
+
+    def setUp(self) -> None:
+        self._work = tempfile.TemporaryDirectory()
+        self.addCleanup(self._work.cleanup)
+        self.root = Path(self._work.name) / "repo"
+        shutil.copytree(self.template, self.root)
+
+    def path(self, artifact: str, suffix: str) -> Path:
+        return cf.file_path(self.root, artifact, VERSION, suffix)
+
+    def test_signed_tree_passes_the_command(self) -> None:
+        self.assertEqual(cb.check_signatures(self.root, self.key), [])
+        self.assertEqual(run_main("check", str(self.root), "--version", VERSION, "--public-key", str(self.key)), (0, "", ""))
+
+    def test_dropped_asc_names_the_file(self) -> None:
+        cf.drop(self.path("ocx-sdk", ".jar.asc"))
+        found = cb.check_signatures(self.root, self.key)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("ocx-sdk-1.2.3.jar", found[0])
+        self.assertIn("no signature", found[0])
+
+    def test_unsigned_tree_names_every_deployed_file(self) -> None:
+        for asc in self.root.rglob("*.asc*"):
+            asc.unlink()
+        found = cb.check_signatures(self.root, self.key)
+        self.assertGreaterEqual(len(cf.deployed_files(self.root)), 8)
+        self.assertEqual(len(found), len(cf.deployed_files(self.root)), found)
+
+    def test_signature_of_another_key_is_named(self) -> None:
+        cf.swap_signature(self.path("ocx-sdk", ".pom"), self.other)
+        found = cb.check_signatures(self.root, self.key)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("ocx-sdk-1.2.3.pom", found[0])
+        self.assertIn("does not verify", found[0])
+
+    def test_changed_file_does_not_verify(self) -> None:
+        self.path("ocx-sdk", ".module").write_bytes(b"{}")
+        found = cb.check_signatures(self.root, self.key)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("does not verify", found[0])
+
+    def test_allow_unsigned_passes_unsigned_and_well_formed_signatures(self) -> None:
+        cf.drop(self.path("ocx-sdk", ".jar.asc"))
+        cf.swap_signature(self.path("ocx-sdk", ".pom"), self.other)
+        self.assertEqual(cb.check_signatures(self.root, None), [])
+        self.assertEqual(run_main("check", str(self.root), "--version", VERSION, "--allow-unsigned")[0], 0)
+
+    def test_allow_unsigned_still_fails_a_bad_asc(self) -> None:
+        self.path("ocx-sdk", ".jar.asc").write_text("garbage\n")
+        found = cb.check_signatures(self.root, None)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("ocx-sdk-1.2.3.jar.asc", found[0])
+        self.assertEqual(run_main("check", str(self.root), "--version", VERSION, "--allow-unsigned")[0], 1)
+
+    def test_key_file_without_a_key_exits_two(self) -> None:
+        bad = self.root.parent / "bad-key.asc"
+        bad.write_text("not a key\n")
+        code, out, err = run_main("check", str(self.root), "--version", VERSION, "--public-key", str(bad))
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class PackTest(TreeCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self._out = tempfile.TemporaryDirectory()
+        self.addCleanup(self._out.cleanup)
+
+    def pack(self, name: str = "bundle.zip") -> Path:
+        return cb.pack(self.root, VERSION, Path(self._out.name) / "out" / name)
+
+    def test_default_output_path(self) -> None:
+        self.assertEqual(cb.default_out(VERSION), Path("build/central-bundle/ocx-sdk-1.2.3-central-bundle.zip"))
+
+    def test_two_packs_are_byte_identical(self) -> None:
+        first = self.pack("a.zip")
+        for path in self.root.rglob("*"):
+            os.utime(path, (1_000_000_000, 1_000_000_000))
+        second = self.pack("b.zip")
+        self.assertEqual(sha256(first), sha256(second))
+
+    def test_entries_are_sorted_stamped_and_rooted(self) -> None:
+        cf.add_file(self.root / "sh/ocx/ocx-sdk/maven-metadata.xml")
+        cf.add_file(self.root / "sh/ocx/ocx-sdk/maven-metadata.xml.sha1")
+        with zipfile.ZipFile(self.pack()) as archive:
+            infos = archive.infolist()
+        names = [i.filename for i in infos]
+        self.assertEqual(names, sorted(names))
+        self.assertGreaterEqual(len(names), 20)
+        self.assertTrue(all(n.startswith("sh/ocx/") for n in names), names)
+        self.assertFalse([n for n in names if "maven-metadata" in n or n.startswith("build/")], names)
+        for info in infos:
+            self.assertEqual(info.date_time, (2010, 1, 1, 0, 0, 0), info.filename)
+            self.assertEqual(info.external_attr >> 16, 0o644, info.filename)
+            self.assertEqual(info.compress_type, zipfile.ZIP_DEFLATED, info.filename)
+            self.assertEqual(info.create_system, 3, info.filename)
+
+    def test_entries_hold_the_file_bytes(self) -> None:
+        with zipfile.ZipFile(self.pack()) as archive:
+            self.assertEqual(archive.read("sh/ocx/ocx-sdk/1.2.3/ocx-sdk-1.2.3.pom"), self.path("ocx-sdk", ".pom").read_bytes())
+
+    def test_second_version_is_refused(self) -> None:
+        cf.add_file(self.root / "sh/ocx/ocx-sdk/0.0.1/ocx-sdk-0.0.1.pom")
+        with self.assertRaisesRegex(ValueError, "0.0.1"):
+            self.pack()
+
+    def test_unexpected_coordinate_is_refused(self) -> None:
+        cf.add_file(self.root / "sh/ocx/ocx-extra/1.2.3/ocx-extra-1.2.3.pom")
+        with self.assertRaisesRegex(ValueError, "ocx-extra"):
+            self.pack()
+
+    def test_file_outside_the_group_path_is_refused(self) -> None:
+        cf.add_file(self.root / "build/staging/x.txt")
+        with self.assertRaisesRegex(ValueError, "build/staging/x.txt"):
+            self.pack()
+
+    def test_refused_pack_writes_nothing(self) -> None:
+        cf.add_file(self.root / "sh/ocx/ocx-sdk/0.0.1/ocx-sdk-0.0.1.pom")
+        out = Path(self._out.name) / "out" / "bundle.zip"
+        code, _, err = run_main("pack", str(self.root), "--version", VERSION, "--out", str(out))
+        self.assertEqual(code, 1)
+        self.assertIn("0.0.1", err)
+        self.assertFalse(out.exists())
+
+    def test_check_gives_the_same_findings_over_zip_and_directory(self) -> None:
+        cf.corrupt(self.path("ocx-sdk", ".jar"))
+        cf.drop(self.path("ocx-sdk", "-sources.jar"))
+        archive = self.pack()
+        args = ("--version", VERSION, "--allow-unsigned")
+        by_dir = run_main("check", str(self.root), *args)
+        by_zip = run_main("check", str(archive), *args)
+        self.assertEqual(by_dir[0], 1)
+        self.assertGreaterEqual(len(by_dir[1].splitlines()), 5)
+        self.assertEqual(by_zip, by_dir)
+
+    def test_clean_zip_passes(self) -> None:
+        self.assertEqual(run_main("check", str(self.pack()), "--version", VERSION, "--allow-unsigned"), (0, "", ""))
 
 
 if __name__ == "__main__":

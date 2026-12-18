@@ -8,8 +8,9 @@ Usage:
 `check` reads a staging repository or a bundle zip and prints one `path: message` line per finding, sorted. It checks the
 file set (C-508), the POM rule (C-509), the checksums (C-510), the signatures (C-511) and the cross-checks of POM and
 module metadata (C-512). `pack` writes the reproducible bundle zip (C-513). Exit status: 0 clean, 1 findings, 2 usage.
-The file-set, checksum and POM rules are in place; the other rules and `pack` print `not implemented: P1` until their
-step lands.
+A signature is verified with `gpg --verify` in a temporary home that is deleted afterwards. With `--allow-unsigned`
+there is no key: a missing `.asc` passes and an `.asc` passes when gpg reads it as a signature (it reports the key as
+unknown), so an `.asc` of broken armor is still a finding.
 
 Sources read on 2026-12-18:
 - https://central.sonatype.org/publish/requirements/ : a jar-packaged component needs the POM, the jar, `-sources.jar`
@@ -26,17 +27,23 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-NOT_IMPLEMENTED = "not implemented: P1"
 DEFAULT_EXPECTED = ["sh.ocx:ocx-sdk", "sh.ocx:ocx-gradle-plugin", "sh.ocx:sh.ocx.gradle.plugin"]
 METADATA = "maven-metadata.xml"
 JAR_SUFFIXES = (".jar", "-sources.jar", "-javadoc.jar", ".module")
 REQUIRED_CHECKSUMS = ("md5", "sha1")
 OPTIONAL_CHECKSUMS = ("sha256", "sha512")
 POM_NS = "{http://maven.apache.org/POM/4.0.0}"
+GROUP_PATH = "sh/ocx/"
+ZIP_STAMP = (2010, 1, 1, 0, 0, 0)
+ZIP_MODE = 0o644
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -208,14 +215,105 @@ def _cross_checks(project: ET.Element, group: str, artifact: str, version: str, 
     return found
 
 
+class KeyFileError(Exception):
+    """The public key file is unreadable or holds no key (usage error, exit 2)."""
+
+
+def _gpg(home: Path, *args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["gpg", "--homedir", str(home), "--no-default-keyring", "--keyring", str(home / "pub.kbx"), "--no-tty", "--batch", *args],
+        input=stdin,
+        capture_output=True,
+        check=False,
+    )
+
+
 def check_signatures(root: Path, public_key: Path | None) -> list[str]:
-    """Return the findings of the signature rule (C-511); `None` skips the expectation of an `.asc`."""
-    raise NotImplementedError(NOT_IMPLEMENTED)
+    """Return the findings of the signature rule (C-511); `None` skips the expectation of an `.asc`.
+
+    With a key, every deployed file needs an `.asc` that verifies against it. Without one, an `.asc` passes when gpg
+    reads it as a signature of an unknown key. Raises `KeyFileError` when the key file cannot be used.
+    """
+    key = None
+    if public_key is not None:
+        try:
+            key = public_key.read_bytes()
+        except OSError as error:
+            raise KeyFileError(f"cannot read public key {public_key}: {error.strerror or error}") from error
+    findings = []
+    signatures = []
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and not _is_checksum(p) and not _is_metadata(p)):
+        if path.suffix == ".asc":
+            signatures.append(path)
+            if not path.with_suffix("").is_file():
+                findings.append(f"{_rel(root, path)}: signature of a file that is not deployed")
+        elif key is not None and not path.with_name(path.name + ".asc").is_file():
+            findings.append(f"{_rel(root, path)}: no signature (.asc)")
+    if not signatures or not shutil.which("gpg"):
+        if signatures:
+            raise KeyFileError("gpg is not installed")
+        return findings
+    home = Path(tempfile.mkdtemp(prefix="central-bundle-gpg-"))
+    try:
+        home.chmod(0o700)
+        if key is not None:
+            imported = _gpg(home, "--import", stdin=key)
+            if imported.returncode != 0:
+                raise KeyFileError(f"public key {public_key} holds no usable key")
+        for signature in signatures:
+            if not signature.with_suffix("").is_file():
+                continue
+            done = _gpg(home, "--status-fd", "1", "--verify", str(signature), str(signature.with_suffix("")))
+            unknown_key = b"NO_PUBKEY" in done.stdout and b"NODATA" not in done.stdout
+            if done.returncode != 0 and not (key is None and unknown_key):
+                findings.append(f"{_rel(root, signature)}: signature does not verify")
+    finally:
+        subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True, check=False)
+        shutil.rmtree(home, ignore_errors=True)
+    return findings
+
+
+def default_out(version: str) -> Path:
+    return Path("build/central-bundle") / f"ocx-sdk-{version}-central-bundle.zip"
 
 
 def pack(root: Path, version: str, out: Path) -> Path:
-    """Write the reproducible bundle zip of one version (C-513) and return its path."""
-    raise NotImplementedError(NOT_IMPLEMENTED)
+    """Write the reproducible bundle zip of one version (C-513) and return its path.
+
+    Raises `ValueError` with one line per problem when the repository holds another version, an unexpected coordinate
+    or a file outside the coordinate directories under `sh/ocx/`; nothing is written then.
+    """
+    problems = []
+    allowed, refused = set(), set()
+    for group, artifact, directory in iter_coordinates(root, version):
+        if directory.name != version:
+            problems.append(f"{_rel(root, directory)}: version {directory.name} is not {version}")
+        elif f"{group}:{artifact}" not in DEFAULT_EXPECTED:
+            problems.append(f"{_rel(root, directory)}: unexpected coordinate {group}:{artifact}")
+        else:
+            allowed.add(directory)
+            continue
+        refused.add(directory)
+    files = sorted(p for p in root.rglob("*") if p.is_file() and not _is_metadata(p))
+    for path in files:
+        name = _rel(root, path)
+        if path.parent in refused:
+            continue
+        if path.parent not in allowed:
+            problems.append(f"{name}: not in a coordinate directory of {version}")
+        elif not name.startswith(GROUP_PATH):
+            problems.append(f"{name}: outside {GROUP_PATH}")
+    if problems:
+        raise ValueError("\n".join(sorted(problems)))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        for path in sorted(files, key=lambda p: _rel(root, p)):
+            info = zipfile.ZipInfo(_rel(root, path), date_time=ZIP_STAMP)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = ZIP_MODE << 16
+            archive.writestr(info, path.read_bytes())
+    return out
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -235,13 +333,35 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def run_check(root: Path, args: argparse.Namespace) -> list[str]:
+    key = args.public_key
+    findings = check_file_set(root, args.version, args.expect or DEFAULT_EXPECTED) + check_checksums(root) + check_poms(root, args.version)
+    return sorted(findings + check_signatures(root, key))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.command != "check" or not args.target.is_dir():
-        print(NOT_IMPLEMENTED, file=sys.stderr)
-        return 1
-    expected = args.expect or DEFAULT_EXPECTED
-    findings = sorted(check_file_set(args.target, args.version, expected) + check_checksums(args.target) + check_poms(args.target, args.version))
+    if args.command == "pack":
+        try:
+            out = pack(args.repo, args.version, args.out or default_out(args.version))
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 1
+        print(out)
+        return 0
+    try:
+        if args.target.is_file():
+            with tempfile.TemporaryDirectory(prefix="central-bundle-") as tmp, zipfile.ZipFile(args.target) as archive:
+                archive.extractall(tmp)
+                findings = run_check(Path(tmp), args)
+        elif args.target.is_dir():
+            findings = run_check(args.target, args)
+        else:
+            print(f"no such repository or zip: {args.target}", file=sys.stderr)
+            return 2
+    except (KeyFileError, zipfile.BadZipFile) as error:
+        print(str(error) or "not a zip file", file=sys.stderr)
+        return 2
     for line in findings:
         print(line)
     return 1 if findings else 0
