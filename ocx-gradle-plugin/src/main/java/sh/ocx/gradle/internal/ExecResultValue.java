@@ -1,13 +1,13 @@
 package sh.ocx.gradle.internal;
 
+import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxExecResult;
+import sh.ocx.gradle.OcxToolException;
 
 /**
  * The content-equal result of a tool run. Gradle compares a recomputed value-source result with the stored one by
- * {@code equals}, so the class overrides {@code equals} and {@code hashCode} by content (P2).
+ * {@code equals}, so the class overrides {@code equals} and {@code hashCode} by content.
  */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 public final class ExecResultValue implements OcxExecResult {
     private static final long serialVersionUID = 1L;
 
@@ -38,6 +38,28 @@ public final class ExecResultValue implements OcxExecResult {
 
     @Override
     public OcxExecResult assertNormalExitValue() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        if (exitValue != 0) {
+            throw new OcxToolException(
+                    "The tool finished with non-zero exit value " + exitValue + ".",
+                    exitValue,
+                    "",
+                    "");
+        }
+        return this;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof ExecResultValue result && result.exitValue == exitValue;
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(exitValue);
+    }
+
+    @Override
+    public String toString() {
+        return "ExecResultValue[exitValue=" + exitValue + "]";
     }
 }

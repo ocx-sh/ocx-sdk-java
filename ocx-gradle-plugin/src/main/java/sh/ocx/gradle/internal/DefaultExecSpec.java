@@ -3,110 +3,140 @@ package sh.ocx.gradle.internal;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxExecSpec;
 
-/** The mutable settings of one service call. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
+/**
+ * The mutable settings of one service call. The collections it returns are live, as the ones of Gradle's {@code
+ * ExecSpec} are, so {@link ExecRunner} checks the variable names again when it runs the call.
+ */
 public final class DefaultExecSpec implements OcxExecSpec {
+    private @Nullable String executable;
+    private final List<String> args = new ArrayList<>();
+    private final Map<String, String> environment = new LinkedHashMap<>();
+    private final Set<String> passEnvironment = new LinkedHashSet<>();
+    private File workingDir = new File(System.getProperty("user.dir", ".")).getAbsoluteFile();
+    private InputStream standardInput = InputStream.nullInputStream();
+    private OutputStream standardOutput = OutputStream.nullOutputStream();
+    private OutputStream errorOutput = OutputStream.nullOutputStream();
+    private boolean ignoreExitValue;
+
     /** Creates an empty spec. */
     public DefaultExecSpec() {}
 
     @Override
     public String getExecutable() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        String name = executable;
+        if (name == null) {
+            throw new IllegalStateException(
+                    "executable is not set: set it in the spec, or use a launcher with exactly one binding");
+        }
+        return name;
     }
 
     @Override
     public void setExecutable(String executable) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        this.executable = Objects.requireNonNull(executable, "executable");
     }
 
     @Override
     public List<String> getArgs() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return args;
     }
 
     @Override
     public OcxExecSpec args(Object... args) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return args(List.of(args));
     }
 
     @Override
     public OcxExecSpec args(Iterable<?> args) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        for (Object arg : args) {
+            this.args.add(String.valueOf(Objects.requireNonNull(arg, "an argument")));
+        }
+        return this;
     }
 
     @Override
     public Map<String, String> getEnvironment() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return environment;
     }
 
     @Override
     public OcxExecSpec environment(String name, Object value) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        EnvRules.checkEnvironmentName(name);
+        environment.put(name, String.valueOf(Objects.requireNonNull(value, "value")));
+        return this;
     }
 
     @Override
     public Set<String> getPassEnvironment() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return passEnvironment;
     }
 
     @Override
     public OcxExecSpec passEnvironment(String... names) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        for (String name : names) {
+            EnvRules.checkPassName(name);
+            passEnvironment.add(name);
+        }
+        return this;
     }
 
     @Override
     public File getWorkingDir() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return workingDir;
     }
 
     @Override
     public void setWorkingDir(File dir) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        this.workingDir = Objects.requireNonNull(dir, "dir").getAbsoluteFile();
     }
 
     @Override
     public InputStream getStandardInput() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return standardInput;
     }
 
     @Override
     public void setStandardInput(InputStream in) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        this.standardInput = Objects.requireNonNull(in, "in");
     }
 
     @Override
     public OutputStream getStandardOutput() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return standardOutput;
     }
 
     @Override
     public void setStandardOutput(OutputStream out) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        this.standardOutput = Objects.requireNonNull(out, "out");
     }
 
     @Override
     public OutputStream getErrorOutput() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return errorOutput;
     }
 
     @Override
     public void setErrorOutput(OutputStream err) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        this.errorOutput = Objects.requireNonNull(err, "err");
     }
 
     @Override
     public boolean isIgnoreExitValue() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return ignoreExitValue;
     }
 
     @Override
     public void setIgnoreExitValue(boolean ignore) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        this.ignoreExitValue = ignore;
     }
 }
