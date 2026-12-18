@@ -36,6 +36,8 @@ ocx exec -- task setup
 ocx exec -- task verify
 ```
 
+The owner cuts a release by the steps in [`RELEASING.md`](RELEASING.md).
+
 ## License
 
 Apache-2.0. See `LICENSE`.
