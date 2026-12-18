@@ -51,3 +51,8 @@ The commit command of the wave takes one `-m`, so the commit body that CW.1 to C
   surface test of P6 has to assert the four reserved names.
 - `CHANGELOG.md` is written by git-cliff and was not touched.
 - The throwaway key of the signed run was made with `gpg --batch` in a temporary `GNUPGHOME` and deleted after the run.
+
+## Runs that are not on record
+
+- windows: not run. macos: not run. This machine is Linux; the dispatched `verify-deep` covers both.
+- `release.yml`: never dispatched, by decision of 2026-12-18. The owner makes the first dispatch with `dry_run` true.

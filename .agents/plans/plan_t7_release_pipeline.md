@@ -2,11 +2,11 @@
 
 ## Status
 
-- State:   executing
+- State:   review
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
-- Next:    /hex-execute .agents/plans/plan_t7_release_pipeline.md
+- Next:    the closing review of the program (T9)
 - Program: .agents/plans/program_java_sdk_bootstrap.md · Track: T7
 - Feature-branch: hex/plan-t7-release-pipeline
 
@@ -479,7 +479,7 @@ Starts after P1 to P5 have merged. Hub files change only here and in the wave.
 - [ ] Integration gate (concurrent with the review): `ocx exec -- task verify` green; `ocx exec -- task release:dry-run` green; `ocx exec -- task ci:deep` green on this machine
 - [ ] `/hex-review` over the landed range
 - [ ] The orchestrator pushes to `main`, watches `verify-basic` (a job that failed on infrastructure is rerun once, any second red is reproduced locally), then: dispatches `verify-deep` on `main` (`gh workflow run verify-deep.yml --ref main`), watches it to the end on the three operating systems, and records the run URL in `.agents/plans/t7_release_evidence.md`; a red leg is reproduced locally and fixed in this track, then the dispatch repeats
-- [ ] The orchestrator dispatches `release.yml` on `main` with `dry_run` true and `version` equal to the `gradle.properties` version, watches it, and records the run URL in the same file; a red `verify` job is fixed in this track. The dispatch is the dry run of the mandate; it holds no secret and starts no publish job
+- [ ] Not done, decided 2026-12-18: the owner makes this dispatch (see the Review record). The orchestrator dispatches `release.yml` on `main` with `dry_run` true and `version` equal to the `gradle.properties` version, watches it, and records the run URL in the same file; a red `verify` job is fixed in this track. The dispatch is the dry run of the mandate; it holds no secret and starts no publish job
 - [ ] Documentation updates
   - Update: `AGENTS.md`, `README.md`, `CHANGELOG.md`, `agentic/rules/java-library.md` (P6.3). Hand `RELEASING.md` to T6 as a page to link from the site (the page is `runbook` type, not a site page), and the hand-offs of Notes to the orchestrator.
 
@@ -562,3 +562,16 @@ No library or plugin dependency enters the default build: the dependency gate st
 - Owner acts (also the content of `RELEASING.md`): verify the namespace `sh.ocx` in the Central Portal with a DNS TXT record on `ocx.sh`; create the Portal user token; check Maven Central's publisher tiers for a commercial-nature artifact before the first publish; generate the signing key and publish its public half to a keyserver; create the GitHub environments `maven-central` and `gradle-plugin-portal` with required reviewers and a `main` branch rule, and add their secrets; create the Plugin Portal account and key and check once that the plugin id `sh.ocx` is free (GRADLE-PLUG-19; the first publish enters manual review); keep CODEOWNERS review and the environment reviewers as the two controls over code that holds secrets; run `task release:prepare`, review, tag `v<version>`, dispatch the dry run, then dispatch with `dry_run` false and `publishing_type` `USER_MANAGED`, publish the deployment in the Portal, and run `task release:publish-plugin` locally (from the second release on, `AUTOMATIC` runs both jobs); if `publish-plugin-portal` fails after Central is `PUBLISHED`, re-run the failed job and never re-dispatch; after the release set `ocx-sdk.api-baseline` and `ocx-gradle-plugin.api-baseline` to the released version.
 - Plan-time facts verified: the Rust SDK's `release.yml` and `release.taskfile.yml`; the conventions template renders no release workflow and `repo_workflows` is false here; `baseline:check` tolerates a repo-owned `release.yml` in the Rust SDK; `gpg` is installed on this machine and `xmllint` and Maven are not (the validator uses `xml.etree`); the catalog has no GnuPG, Maven or Gradle package.
 - Plan-time facts not verified: the exact spelling of the plugin-publish `compatibility` block and of `--validate-only` behaviour offline; the Portal's treatment of `maven-metadata.xml`; whether Gradle writes checksums for `.asc` files in every version (the fixture and P1.4's real-tree run settle it); the names T3 and T5 gave their tasks beyond those the plans state, which the builders read from the tree.
+
+## Review record
+
+Two review rounds ran on this track, the limit of the goal loop.
+
+- Round 1 read the whole track with five seats and confirmed 26 of 31 findings: 5 security, 8 functional, 3 checks that could not fail, the rest records and nits. All are fixed, each with a check that was seen to fail.
+- Security fixes of round 1: the uploader follows no redirect, so the token never reaches a second URL. A version input is checked in the first step of every job, and the release taskfile quotes every caller value. The publish jobs restore no cache. The trust of one PGP key is narrowed from a group to two exact coordinates. The packer refuses a symbolic link.
+- Hardening adopted beyond the plan: a base URL that is not loopback must name the host `central.sonatype.com`, which is stricter than C-514. The signed Gradle call runs without the configuration cache.
+- Round 2 read only the fixes with three seats and confirmed 8 findings: 2 functional, the rest checks and records. All are fixed. The dry run now proves that the signed call writes no configuration cache entry, and that `apiCompat` runs before the first sign task.
+- Integration gate on the final tree: `task verify` exits 0 and `task release:dry-run` prints its PASSED line.
+- Not done: `release.yml` was never dispatched, not even with `dry_run` true. A workflow that releases is outside what the orchestrator may start, so the owner makes the first dispatch. The dry run itself is proven by `task release:dry-run` locally and inside the deep tier in CI.
+- Not run on this machine: macOS and Windows. There the dry run prints its skip line, and only the dispatched `verify-deep` shows it.
+- Left as they are: `release:prepare` of the template-owned baseline taskfile splices `VERSION` unquoted, and its sub-tasks check the value. Nothing checks the form of `SIGNING_KEY_ID` before Gradle does.
