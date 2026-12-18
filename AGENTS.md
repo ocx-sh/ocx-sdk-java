@@ -92,7 +92,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `docs:clean`: removes the generated site content, the Markdown twins of the API pages, the build output and the audit reports.
 - `docs:record`: records one terminal cast of `scripts/recordings` with asciinema. It is part of no gate, and a recording is never edited by hand.
 - `docs:render`: renders the GIF of one committed cast with agg; `DOCS_FONT_DIR` names a font directory when the machine has no monospace font. It is part of no gate.
-- `test:docs`: runs `:ocx-docs-examples:docsTest` on Temurin 17 against the `ocx` binary of `test:binary BINDING=ocx`, and collects the JUnit XML. The mirror example `ProvideMirror` downloads that binary from a local https server (`LoopbackDist` under `src/test/java/docs/support`, a certificate made with `keytool`); `docsTest` blanks the proxy variables so the loopback request stays local, and points `XDG_CACHE_HOME` and `LOCALAPPDATA` below the build directory so the adopt example leaves the real cache alone.
+- `test:docs`: runs `:ocx-docs-examples:docsTest` on Temurin 17 against the `ocx` binary of `test:binary BINDING=ocx`, and collects the JUnit XML. The mirror example `ProvideMirror` downloads that binary from a local https server (`LoopbackDist` under `src/test/java/docs/support`, a certificate made with `keytool`); `docsTest` blanks the proxy variables so the loopback request stays local, and points `XDG_CACHE_HOME` and `LOCALAPPDATA` below the build directory so the adopt example leaves the real cache alone on Linux and Windows. macOS reads `HOME`, which the task leaves alone.
 
 ## Release
 

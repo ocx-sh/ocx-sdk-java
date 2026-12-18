@@ -98,3 +98,32 @@ Each round reviews the whole tree with nine seats and one verifier per seat. The
 - The fixes of round 2 are the commits [`673c7e5`](https://github.com/ocx-sh/ocx-sdk-java/commit/673c7e5), [`01608a0`](https://github.com/ocx-sh/ocx-sdk-java/commit/01608a0) and [`8a29f0a`](https://github.com/ocx-sh/ocx-sdk-java/commit/8a29f0a).
 - Round 3, on [`aa9e5e0`](https://github.com/ocx-sh/ocx-sdk-java/commit/aa9e5e0): 7 findings, 6 confirmed, none functional and none security, so the loop ends here. The six are one contract finding, one docs finding and four nits. The matrix check now requires a Linux deep row for every Gradle line, and `Session.withVar` and `withSecret` refuse a null. The fixes are the commit [`e016721`](https://github.com/ocx-sh/ocx-sdk-java/commit/e016721). It also makes `ProjectDirTest` compare real paths: that test failed on macOS and Windows in [run 50373130009](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50373130009).
 - The site deploy: [#3](https://github.com/ocx-sh/ocx-sdk-java/pull/3) pinned the deploy action by hand at the website commit that holds the claim, and the deploy passed in [run 50378268934](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50378268934). The file is template-owned, so `baseline:check` failed. [ocx-sh/conventions#45](https://github.com/ocx-sh/conventions/pull/45) puts the same pin into the template, and `copier:update` with `--vcs-ref` moves this repository to that commit. The workflows therefore pin the setup action at an untagged conventions commit with the comment `v0`, and `release.yml` follows, because a test compares its pins with the verify workflows.
+
+## Owner feedback
+
+The owner read the published site on 2026-12-18 and sent eleven remarks. This section records what each one became. The work landed as one chunk after the closing review.
+
+- One language switch. Eleven pages are MDX and show an example once, in a tab group with the sync key `lang` and the labels Java, Kotlin, Groovy. `doc_facts.py tabs` holds the key and the labels.
+- Indented fences. `doc_examples_jvm.py --verbatim` removes the common indent of a source region and fails on a fence that keeps one. The theme gained the same step for every site in [ocx-sh/website#67](https://github.com/ocx-sh/website/pull/67).
+- Groovy colours. An injection grammar colours call and type names. It lives in `site/src/groovy-injection.mjs` until a theme release carries the one of [ocx-sh/website#67](https://github.com/ocx-sh/website/pull/67).
+- The `groups` comment. The snippet says that a group is a table of `ocx.toml`, and that a named group does not add the top-level tools.
+- Recordings. The library quickstart recording is removed. The cache recording starts collapsed on the cache concept page. A collapsed player loads on click, so no page needs a script cap any more.
+- Caching. `docs/concepts/plugin-cache.mdx` states what enters the key, where the tool comes from, what a remote cache carries and how strict the model is. `ChainTest` proves the chain of two tasks and the miss after a lock edit for another tool.
+- Task names. `ocxLock` stays: Gradle has no separator inside a task name.
+- The project file. `OcxToolSpec.projectFile` gives one launcher its own `ocx.toml`. The pages show the default, the override and the missing walk up.
+- The API reference. A doclet under `tools/apidoc` writes the public API of both modules as data under `site/api-data`, and `api:check` regenerates and compares it. The site renders 502 API pages in its own layout. Generated API pages carry no page budget, and Lighthouse audits the four categories on a sample. The decision record is `.agents/adrs/design_api_reference.md`.
+- Provisioning options. The code had every option. `docs/library/provide-ocx.mdx` now lists them in one table, and `doc_facts.py knobs` fails when the table and the vendored knob list differ.
+- Family rules. [ocx-sh/grimoire-lore#48](https://github.com/ocx-sh/grimoire-lore/pull/48) added the docs rules `SDK-DOC-01` to `SDK-DOC-09` and the section "Keep this rule current". [ocx-sh/grimoire-lore#49](https://github.com/ocx-sh/grimoire-lore/pull/49) corrected its update command. The entries are at `ocx-sdk` 0.1.2 and `ocx-sdk-reference` 0.1.1.
+
+Review, two rounds at most:
+
+- Round 1, on [`5cde634`](https://github.com/ocx-sh/ocx-sdk-java/commit/5cde634): 19 findings, 18 confirmed, 6 of them functional, none security. Three of the six were one defect: `docs:sources` ran the site's node tests before any install. The others: two gate-proof cases needed the same install, and the lock hints named only `ocxLock`. The fixes are [`f093f6a`](https://github.com/ocx-sh/ocx-sdk-java/commit/f093f6a), [`959ae2f`](https://github.com/ocx-sh/ocx-sdk-java/commit/959ae2f), [`f36548e`](https://github.com/ocx-sh/ocx-sdk-java/commit/f36548e) and [`56186be`](https://github.com/ocx-sh/ocx-sdk-java/commit/56186be).
+- Round 2, on the fix diff: 3 findings, 2 confirmed, none functional and none security, so the loop ends. Both were one stale sentence each.
+
+Left open:
+
+- The docs example test writes to the real cache on macOS. A fix moves `HOME` for every `ocx` child and cannot be tested from Linux.
+- The plugin has no Gradle property for the mirror, the dist URL or the CA bundle. They reach `ocxProvision` through `OCX_INSTALL_*` in the daemon environment, and the reference says so.
+- The API sidebar holds two links. Nine pushed six guide pages over a budget.
+- Owner review: `build-logic/src/main/kotlin/ocx.api-data.gradle.kts`, the plugin line in both module build files, `taskfile.yml` and the two taskfiles.
+

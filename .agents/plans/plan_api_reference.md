@@ -172,8 +172,8 @@ A link to a member of a type that is not documented degrades to plain `<code>`. 
 
 **Lane B.** `site/api/pages.mjs` holds the page model, so tests reach it without Astro. The API sidebar group sits beside Reference, not inside
 it, because `docs_inventory.py` reads every quoted word of a literal `items` array as a slug. The landing page was not a sidebar link. No theme
-component is used, so the pages ship no script of their own. `check-api` tests run on a synthetic `dist`. With no data the build still works and the
-landing page says so.
+component is used, so the pages ship no script of their own. `check-api` tests run on a synthetic `dist`. The data directory is committed and
+required: a missing one fails `gen`, the build and Lighthouse.
 
 **Lane C.** The catch-all Lighthouse entry excludes `api/` by a negative lookahead built from `BASE`, not the literal path, so the guide page
 `reference/api/` stays a guide. The API entry is the last matrix entry. The sample and `LH_API=all` live in `lighthouse.budgets.mjs`
