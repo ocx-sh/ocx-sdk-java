@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
@@ -47,6 +48,9 @@ class InstallerPlaceTest {
     private static final Targets WINDOWS = targets("Windows 11", "amd64");
 
     @TempDir Path temp;
+
+    /** Holds the file the client of a found binary is built on: the tests place a Linux binary, which Windows refuses. */
+    @TempDir static Path standIn;
 
     private final List<Duration> waited = new ArrayList<>();
     private final List<String> operations = new ArrayList<>();
@@ -99,8 +103,20 @@ class InstallerPlaceTest {
             if (!accepts.test(source, calls.size())) {
                 throw OcxProvisionException.incompatible(binary, "the test refuses it", null);
             }
-            return new Found(binary, VERSION, source, Ocx.of(binary), null);
+            return new Found(binary, VERSION, source, Ocx.of(standInBinary()), null);
         }
+    }
+
+    private static Path standInBinary() {
+        Path file = standIn.resolve("ocx.exe");
+        try {
+            if (!Files.exists(file)) {
+                Files.writeString(file, "stand-in", StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return file;
     }
 
     private static Targets targets(String osName, String osArch) {
