@@ -562,6 +562,236 @@ class FakeChildTest {
         assertEquals(textBytes, text.size());
     }
 
+    // ---- stream lifetime under a blocked or failing caller stream (C-130) ----
+
+    /** A caller stream whose {@code write} blocks until released, and that records the threads that entered it. */
+    private static final class Blocking extends OutputStream {
+        final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        final List<Thread> writers = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Override
+        public void write(int b) {
+            enter();
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) {
+            enter();
+        }
+
+        private void enter() {
+            writers.add(Thread.currentThread());
+            entered.countDown();
+            boolean interrupted = false;
+            while (true) {
+                try {
+                    release.await();
+                    break;
+                } catch (InterruptedException e) {
+                    interrupted = true; // blocked forever: an interrupt does not free it
+                }
+            }
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    /** A caller stream whose {@code write} throws, after {@code after} bytes, and that records when each call starts. */
+    private static final class Recording extends OutputStream {
+        final long after;
+        final IOException failure = new IOException("caller stream failed");
+        final List<Long> starts = new java.util.concurrent.CopyOnWriteArrayList<>();
+        private long written;
+
+        Recording(long after) {
+            this.after = after;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            write(new byte[] {(byte) b}, 0, 1);
+        }
+
+        @Override
+        public synchronized void write(byte[] b, int off, int len) throws IOException {
+            starts.add(System.nanoTime());
+            if (after >= 0 && written >= after) {
+                throw failure;
+            }
+            written += len;
+        }
+
+        @Override
+        public void flush() {
+            starts.add(System.nanoTime());
+        }
+
+        @Override
+        public void close() {
+            starts.add(System.nanoTime());
+        }
+    }
+
+    @Test
+    @Timeout(240)
+    void streamSurvivesABlockedOrFailingCallerStream(@TempDir Path dir) throws IOException {
+        for (boolean after : new boolean[] {false, true}) {
+            for (String how : List.of("token", "interrupt", "deadline")) {
+                String label = (after ? "after exit/" : "before exit/") + how;
+                Blocking stdout = new Blocking();
+                try {
+                    CancelToken token = new CancelToken();
+                    Keeping launcher = new Keeping(after
+                            ? TestLaunchers.fakeWith("tool", "json", "1024", "0")
+                            : TestLaunchers.fakeWith("chunks", dir.resolve("never-" + how).toString()));
+                    Limits limits = Limits.defaults().withCancelGrace(GRACE);
+                    if (how.equals("deadline")) {
+                        limits = limits.withTimeout(Duration.ofSeconds(2));
+                    }
+                    Ocx base = new Ocx(BINARY, launcher);
+                    base.handshake();
+                    Ocx ocx = base.withLimits(limits).withCancel(token);
+                    long start = System.nanoTime();
+                    Running call = new Running(() -> ocx.exec(new ExecArgs(List.of("x")), new Stdio(stdout, new Collect())));
+                    await(label + ": the pump to enter the caller write", () -> stdout.entered.getCount() == 0);
+                    if (after) {
+                        assertTrue(isDead(launcher.last()), label + ": the child should already have exited");
+                    }
+                    long allowed = GRACE.toMillis() + 1000 + SLACK_MILLIS;
+                    if (how.equals("token")) {
+                        start = System.nanoTime();
+                        token.cancel();
+                    } else if (how.equals("interrupt")) {
+                        start = System.nanoTime();
+                        call.thread.interrupt();
+                    } else {
+                        allowed += 2000;
+                    }
+                    Throwable thrown = call.finish();
+                    Class<? extends Throwable> expected = how.equals("deadline") ? OcxTimedOutException.class : OcxCancelledException.class;
+                    assertTrue(expected.isInstance(thrown), label + ": " + thrown);
+                    assertTrue(call.millisSince(start) <= allowed, label + ": took " + call.millisSince(start) + " ms, allowed " + allowed);
+                    assertEquals(how.equals("interrupt"), call.flag.get(), label + ": the thread's interrupt flag");
+                    assertFalse(stdout.writers.contains(call.thread), label + ": the calling thread entered a caller write");
+                    assertTrue(isDead(launcher.last()), label + ": the child is still alive");
+                } finally {
+                    stdout.release.countDown();
+                }
+            }
+        }
+        for (boolean failAtOnce : new boolean[] {true, false}) {
+            Recording stdout = new Recording(failAtOnce ? 0 : 64 * 1024);
+            // the second case fails on a later write, so the child must be let past its marker
+            Path go = dir.resolve("fail-" + failAtOnce);
+            if (!failAtOnce) {
+                Files.createFile(go);
+            }
+            Keeping launcher = new Keeping(TestLaunchers.fakeWith("chunks", go.toString()));
+            Ocx base = new Ocx(BINARY, launcher);
+            base.handshake();
+            Ocx ocx = base.withLimits(Limits.defaults().withCancelGrace(GRACE));
+            Running call = new Running(() -> ocx.exec(new ExecArgs(List.of("x")), new Stdio(stdout, new Collect())));
+            Throwable thrown = call.finish();
+            assertInstanceOf(OcxSpawnException.class, thrown, "failing stream " + failAtOnce);
+            assertEquals(stdout.failure, thrown.getCause(), "failing stream " + failAtOnce + ": the cause");
+            assertTrue(isDead(launcher.last()), "failing stream " + failAtOnce + ": the child is still alive");
+        }
+    }
+
+    /** A caller stdin whose {@code read} blocks until released, then returns one byte; counts the reads. */
+    private static final class BlockingIn extends java.io.InputStream {
+        final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.atomic.AtomicInteger starts = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger finished = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public int read() {
+            byte[] one = new byte[1];
+            return read(one, 0, 1) < 0 ? -1 : one[0];
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) {
+            starts.incrementAndGet();
+            entered.countDown();
+            boolean interrupted = false;
+            while (true) {
+                try {
+                    release.await();
+                    break;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            b[off] = 'x';
+            finished.incrementAndGet();
+            return 1;
+        }
+    }
+
+    @Test
+    @Timeout(600)
+    void noCallerIoStartsAfterReturn(@TempDir Path dir) throws IOException {
+        Path marker = Files.createFile(dir.resolve("go")); // the child writes everything at once
+        Ocx base = new Ocx(BINARY, TestLaunchers.fakeWith("chunks", marker.toString()));
+        base.handshake();
+        Ocx ocx = base.withLimits(Limits.defaults().withCancelGrace(GRACE));
+        List<Recording> sinks = new ArrayList<>();
+        List<Long> returned = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            Recording stdout = new Recording(-1);
+            Recording stderr = new Recording(1024 * 1024);
+            sinks.add(stdout);
+            sinks.add(stderr);
+            Throwable thrown = assertThrows(OcxSpawnException.class,
+                    () -> ocx.exec(new ExecArgs(List.of("x")), new Stdio(stdout, stderr)), "round " + i);
+            assertEquals(stderr.failure, thrown.getCause(), "round " + i);
+            long end = System.nanoTime();
+            returned.add(end);
+            returned.add(end);
+        }
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            fail("interrupted");
+        }
+        for (int i = 0; i < sinks.size(); i++) {
+            for (long started : sinks.get(i).starts) {
+                assertTrue(started <= returned.get(i),
+                        "round " + i / 2 + ": a caller call started " + (started - returned.get(i)) / 1_000_000.0 + " ms after the call threw");
+            }
+        }
+
+        // a caller stdin blocked in read: the read in progress finishes when released, and no second read starts
+        BlockingIn stdin = new BlockingIn();
+        CancelToken token = new CancelToken();
+        Ocx slow = new Ocx(BINARY, TestLaunchers.fake("sleep")).withLimits(Limits.defaults().withCancelGrace(GRACE)).withCancel(token);
+        Running call = new Running(() -> slow.exec(new ExecArgs(List.of("x")),
+                new Stdio(new Collect(), new Collect()).withStdin(stdin)));
+        try {
+            await("the stdin read to start", () -> stdin.entered.getCount() == 0);
+            token.cancel();
+            assertInstanceOf(OcxCancelledException.class, call.finish());
+        } finally {
+            stdin.release.countDown();
+        }
+        await("the blocked read to finish", () -> stdin.finished.get() == 1);
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            fail("interrupted");
+        }
+        assertEquals(1, stdin.starts.get(), "a second read started after the call returned");
+    }
+
     private static <T> T roundTrip(T value) throws IOException, ClassNotFoundException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
