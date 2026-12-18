@@ -12,7 +12,9 @@ import sh.ocx.sdk.Ocx;
  * A stand-in for the {@code ocx} binary written as a shell script, driven through the public API only. The handshake
  * prints the file {@code FAKE_VERSION} and the text {@code FAKE_VERSION_STDERR} on stderr; every other call writes the bytes of {@code FAKE_PROBE} to the file {@code FAKE_PROBE_TO}, copies stdin to {@code FAKE_STDIN_TO}, prints the files
  * {@code FAKE_STDOUT} and {@code FAKE_STDERR}, leaves a background {@code sleep} holding the pipes for
- * {@code FAKE_BACKGROUND} seconds, sleeps {@code FAKE_SLEEP} seconds and exits with {@code FAKE_EXIT}. The tests set those variables with {@link Ocx#withEnv}. POSIX only.
+ * {@code FAKE_BACKGROUND} seconds, creates the file {@code FAKE_READY}, waits for the file {@code FAKE_RELEASE} to exist
+ * (for at most 20 s), sleeps {@code FAKE_SLEEP} seconds and exits with {@code FAKE_EXIT}. The tests set those variables
+ * with {@link Ocx#withEnv}. POSIX only.
  */
 final class ScriptBinary {
     private static final String SCRIPT =
@@ -28,6 +30,11 @@ final class ScriptBinary {
             if [ -n "$FAKE_STDOUT" ]; then cat "$FAKE_STDOUT"; fi
             if [ -n "$FAKE_STDERR" ]; then cat "$FAKE_STDERR" >&2; fi
             if [ -n "$FAKE_BACKGROUND" ]; then sleep "$FAKE_BACKGROUND" & fi
+            if [ -n "$FAKE_READY" ]; then : > "$FAKE_READY"; fi
+            if [ -n "$FAKE_RELEASE" ]; then
+              n=0
+              while [ ! -e "$FAKE_RELEASE" ] && [ "$n" -lt 400 ]; do sleep 0.05; n=$((n+1)); done
+            fi
             if [ -n "$FAKE_SLEEP" ]; then sleep "$FAKE_SLEEP"; fi
             exit "${FAKE_EXIT:-0}"
             """;
