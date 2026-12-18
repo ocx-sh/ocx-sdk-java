@@ -15,6 +15,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * C-115, C-116, C-118, C-119, C-120, C-121, C-131 over a real child process: {@link FakeOcx} runs in place of {@code ocx} through
@@ -163,6 +166,7 @@ class FakeChildTest {
     /** A caller stream that keeps what the child wrote. */
     private static final class Collect extends OutputStream {
         private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        volatile boolean closed;
 
         @Override
         public synchronized void write(int b) {
@@ -176,6 +180,19 @@ class FakeChildTest {
 
         synchronized String text() {
             return bytes.toString(StandardCharsets.UTF_8);
+        }
+
+        synchronized int size() {
+            return bytes.size();
+        }
+
+        synchronized byte[] all() {
+            return bytes.toByteArray();
+        }
+
+        @Override
+        public void close() {
+            closed = true;
         }
     }
 
@@ -432,6 +449,117 @@ class FakeChildTest {
             System.out.write(ocx.callRaw("env", List.of(), ocx.argv("env")).getStdout());
             System.out.flush();
         }
+    }
+
+    // ---- stream forwarding, stdin and the held head ----
+
+    private static void streamEnds(Running call, String label) {
+        await(label + " to end", () -> !call.thread.isAlive());
+        assertEquals(null, call.thrown.get(), label);
+    }
+
+    @Test
+    @Timeout(90)
+    void streamForwardsWhileTheChildRuns(@TempDir Path dir) throws IOException {
+        Path marker = dir.resolve("go");
+        List<String> handled = new ArrayList<>();
+        Ocx base = new Ocx(BINARY, TestLaunchers.fakeWith("chunks", marker.toString()))
+                .withStderrHandler((command, bytes) -> handled.add(command));
+        base.handshake(); // the 4 KiB version document would pass a 1 KiB cap; the derived client shares this cache
+        Ocx ocx = base.withLimits(Limits.defaults().withMaxStdout(1024));
+        Collect stdout = new Collect();
+        Collect stderr = new Collect();
+        AtomicReference<Streamed> result = new AtomicReference<>();
+        Running call = new Running(() -> result.set(ocx.exec(new ExecArgs(List.of("x")), new Stdio(stdout, stderr))));
+        await("the first 64 KiB on stdout", () -> stdout.size() >= 64 * 1024 || !call.thread.isAlive());
+        assertEquals(null, call.thrown.get(), "the call ended before the marker");
+        Files.createFile(marker);
+        streamEnds(call, "the stream call");
+        int expected = 64 * 1024 + 64 * 64 * 1024;
+        for (Collect sink : List.of(stdout, stderr)) {
+            byte[] bytes = sink.all();
+            assertEquals(expected, bytes.length);
+            for (byte b : bytes) {
+                if (b != 'a') {
+                    fail("a forwarded byte differs");
+                }
+            }
+            assertFalse(sink.closed, "the caller's stream was closed");
+        }
+        assertEquals(List.of("version"), handled);
+        assertEquals(0, result.get().getExitCode().getValue());
+    }
+
+    @Test
+    @Timeout(60)
+    void streamStdinReachesTheChild() {
+        byte[] input = new byte[1024 * 1024];
+        new java.util.Random(7).nextBytes(input);
+        Ocx echo = new Ocx(BINARY, TestLaunchers.fake("stdin"));
+        Collect stdout = new Collect();
+        echo.exec(new ExecArgs(List.of("x")), new Stdio(stdout, new Collect()).withStdin(new ByteArrayInputStream(input)));
+        assertArrayEquals(input, stdout.all());
+
+        Collect none = new Collect();
+        echo.exec(new ExecArgs(List.of("x")), new Stdio(none, new Collect()));
+        assertEquals(0, none.size());
+
+        TestLaunchers.Counting counting = TestLaunchers.counting("stdin");
+        Ocx ocx = new Ocx(BINARY, counting);
+        Argv argv = ocx.argv("exec");
+        argv.secret("password-stdin", Secret.of(SECRET_TEXT));
+        Stdio both = new Stdio(new Collect(), new Collect()).withStdin(new ByteArrayInputStream(input));
+        assertThrows(OcxInvalidArgumentException.class, () -> ocx.callStream("exec", List.of(), argv, both));
+        assertEquals(List.of(), counting.commandStarts());
+    }
+
+    @Test
+    @Timeout(90)
+    void streamHeadSeparatesOcxFromTool(@TempDir Path dir) throws IOException {
+        Collect own = new Collect();
+        Ocx failing = new Ocx(BINARY, TestLaunchers.fake("error-document"));
+        OcxFailedException failed = assertThrows(OcxFailedException.class,
+                () -> failing.exec(new ExecArgs(List.of("x")), new Stdio(own, new Collect())));
+        assertEquals(79, failed.getExitCode().getValue());
+        assertEquals(0, own.size(), "an ocx error document reached the caller");
+
+        Collect foreign = new Collect();
+        Streamed streamed = new Ocx(BINARY, TestLaunchers.fakeWith("error-document", "3"))
+                .exec(new ExecArgs(List.of("x")), new Stdio(foreign, new Collect()));
+        assertEquals(3, streamed.getExitCode().getValue());
+        assertTrue(foreign.text().contains("build_receipt_not_found"), foreign.text());
+
+        Collect json = new Collect();
+        int size = 70 * 1024;
+        Streamed big = new Ocx(BINARY, TestLaunchers.fakeWith("tool", "json", "" + size, "3"))
+                .exec(new ExecArgs(List.of("x")), new Stdio(json, new Collect()));
+        assertEquals(3, big.getExitCode().getValue());
+        assertEquals(size, json.size());
+
+        String lines = "{\"n\":1}\n{\"n\":2}\n";
+        Path ndMarker = dir.resolve("nd");
+        Collect nd = new Collect();
+        Ocx ndOcx = new Ocx(BINARY, TestLaunchers.fakeWith("tool", "ndjson", "0", "3", ndMarker.toString()));
+        AtomicReference<Streamed> ndDone = new AtomicReference<>();
+        Running ndCall = new Running(() -> ndDone.set(ndOcx.exec(new ExecArgs(List.of("x")), new Stdio(nd, new Collect()))));
+        await("both ndjson lines", () -> nd.text().equals(lines));
+        Files.createFile(ndMarker);
+        streamEnds(ndCall, "the ndjson call");
+        assertEquals(3, ndDone.get().getExitCode().getValue());
+
+        int textSize = 100;
+        int textBytes = ((textSize + 12) / 13) * 13;
+        Path textMarker = dir.resolve("text");
+        Collect text = new Collect();
+        Ocx textOcx = new Ocx(BINARY, TestLaunchers.fakeWith("tool", "text", "" + textSize, "3", textMarker.toString()));
+        AtomicReference<Streamed> textDone = new AtomicReference<>();
+        Running textCall = new Running(
+                () -> textDone.set(textOcx.exec(new ExecArgs(List.of("x")), new Stdio(text, new Collect()))));
+        await("the text", () -> text.size() >= textBytes);
+        Files.createFile(textMarker);
+        streamEnds(textCall, "the text call");
+        assertEquals(3, textDone.get().getExitCode().getValue());
+        assertEquals(textBytes, text.size());
     }
 
     private static <T> T roundTrip(T value) throws IOException, ClassNotFoundException {

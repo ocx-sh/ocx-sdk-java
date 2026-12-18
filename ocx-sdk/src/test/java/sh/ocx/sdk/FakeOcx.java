@@ -145,6 +145,9 @@ public final class FakeOcx {
     private static void errorDocument(List<String> real, List<String> modeArgs) {
         List<String> words = new ArrayList<>();
         for (String word : real) {
+            if (word.equals("--")) {
+                break;
+            }
             if (!word.startsWith("-")) {
                 words.add(word);
             }
