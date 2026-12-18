@@ -288,6 +288,9 @@ public final class RetryPolicy {
             if (sleeper != null) {
                 sleeper.sleep(wait);
             } else {
+                if (Thread.interrupted()) {
+                    throw new InterruptedException();
+                }
                 long end = System.nanoTime() + saturatedNanos(wait);
                 long left = end - System.nanoTime();
                 while (left > 0 && !isCancelled()) {
