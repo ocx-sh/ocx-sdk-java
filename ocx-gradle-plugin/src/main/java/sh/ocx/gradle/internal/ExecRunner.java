@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import org.gradle.api.BuildCancelledException;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxCommandException;
@@ -155,6 +156,31 @@ public final class ExecRunner {
             DefaultExecSpec spec,
             CancelToken token,
             Context context) {
+        return streamed(client, launcher, spec, token, context, line -> {});
+    }
+
+    /**
+     * Runs the tool and streams its output to the streams of the spec, and tells {@code log} the argv of the call
+     * before it starts.
+     *
+     * @param client the client of the binary
+     * @param launcher the ambient-free view of the launcher
+     * @param spec the settings of the run
+     * @param token the token that cancels the child
+     * @param context what the build adds
+     * @param log takes the global options and the arguments of the call, joined by one space
+     * @return the result
+     * @throws OcxToolException when the tool exits non-zero and the spec does not ignore the exit value
+     * @throws OcxCommandException when {@code ocx} itself fails
+     * @throws BuildCancelledException when the token ended the call
+     */
+    public static ExecResultValue streamed(
+            Ocx client,
+            OcxLauncherView launcher,
+            DefaultExecSpec spec,
+            CancelToken token,
+            Context context,
+            Consumer<String> log) {
         ExecInputs inputs =
                 new ExecInputs(
                         spec.getExecutable(),
@@ -163,6 +189,7 @@ public final class ExecRunner {
                         spec.getPassEnvironment());
         Call call = call(launcher, inputs, context.offline(), WINDOWS, context.daemonPath());
         Ocx child = childClient(client, launcher, inputs.getEnvironment()).withCancel(token);
+        log.accept(call.render());
         Stdio stdio = new Stdio(spec.getStandardOutput(), spec.getErrorOutput());
         int exit;
         try {
