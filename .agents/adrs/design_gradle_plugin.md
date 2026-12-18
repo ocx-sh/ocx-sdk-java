@@ -169,11 +169,21 @@ it (`../ocx/website/src/content/docs/publishing/maintain-patches.mdx:211,236`).
 The `Provider<OcxLauncher>` that `launcherFor` returns is built from declared providers only: the project file, the
 groups, the host through `providers.systemProperty`, and the session values. Named static classes do the mapping, with
 no lambdas. Gradle resolves a nested launcher while it configures the build and stores its value, so the value holds no
-ambient `OCX_*` variable. The ambient part of the key is read when Gradle fingerprints the task: `getSettings()` and
-`getPatchSnapshot()` read the process environment each time they are called, lay the session values over it, and keep
-only the result classes of section 7. Every task that nests a launcher, a custom task included, reruns on a change of
-a result class while the configuration cache entry stays. The launcher is its own ambient-free view. S-312 proves
-this on 8.14.9 and 9.9.4.
+ambient `OCX_*` variable. The ambient part of the key is read each time Gradle calls a getter, and the three getters differ in when Gradle
+calls them. `getSettings()` reads the whole process environment, lays the session values over it and keeps the result
+classes of section 7. Gradle calls it only when it fingerprints a task, so no configuration input is recorded. A build
+script that reads it while the build is configured makes Gradle record every environment variable as a configuration
+input, and so store the values, secrets included. Gradle itself calls `getPatchSnapshot()` while it builds the task
+graph, because it is a file input and Gradle unpacks the value to find build dependencies. It therefore reads the one
+name `OCX_PATCH_SNAPSHOT` with `System.getenv(name)`, lays the session value over it, and never lists the
+environment. Gradle records that one variable, a path, as a configuration input. A change of it configures the build
+again; that is the price of a file input that reads the environment. `getTransportSettings()` reads no environment:
+it holds the session values of the transport class, and the child inherits the ambient transport values when it
+starts. Both 8.14.9 and 9.9.4 call `getPatchSnapshot()` from the task graph and the other two only at execution. Every
+task that nests a launcher, a custom task included, reruns on a change of a result class while the configuration cache
+entry stays, and a change of any other variable, a secret included, changes neither the entry nor the task. The launcher
+is its own ambient-free view. S-312 proves this on 8.14.9 and 9.9.4, and `ConfigurationCacheTest` proves that a
+variable the plugin does not read is in no file of the entry.
 
 ### 2.4 The exec-style task
 
@@ -574,16 +584,16 @@ content then keys every launcher (C-304). Without it, a companion that moves can
 Kotlin:
 
 ```kotlin
-val protocVersion = ocx.capture {
-    launcher = ocx.launcherFor("protoc")
-    args("--version")
+val jqVersion = ocx.capture {
+    launcher = ocx.launcherFor("jq")
+    args = listOf("--version")
 }.standardOutput.asText.map { it.trim() }
 
-version = protocVersion.get()          // read at configuration: runs protoc on every build
+version = jqVersion.get()              // read at configuration: runs jq on every build
 
-val nodeEnv = ocx.environment(ocx.launcherFor("node"))
-tasks.register("printNodeBinaries") {
-    val names = nodeEnv.map { it.binaries }
+val jqEnv = ocx.environment(ocx.launcherFor("jq"))
+tasks.register("printBinaries") {
+    val names = jqEnv.map { it.binaries }
     doLast { println(names.get()) }    // wired, not read at configuration
 }
 ```
@@ -591,17 +601,17 @@ tasks.register("printNodeBinaries") {
 Groovy:
 
 ```groovy
-def protocVersion = ocx.capture {
-    launcher = ocx.launcherFor('protoc')
-    args '--version'
+def jqVersion = ocx.capture {
+    launcher = ocx.launcherFor('jq')
+    args = ['--version']
 }.standardOutput.asText.map { it.trim() }
 
-version = protocVersion.get()
+version = jqVersion.get()              // read at configuration: runs jq on every build
 
-def nodeEnv = ocx.environment(ocx.launcherFor('node'))
-tasks.register('printNodeBinaries') {
-    def names = nodeEnv.map { it.binaries }
-    doLast { println names.get() }
+def jqEnv = ocx.environment(ocx.launcherFor('jq'))
+tasks.register('printBinaries') {
+    def names = jqEnv.map { it.binaries }
+    doLast { println names.get() }     // wired, not read at configuration
 }
 ```
 
@@ -758,11 +768,11 @@ The plugin reads no path from any report. `WarmedPaths` and `LocatedPaths` paths
 | `mode`, `bindings`, `groups` | `@Input` | select what `ocx` composes |
 | `identifier` | `@Input @Optional` | the digest pin is the package's identity |
 | `declarationFiles` | `@InputFiles @PathSensitive(NAME_ONLY) @NormalizeLineEndings` | their bytes carry every lock digest and every `[env]` table (C-304, C-305) |
-| `patchSnapshot` | `@InputFiles @PathSensitive(NONE)` | the frozen companion digests, by content (C-304) |
+| `patchSnapshot` | `@InputFiles @PathSensitive(NONE)` | the frozen companion digests, by content (C-304); Gradle reads it while it builds the task graph, so it reads the one name `OCX_PATCH_SNAPSHOT` (session value first) and never the whole environment; a change of that variable configures the build again |
 | `host` | `@Input` | the host runs its own platform leaf of the lock (C-304) |
-| `settings` | `@Input` | result-class `OCX_*` values change what the tool sees (section 7); read from the process environment and the session values when the task is fingerprinted, never stored |
+| `settings` | `@Input` | result-class `OCX_*` values change what the tool sees (section 7); the one getter that reads the whole process environment, with the session values laid over it; Gradle calls it when it fingerprints a task, and a build script that reads it while the build is configured makes Gradle record every variable; never stored |
 | `defaultExecutable`, `displayName` | `@Internal` | derived or cosmetic |
-| `transportSettings` | `@Internal` | ambient and session values of the transport class, secrets never; they change where bytes come from, never which bytes |
+| `transportSettings` | `@Internal` | the session values of the transport class, secrets never; no environment is read, because the child inherits the ambient values; they change where bytes come from, never which bytes |
 | `projectFile` | `@Internal` | absolute path |
 
 ### 6.2 `OcxExec`
@@ -812,7 +822,8 @@ tool task with `lock_stale` (ocx exit 65) and the hint "run ./gradlew ocxLock", 
 ## 7 Setting classes
 
 Every `OCX_*` value that can reach `ocx` (the session value, else the ambient one read from the
-process environment when the task is fingerprinted) falls in one class. An ambient name is classified as a string:
+process environment: the whole map by `getSettings()` when the task is fingerprinted, the one name `OCX_PATCH_SNAPSHOT` by
+`getPatchSnapshot()`; the transport class is the session value only) falls in one class. An ambient name is classified as a string:
 first `PublicEnv.isSecret(String)`, which matches the generated `EnvPattern`s (so `OCX_AUTH_GHCR_IO_TOKEN` is
 secret), then the rows below, where a pattern row matches every filled name.
 
@@ -851,7 +862,7 @@ keys on the string, not the file content; the user-tier and managed config under
 | Value-source results | immutable, content-equal classes; Gradle compares them by `equals` (section 2.6) |
 | Offline | `startParameter.isOffline()` is read into service and value-source parameters; it is part of the configuration-cache key (Gradle internal source `ConfigurationCacheKey.kt`, read for the fact only), pinned by S-316 |
 | Task actions | no `Project`, no `Task.project`, only the task's own properties and the service |
-| Ambient `OCX_*` | read only through Gradle providers; `System.getenv` appears only in the library's environment builder at execution |
+| Ambient `OCX_*` | `System.getenv()` with no name is read in `LauncherImpl.getSettings()` (when Gradle fingerprints a task) and in the service's `PATH` lookup (at execution); `LauncherImpl.getPatchSnapshot()` reads one name, which Gradle records as a configuration input; `CaptureValueSource` reads `PATH` inside `obtain()`; `ApiShapeTest` fails on a second whole-map read in `LauncherImpl` |
 | Isolated projects | each project has its own extension; the service uses `registerIfAbsent` with inline parameters; defaults come from `layout.settingsDirectory`; nothing reads another project |
 | Parallel configuration | no shared mutable state at configuration |
 | Declaration | `compatibility { features { configurationCache = true } }` only after the dedicated leg is green (GRADLE-PLUG-10); `isolatedProjects` only after a clean diagnostics run (GRADLE-PLUG-27) |

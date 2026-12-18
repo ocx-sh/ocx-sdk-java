@@ -236,7 +236,7 @@ The ADR's scenarios S-301 to S-331 are carried unchanged. The test column is the
 | S-309 | `CacheTest.transportChangesStayUpToDate`: `OCX_MIRRORS`, `OCX_HOME`, binary (P6.2). | `UP-TO-DATE`. | A rerun names the input. |
 | S-310 | `AdHocTest.unpinnedIdentifierIsRefused` (P6.3). | Configuration fails naming the identifier and `ocx package inspect --resolve`. | A process started at configuration fails the test. |
 | S-311 | `CacheTest.execIsNotCacheableByDefault` (P6.1). | B is not `FROM-CACHE` without `cacheIf`. | None beyond the assertion. |
-| S-312 | `ConfigurationCacheTest.lockAndAmbientEditsKeepTheEntry`: four runs, lock edit before the third, `OCX_PATCHES` before the fourth, 8.14.9 and 9.9.4 (P6.3). | Reuse each time; rerun on the third and fourth. | A cache miss names the run. |
+| S-312 | `ConfigurationCacheTest.lockAndAmbientEditsKeepTheEntry`: four runs, lock edit before the third, `OCX_PATCHES` before the fourth, 8.14.9 and 9.9.4 (P6.3). `changedValuesOfExistingVariablesKeepTheEntry` changes three existing variables and then `OCX_PATCHES`. | Reuse each time; rerun on the third and fourth. | A cache miss names the run. |
 | S-313 | `ArgvTest.projectAndPackageArgv`: the recording ocx (P7.1). | Argv equals C-310. | A diff of the two argv lists names the first differing token. |
 | S-314 | `EnvironmentTest.toolSeesOnlyDeclaredVariables` (P7.2). | Extra daemon variable absent; keys minus `OCX_BINARY_PIN` and `__OCX_*` equal the declared set. | The extra key is named. |
 | S-315 | `FailureTest.toolAndOcxFailuresDiffer` (P7.3). | `OcxToolException` 3; `OcxCommandException` `command_not_found`; the output file clean. | A document in the output file fails the test. |
@@ -315,7 +315,7 @@ Step CW.3 writes it over a fixture `gradle-matrix.json`; it also pins the basic 
 :::not-verified{#nv-1}
 - No plugin code exists yet beyond T1's placeholder; every example in ADR 0003 is a sketch until CW.2 compiles the stubs, CW.4 resolves the plugin from the file repository and P5.1 applies it.
 - Whether Gradle interrupts a task thread on build cancellation is undocumented; step P7.4 records it and C-357 pins it.
-- The mapped launcher provider keeps the configuration cache when an ambient `OCX_*` changes: S-312 proves it on 8.14.9 and 9.9.4, because the launcher provider reads no environment.
+- The mapped launcher provider keeps the configuration cache when an ambient `OCX_*` changes: S-312 proves it on 8.14.9 and 9.9.4, because the launcher value holds no ambient variable. The getters read it: `getSettings()` the whole map when Gradle fingerprints a task, `getPatchSnapshot()` the one name `OCX_PATCH_SNAPSHOT` while Gradle builds the task graph, and `getTransportSettings()` none. `ConfigurationCacheTest` proves that an unrelated variable and a token stay out of the entry and that a change of their values keeps it.
 - The exact generated method names of `Ocx` for `env`, `package env`, `lock`, `pull`, `exec` and `packageExec` are read from the committed tree by the builder; this plan names them by the design, not by compilation.
 - The Windows legs of the deep tier and the macOS legs run only on CI or, for Windows, through step P8.3's local Windows run. If no Windows host is available, P8.3 records the leg as not run.
 :::
@@ -670,7 +670,7 @@ Versions are looked up in the step that uses them (rule in Key Decisions). The p
 | The deep matrix is long: about seventeen Linux rows, each the whole suite, each test forking a Gradle daemon. | `plugin_run.py --shard i/n` lets a person, the orchestrator or a future upstream workflow split rows (no workflow here uses it, since `verify-*.yml` are template-owned); CW.5 and P8.3 record wall-clock time against the 20-minute basic budget; open questions 2 and 3. |
 | `ocx` behaves differently under `--offline` against a warm store than the design assumes (S-316). | P2.4 and P7.3 test it first on the real binary; a difference is a finding naming the `ocx` exit and detail. |
 | `org.gradle.jvm.version` reads 25 because only `options.release` is set, in `ocx-sdk` or in the plugin. | CW.1 sets `targetCompatibility` in `ocx.java-conventions` (both modules); `PublicationTest` (P5.5) pins the attribute on both. |
-| The mapped launcher provider breaks the configuration cache on 8.14.9 when an ambient `OCX_*` changes. | Closed: S-312 proves it does not, on 8.14.9 and 9.9.4, because the launcher provider reads no environment. |
+| The mapped launcher provider breaks the configuration cache on 8.14.9 when an ambient `OCX_*` changes. | Closed: S-312 proves it does not, on 8.14.9 and 9.9.4, because the launcher value holds no ambient variable. A change of `OCX_PATCH_SNAPSHOT` alone configures the build again, by design. |
 | The Tooling API cancel behaviour differs between Gradle lines. | P7.4 records the weaker branch when the lines differ (C-357); the docs state it. |
 | A Test task that depends on the machine is `UP-TO-DATE` from a stale result. | The functional task is untracked (`doNotTrackState`). |
 | The Windows JDK or `keytool` paths differ. | `ProvisionTest`, `ArgvTest`, the `execIsNeverRetried` case (a `sh` recorder) and the registry tests are Linux-only by stated assumption; every other class, `CancelTest` included, is path-neutral and runs on Windows in P8.3. |

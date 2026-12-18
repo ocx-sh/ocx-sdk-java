@@ -155,12 +155,13 @@ public final class LauncherFactory {
     }
 
     /**
-     * Returns the launcher a provider holds, as the view value sources and the service build their calls from. The
-     * launcher holds no ambient value, so reading it while the build is configured is safe.
+     * Returns the launcher a provider holds, as the view value sources and the service build their calls from. It
+     * checks only that the value is a launcher of this plugin.
      *
      * @param launcher a provider of a launcher the extension created, mapped or not
      * @return the view
-     * @throws IllegalArgumentException when the launcher is not one the extension created
+     * @throws IllegalArgumentException when the provider does not hold a launcher of {@code ocx.launcherFor(...)} or
+     *     {@code ocx.launcherForPackage(...)}
      */
     public OcxLauncherView viewOf(Provider<OcxLauncher> launcher) {
         if (launcher.get() instanceof OcxLauncherView view) {
