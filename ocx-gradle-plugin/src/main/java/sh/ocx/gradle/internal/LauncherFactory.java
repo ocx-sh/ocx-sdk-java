@@ -1,8 +1,6 @@
 package sh.ocx.gradle.internal;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +9,7 @@ import java.util.function.BiFunction;
 import java.util.regex.Pattern;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Transformer;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.jspecify.annotations.Nullable;
@@ -18,9 +17,10 @@ import sh.ocx.gradle.OcxExtension;
 import sh.ocx.gradle.OcxLauncher;
 
 /**
- * Builds launchers for an extension and remembers the ambient-free view of each provider it returns. Every provider is
- * built from named classes, so the configuration cache can store it, and the ambient {@code OCX_*} variables are read
- * through Gradle's tracked provider.
+ * Builds launchers for an extension and hands its services to configuration-time code. Every provider is built from
+ * declared providers and named classes only, so the configuration cache can store it and a read while the build is
+ * configured records no ambient {@code OCX_*} variable. The ambient values enter as task inputs through the getters of
+ * {@link LauncherImpl}.
  */
 public final class LauncherFactory {
     private static final Pattern PINNED = Pattern.compile(".+@sha256:[0-9a-f]{64}");
@@ -31,49 +31,63 @@ public final class LauncherFactory {
     private static final Map<OcxExtension, LauncherFactory> FACTORIES = new WeakHashMap<>();
 
     private final ProviderFactory providers;
-    private final Provider<Map<String, String>> ambient;
-    private final IdentityHashMap<Provider<OcxLauncher>, Provider<OcxLauncher>> views =
-            new IdentityHashMap<>();
+    private final ObjectFactory objects;
 
-    LauncherFactory(ProviderFactory providers, Provider<Map<String, String>> ambient) {
+    LauncherFactory(ProviderFactory providers, ObjectFactory objects) {
         this.providers = providers;
-        this.ambient = ambient;
+        this.objects = objects;
     }
 
     /**
-     * Returns the factory of an extension, creating it on first use. The factory lives with the extension and is shared
-     * by nothing else.
+     * Creates the factory of an extension. The extension calls it once, from its constructor.
      *
      * @param extension the extension
-     * @param providers the provider factory of the build, which reads the ambient {@code OCX_*} variables and the host
-     * @return its factory
+     * @param providers the provider factory of the build
+     * @param objects the object factory of the project
+     * @return the new factory
      */
-    public static LauncherFactory of(OcxExtension extension, ProviderFactory providers) {
+    public static LauncherFactory register(
+            OcxExtension extension, ProviderFactory providers, ObjectFactory objects) {
+        LauncherFactory factory = new LauncherFactory(providers, objects);
         synchronized (FACTORIES) {
-            return FACTORIES.computeIfAbsent(
-                    extension,
-                    e ->
-                            new LauncherFactory(
-                                    providers, providers.environmentVariablesPrefixedBy("OCX_")));
+            FACTORIES.put(extension, factory);
         }
+        return factory;
     }
 
     /**
-     * Returns the factory of an extension that already has one.
+     * Returns the factory of an extension.
      *
      * @param extension the extension
      * @return its factory
-     * @throws IllegalStateException when the extension has created no launcher
+     * @throws IllegalStateException when the extension was not created by Gradle
      */
     public static LauncherFactory of(OcxExtension extension) {
         synchronized (FACTORIES) {
             LauncherFactory factory = FACTORIES.get(extension);
             if (factory == null) {
-                throw new IllegalStateException(
-                        "the extension has created no launcher: use ocx.launcherFor(...)");
+                throw new IllegalStateException("the extension has no launcher factory");
             }
             return factory;
         }
+    }
+
+    /**
+     * The provider factory the extension was created with.
+     *
+     * @return the provider factory
+     */
+    public ProviderFactory providers() {
+        return providers;
+    }
+
+    /**
+     * The object factory the extension was created with.
+     *
+     * @return the object factory
+     */
+    public ObjectFactory objects() {
+        return objects;
     }
 
     /**
@@ -128,13 +142,7 @@ public final class LauncherFactory {
             Provider<Boolean> hostIndependent,
             Provider<Map<String, String>> session) {
         Provider<Placed> placed = place.zip(hostKey(hostIndependent), new ToPlaced());
-        Provider<OcxLauncher> launcher =
-                placed.zip(ambient.zip(session, new ToEnv()), new Build(plan));
-        Provider<OcxLauncher> view = placed.zip(session.map(new SessionOnly()), new Build(plan));
-        synchronized (views) {
-            views.put(launcher, view);
-        }
-        return launcher;
+        return placed.zip(session, new Build(plan));
     }
 
     private Provider<String> hostKey(Provider<Boolean> hostIndependent) {
@@ -144,22 +152,18 @@ public final class LauncherFactory {
     }
 
     /**
-     * Returns the ambient-free view of a launcher provider this factory created.
+     * Returns the launcher a provider holds, as the view value sources and the service build their calls from. The
+     * launcher holds no ambient value, so reading it while the build is configured is safe.
      *
-     * @param launcher a provider returned by the extension's {@code launcherFor} methods
+     * @param launcher a provider of a launcher the extension created, mapped or not
      * @return the view
-     * @throws IllegalArgumentException when the provider is not one the extension created
+     * @throws IllegalArgumentException when the launcher is not one the extension created
      */
     public OcxLauncherView viewOf(Provider<OcxLauncher> launcher) {
-        Provider<OcxLauncher> view;
-        synchronized (views) {
-            view = views.get(launcher);
+        if (launcher.get() instanceof OcxLauncherView view) {
+            return view;
         }
-        if (view == null) {
-            throw new IllegalArgumentException(
-                    "pass ocx.launcherFor(...) itself, not a mapped provider");
-        }
-        return (OcxLauncherView) view.get();
+        throw new IllegalArgumentException("pass a launcher of ocx.launcherFor(...)");
     }
 
     private record Plan(String mode, List<String> bindings, @Nullable String identifier) {}
@@ -167,8 +171,6 @@ public final class LauncherFactory {
     private record Place(@Nullable File projectFile, List<String> groups) {}
 
     private record Placed(Place place, String host) {}
-
-    private record Env(Map<String, String> ambient, Map<String, String> session) {}
 
     private static final class ToPlace implements BiFunction<File, List<String>, Place> {
         @Override
@@ -205,22 +207,8 @@ public final class LauncherFactory {
         }
     }
 
-    private static final class ToEnv
-            implements BiFunction<Map<String, String>, Map<String, String>, Env> {
-        @Override
-        public Env apply(Map<String, String> ambient, Map<String, String> session) {
-            return new Env(ambient, session);
-        }
-    }
-
-    private static final class SessionOnly implements Transformer<Env, Map<String, String>> {
-        @Override
-        public Env transform(Map<String, String> session) {
-            return new Env(Map.of(), session);
-        }
-    }
-
-    private static final class Build implements BiFunction<Placed, Env, OcxLauncher> {
+    private static final class Build
+            implements BiFunction<Placed, Map<String, String>, OcxLauncher> {
         private final Plan plan;
 
         Build(Plan plan) {
@@ -228,33 +216,14 @@ public final class LauncherFactory {
         }
 
         @Override
-        public OcxLauncher apply(Placed placed, Env env) {
-            Map<String, String> merged = new LinkedHashMap<>(env.ambient());
-            merged.putAll(env.session());
-            Map<String, String> settings = new LinkedHashMap<>();
-            Map<String, String> transport = new LinkedHashMap<>();
-            List<File> snapshot = new ArrayList<>();
-            merged.forEach((name, value) -> {
-                switch (SettingClasses.classify(name)) {
-                    case RESULT -> settings.put(name, value);
-                    case TRANSPORT -> transport.put(name, value);
-                    case RESULT_FILE -> {
-                        if (!value.isEmpty()) {
-                            snapshot.add(new File(value));
-                        }
-                    }
-                    case SECRET, OWNED -> {}
+        public OcxLauncher apply(Placed placed, Map<String, String> session) {
+            Map<String, String> sessionValues = new LinkedHashMap<>();
+            session.forEach((name, value) -> {
+                SettingClasses.Kind kind = SettingClasses.classify(name);
+                if (kind != SettingClasses.Kind.SECRET && kind != SettingClasses.Kind.OWNED) {
+                    sessionValues.put(name, value);
                 }
             });
-            Map<String, String> sessionValues = new LinkedHashMap<>();
-            env.session()
-                    .forEach((name, value) -> {
-                        SettingClasses.Kind kind = SettingClasses.classify(name);
-                        if (kind != SettingClasses.Kind.SECRET
-                                && kind != SettingClasses.Kind.OWNED) {
-                            sessionValues.put(name, value);
-                        }
-                    });
             File projectFile = placed.place().projectFile();
             List<File> declarations =
                     projectFile == null
@@ -267,10 +236,7 @@ public final class LauncherFactory {
                     placed.place().groups(),
                     plan.identifier(),
                     declarations,
-                    snapshot,
                     placed.host(),
-                    settings,
-                    transport,
                     projectFile,
                     displayName(plan, projectFile, placed.place().groups()),
                     sessionValues);

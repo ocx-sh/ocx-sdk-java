@@ -3,30 +3,31 @@ package sh.ocx.gradle.internal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Map;
 import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.Project;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
+import sh.ocx.gradle.OcxExtension;
 import sh.ocx.gradle.OcxLauncher;
 
-/** The factory checks the pin by shape and keeps the ambient-free view of what it returns. */
+/** The factory checks the pin by shape and builds launchers from declared providers only. */
 class LauncherFactoryTest {
-    private static final ProviderFactory PROVIDERS =
-            ProjectBuilder.builder().build().getProviders();
+    private static final Project PROJECT = ProjectBuilder.builder().build();
+    private static final ProviderFactory PROVIDERS = PROJECT.getProviders();
     private static final String HEX = "0123456789abcdef".repeat(4);
     private static final String BASE = "ocx.sh/koalaman/shellcheck:0.10.0";
 
-    private final LauncherFactory factory =
-            new LauncherFactory(
-                    PROVIDERS,
-                    PROVIDERS.provider(() -> Map.of("OCX_MIRRORS", "ambient", "OCX_PATCHES", "p")));
+    private final LauncherFactory factory = new LauncherFactory(PROVIDERS, PROJECT.getObjects());
 
     private Provider<OcxLauncher> pinned(String identifier) {
         return factory.pinned(
@@ -66,25 +67,36 @@ class LauncherFactoryTest {
     }
 
     @Test
-    void theViewHoldsNoAmbientValueButTheLauncherHolds() {
+    void theViewIsTheLauncherAndHoldsTheSessionValues() {
         Provider<OcxLauncher> launcher = pinned(BASE + "@sha256:" + HEX);
-        assertEquals(Map.of("OCX_PATCHES", "p"), launcher.get().getSettings());
-        assertEquals(
-                Map.of("OCX_MIRRORS", "ambient", "OCX_JOBS", "2"),
-                launcher.get().getTransportSettings());
         OcxLauncherView view = factory.viewOf(launcher);
+        assertSame(launcher.get().getClass(), view.getClass());
         assertEquals(Map.of("OCX_JOBS", "2"), view.getSessionValues());
         assertEquals(BASE + "@sha256:" + HEX, view.getIdentifier());
+        assertEquals(launcher.get(), factory.viewOf(launcher.map(l -> l)));
     }
 
     @Test
-    void aMappedProviderIsRefused() {
-        Provider<OcxLauncher> launcher = pinned(BASE + "@sha256:" + HEX);
+    void aLauncherTheExtensionDidNotCreateIsRefused() {
+        OcxLauncher foreign =
+                (OcxLauncher)
+                        Proxy.newProxyInstance(
+                                OcxLauncher.class.getClassLoader(),
+                                new Class<?>[] {OcxLauncher.class},
+                                (proxy, method, args) -> null);
         IllegalArgumentException failure =
                 assertThrows(
-                        IllegalArgumentException.class, () -> factory.viewOf(launcher.map(l -> l)));
-        assertEquals(
-                "pass ocx.launcherFor(...) itself, not a mapped provider", failure.getMessage());
+                        IllegalArgumentException.class,
+                        () -> factory.viewOf(PROVIDERS.provider(() -> foreign)));
+        assertEquals("pass a launcher of ocx.launcherFor(...)", failure.getMessage());
+    }
+
+    @Test
+    void theExtensionRegistersItsFactoryWithItsServices() {
+        OcxExtension ocx = PROJECT.getExtensions().create("ocx", OcxExtension.class);
+        LauncherFactory registered = LauncherFactory.of(ocx);
+        assertSame(PROJECT.getProviders(), registered.providers());
+        assertSame(PROJECT.getObjects(), registered.objects());
     }
 
     @Test
