@@ -3,7 +3,6 @@ package sh.ocx.sdk.provision;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.OcxContractMismatchException;
 import sh.ocx.sdk.OcxException;
+import sh.ocx.sdk.OcxSpawnException;
 import sh.ocx.sdk.OcxUnsupportedException;
 import sh.ocx.sdk.provision.support.Binaries;
 import sh.ocx.sdk.provision.support.TlsServer;
@@ -277,11 +277,8 @@ class DiscoveryTest {
         assertEquals(1, failure.getRejected().size());
         Rejection rejected = failure.getRejected().get(0);
         assertEquals(garbage, rejected.getPath());
-        // F-1 of .agents/plans/t4_generator_findings/p7.md: the generated spawn runs the file as a
-        // shell script, so the
-        // refusal is an OcxExitedException and not the OcxSpawnException the plan names
-        assertNotNull(rejected.getCause());
-        assertInstanceOf(OcxException.class, rejected.getCause());
+        // the kernel finds no interpreter, so the spawn fails and no shell runs the file
+        assertInstanceOf(OcxSpawnException.class, rejected.getCause());
     }
 
     @Test

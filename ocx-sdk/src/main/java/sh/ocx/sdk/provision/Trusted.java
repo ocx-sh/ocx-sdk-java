@@ -162,9 +162,22 @@ final class Trusted {
                             .setPermissions(EnumSet.allOf(AclEntryPermission.class))
                             .setFlags(AclEntryFlag.FILE_INHERIT, AclEntryFlag.DIRECTORY_INHERIT)
                             .build();
-            Objects.requireNonNull(
-                            Files.getFileAttributeView(directory, AclFileAttributeView.class))
-                    .setAcl(List.of(only));
+            AclFileAttributeView view =
+                    Files.getFileAttributeView(directory, AclFileAttributeView.class);
+            if (view == null) {
+                Files.deleteIfExists(directory);
+                return "has no access control list to set";
+            }
+            try {
+                view.setAcl(List.of(only));
+            } catch (IOException | RuntimeException failed) {
+                try {
+                    Files.deleteIfExists(directory);
+                } catch (IOException | RuntimeException notRemoved) {
+                    failed.addSuppressed(notRemoved);
+                }
+                throw failed;
+            }
         } else {
             Files.createDirectory(
                     directory,

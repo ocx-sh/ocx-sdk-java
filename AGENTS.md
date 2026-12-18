@@ -52,7 +52,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `lint:wrap`: advisory grep for OCX logic (`MessageDigest`, `HexFormat`) in the generated tree; a hit is printed and never fails.
 - `publish:check-metadata`: publishes to a temporary Maven local repository and checks the POM and the Gradle module metadata.
 - `test:basic`: unit tests on JDK 25 and 17 plus the coverage gate.
-- `lint:knobs`: compares the vendored knob rows with the installer sources of `www-setup` (`WWW_SETUP_DIR`, default `../www-setup`); skips with one line when the directory is absent.
+- `lint:knobs`: always checks the vendored knob files against `PROVENANCE`, and compares the knob rows with the installer sources of `www-setup` (`WWW_SETUP_DIR`, default `../www-setup`); that comparison skips with one line when the directory is absent.
 - `lint:err`: fails on a `getMessage()` or `getLocalizedMessage()` call in the hand-written main sources (SDK-ERR-01).
 - `test:integration`: runs `:ocx-sdk:realBinaryTest`, `provisionTest` and `integrationTest` once per `ocx.sh/ocx/cli` binding of the `test` group, then `consumerTest` of `ocx-sdk-consumers`; no registry is needed. These tiers are not attached to Gradle `check`, because only this task resolves the binding binaries.
 - `test:binary`: prints the absolute path of a binding's binary (`task test:binary BINDING=ocx`).

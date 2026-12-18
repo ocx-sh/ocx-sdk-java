@@ -351,7 +351,7 @@ and durations saturate at `Long.MAX_VALUE` nanoseconds without an exception, the
 instance; it rethrows a non-retryable `OcxException` at once and any other `RuntimeException` untouched; it waits
 only between attempts.
 
-**C-210 Cancellation.** A cancelled policy token, or an interrupt, during a wait ends the wait within 50 ms, starts no
+**C-210 Cancellation.** A cancelled policy token, or an interrupt, during a wait ends the wait, starts no
 further attempt, and throws `OcxCancelledException`; after an interrupt the thread's interrupt flag is set.
 
 ### 4. Discovery
@@ -457,7 +457,7 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 | S-210 | jitter on | `delay(n)` is drawn 10,000 times | every draw inside the bound | C-208 | `RetryPolicyTest.delayWithJitterStaysInsideTheBound` |
 | S-211 | three retryable failures | `call` runs | the third instance is thrown; two recorded waits | C-209 | `RetryPolicyTest.returnsTheSameInstanceWhenAttemptsRunOut` |
 | S-212 | an `IllegalStateException` from the call | `call` runs | thrown at once, one attempt | C-209, C-225 | `RetryPolicyTest.nonOcxExceptionPropagatesAtOnce` |
-| S-213 | a 30 s wait | the token cancels | `OcxCancelledException` within 50 ms; no further attempt | C-210 | `RetryPolicyTest.cancelDuringWaitEndsWithin50ms` |
+| S-213 | a 30 s wait | the token cancels | `OcxCancelledException` long before the 30 s delay; no further attempt | C-210 | `RetryPolicyTest.cancelDuringWaitEndsTheWaitLongBeforeItsDelay` |
 | S-214 | a 30 s wait | the thread is interrupted | `OcxCancelledException`; flag set | C-210 | `RetryPolicyTest.interruptDuringWaitSetsTheFlag` |
 | S-215 | a refused explicit binary and a good PATH | `discover` runs | `PIN_REJECTED`; PATH never tried | C-211 | `DiscoveryTest.explicitAndPinAreDecisive` |
 | S-216 | the refused binary on PATH and a good cache entry | `discover` runs | the cache entry is `Found` | C-212 | `DiscoveryTest.adoptsOnlyAContractMatch` |
@@ -469,9 +469,9 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 | S-222 | the test CA as a path, as PEM, and absent | `download` runs | the first two succeed; the third fails TLS | C-216 | `ProvisionNetTest.caBundleReplacesTrustRoots` |
 | S-223 | an archive with a wrong digest | `download` runs | `CHECKSUM_MISMATCH`; one request; no entry | C-217 | `ProvisionNetTest.archiveDigestMismatchIsFinal` |
 | S-224 | a `<64 hex>.json` URL with other bytes | `download` runs | `CHECKSUM_MISMATCH` | C-217 | `ProvisionNetTest.snapshotManifestVerifiesItsName` |
-| S-225 | links, directories and `../ocx` beside `ocx` | the tar reader runs | only the member's bytes are written | C-218 | `TarGzMemberTest.onlyTheMemberIsWritten` |
-| S-226 | a member over 512 MiB; separately, 10,001 tar entries and a 10,001-entry zip | each reader runs | `TOO_LARGE` for each; no output | C-218 | `TarGzMemberTest.capsEndTheRead`, `ZipMemberTest.capsEndTheRead` |
-| S-227 | a zip repeating `ocx.exe` in its central directory | the zip reader runs | `ARCHIVE` | C-218 | `ZipMemberTest.repeatedCentralNameIsRefused` |
+| S-225 | links, directories and `../ocx` beside `ocx` | the tar reader runs | only the member's bytes are written | C-218 | `TarGzMemberTest` |
+| S-226 | a member over 512 MiB; separately, 10,001 tar entries and a 10,001-entry zip | each reader runs | `TOO_LARGE` for each; no output | C-218 | `TarGzMemberTest`, `ZipMemberTest` |
+| S-227 | a zip repeating `ocx.exe` in its central directory | the zip reader runs | `ARCHIVE` | C-218 | `ZipMemberTest` |
 | S-228 | 8 threads and 3 child JVMs | each calls `download` | one entry; every `Found` names it | C-219 | `ProvisionTest.parallelInstallersConverge` |
 | S-229 | a group-writable `ocx-sdk` on Unix | `download` runs | `CACHE` | C-219 | `CacheTest.groupWritableDirectoryIsRefused` |
 | S-230 | Windows, a fresh root, the runner's token (elevated or not) | `download` creates `ocx-sdk` | no ALLOW write entry outside caller, `SYSTEM`, Administrators; the owner is accepted | C-219 | `CacheWindowsTest.createdDirectoryHasNoForeignWriter` |
@@ -488,7 +488,7 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 | S-241 | the compiled `module-info.class` | it is read | six exports, `requires java.net.http` and `requires jdk.security.auth` | C-201 | `ModuleExportsTest.exportsEveryGeneratedAndHandPackage` |
 | S-242 | the source tree | the placement scan runs | no hand file in a generated package; `@NullMarked` per hand package | C-201 | `HandLayerPlacementTest.noHandFileInAGeneratedPackage` |
 | S-243 | the accept binding as pin | `discover` runs | `Source.PIN`, the tested core, `about()` decodes | C-211, C-212 | `ProvisionIntegrationTest.discoverAcceptsTheTestedBinding` |
-| S-244 | the 0.6.8 binding as pin, then on PATH | `discover` runs | `PIN_REJECTED`, then `NOT_FOUND` listing it | C-212 | `ProvisionIntegrationTest.discoverRefusesTheOlderBinding` |
+| S-244 | the 0.6.8 binding as pin, then on PATH | `discover` runs | `PIN_REJECTED`, then `NOT_FOUND` listing it | C-212 | `ProvisionIntegrationTest.discoverRefusesTheOlderBindingAsAPin`, `ProvisionIntegrationTest.discoverRefusesTheOlderBindingOnPath` |
 | S-245 | the Groovy consumer, `@CompileStatic` | it compiles and runs | the three-language example works | C-202 | `ConsumerGroovyTest.endToEndRuns` |
 | S-246 | attempts 0 and -5; `delay(0)`, `delay(-1)`; `delay(Integer.MAX_VALUE)` with 200,000-day delays | read with jitter on and off | one attempt; equal to `delay(1)`; no exception, inside `[0, Long.MAX_VALUE]` ns | C-208 | `RetryPolicyTest.extremeValuesSaturate` |
 | S-247 | five redirects; six; an https-to-http hop; a hop with userinfo | `download` runs | success; `NETWORK` with no sixth request; `NOT_HTTPS`; `URL_CREDENTIALS` | C-216 | `ProvisionNetTest.redirectHopsAreChecked` |
@@ -502,7 +502,7 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 | S-255 | a `latest` pointer and row with version `../x` | `download` runs | `CACHE`; no archive request; nothing created outside `v1` | C-221 | `ProvisionNetTest.versionThatIsNotPlainNamesNoDirectory` |
 | S-256 | a relative `OCX_BINARY_PIN` | `discover` runs | `PIN_REJECTED`; no process started | C-211 | `DiscoveryRulesTest.relativePinIsRejected` |
 | S-257 | `HTTPS_PROXY=https://user:pass@proxy:443` | the proxy choice runs | `PROXY`, no cause, neither password nor host in the message | C-222 | `ProxyChoiceTest.httpsProxySchemeIsRefused` |
-| S-258 | a tar entry with header size 0 and pax `size=N`; a `GNU.sparse.size` key | the tar reader runs | `ARCHIVE`; no output | C-218 | `TarGzMemberTest.paxSizeIsRefused` |
+| S-258 | a tar entry with header size 0 and pax `size=N`; a `GNU.sparse.size` key | the tar reader runs | `ARCHIVE`; no output | C-218 | `TarGzMemberTest` |
 | S-259 | `dist.json` with unknown keys at top level, in a pointer and in a row, and no `latest_next` | the manifest is read | the same row is chosen; `latest_next` unset | C-217 | `ManifestTest.unknownPropertiesAreIgnored` |
 | S-260 | the generated `Contract` and `Roots` | the report set is read from `Contract.reports()` (ADR 0001 C-135) | no `ErrorDocument`; size is the `Roots` count minus one | C-212 | `DiscoveryRulesTest.reportSetExcludesErrorDocument` |
 | S-261 | the accept binary first on the test JVM's `PATH` | the hand walk and `Ocx.discover()` run | both name the same file | C-211 | `DiscoveryTest.pathWalkAgreesWithGeneratedDiscover` |

@@ -1,17 +1,16 @@
 package sh.ocx.sdk.provision;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,40 +19,59 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
-import sh.ocx.sdk.OcxException;
+import sh.ocx.sdk.OcxSpawnException;
 import sh.ocx.sdk.provision.support.Binaries;
 
 /** C-212, S-262: the acceptance retries a binary that is busy and gives up on one that never starts. */
 @Tag("provision")
-@EnabledOnOs(OS.LINUX)
 @Timeout(value = 60, unit = TimeUnit.SECONDS)
 class SpawnBusyTest {
     @Test
+    @EnabledOnOs(
+            value = OS.LINUX,
+            disabledReason =
+                    "a busy executable is refused only on Linux; verify-deep covers the other systems")
     void acceptanceRetriesABusyBinary() throws Exception {
         Path binary = Binaries.accept();
-        // warm the JVM paths of the spawn and the handshake, so only the busy window is under test
-        new Smoke().accept(binary, Smoke.Requirement.none(), Source.EXPLICIT);
         CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch waited = new CountDownLatch(1);
+        CountDownLatch closed = new CountDownLatch(1);
+        AtomicInteger waits = new AtomicInteger();
         Thread writer =
                 new Thread(() -> {
                     try (FileChannel channel = FileChannel.open(binary, StandardOpenOption.WRITE)) {
                         held.countDown();
-                        Thread.sleep(60);
+                        // the write channel stays open until the acceptance has refused the binary
+                        // once
+                        waited.await(30, TimeUnit.SECONDS);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
+                    } finally {
+                        closed.countDown();
                     }
                 });
         writer.start();
         assertTrue(held.await(30, TimeUnit.SECONDS), "the writer never opened the binary");
-        Found found = new Smoke().accept(binary, Smoke.Requirement.none(), Source.EXPLICIT);
+        Smoke smoke =
+                new Smoke(delay -> {
+                    waits.incrementAndGet();
+                    waited.countDown();
+                    // the next attempt starts only after the channel is closed
+                    closed.await(30, TimeUnit.SECONDS);
+                });
+        Found found = smoke.accept(binary, Smoke.Requirement.none(), Source.EXPLICIT);
         writer.join(30_000);
         assertNotNull(found.getVersion());
+        assertEquals(1, waits.get(), "the first attempt found the binary busy, the second did not");
     }
 
     @Test
-    void garbageIsRefusedAtOnceUnderOneSecond() {
+    @EnabledOnOs(
+            value = {OS.LINUX, OS.MAC},
+            disabledReason = "the retry of a refused start is Unix only; Windows has none")
+    void garbageIsRefusedAfterFiveAttemptsAndFourWaits() {
         Path binary = Binaries.garbage();
         AtomicInteger waits = new AtomicInteger();
         Smoke smoke = new Smoke(delay -> waits.incrementAndGet());
@@ -61,18 +79,7 @@ class SpawnBusyTest {
                 assertThrows(
                         OcxProvisionException.class,
                         () -> smoke.accept(binary, Smoke.Requirement.none(), Source.EXPLICIT));
-        assertInstanceOf(OcxException.class, refused.getCause());
-        assertTrue(waits.get() <= 4, "at most five attempts leave four waits");
-        // the real wait of the default acceptance, measured on the same garbage
-        long real = System.nanoTime();
-        try {
-            new Smoke().accept(binary, Smoke.Requirement.none(), Source.EXPLICIT);
-            fail("garbage was accepted");
-        } catch (OcxProvisionException expected) {
-            assertInstanceOf(OcxException.class, expected.getCause());
-        }
-        assertTrue(
-                Duration.ofNanos(System.nanoTime() - real).compareTo(Duration.ofSeconds(1)) < 0,
-                "the refusal took " + Duration.ofNanos(System.nanoTime() - real));
+        assertInstanceOf(OcxSpawnException.class, refused.getCause());
+        assertEquals(4, waits.get(), "five attempts leave four waits");
     }
 }

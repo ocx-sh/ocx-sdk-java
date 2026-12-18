@@ -67,14 +67,6 @@ public final class Provision {
         return installer.download();
     }
 
-    /**
-     * The one failure of every seam a pipeline has not filled yet. Each pipeline replaces its calls and the last
-     * pipeline deletes this method.
-     */
-    static UnsupportedOperationException notImplemented(String pipeline) {
-        return new UnsupportedOperationException("not implemented: " + pipeline);
-    }
-
     private static Installer installer(ProvisionOptions options) {
         return installer(Resolved.of(options));
     }

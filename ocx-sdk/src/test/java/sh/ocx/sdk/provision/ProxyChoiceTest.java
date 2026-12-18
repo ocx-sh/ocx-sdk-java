@@ -15,6 +15,7 @@ import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -168,29 +169,41 @@ class ProxyChoiceTest {
 
     @Test
     void noProxyBypassForms() {
-        Map<String, String[]> cases = new HashMap<>();
-        cases.put("*", new String[] {"https://anything.example.org/x", "DIRECT"});
-        cases.put("dl.example.org", new String[] {"https://dl.example.org/x", "DIRECT"});
-        cases.put("example.org", new String[] {"https://dl.example.org/x", "DIRECT"});
-        cases.put(".example.org", new String[] {"https://dl.example.org/x", "DIRECT"});
-        cases.put("example.org:8443", new String[] {"https://dl.example.org/x", "DIRECT"});
-        cases.put("other.test, example.org", new String[] {"https://DL.Example.ORG/x", "DIRECT"});
-        cases.put("example.org", new String[] {"https://badexample.org/x", "PROXY"});
-        cases.put("dl.example.org", new String[] {"https://example.org/x", "PROXY"});
-        cases.put("other.test", new String[] {"https://dl.example.org/x", "PROXY"});
-        assertTrue(cases.size() >= 6);
-        for (Map.Entry<String, String[]> entry : cases.entrySet()) {
+        record Case(String entry, String url, String expected) {}
+        List<Case> cases =
+                List.of(
+                        new Case("*", "https://anything.example.org/x", "DIRECT"),
+                        new Case("dl.example.org", "https://dl.example.org/x", "DIRECT"),
+                        new Case("example.org", "https://dl.example.org/x", "DIRECT"),
+                        new Case(".example.org", "https://dl.example.org/x", "DIRECT"),
+                        new Case("example.org:8443", "https://dl.example.org/x", "DIRECT"),
+                        new Case("other.test, example.org", "https://DL.Example.ORG/x", "DIRECT"),
+                        new Case("example.org", "https://badexample.org/x", "PROXY"),
+                        new Case("dl.example.org", "https://example.org/x", "PROXY"),
+                        new Case("other.test", "https://dl.example.org/x", "PROXY"));
+        assertEquals(9, cases.size());
+        for (Case c : cases) {
             ProxyChoice choice =
                     fromVariables(
-                            "https_proxy",
-                            "http://proxy.example.org:3128",
-                            "no_proxy",
-                            entry.getKey());
-            Proxy proxy = only(choice, entry.getValue()[0]);
+                            "https_proxy", "http://proxy.example.org:3128", "no_proxy", c.entry());
+            Proxy proxy = only(choice, c.url());
             String actual = proxy.type() == Proxy.Type.DIRECT ? "DIRECT" : "PROXY";
-            assertEquals(
-                    entry.getValue()[1], actual, entry.getKey() + " for " + entry.getValue()[0]);
+            assertEquals(c.expected(), actual, c.entry() + " for " + c.url());
         }
+    }
+
+    @Test
+    void anIpv6LiteralEntryMatchesWithAndWithoutBracketsAndWithAPort() {
+        for (String entry : new String[] {"::1", "[::1]", "[::1]:8443", "[::1],other.test"}) {
+            ProxyChoice choice =
+                    fromVariables(
+                            "https_proxy", "http://proxy.example.org:3128", "no_proxy", entry);
+            assertEquals(Proxy.Type.DIRECT, only(choice, "https://[::1]:8443/x").type(), entry);
+        }
+        ProxyChoice other =
+                fromVariables(
+                        "https_proxy", "http://proxy.example.org:3128", "no_proxy", "[::2]:8443");
+        assertEquals(Proxy.Type.HTTP, only(other, "https://[::1]:8443/x").type());
     }
 
     @Test

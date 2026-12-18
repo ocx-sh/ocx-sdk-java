@@ -19,8 +19,8 @@ import org.jspecify.annotations.Nullable;
 /** The reader of the one {@code ocx} member of a {@code .tar.gz} archive (design 7.2). */
 final class TarGzMember {
     private static final int BLOCK = 512;
-    private static final long STREAM_CAP = 576L << 20;
-    private static final long MEMBER_CAP = 512L << 20;
+    static final long STREAM_CAP = 576L << 20;
+    static final long MEMBER_CAP = 512L << 20;
     private static final int MAX_ENTRIES = 10_000;
     private static final int PAX_CAP = 1 << 20;
     private static final int LONG_NAME_CAP = 64 << 10;
@@ -36,15 +36,30 @@ final class TarGzMember {
      * @throws OcxProvisionException kinds {@code ARCHIVE} and {@code TOO_LARGE}
      */
     static void extract(Path archive, Path out, Set<String> acceptedNames) {
+        extract(archive, out, acceptedNames, STREAM_CAP, MEMBER_CAP);
+    }
+
+    /**
+     * Like {@link #extract(Path, Path, Set)} with the two size caps given.
+     *
+     * @param archive the archive file
+     * @param out the file to create with {@code CREATE_NEW}; nothing is left behind on failure
+     * @param acceptedNames the member names that count, after the leading {@code ./} is stripped
+     * @param streamCap the most bytes the decompressed archive may hold
+     * @param memberCap the most bytes the accepted member may hold
+     * @throws OcxProvisionException kinds {@code ARCHIVE} and {@code TOO_LARGE}
+     */
+    static void extract(
+            Path archive, Path out, Set<String> acceptedNames, long streamCap, long memberCap) {
         boolean created = false;
         boolean finished = false;
         try {
-            try (InputStream in =
-                    new CappedInput(
-                            new GZIPInputStream(
-                                    new BufferedInputStream(Files.newInputStream(archive))),
-                            STREAM_CAP,
-                            "the decompressed archive")) {
+            try (InputStream raw = Files.newInputStream(archive);
+                    InputStream in =
+                            new CappedInput(
+                                    new GZIPInputStream(new BufferedInputStream(raw)),
+                                    streamCap,
+                                    "the decompressed archive")) {
                 byte[] buffer = new byte[1 << 16];
                 byte[] block = new byte[BLOCK];
                 boolean matched = false;
@@ -91,9 +106,8 @@ final class TarGzMember {
                                     archive, "it holds more than one ocx file", null);
                         }
                         matched = true;
-                        if (size > MEMBER_CAP) {
-                            throw OcxProvisionException.tooLarge(
-                                    "the ocx member", MEMBER_CAP, null);
+                        if (size > memberCap) {
+                            throw OcxProvisionException.tooLarge("the ocx member", memberCap, null);
                         }
                         try (OutputStream file =
                                 Files.newOutputStream(
@@ -102,7 +116,7 @@ final class TarGzMember {
                                         StandardOpenOption.WRITE)) {
                             created = true;
                             copy(
-                                    new CappedInput(in, MEMBER_CAP, "the ocx member"),
+                                    new CappedInput(in, memberCap, "the ocx member"),
                                     file,
                                     size,
                                     buffer);

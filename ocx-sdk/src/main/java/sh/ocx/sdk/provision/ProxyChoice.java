@@ -197,9 +197,14 @@ final class ProxyChoice {
                 }
                 // A port after a single colon is ignored; a bare IPv6 literal has several colons
                 // and stays whole.
-                int colon = entry.lastIndexOf(':');
-                if (colon > 0 && entry.indexOf(':') == colon) {
-                    entry = entry.substring(0, colon);
+                int close = entry.indexOf(']');
+                if (entry.startsWith("[") && close > 0) {
+                    entry = entry.substring(1, close);
+                } else {
+                    int colon = entry.lastIndexOf(':');
+                    if (colon > 0 && entry.indexOf(':') == colon) {
+                        entry = entry.substring(0, colon);
+                    }
                 }
                 if (entry.startsWith("*.")) {
                     entry = entry.substring(1);
@@ -219,6 +224,9 @@ final class ProxyChoice {
             String host = uri.getHost();
             if (host != null) {
                 String lower = host.toLowerCase(Locale.ROOT);
+                if (lower.startsWith("[") && lower.endsWith("]")) {
+                    lower = lower.substring(1, lower.length() - 1);
+                }
                 for (String entry : bypass) {
                     if (entry.equals("*") || lower.equals(entry) || lower.endsWith("." + entry)) {
                         return List.of(Proxy.NO_PROXY);

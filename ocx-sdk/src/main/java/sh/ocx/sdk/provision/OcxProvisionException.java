@@ -268,6 +268,10 @@ public final class OcxProvisionException extends RuntimeException {
     }
 
     static OcxProvisionException manifest(String url, String reason) {
+        return manifest(url, reason, null);
+    }
+
+    static OcxProvisionException manifest(String url, String reason, @Nullable Throwable cause) {
         return new OcxProvisionException(
                 Kind.MANIFEST,
                 "the manifest at " + DisplayUrl.of(url) + " is unusable: " + reason,
@@ -275,7 +279,7 @@ public final class OcxProvisionException extends RuntimeException {
                 url,
                 0,
                 List.of(),
-                null);
+                cause);
     }
 
     static OcxProvisionException noRelease(String reason) {

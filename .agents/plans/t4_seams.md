@@ -2,10 +2,8 @@
 
 Written by the contract wave of `plan_t4_hand_layer.md`. Every signature below exists in `ocx-sdk/src/main/java/sh/ocx/sdk/provision`
 and compiles under the full gate. A pipeline fills the bodies of its own types and keeps these signatures. A change to a
-signature is a change to this file in the same commit, and names every user. "Stub" means the body throws
-`UnsupportedOperationException("not implemented: <pipeline>")` through `Provision.notImplemented`, which the last
-pipeline (P10) deletes together with the one-line `String pipeline = "Pn";` that precedes each stub throw (the line keeps
-Error Prone's `DoNotCallSuggester` quiet without a suppression).
+signature is a change to this file in the same commit, and names every user. No stub remains: every body below is
+filled.
 
 The generated names the design assumed were read in T3's tree and all exist as the design writes them:
 `Handshake.getVersion()`, `Handshake.getContract()`, `ContractVersions.getErrors()` (`Long`), `getCommands()` and
@@ -20,7 +18,7 @@ The generated names the design assumed were read in T3's tree and all exist as t
 | `ProvisionEnvironment` | `static final Set<String> NAMES` (18 names), `static snapshot(ProvisionOptions)`, `static of(Map, boolean windows)`, `get(String) : @Nullable String` (raw, may be empty), `value(String) : @Nullable String` (empty is unset), `static sameIgnoringCase(String, String)`, `static startsWithIgnoringCase(String, String)`; an unlisted name is `IllegalArgumentException` | `Resolved`, `Targets`, P3 (cache root), P5 (proxy), P7 (PATH) |
 | `Resolved` | `static of(ProvisionOptions)`, `options()`, `environment()`, `binary() : @Nullable Path` (absolute), `pin() : @Nullable String` (raw text), `version()`, `channel()`, `distUrl()` (default `https://setup.ocx.sh/dist.json`), `mirrorUrl()`, `caBundle()`, `minVersion()`, `cacheDir() : @Nullable Path` (absolute), `force()`, `caHandoff() : @Nullable String` | every pipeline |
 | `ProvisionOptions` | package-private `withPlatform(osName, osArch)`, `osName()`, `osArch()`, `environment()`, and one accessor per option | `Resolved`, `Targets` |
-| `OcxProvisionException` | `detail() : String` (the reason text, no next action); factories `notFound(List<Rejection>)`, `pinRejected(Path, String, @Nullable Throwable)`, `incompatible(Path, String, @Nullable Throwable)`, `notHttps(String url)`, `urlCredentials(String url)`, `network(String url, String reason, @Nullable Throwable)`, `proxy(String reason)`, `proxyAuth(String url)`, `caBundle(String reason, @Nullable Throwable)`, `http(String url, int status)`, `manifest(String url, String reason)`, `noRelease(String reason)`, `checksumMismatch(String url, String expected, String actual)`, `tooLarge(String what, long cap, @Nullable String url)`, `unsupportedPlatform(String os, String arch)`, `unsupportedArchive(String filename)`, `archive(@Nullable Path, String reason, @Nullable Throwable)`, `cache(String reason, @Nullable Path, @Nullable Throwable)`, `io(String reason, @Nullable Path, @Nullable Throwable)`. Factories that take a URL never take a cause, so a parse failure carries none | every pipeline |
+| `OcxProvisionException` | `detail() : String` (the reason text, no next action); factories `notFound(List<Rejection>)`, `pinRejected(Path, String, @Nullable Throwable)`, `incompatible(Path, String, @Nullable Throwable)`, `notHttps(String url)`, `urlCredentials(String url)`, `network(String url, String reason, @Nullable Throwable)`, `proxy(String reason)`, `proxyAuth(String url)`, `caBundle(String reason, @Nullable Throwable)`, `http(String url, int status)`, `manifest(String url, String reason)`, package-private `manifest(String url, String reason, @Nullable Throwable cause)`, `noRelease(String reason)`, `checksumMismatch(String url, String expected, String actual)`, `tooLarge(String what, long cap, @Nullable String url)`, `unsupportedPlatform(String os, String arch)`, `unsupportedArchive(String filename)`, `archive(@Nullable Path, String reason, @Nullable Throwable)`, `cache(String reason, @Nullable Path, @Nullable Throwable)`, `io(String reason, @Nullable Path, @Nullable Throwable)`. A factory whose URL could carry a secret takes no cause, except the package-private `manifest` overload, which `Manifest.parse` calls with the JSON parse failure. Factories that take a URL never take a cause, so a parse failure carries none | every pipeline |
 | `Rejection` | `Rejection(Path, String reason, @Nullable OcxException cause)`, `static of(Path, OcxProvisionException)` (reason from `detail()`, cause when the failure's cause is an `OcxException`) | P7 |
 | `Found` | `Found(Path, String version, Source, Ocx, @Nullable String caBundle)`; the last argument is `Resolved.caHandoff()` | P7, P8 |
 | `DisplayUrl` | `static of(String)` | every message |
@@ -29,7 +27,7 @@ The generated names the design assumed were read in T3's tree and all exist as t
 | `Row` | `record Row(String version, String target, String url, String sha256, String tag, String filename)` | P5, P8 |
 | `Provision` | `testedOcx()` returns `"0.7.0"`; `discover`, `download`, `ensure` are final and call `Discovery.discover`, `Installer.sweepIfTrusted` and `Installer.download` | P9 |
 
-## Stubs to fill
+## Filled by the pipelines
 
 ### P3 trust and cache (owner of `CallerIdentity`, `Trusted`, `WindowsTrust`, `Cache`, `SourceRecord`)
 
@@ -73,7 +71,7 @@ The generated names the design assumed were read in T3's tree and all exist as t
 
 | Signature | Meaning |
 |---|---|
-| `Smoke` (non-final, package-private, no-argument constructor) | a test subclasses it |
+| `Smoke` (non-final, package-private; constructors `Smoke()`, `Smoke(Fetch.Waits)` and `Smoke(Fetch.Waits, Duration)`) | a test subclasses it or passes its own waits and timeout |
 | `Smoke.accept(Path binary, Smoke.Requirement, Source) : Found` | the acceptance of design 5.2 with the busy retry; throws `OcxProvisionException` `INCOMPATIBLE` whose cause is the generated refusal and whose `detail()` is the reason text built from the typed refusal data |
 | `record Smoke.Requirement(@Nullable String exactVersion, @Nullable String minVersion)`, `Requirement.none()` | `latest` and `latest-next` as `exactVersion` reject every candidate |
 | `Smoke.judge(String version, ContractVersions, Smoke.Requirement) : List<String>` | pure; the list of mismatches, empty when acceptable |
@@ -84,12 +82,12 @@ The generated names the design assumed were read in T3's tree and all exist as t
 | Signature | Meaning |
 |---|---|
 | `Installer(Resolved, Smoke, Installer.Moves, Installer.Waits)` | the constructor `Provision` calls with the real seams |
+| `Installer(Resolved, Smoke, Installer.Moves, Installer.Waits, CallerIdentity, Fetch.Waits, Fetch.Deadlines)` | the constructor of a test: the process identity, the waits of the transport retry and its deadlines are seams |
 | `Installer.Moves` | `static real()`, `atomicMove(Path source, Path target)`, `rename(Path from, Path to)`, `delete(Path)`, each `throws IOException` |
 | `Installer.Waits` | `static real()`, `sleep(Duration) throws InterruptedException` |
 | `sweepIfTrusted()` | design 6 step 5 before discovery in `ensure`; every error is ignored |
 | `download() : Found` | design 6 steps 1 to 17 |
 
-## Findings for P10
+## Spotbugs
 
-- Delete `Provision.notImplemented` and every `String pipeline = "Pn";` line when the last stub is filled.
-- `config/spotbugs/exclude.xml` holds one entry from the wave: `Rejection.getCause` (`EI_EXPOSE_REP`), with its reason.
+- `config/spotbugs/exclude.xml` holds five `Match` entries, each with its reason: `Rejection.getCause` (`EI_EXPOSE_REP`), `RetryPolicy.delay` (`PREDICTABLE_RANDOM`), `TarGzMember.extract` and `Installer.seal` (`OVERLY_PERMISSIVE_FILE_PERMISSION`), `ProxyChoice` (`fromVariable` and the bypass selector) and the URL scheme checks of `Transport` and `Manifest` (`IMPROPER_UNICODE`).

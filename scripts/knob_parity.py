@@ -5,7 +5,8 @@ Reads `ocx-sdk/src/test/resources/knobs/`: checks each file against `PROVENANCE`
 names with the knob names in `$WWW_SETUP_DIR/src/install.sh` and `install.ps1` (default `../www-setup`):
   - every installer knob name has a row in some vendored file;
   - every row with origin `www-setup` appears in the installer.
-Absent installer directory: prints `knob parity SKIPPED: <dir> not found`, exit 0 (exit 1 with --require).
+The `PROVENANCE` check always runs. Absent installer directory: only the comparison is skipped; prints
+`knob parity SKIPPED: <dir> not found`, exit 0 (exit 1 with --require).
 Every failure line names the knob (or file). Exit 1 on any failure.
 """
 from __future__ import annotations
@@ -76,14 +77,17 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     setup = args.installer or Path(os.environ.get("WWW_SETUP_DIR") or ROOT / ".." / "www-setup")
     setup = setup if setup.is_absolute() else ROOT / setup
-    if not (setup / "src").is_dir():
+    absent = False
+    if (setup / "src").is_dir():
+        problems = check(args.vendored, setup / "src")
+    else:
+        problems = provenance_problems(args.vendored)
         line = f"knob parity SKIPPED: {setup} not found"
         print(line, file=sys.stderr if args.require else sys.stdout)
-        return 1 if args.require else 0
-    problems = check(args.vendored, setup / "src")
+        absent = args.require
     for p in problems:
         print(f"knob_parity: {p}", file=sys.stderr)
-    return 1 if problems else 0
+    return 1 if problems or absent else 0
 
 
 if __name__ == "__main__":

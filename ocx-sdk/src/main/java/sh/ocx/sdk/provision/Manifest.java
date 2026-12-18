@@ -1,7 +1,6 @@
 package sh.ocx.sdk.provision;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
@@ -21,6 +20,7 @@ import sh.ocx.sdk.json.JsonValue;
 final class Manifest {
     private static final Pattern SNAPSHOT_NAME =
             Pattern.compile("(?:.*/)?([0-9a-fA-F]{64})\\.json");
+    private static final Pattern PLAIN_SEGMENT = Pattern.compile("[0-9A-Za-z._+-]+");
     private static final Pattern SHA256 = Pattern.compile("[0-9a-fA-F]{64}");
 
     private final String source;
@@ -48,9 +48,6 @@ final class Manifest {
      * @throws OcxProvisionException kind {@code MANIFEST} for a bad document or a schema other than 1, kind {@code
      *     CHECKSUM_MISMATCH} when the URL names a digest the body does not have
      */
-    // The parser message is not read: SDK-ERR-01 allows no message reads, so it is not kept as a
-    // cause.
-    @SuppressWarnings("UnusedException")
     static Manifest parse(byte[] body, URI source) {
         String url = source.toString();
         String path = source.getPath();
@@ -68,7 +65,7 @@ final class Manifest {
         try {
             root = Json.parseUtf8(body);
         } catch (JsonException bad) {
-            throw OcxProvisionException.manifest(url, "it is not valid JSON");
+            throw OcxProvisionException.manifest(url, "it is not valid JSON", bad);
         }
         if (!(root instanceof JsonObject object)) {
             throw OcxProvisionException.manifest(url, "the document is not an object");
@@ -132,27 +129,14 @@ final class Manifest {
         return null;
     }
 
-    // The syntax error message quotes the URL, which may hold credentials, so it is not kept as a
-    // cause.
-    @SuppressWarnings("UnusedException")
     private Row row(JsonObject object, String version) {
         String target = text(object, "target");
         String url = text(object, "url");
         String digest = text(object, "sha256");
         String tag = text(object, "tag");
         String filename = text(object, "filename");
-        URI uri;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException bad) {
-            throw OcxProvisionException.manifest(source, "a row url is not a URL");
-        }
-        if (!"https".equalsIgnoreCase(uri.getScheme())) {
-            throw OcxProvisionException.notHttps(url);
-        }
-        if (uri.getRawUserInfo() != null) {
-            throw OcxProvisionException.urlCredentials(url);
-        }
+        // The syntax error of a bad URL quotes it with its secrets, so requireHttps keeps no cause.
+        Transport.requireHttps(url);
         if (!SHA256.matcher(digest).matches()) {
             throw OcxProvisionException.manifest(source, "a row sha256 is not 64 hex characters");
         }
@@ -172,11 +156,7 @@ final class Manifest {
     }
 
     private void plainSegment(String value, String key) {
-        if (value.isEmpty()
-                || value.equals(".")
-                || value.equals("..")
-                || value.indexOf('/') >= 0
-                || value.indexOf('\\') >= 0) {
+        if (!PLAIN_SEGMENT.matcher(value).matches() || value.equals(".") || value.equals("..")) {
             throw OcxProvisionException.manifest(source, "a row " + key + " is not a plain name");
         }
     }

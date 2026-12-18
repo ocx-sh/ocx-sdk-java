@@ -14,6 +14,7 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -54,6 +56,12 @@ class ProvisionTest {
     private static final String ARCHIVE = "/a/ocx-archive";
 
     @TempDir Path temp;
+
+    /** The cache root is resolved to its real path, so the paths the SDK returns compare equal to the test's. */
+    @BeforeEach
+    void realTemp() throws IOException {
+        temp = temp.toRealPath();
+    }
 
     private static boolean windows() {
         return Binaries.binaryName().endsWith(".exe");
@@ -181,27 +189,28 @@ class ProvisionTest {
 
     @Test
     void forceReplacesTheEntry() throws IOException {
-        byte[] bytes = binaryBytes(Binaries.accept());
-        byte[] flat = archive(flatName(), bytes);
-        byte[] nested = archive(nestedName(), bytes);
-        assertNotEquals(sha256(flat), sha256(nested), "the two archives differ");
+        byte[] archive = archive(flatName(), binaryBytes(Binaries.accept()));
         try (TlsServer server = TlsServer.start()) {
-            serve(server, DIST, ARCHIVE, flat);
-            serve(server, "/dist-nested.json", "/a/nested-archive", nested);
+            serve(server, DIST, ARCHIVE, archive);
             Path cache = temp.resolve("cache");
             Found first = Provision.download(options(server));
-            SourceRecord before = SourceRecord.read(first.getPath().resolveSibling("source.json"));
-            assertNotNull(before);
-            assertEquals(sha256(flat), before.archiveSha256());
-            // Without force the entry of the other archive is replaced too only when forced.
-            Found forced =
-                    Provision.download(options(server, "/dist-nested.json", cache).withForce(true));
+            Path record = entry(cache).resolve("source.json");
+            Files.setLastModifiedTime(record, FileTime.fromMillis(0));
+            assertEquals(1, server.requestCount(ARCHIVE));
+            Files.setLastModifiedTime(first.getPath(), FileTime.fromMillis(0));
+            Found forced = Provision.download(options(server).withForce(true));
             assertEquals(first.getPath(), forced.getPath());
-            assertEquals(1, server.requestCount("/a/nested-archive"), "force fetches the archive");
-            SourceRecord after = SourceRecord.read(entry(cache).resolve("source.json"));
-            assertNotNull(after);
-            assertEquals(sha256(nested), after.archiveSha256(), "the entry was replaced");
+            assertNotEquals(
+                    0L,
+                    Files.getLastModifiedTime(forced.getPath()).toMillis(),
+                    "the binary was written again");
+            assertEquals(2, server.requestCount(ARCHIVE), "force fetches the archive again");
+            assertNotEquals(
+                    0L,
+                    Files.getLastModifiedTime(record).toMillis(),
+                    "the record of the entry was written again");
             assertTrue(Files.isRegularFile(forced.getPath()));
+            assertEquals(Source.DOWNLOAD, forced.getSource());
         }
     }
 

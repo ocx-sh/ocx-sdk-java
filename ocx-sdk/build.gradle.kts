@@ -2,6 +2,13 @@ import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
 import java.util.HashSet
 
+// Buildscript classpaths are not covered by lockAllConfigurations(), so this one is locked by name (C-021).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     id("ocx.java-conventions")
     id("ocx.coverage-floor")

@@ -1,6 +1,7 @@
 package sh.ocx.sdk;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,17 @@ final class TestLaunchers {
             return delegate.start(argv, environment, stdinPipe);
         }
 
+        @Override
+        public Process start(
+                List<String> argv,
+                List<Map.Entry<String, String>> environment,
+                boolean stdinPipe,
+                Path directory)
+                throws IOException {
+            starts.add(new Start(List.copyOf(argv), List.copyOf(environment), stdinPipe));
+            return delegate.start(argv, environment, stdinPipe, directory);
+        }
+
         List<Start> starts() {
             return List.copyOf(starts);
         }
@@ -67,24 +79,50 @@ final class TestLaunchers {
     }
 
     private static Launcher full(boolean handshakeIsCurrent, String... modeArguments) {
-        ProcessLauncher real = new ProcessLauncher();
-        return (argv, environment, stdinPipe) -> {
-            boolean handshake = new Start(argv, environment, stdinPipe).isHandshake();
-            List<String> line =
-                    new ArrayList<>(
-                            List.of(
-                                    FakeOcx.javaBinary(),
-                                    "-cp",
-                                    System.getProperty("java.class.path"),
-                                    FakeOcx.class.getName()));
-            if (handshake && handshakeIsCurrent) {
-                line.add("version");
-            } else {
-                line.addAll(List.of(modeArguments));
+        return new Launcher() {
+            private final ProcessLauncher real = new ProcessLauncher();
+
+            @Override
+            public Process start(
+                    List<String> argv,
+                    List<Map.Entry<String, String>> environment,
+                    boolean stdinPipe)
+                    throws IOException {
+                return real.start(line(argv, environment, stdinPipe), environment, stdinPipe);
             }
-            line.add("--");
-            line.addAll(argv.subList(1, argv.size()));
-            return real.start(line, environment, stdinPipe);
+
+            @Override
+            public Process start(
+                    List<String> argv,
+                    List<Map.Entry<String, String>> environment,
+                    boolean stdinPipe,
+                    Path directory)
+                    throws IOException {
+                return real.start(
+                        line(argv, environment, stdinPipe), environment, stdinPipe, directory);
+            }
+
+            private List<String> line(
+                    List<String> argv,
+                    List<Map.Entry<String, String>> environment,
+                    boolean stdinPipe) {
+                boolean handshake = new Start(argv, environment, stdinPipe).isHandshake();
+                List<String> line =
+                        new ArrayList<>(
+                                List.of(
+                                        FakeOcx.javaBinary(),
+                                        "-cp",
+                                        System.getProperty("java.class.path"),
+                                        FakeOcx.class.getName()));
+                if (handshake && handshakeIsCurrent) {
+                    line.add("version");
+                } else {
+                    line.addAll(List.of(modeArguments));
+                }
+                line.add("--");
+                line.addAll(argv.subList(1, argv.size()));
+                return line;
+            }
         };
     }
 }

@@ -170,6 +170,7 @@ public final class TestPki {
             String caPem = directory.resolve("ca.pem").toString();
             String password = new String(PASSWORD);
             keytool(
+                    directory,
                     "-genkeypair",
                     "-alias",
                     "ca",
@@ -192,6 +193,7 @@ public final class TestPki {
                     "-keypass",
                     password);
             keytool(
+                    directory,
                     "-genkeypair",
                     "-alias",
                     "server",
@@ -214,6 +216,7 @@ public final class TestPki {
                     "-keypass",
                     password);
             keytool(
+                    directory,
                     "-certreq",
                     "-alias",
                     "server",
@@ -226,6 +229,7 @@ public final class TestPki {
                     "-ext",
                     SAN);
             keytool(
+                    directory,
                     "-gencert",
                     "-alias",
                     "ca",
@@ -243,6 +247,7 @@ public final class TestPki {
                     "-validity",
                     "3650");
             keytool(
+                    directory,
                     "-exportcert",
                     "-alias",
                     "ca",
@@ -254,6 +259,7 @@ public final class TestPki {
                     "-file",
                     caPem);
             keytool(
+                    directory,
                     "-importcert",
                     "-alias",
                     "ca",
@@ -265,6 +271,7 @@ public final class TestPki {
                     password,
                     "-noprompt");
             keytool(
+                    directory,
                     "-importcert",
                     "-alias",
                     "server",
@@ -283,28 +290,43 @@ public final class TestPki {
         }
     }
 
-    private static void keytool(String... arguments) {
+    /**
+     * Runs the JDK's {@code keytool} with a bounded wait. The output goes to {@code keytool.out} in the given
+     * directory, so a hung child never blocks a pipe read, and the child is killed at the end.
+     *
+     * @param directory a directory the caller owns, for the output file
+     * @param arguments the arguments of {@code keytool}
+     */
+    public static void keytool(Path directory, String... arguments) {
         String executable =
                 System.getProperty("os.name").startsWith("Windows") ? "keytool.exe" : "keytool";
         List<String> command = new java.util.ArrayList<>();
         command.add(Path.of(System.getProperty("java.home"), "bin", executable).toString());
         command.addAll(List.of(arguments));
+        Path log = directory.resolve("keytool.out");
+        Process process = null;
         try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            String output =
-                    new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            process =
+                    new ProcessBuilder(command)
+                            .redirectErrorStream(true)
+                            .redirectOutput(log.toFile())
+                            .start();
             if (!process.waitFor(120, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
                 throw new IllegalStateException("keytool timed out: " + arguments[0]);
             }
             if (process.exitValue() != 0) {
-                throw new IllegalStateException("keytool " + arguments[0] + " failed: " + output);
+                throw new IllegalStateException(
+                        "keytool " + arguments[0] + " failed: " + Files.readString(log));
             }
         } catch (IOException e) {
             throw new IllegalStateException("cannot run keytool", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted while running keytool", e);
+        } finally {
+            if (process != null) {
+                process.destroyForcibly();
+            }
         }
     }
 

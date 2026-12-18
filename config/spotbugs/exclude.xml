@@ -14,18 +14,21 @@
          protection. -->
     <Match>
         <Class name="sh.ocx.sdk.retry.RetryPolicy"/>
+        <Method name="delay"/>
         <Bug pattern="PREDICTABLE_RANDOM"/>
     </Match>
     <!-- Reason: design 7.2 and 8.1 require the extracted ocx binary to be rwxr-xr-x. It must be executable; group and
-         others get no write bit, and the mode is set on that one file only. -->
+         others get no write bit, and the mode is set on that one file only. The match names the method that sets it. -->
     <Match>
         <Class name="sh.ocx.sdk.provision.TarGzMember"/>
+        <Method name="extract"/>
         <Bug pattern="OVERLY_PERMISSIVE_FILE_PERMISSION"/>
     </Match>
     <!-- Reason: design 6 and 8.1 seal the extracted ocx binary as rwxr-xr-x inside the owner-only staging directory.
          The binary must be executable; group and others get no write bit, and the mode is set on that one file only. -->
     <Match>
         <Class name="sh.ocx.sdk.provision.Installer"/>
+        <Method name="seal"/>
         <Bug pattern="OVERLY_PERMISSIVE_FILE_PERMISSION"/>
     </Match>
     <!-- Reason: design 9.1 and 9.6 fold a URL scheme, a proxy host, a bypass-list entry or a hex digest name with
@@ -34,9 +37,28 @@
          match and not harden it. -->
     <Match>
         <Or>
-            <Class name="~sh\.ocx\.sdk\.provision\.ProxyChoice(\$.*)?"/>
-            <Class name="sh.ocx.sdk.provision.Transport"/>
-            <Class name="sh.ocx.sdk.provision.Manifest"/>
+            <And>
+                <Class name="sh.ocx.sdk.provision.ProxyChoice"/>
+                <Method name="fromVariable"/>
+            </And>
+            <And>
+                <Class name="sh.ocx.sdk.provision.ProxyChoice$BypassSelector"/>
+                <Or>
+                    <Method name="parse"/>
+                    <Method name="select"/>
+                </Or>
+            </And>
+            <And>
+                <Class name="sh.ocx.sdk.provision.Transport"/>
+                <Method name="requireHttps"/>
+            </And>
+            <And>
+                <Class name="sh.ocx.sdk.provision.Manifest"/>
+                <Or>
+                    <Method name="parse"/>
+                    <Method name="row"/>
+                </Or>
+            </And>
         </Or>
         <Bug pattern="IMPROPER_UNICODE"/>
     </Match>

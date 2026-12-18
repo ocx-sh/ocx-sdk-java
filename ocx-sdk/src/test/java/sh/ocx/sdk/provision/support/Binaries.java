@@ -5,7 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -86,18 +86,23 @@ public final class Binaries {
         }
     }
 
+    /** The interpreter line of {@link #garbage()}: it names a path that exists on no system. */
+    public static final String GARBAGE_INTERPRETER = "/nonexistent/ocx-test-garbage";
+
     /**
-     * Writes random bytes as {@code ocx} or {@code ocx.exe} with the execute permission: a file the operating system
-     * refuses to start. It is no script, so no interpreter on any system can run it.
+     * Writes a file named {@code ocx} or {@code ocx.exe} with the execute permission that no system can start. Its
+     * first line is {@code #!} and an interpreter path that does not exist, so the kernel refuses it with "no such
+     * file" and the JDK does not hand it to {@code /bin/sh}. The rest is fixed bytes, so whatever reads the file
+     * finds nothing to run.
      *
      * @return the file
      */
     public static Path garbage() {
         try {
+            byte[] head = ("#!" + GARBAGE_INTERPRETER + "\n").getBytes(StandardCharsets.US_ASCII);
             byte[] bytes = new byte[4096];
-            new SecureRandom().nextBytes(bytes);
-            bytes[0] = (byte) 0xff; // no magic number of an executable format starts with 0xff
-            bytes[1] = (byte) 0xfe;
+            Arrays.fill(bytes, (byte) 0xff);
+            System.arraycopy(head, 0, bytes, 0, head.length);
             Path target = freshDirectory().resolve(binaryName());
             Files.write(target, bytes);
             makeExecutable(target);

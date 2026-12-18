@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -23,6 +22,8 @@ import java.util.Objects;
 import java.util.Set;
 import javax.net.ssl.SSLHandshakeException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import sh.ocx.sdk.OcxCancelledException;
 import sh.ocx.sdk.provision.OcxProvisionException.Kind;
 
@@ -155,23 +156,28 @@ class OcxProvisionExceptionTest {
         List<Path> paths = new ArrayList<>();
         paths.add(Path.of(System.getProperty("java.io.tmpdir")).toAbsolutePath().resolve("ocx"));
         paths.add(Path.of("relative", "ocx"));
-        boolean windows = System.getProperty("os.name").startsWith("Windows");
-        if (windows) {
-            paths.add(Path.of("C:\\Users\\someone\\AppData\\Local\\ocx-sdk\\v1\\ocx.exe"));
-            paths.add(Path.of("\\\\server\\share\\cache\\ocx.exe"));
-        }
         for (Path path : paths) {
-            OcxProvisionException e =
-                    roundTrip(
-                            OcxProvisionException.cache("x", path, null),
-                            OcxProvisionException.class);
-            assertEquals(path, e.getPath());
-            Rejection r = roundTrip(new Rejection(path, "x", null), Rejection.class);
-            assertEquals(path, r.getPath());
+            assertPathSurvives(path);
         }
-        assumeTrue(
-                windows,
-                "the drive letter and UNC forms are proved by the verify-deep Windows leg");
+    }
+
+    @Test
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason =
+                    "the drive letter and UNC forms exist on Windows only; verify-deep runs them")
+    void theWindowsPathFormsSurvive() throws Exception {
+        assertPathSurvives(Path.of("C:\\Users\\someone\\AppData\\Local\\ocx-sdk\\v1\\ocx.exe"));
+        assertPathSurvives(Path.of("\\\\server\\share\\cache\\ocx.exe"));
+    }
+
+    private static void assertPathSurvives(Path path) throws Exception {
+        OcxProvisionException e =
+                roundTrip(
+                        OcxProvisionException.cache("x", path, null), OcxProvisionException.class);
+        assertEquals(path, e.getPath());
+        Rejection r = roundTrip(new Rejection(path, "x", null), Rejection.class);
+        assertEquals(path, r.getPath());
     }
 
     @Test

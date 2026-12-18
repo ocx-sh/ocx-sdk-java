@@ -18,13 +18,26 @@ rounds and stops at the first round with no functional finding.
 |---|---|---|---|---|---|
 | T1 | Foundation: conventions baseline, `ocx.toml` tool groups, Gradle build, quality gates, green `verify-basic` | — | mandate | 1 | `.agents/plans/plan_t1_foundation.md` |
 | T2 | `sdkgen` Java backend in `ocx-sh/ocx`, built in a worktree of `../ocx` | — | `adr_0001_generated_java_layer.md` | 1 | `.agents/plans/plan_t2_sdkgen_java_backend.md` |
-| T3 | Generated layer in this repository: committed output, decode and spawn conformance, regenerate-and-diff gate, then the `ocx-sh/ocx` pull request and the canary pin | T1, T2 | `adr_0001_generated_java_layer.md` | 2 | to write |
-| T4 | Hand-written layer: session config, retry, provision; integration run per `ocx` binding; dependency gate and API-diff gate; Kotlin and Groovy consumer tests | T3 | `adr_0002_library_hand_layer.md` | 3 | to write |
-| T5 | Gradle plugin `sh.ocx`: tool loading, exec-style and action-style APIs, configuration-time loading, incremental build, build cache, TestKit matrix | T4 | `adr_0003_gradle_plugin.md` | 4 | to write |
-| T6 | Documentation site on the ocx theme: guides, tested examples, recordings | T4, T5 | the `docs-plan` output | 5 | to write |
-| T7 | Release pipeline for Maven Central and the Gradle Plugin Portal, release dry run, deep matrix on three systems | T4, T5 | the `jvm-release` runbook | 5 | to write |
+| T3 | Generated layer in this repository: committed output, decode and spawn conformance, regenerate-and-diff gate, then the `ocx-sh/ocx` pull request and the canary pin | T1, T2 | `adr_0001_generated_java_layer.md` | 2 | `.agents/plans/plan_t3_generated_layer.md` |
+| T4 | Hand-written layer: session config, retry, provision; integration run per `ocx` binding; dependency gate and API-diff gate; Kotlin and Groovy consumer tests | T3 | `adr_0002_library_hand_layer.md` | 3 | `.agents/plans/plan_t4_hand_layer.md` |
+| T5 | Gradle plugin `sh.ocx`: tool loading, exec-style and action-style APIs, configuration-time loading, incremental build, build cache, TestKit matrix | T4 | `adr_0003_gradle_plugin.md` | 4 | `.agents/plans/plan_t5_gradle_plugin.md` |
+| T6 | Documentation site on the ocx theme: guides, tested examples, recordings | T4, T5 | the `docs-plan` output | 5 | `.agents/plans/plan_t6_docs_site.md` |
+| T7 | Release pipeline for Maven Central and the Gradle Plugin Portal, release dry run, deep matrix on three systems | T4, T5 | the `jvm-release` runbook | 5 | `.agents/plans/plan_t7_release_pipeline.md` |
 | T8 | Follow-ups in other repositories: `ocx-sh/website` claim, `ocx-sh/ocx` docs page, `ocx-sh/grimoire-lore` Java table, `ocx-sh/conventions` fleet entry | T4 | `discover_cross_repo_followups.md` | 4 | to write |
 | T9 | Closing review over the whole repository, at most five rounds | T5, T6, T7, T8 | this file | 6 | to write |
+
+## Progress
+
+One line per track. A link is the evidence that the track is on `main` or merged.
+
+- T1: on `main`.
+- T2: merged in `ocx-sh/ocx` as [ocx-sh/ocx#867](https://github.com/ocx-sh/ocx/pull/867). A later fix of the process tree is merged as [ocx-sh/ocx#868](https://github.com/ocx-sh/ocx/pull/868); no generator package holds it yet.
+- T3: on `main` at [`e55d03b`](https://github.com/ocx-sh/ocx-sdk-java/commit/e55d03b), pinned to the generator package `0.7.0-canary_20261218042956`.
+- T4: on `main` at [`15dd6ec`](https://github.com/ocx-sh/ocx-sdk-java/commit/15dd6ec), after two review rounds. `verify-basic` is green in [run 50273211380](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50273211380). `verify-deep` is green on ubuntu and red on macOS and Windows in [run 50273350307](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50273350307); the repair runs on the branch `fix/deep-macos-windows`.
+- T5: in execution on the branch `hex/plan-t5-gradle-plugin`.
+- T6, T7: planned; they start when T5 is on `main`.
+- T8: merged are [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), [ocx-sh/conventions#44](https://github.com/ocx-sh/conventions/pull/44), [ocx-sh/grimoire-lore#47](https://github.com/ocx-sh/grimoire-lore/pull/47) and the docs page [ocx-sh/ocx#869](https://github.com/ocx-sh/ocx/pull/869). The page gives the build-from-source command; it needs the published coordinate after the first release.
+- T9: not started.
 
 ## Requirement coverage
 

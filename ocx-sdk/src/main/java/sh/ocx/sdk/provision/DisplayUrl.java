@@ -13,7 +13,9 @@ final class DisplayUrl {
     private DisplayUrl() {}
 
     /**
-     * Returns the URL without userinfo, query and fragment.
+     * Returns the URL without userinfo, query and fragment. The function fails closed: an '@' after the end of the
+     * authority, which is the first '/', backslash, '?' or '#', shows the whole URL as unreadable, so a URL with an '@' in
+     * its path is shown as unreadable too.
      *
      * @param url the URL as given
      * @return the display form, or a fixed text when the input is no URL
@@ -27,6 +29,12 @@ final class DisplayUrl {
         int authorityEnd = indexOfAny(rest, "/\\?#");
         String authority = authorityEnd < 0 ? rest : rest.substring(0, authorityEnd);
         String tail = authorityEnd < 0 ? "" : rest.substring(authorityEnd);
+        if (tail.indexOf('@') >= 0) {
+            // A user name or password with a '/', backslash, '?' or '#' ends the authority early,
+            // so the
+            // userinfo reaches into the tail. No '@' there can be told from such a userinfo.
+            return UNREADABLE;
+        }
         int at = authority.lastIndexOf('@');
         if (at >= 0) {
             authority = authority.substring(at + 1);
