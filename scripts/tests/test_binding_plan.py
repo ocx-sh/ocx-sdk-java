@@ -51,6 +51,11 @@ class BindingPlan(unittest.TestCase):
         self.assertEqual(binding_plan.plan(root), [("ocx", "refuse"), ("ocx-previous", "accept")])
         self.assertEqual(binding_plan.tested_core(root), "0.6.8")
 
+    def test_the_refused_binding_is_the_first_row_the_plan_marks_refuse(self):
+        rows = binding_plan.plan(self.root_with(TOML))
+        self.assertEqual(binding_plan.refused(rows), "ocx-previous")
+        self.assertEqual(binding_plan.refused([("a", "accept"), ("b", "refuse"), ("c", "refuse")]), "b")
+
     def test_only_ocx_cli_bindings_are_planned(self):
         self.assertNotIn("temurin-25", [name for name, _ in binding_plan.plan(self.root_with(TOML))])
 

@@ -21,7 +21,7 @@ temurin-25 = "ocx.sh/adoptium/temurin:25.0.5"
 """
 FAKE_GRADLE = """\
 import json, os, sys
-names = ("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_EXPECT", "OCX_SDK_TEST_CORE", "OCX_BINARY_PIN")
+names = ("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_EXPECT", "OCX_SDK_TEST_CORE", "OCX_BINARY_PIN", "OCX_SDK_TEST_REFUSED_BINARY")
 with open(os.path.join(os.path.dirname(__file__), "calls.jsonl"), "a") as log:
     log.write(json.dumps({"argv": sys.argv[1:], "env": {k: os.environ.get(k) for k in names}}) + "\\n")
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
@@ -69,60 +69,99 @@ class Main(unittest.TestCase):
     def calls(self, root: Path) -> list[dict]:
         return [json.loads(line) for line in (root / "scripts" / "calls.jsonl").read_text().splitlines()]
 
-    def test_each_binding_runs_the_real_binary_test_on_leg_25_with_its_variables(self):
+    def test_each_binding_runs_the_binary_tiers_on_leg_25_with_its_variables(self):
         root = self.root()
         code, _ = self.run_main(root)
         self.assertEqual(code, 0)
         calls = self.calls(root)
-        self.assertEqual([c["argv"] for c in calls], [["--legs", "25", ":ocx-sdk:realBinaryTest"]] * 2)
+        tiers = ["--legs", "25", ":ocx-sdk:realBinaryTest", ":ocx-sdk:integrationTest"]
+        provision = ["--legs", "25", ":ocx-sdk:provisionTest", ":ocx-sdk-consumers:consumerTest"]
+        self.assertEqual([c["argv"] for c in calls], [tiers, provision, tiers])
         self.assertEqual(
             [(c["env"]["OCX_SDK_TEST_BINARY"], c["env"]["OCX_SDK_TEST_EXPECT"], c["env"]["OCX_SDK_TEST_CORE"]) for c in calls],
-            [("/store/ocx/ocx", "accept", "0.7.0"), ("/store/ocx-previous/ocx", "refuse", "0.7.0")],
+            [("/store/ocx/ocx", "accept", "0.7.0"), ("/store/ocx/ocx", "accept", "0.7.0"), ("/store/ocx-previous/ocx", "refuse", "0.7.0")],
         )
-        self.assertEqual([c["env"]["OCX_BINARY_PIN"] for c in calls], ["/store/ocx/ocx", None])
+        self.assertEqual([c["env"]["OCX_BINARY_PIN"] for c in calls], ["/store/ocx/ocx", "/store/ocx/ocx", None])
 
-    def test_the_junit_files_of_each_run_are_collected_into_a_directory_of_the_binding(self):
-        root, collected = self.root(), []
-        (root / run_bindings.RESULTS).mkdir(parents=True)
-        (root / "ocx-sdk" / "build" / "test-results" / "test").mkdir()
-        with contextlib.redirect_stdout(io.StringIO()):
-            run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=lambda argv: collected.append(argv[1]) or 0)
-        junit = root / "target" / "reports" / "junit"
-        self.assertEqual(collected, [str(junit / "ocx"), str(junit / "ocx-previous")])
-
-    def test_each_run_is_collected_before_the_next_run_starts_and_from_an_emptied_results_directory(self):
+    def test_run_bindings_sets_the_refused_binary_for_the_accepted_binding(self):
         root = self.root()
-        results = root / run_bindings.RESULTS
-        events = []
+        self.run_main(root)
+        refused = [c["env"]["OCX_SDK_TEST_REFUSED_BINARY"] for c in self.calls(root)]
+        # ev-t4-env: only the provision and consumer run sees the refused binding's binary.
+        self.assertEqual(refused, [None, "/store/ocx-previous/ocx", None])
+
+    def test_the_junit_files_of_each_run_are_collected_flat_and_named_by_binding_and_task(self):
+        root = self.root()
 
         def collect(argv):
-            staged = Path(argv[0]) / run_bindings.RESULTS
-            events.append(("collect", Path(argv[1]).name, sorted(p.name for p in staged.glob("*"))))
+            # junit_collect names its files <module>-<task>.xml; the runner must not leave them in a subdirectory.
+            for rel in run_bindings.FIRST_RESULTS + run_bindings.SECOND_RESULTS:
+                if (Path(argv[0]) / rel).is_dir():
+                    (Path(argv[1]) / f"{rel.parent.parent.parent.name}-{rel.name}.xml").write_text("<testsuites/>")
             return 0
 
         def gradle_writes_the_results(*args, **kwargs):
-            events.append(("run", sorted(p.name for p in results.glob("*"))))
-            results.mkdir(parents=True, exist_ok=True)
-            (results / f"TEST-{len(events)}.xml").write_text("<testsuite/>")
-            (results.parent / "test").mkdir(exist_ok=True)
-            (results.parent / "test" / "TEST-other.xml").write_text("<testsuite/>")
+            own = run_bindings.FIRST_RESULTS if ":ocx-sdk:realBinaryTest" in args[0] else run_bindings.SECOND_RESULTS
+            for rel in own:
+                (root / rel).mkdir(parents=True, exist_ok=True)
+                (root / rel / "TEST-a.xml").write_text("<testsuite/>")
             return subprocess.CompletedProcess([], 0)
 
-        results.mkdir(parents=True)
-        (results / "TEST-stale.xml").write_text("<testsuite/>")
         with mock.patch.object(run_bindings.subprocess, "run", gradle_writes_the_results), contextlib.redirect_stdout(io.StringIO()):
             run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=collect)
+        junit = root / "target" / "reports" / "junit"
         self.assertEqual(
-            events,
-            [("run", []), ("collect", "ocx", ["TEST-1.xml"]), ("run", []), ("collect", "ocx-previous", ["TEST-3.xml"])],
+            sorted(p.name for p in junit.iterdir()),
+            sorted(
+                f"{binding}-{name}.xml"
+                for binding, names in {
+                    "ocx": ["ocx-sdk-realBinaryTest", "ocx-sdk-integrationTest", "ocx-sdk-provisionTest", "ocx-sdk-consumers-consumerTest"],
+                    "ocx-previous": ["ocx-sdk-realBinaryTest", "ocx-sdk-integrationTest"],
+                }.items()
+                for name in names
+            ),
         )
+        self.assertTrue(all(p.is_file() for p in junit.iterdir()))
+
+    def test_each_run_is_collected_before_the_next_run_starts_and_from_emptied_results_directories(self):
+        root = self.root()
+        events = []
+
+        def collect(argv):
+            staged = sorted(p.relative_to(argv[0]).as_posix() for p in Path(argv[0]).glob("**/TEST-*.xml"))
+            events.append(("collect", staged))
+            return 0
+
+        def gradle_writes_the_results(*args, **kwargs):
+            argv = args[0]
+            own = run_bindings.FIRST_RESULTS if ":ocx-sdk:realBinaryTest" in argv else run_bindings.SECOND_RESULTS
+            events.append(("run", [p.relative_to(root).as_posix() for rel in own for p in (root / rel).glob("*")]))
+            for rel in own:
+                (root / rel).mkdir(parents=True, exist_ok=True)
+                (root / rel / f"TEST-{len(events)}.xml").write_text("<testsuite/>")
+            (root / "ocx-sdk" / "build" / "test-results" / "test").mkdir(exist_ok=True)
+            (root / "ocx-sdk" / "build" / "test-results" / "test" / "TEST-other.xml").write_text("<testsuite/>")
+            return subprocess.CompletedProcess([], 0)
+
+        (root / run_bindings.FIRST_RESULTS[0]).mkdir(parents=True)
+        (root / run_bindings.FIRST_RESULTS[0] / "TEST-stale.xml").write_text("<testsuite/>")
+        with mock.patch.object(run_bindings.subprocess, "run", gradle_writes_the_results), contextlib.redirect_stdout(io.StringIO()):
+            run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=collect)
+        firsts = sorted(f"{rel.as_posix()}/TEST-1.xml" for rel in run_bindings.FIRST_RESULTS)
+        self.assertEqual([e[0] for e in events], ["run", "collect", "run", "collect", "run", "collect"])
+        self.assertEqual(events[0][1], [])
+        self.assertEqual(events[1][1], firsts)
+        self.assertEqual(events[2][1], [])
+        self.assertEqual(events[3][1], sorted(f"{rel.as_posix()}/TEST-3.xml" for rel in run_bindings.SECOND_RESULTS))
+        self.assertEqual(events[4][1], [])
+        self.assertEqual(events[5][1], sorted(f"{rel.as_posix()}/TEST-5.xml" for rel in run_bindings.FIRST_RESULTS))
 
     def test_a_failing_run_exits_1_and_still_collects_every_binding(self):
         root, collected = self.root(), []
         code, _ = self.run_main(root, collected, exit_code="3")
         self.assertEqual(code, 1)
-        self.assertEqual(len(self.calls(root)), 2)
-        self.assertEqual(len(collected), 2)
+        self.assertEqual(len(self.calls(root)), 3)
+        self.assertEqual(len(collected), 3)
 
     def test_a_run_that_is_interrupted_is_still_collected(self):
         root, collected = self.root(), []

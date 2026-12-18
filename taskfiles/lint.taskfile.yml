@@ -5,3 +5,13 @@ tasks:
     desc: Advisory grep for OCX logic (MessageDigest, HexFormat) in the generated tree; a hit is printed and never fails
     cmds:
       - "{{.PYTHON}} scripts/wrap_check.py"
+
+  knobs:
+    desc: Compare the vendored knob rows with the installer sources of www-setup (WWW_SETUP_DIR, default ../www-setup); skips with one line when the directory is absent
+    cmds:
+      - "{{.PYTHON}} scripts/knob_parity.py"
+
+  err:
+    desc: Fail on a getMessage() or getLocalizedMessage() call in the hand-written main sources (SDK-ERR-01)
+    cmds:
+      - "{{.PYTHON}} scripts/err_check.py"

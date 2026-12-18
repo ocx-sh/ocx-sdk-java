@@ -51,6 +51,8 @@ tasks:
       - task: lint:wrap
       - task: publish:check-metadata
       - task: sdkgen:additive-proof
+      - task: lint:knobs
+      - task: lint:err
 
   ci:test:
     desc: Tests (JUnit XML goes to target/reports/junit/)
@@ -78,5 +80,6 @@ tasks:
       - mkdir -p target/reports/junit
       - defer: "{{.PYTHON}} scripts/junit_collect.py"
       - task: gradle:test-deep
+      - task: test:integration
       # A tool of another group goes through `ocx exec -g <group>`; the deep job installs only default,test.
       - task: gates:prove
