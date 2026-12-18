@@ -50,6 +50,14 @@ class Fixture(unittest.TestCase):
         self.env = {"SDKGEN_CORPUS": str(self.reference)}
         self.corpus = self.root / corpus_check.RESOURCES / corpus_check.CORPUS
 
+    def record(self, record: str, **generators: str) -> None:
+        """Set `ocx-sdk.sdkgen` and the `generator:` line of both vendored directories; `contract=` or `conformance=` overrides one."""
+        (self.root / "gradle.properties").write_text(f"ocx-sdk.sdkgen={record}\n")
+        for name in (corpus_check.CONTRACT, corpus_check.CORPUS):
+            path = self.root / corpus_check.RESOURCES / name / "PROVENANCE"
+            path.write_text(re.sub(r"^generator: .*$", lambda _: f"generator: {generators.get(name, record)}",
+                                   path.read_text(), flags=re.M))
+
     def check(self, env=None) -> int:
         return corpus_check.check(self.root, self.env if env is None else env)
 
@@ -153,13 +161,30 @@ class ReferenceCompare(Fixture):
             self.check(env={})
 
     def test_without_the_variable_the_recorded_package_is_the_reference(self):
-        (self.root / "gradle.properties").write_text(f"ocx-sdk.sdkgen={RECORD}\n")
+        self.record(RECORD)
         with mock.patch.object(corpus_check, "package_corpus", return_value=self.reference) as package:
             self.assertEqual(self.check(env={}), len(CASES))
         package.assert_called_once_with(RECORD)
 
+    def test_a_drifted_generator_header_is_named_in_each_directory(self):  # C-164
+        for name in (corpus_check.CONTRACT, corpus_check.CORPUS):
+            with self.subTest(name):
+                self.record(RECORD, **{name: "h/r/g:0@sha256:" + "d" * 64})
+                with self.assertRaisesRegex(corpus_check.CheckError, f"{name}/PROVENANCE: generator: h/r/g:0.*differs from ocx-sdk.sdkgen=h/r/g:1"):
+                    self.check()
+
+    def test_an_empty_record_leaves_the_generator_header_alone(self):
+        self.record("", contract="local build", conformance="local build")
+        self.assertEqual(self.check(), len(CASES))
+
+    def test_the_commit_header_is_never_compared(self):
+        self.record(RECORD)
+        path = self.corpus / "PROVENANCE"
+        path.write_text(re.sub(r"^commit: .*$", "commit: other", path.read_text(), flags=re.M))
+        self.assertEqual(self.check(), len(CASES))
+
     def test_the_variable_wins_over_the_recorded_package(self):
-        (self.root / "gradle.properties").write_text(f"ocx-sdk.sdkgen={RECORD}\n")
+        self.record(RECORD)
         with mock.patch.object(corpus_check, "package_corpus", side_effect=AssertionError("read the package")):
             self.assertEqual(self.check(), len(CASES))
 

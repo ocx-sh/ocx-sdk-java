@@ -1,6 +1,7 @@
 """Contract tests for scripts/err_check.py (C-254, SDK-ERR-01), over fixture trees."""
 import contextlib
 import io
+import shutil
 import sys
 import tempfile
 import unittest
@@ -28,8 +29,29 @@ class ErrCheck(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.splitlines(), ["sh/Bad.java:6", "sh/Bad.java:11"])
 
+    def test_a_method_reference_is_a_hit_and_a_lookalike_is_not(self):  # SDK-ERR-01
+        source = ("class R {\n"
+                  "  void a(java.util.List<Throwable> l) {\n"
+                  "    l.stream().map(Throwable::getMessage);\n"
+                  "    l.stream().map(Throwable :: getLocalizedMessage);\n"
+                  "    l.stream().map(R::getMessageId);\n"
+                  "    String s = \"Throwable::getMessage\"; // ::getMessage\n"
+                  "  }\n"
+                  "}\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "sh").mkdir()
+            (Path(tmp) / "sh" / "R.java").write_text(source)
+            code, out, _ = self.run_main(["--root", tmp])
+        self.assertEqual((code, out.splitlines()), (1, ["sh/R.java:3", "sh/R.java:4"]))
+
     def test_comments_strings_text_blocks_and_lookalikes_pass(self):
-        code, out, _ = self.run_main(["--root", str(FIX / "clean")])
+        # The fixture line `m::getMessage` is a method reference, which the scan now reports; the rest must stay clean.
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(FIX / "clean", tmp, dirs_exist_ok=True)
+            clean = Path(tmp) / "sh" / "Clean.java"
+            kept = [line for line in clean.read_text().splitlines() if "m::getMessage" not in line]
+            clean.write_text("\n".join(kept) + "\n")
+            code, out, _ = self.run_main(["--root", tmp])
         self.assertEqual((code, out), (0, ""))
 
     def test_the_generated_segment_is_skipped(self):

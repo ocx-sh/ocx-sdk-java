@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail on a repository layout rule that only a file read can prove (C-011, C-015, C-018, C-021, C-033).
+"""Fail on a repository layout rule that only a file read can prove (C-011, C-015, C-018, C-021, C-033, C-516).
 
 Usage: python3 scripts/structure_check.py [root]
 
@@ -8,6 +8,7 @@ Rules, one line per violation, exit 1 when any line prints:
   C-015  exactly one file under build-logic, the modules or the root build files sets -Werror, and none uses -Xlint:all
   C-018  every junit-platform.properties key starts with junit.jupiter. or junit.platform.
   C-021  every build file of the root or of a module has a buildscript-gradle.lockfile beside it
+  C-516  every version pin outside gradle.properties (PIN_SITES of version_gate.py) equals its `version=` and still exists
   C-033  no `python3` or `gradlew` literal in a task file, except the PYTHON variable that owns the interpreter
 """
 from __future__ import annotations
@@ -16,6 +17,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from version_gate import check_sites  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = "scripts/tests/fixtures/"
@@ -97,9 +101,13 @@ def c033(root: Path, files: list[str]) -> list[str]:
     return found
 
 
+def c516(root: Path, files: list[str]) -> list[str]:
+    return [f"C-516 {line}" for line in check_sites(root)]
+
+
 def check(root: Path = ROOT) -> list[str]:
     files = tracked(root)
-    return [*c011(root, files), *c015(root, files), *c018(root, files), *c021(root, files), *c033(root, files)]
+    return [*c011(root, files), *c015(root, files), *c018(root, files), *c021(root, files), *c033(root, files), *c516(root, files)]
 
 
 def main() -> int:

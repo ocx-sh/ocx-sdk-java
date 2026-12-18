@@ -1,6 +1,8 @@
-"""Contract tests for the tag and validate gates of scripts/version_gate.py (C-515), over a throwaway git repository."""
+"""Contract tests for the tag, validate and bump gates and the pin sites of scripts/version_gate.py (C-515, C-516)."""
 import contextlib
 import io
+import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +10,7 @@ from pathlib import Path
 
 from scripts import version_gate
 
+REPO = Path(__file__).resolve().parents[2]
 PROPS = "version=0.1.0\nocx-sdk.api-baseline=\nocx-gradle-plugin.api-baseline=\n"
 CHANGELOG = "# Changelog\n\n## [0.1.0] - 2026-01-01\n\n- first\n"
 
@@ -27,9 +30,17 @@ class Gate(unittest.TestCase):
         git(root, "init", "-q")
         (root / "gradle.properties").write_text(props)
         (root / "CHANGELOG.md").write_text(changelog)
+        self.sites(root)
         git(root, "add", ".")
         git(root, "commit", "-q", "-m", "init")
         return root
+
+    def sites(self, root, version="0.1.0"):
+        """Copy the real pin sites into root with every pin set to `version`."""
+        for path, pattern, _ in version_gate.PIN_SITES:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            text = (REPO / path).read_text(encoding="utf-8")
+            (root / path).write_text(re.sub(pattern, lambda m: m[1] + version + m[3], text), encoding="utf-8")
 
     def tag(self, root, version, sha=None, dry_run=False):
         out = io.StringIO()
@@ -136,6 +147,49 @@ class Gate(unittest.TestCase):
         root = self.repo(props=props)
         version_gate.bump(root, "9.9.9")
         self.assertEqual((root / "gradle.properties").read_bytes(), props.replace("\nversion=0.1.0", "\nversion=9.9.9").encode())
+
+    def test_bump_rewrites_every_pin_site(self):  # C-516
+        root = self.repo()
+        before = {path: (root / path).read_text(encoding="utf-8") for path, _, _ in version_gate.PIN_SITES}
+        version_gate.bump(root, "9.9.9")
+        for path, text in before.items():
+            self.assertEqual((root / path).read_text(encoding="utf-8"), text.replace("0.1.0", "9.9.9"), path)
+        self.assertEqual(version_gate.check_sites(root), [])
+        self.assertEqual(len(git(root, "diff", "--name-only").split()), len(set(before)) + 1)
+
+    def test_bump_replaces_the_anchored_pin_and_not_other_digits(self):  # C-516
+        root = self.repo()
+        path = root / "docs/start/library.mdx"
+        path.write_text(path.read_text(encoding="utf-8") + "\nThe tested ocx is 0.1.0 and ocx-sdk-sources-0.1.0.jar.\n", encoding="utf-8")
+        version_gate.bump(root, "9.9.9")
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("The tested ocx is 0.1.0 and ocx-sdk-sources-0.1.0.jar.", text)
+        self.assertEqual(text.count("ocx-sdk-9.9.9.jar"), 3)
+
+    def test_bump_writes_nothing_when_a_site_lost_its_pin(self):  # C-516
+        root = self.repo()
+        (root / "ocx-gradle-plugin/src/functionalTest/snippets/groovy/apply.gradle").write_text("plugins { id 'sh.ocx' }\n")
+        with self.assertRaises(ValueError) as caught:
+            version_gate.bump(root, "9.9.9")
+        self.assertIn("apply.gradle: found 0 version pins, expected 1", str(caught.exception))
+        self.assertEqual((root / "gradle.properties").read_text(), PROPS)
+        self.assertIn('version "0.1.0"', (root / "docs/start/plugin.mdx").read_text(encoding="utf-8"))
+
+    def test_check_sites_passes_when_every_pin_equals_the_version(self):
+        self.assertEqual(version_gate.check_sites(self.repo()), [])
+
+    def test_check_sites_names_a_pin_edited_by_hand(self):  # C-516
+        root = self.repo()
+        path = root / "docs/start/library.mdx"
+        path.write_text(path.read_text(encoding="utf-8").replace("java -cp ocx-sdk-0.1.0.jar", "java -cp ocx-sdk-0.1.1.jar"), encoding="utf-8")
+        self.assertEqual(version_gate.check_sites(root),
+                         ["docs/start/library.mdx: pin 0.1.1 differs from version=0.1.0 of gradle.properties"])
+
+    def test_check_sites_names_a_site_that_lost_its_pin(self):  # C-516
+        root = self.repo()
+        (root / "ocx-gradle-plugin/src/functionalTest/snippets/kotlin/apply.kts").write_text('plugins { id("sh.ocx") }\n')
+        self.assertEqual(version_gate.check_sites(root),
+                         [f"{version_gate.PIN_SITES[0][0]}: found 0 version pins, expected 1; fix the file or PIN_SITES"])
 
     def test_bump_fails_without_a_version_line(self):
         root = self.repo(props="other.version=0.1.0\n")
