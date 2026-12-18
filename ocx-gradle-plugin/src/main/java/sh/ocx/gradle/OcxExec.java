@@ -1,8 +1,23 @@
 package sh.ocx.gradle;
 
+import java.io.Closeable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.Project;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.logging.LogLevel;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
@@ -20,18 +35,27 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.work.DisableCachingByDefault;
+import sh.ocx.gradle.internal.EnvRules;
+import sh.ocx.gradle.internal.LineLogStream;
 
 /**
  * Runs a tool that {@code ocx} composes, the counterpart of Gradle's {@code Exec}. Caching is opt in: declare the inputs
  * and outputs of the tool, then call {@code outputs.cacheIf}.
  */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 @DisableCachingByDefault(
         because = "declare the tool's inputs and outputs, then opt in with outputs.cacheIf")
 public abstract class OcxExec extends DefaultTask {
+    private final Property<OcxExecResult> result;
+
     /** Creates the task; Gradle instantiates it. */
-    public OcxExec() {}
+    @SuppressWarnings("this-escape")
+    public OcxExec() {
+        Project project = getProject();
+        result = project.getObjects().property(OcxExecResult.class);
+        getExecutable().convention(getLauncher().map(OcxLauncher::getDefaultExecutable));
+        getWorkingDir().convention(project.getLayout().getProjectDirectory());
+        getIgnoreExitValue().convention(false);
+    }
 
     /**
      * The launcher that composes the tool.
@@ -64,7 +88,7 @@ public abstract class OcxExec extends DefaultTask {
      * @return this task
      */
     public OcxExec args(Object... args) {
-        throw new UnsupportedOperationException("not implemented: P3");
+        return args(Arrays.asList(args));
     }
 
     /**
@@ -74,7 +98,10 @@ public abstract class OcxExec extends DefaultTask {
      * @return this task
      */
     public OcxExec args(Iterable<?> args) {
-        throw new UnsupportedOperationException("not implemented: P3");
+        for (Object arg : args) {
+            getArgs().add(arg instanceof File file ? file.getPath() : String.valueOf(arg));
+        }
+        return this;
     }
 
     /**
@@ -101,7 +128,9 @@ public abstract class OcxExec extends DefaultTask {
      * @return this task
      */
     public OcxExec environment(String name, Object value) {
-        throw new UnsupportedOperationException("not implemented: P3");
+        EnvRules.checkEnvironmentName(name);
+        getEnvironment().put(name, String.valueOf(value));
+        return this;
     }
 
     /**
@@ -119,7 +148,11 @@ public abstract class OcxExec extends DefaultTask {
      * @return this task
      */
     public OcxExec passEnvironment(String... names) {
-        throw new UnsupportedOperationException("not implemented: P3");
+        for (String name : names) {
+            EnvRules.checkPassName(name);
+        }
+        getPassEnvironment().addAll(names);
+        return this;
     }
 
     /**
@@ -173,7 +206,7 @@ public abstract class OcxExec extends DefaultTask {
      */
     @Internal
     public Provider<OcxExecResult> getExecutionResult() {
-        throw new UnsupportedOperationException("not implemented: P3");
+        return result;
     }
 
     /**
@@ -185,9 +218,95 @@ public abstract class OcxExec extends DefaultTask {
     @Optional
     public abstract Property<OcxService> getOcxService();
 
+    private static OutputStream open(Closer closer, RegularFileProperty file, OutputStream fallback)
+            throws IOException {
+        if (!file.isPresent()) {
+            return closer.add(fallback);
+        }
+        File target = file.get().getAsFile();
+        Files.createDirectories(target.getParentFile().toPath());
+        return closer.add(new FileOutputStream(target));
+    }
+
+    /** Closes what the action opened, also on failure. */
+    private static final class Closer implements AutoCloseable {
+        private final List<Closeable> opened = new ArrayList<>();
+
+        <T extends Closeable> T add(T stream) {
+            opened.add(stream);
+            return stream;
+        }
+
+        @Override
+        public void close() throws IOException {
+            IOException failure = null;
+            for (Closeable stream : opened) {
+                try {
+                    stream.close();
+                } catch (IOException e) {
+                    if (failure == null) {
+                        failure = e;
+                    } else {
+                        failure.addSuppressed(e);
+                    }
+                }
+            }
+            if (failure != null) {
+                throw failure;
+            }
+        }
+    }
+
     /** Runs the tool. */
     @TaskAction
     protected void exec() {
-        throw new UnsupportedOperationException("not implemented: P3");
+        // The property setters check the names; a put on the map or the set skips them.
+        getEnvironment().get().keySet().forEach(EnvRules::checkEnvironmentName);
+        getPassEnvironment().get().forEach(EnvRules::checkPassName);
+        OcxService service = getOcxService().getOrNull();
+        if (service == null) {
+            throw new GradleException(
+                    "OcxExec needs the sh.ocx plugin. Apply it with pluginManager.apply(\"sh.ocx\").");
+        }
+        List<String> arguments = new ArrayList<>(getArgs().get());
+        for (CommandLineArgumentProvider provider : getArgumentProviders().get()) {
+            provider.asArguments().forEach(arg -> arguments.add(String.valueOf(arg)));
+        }
+        try (Closer closer = new Closer()) {
+            InputStream in =
+                    getStandardInputFile().isPresent()
+                            ? closer.add(
+                                    new FileInputStream(getStandardInputFile().get().getAsFile()))
+                            : null;
+            OutputStream out =
+                    open(
+                            closer,
+                            getStandardOutputFile(),
+                            new LineLogStream(getLogger(), LogLevel.QUIET));
+            OutputStream err =
+                    open(
+                            closer,
+                            getErrorOutputFile(),
+                            new LineLogStream(getLogger(), LogLevel.ERROR));
+            result.set(
+                    service.exec(
+                            getLauncher().get(),
+                            spec -> {
+                                spec.setExecutable(getExecutable().get());
+                                spec.args(arguments);
+                                getEnvironment().get().forEach(spec::environment);
+                                spec.passEnvironment(
+                                        getPassEnvironment().get().toArray(String[]::new));
+                                spec.setWorkingDir(getWorkingDir().get().getAsFile());
+                                if (in != null) {
+                                    spec.setStandardInput(in);
+                                }
+                                spec.setStandardOutput(out);
+                                spec.setErrorOutput(err);
+                                spec.setIgnoreExitValue(getIgnoreExitValue().get());
+                            }));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

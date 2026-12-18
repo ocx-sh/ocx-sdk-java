@@ -1,5 +1,6 @@
 package sh.ocx.gradle.internal;
 
+import java.util.List;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ListProperty;
@@ -12,8 +13,6 @@ import org.gradle.api.tasks.UntrackedTask;
 import sh.ocx.gradle.OcxService;
 
 /** {@code ocxPull}: runs {@code ocx pull}, which warms the store. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 @UntrackedTask(because = "its state is the ocx store, outside Gradle")
 public abstract class OcxPullTask extends DefaultTask {
     /** Creates the task; Gradle instantiates it. */
@@ -47,6 +46,9 @@ public abstract class OcxPullTask extends DefaultTask {
     /** Runs the command. */
     @TaskAction
     public void pull() {
-        throw new UnsupportedOperationException("not implemented: P3");
+        getOcxService()
+                .get()
+                .internalState()
+                .pull(getProjectFile().get().getAsFile(), getGroups().getOrElse(List.of()));
     }
 }
