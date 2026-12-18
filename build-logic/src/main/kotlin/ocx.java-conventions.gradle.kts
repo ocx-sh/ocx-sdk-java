@@ -179,7 +179,7 @@ val lint =
     tasks.register("lint") {
         group = "verification"
         description = "Runs every non-test verification of this project."
-        dependsOn(tasks.withType<Checkstyle>())
+        dependsOn(tasks.withType<Checkstyle>(), tasks.javadoc)
     }
 
 // The floor is 90 percent of lines and of branches (C-019). Release 0.8.15 is the first to officially support
