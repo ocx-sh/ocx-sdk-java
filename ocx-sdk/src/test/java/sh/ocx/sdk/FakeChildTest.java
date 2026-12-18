@@ -524,23 +524,160 @@ class FakeChildTest {
         }
     }
 
-    /** A stand-in child whose descendants the test scripts: each call of {@link #descendants} pops one answer. */
-    private static final class Scripted extends Process {
-        private final java.util.ArrayDeque<List<ProcessHandle>> answers;
+    /**
+     * A scripted handle: its {@code children()} pop one answer per call (the last one repeats), and a forcible kill
+     * is logged and, by default, ends it.
+     */
+    private static final class FakeHandle implements ProcessHandle {
+        final String name;
+        final List<String> log;
+        final java.util.ArrayDeque<List<ProcessHandle>> answers = new java.util.ArrayDeque<>();
+        boolean alive = true;
+        boolean diesOnKill = true;
+        int childrenCalls;
+        int kills;
 
-        @SafeVarargs
-        Scripted(List<ProcessHandle>... answers) {
-            this.answers = new java.util.ArrayDeque<>(List.of(answers));
+        FakeHandle(String name, List<String> log) {
+            this.name = name;
+            this.log = log;
+            answers.add(List.of());
+        }
+
+        FakeHandle children(ProcessHandle... kids) {
+            answers.clear();
+            answers.add(List.of(kids));
+            return this;
+        }
+
+        /** What the JDK's {@code descendants()} would list: every handle reachable by parent id, alive or not. */
+        List<ProcessHandle> reachable() {
+            List<ProcessHandle> found = new ArrayList<>();
+            java.util.ArrayDeque<ProcessHandle> queue = new java.util.ArrayDeque<>(List.of(this));
+            while (!queue.isEmpty()) {
+                ProcessHandle next = queue.poll();
+                if (next instanceof FakeHandle fake) {
+                    for (ProcessHandle kid : fake.answers.peekLast()) {
+                        if (!found.contains(kid)) {
+                            found.add(kid);
+                            queue.add(kid);
+                        }
+                    }
+                }
+            }
+            return found;
         }
 
         @Override
-        public synchronized Stream<ProcessHandle> descendants() {
-            return answers.size() > 1 ? answers.poll().stream() : answers.peek().stream();
+        public synchronized Stream<ProcessHandle> children() {
+            childrenCalls++;
+            return (answers.size() > 1 ? answers.poll() : answers.peek()).stream();
+        }
+
+        @Override
+        public boolean destroyForcibly() {
+            kills++;
+            log.add(name);
+            alive = alive && !diesOnKill;
+            return true;
         }
 
         @Override
         public boolean isAlive() {
-            return true;
+            return alive;
+        }
+
+        @Override
+        public long pid() {
+            return -1L;
+        }
+
+        @Override
+        public java.util.Optional<ProcessHandle> parent() {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public Stream<ProcessHandle> descendants() {
+            throw new UnsupportedOperationException(
+                    "descendants() is the call the tree must not make");
+        }
+
+        @Override
+        public Info info() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.concurrent.CompletableFuture<ProcessHandle> onExit() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean supportsNormalTermination() {
+            return false;
+        }
+
+        @Override
+        public boolean destroy() {
+            return destroyForcibly();
+        }
+
+        @Override
+        public int compareTo(ProcessHandle other) {
+            return Integer.compare(System.identityHashCode(this), System.identityHashCode(other));
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /**
+     * A stand-in child over a {@link FakeHandle} root. Its own {@code descendants()} lists every handle reachable
+     * from the root (and {@code extra}), as the JDK does after the root has exited; its {@code waitFor} returns at
+     * once.
+     */
+    private static final class Scripted extends Process {
+        final FakeHandle root;
+        final List<ProcessHandle> extra;
+        boolean alive = true;
+        boolean diesOnKill = true;
+        int kills;
+
+        Scripted(FakeHandle root, ProcessHandle... extra) {
+            this.root = root;
+            this.extra = List.of(extra);
+        }
+
+        @Override
+        public ProcessHandle toHandle() {
+            return root;
+        }
+
+        @Override
+        public Stream<ProcessHandle> descendants() {
+            List<ProcessHandle> all = new ArrayList<>(extra);
+            all.addAll(root.reachable());
+            return all.stream();
+        }
+
+        @Override
+        public boolean isAlive() {
+            return alive;
+        }
+
+        @Override
+        public Process destroyForcibly() {
+            kills++;
+            root.log.add("root");
+            alive = alive && !diesOnKill;
+            return this;
+        }
+
+        @Override
+        public boolean waitFor(long timeout, java.util.concurrent.TimeUnit unit) {
+            return !alive;
         }
 
         @Override
@@ -589,7 +726,12 @@ class FakeChildTest {
     void killLeftoversKillsWhatTheLastSnapshotSaw() throws IOException {
         Process grandchild = sleeper();
         try {
-            ProcessTree tree = new ProcessTree(new Scripted(List.of(grandchild.toHandle())), false);
+            ProcessTree tree =
+                    new ProcessTree(
+                            new Scripted(
+                                    new FakeHandle("root", new ArrayList<>())
+                                            .children(grandchild.toHandle())),
+                            false);
             tree.refresh();
             tree.killLeftovers();
             assertDead("killLeftovers", grandchild.pid());
@@ -606,16 +748,103 @@ class FakeChildTest {
     void aRefreshInTheExitWindowKeepsTheSnapshot() throws IOException {
         Process grandchild = sleeper();
         try {
-            ProcessTree tree =
-                    new ProcessTree(
-                            new Scripted(List.of(grandchild.toHandle()), List.<ProcessHandle>of()),
-                            false);
+            FakeHandle root = new FakeHandle("root", new ArrayList<>());
+            root.answers.clear();
+            root.answers.add(List.of(grandchild.toHandle()));
+            root.answers.add(List.<ProcessHandle>of());
+            ProcessTree tree = new ProcessTree(new Scripted(root), false);
             tree.refresh();
             tree.refresh();
             tree.killLeftovers();
             assertDead("refresh in the exit window", grandchild.pid());
         } finally {
             grandchild.destroyForcibly();
+        }
+    }
+
+    private static FakeHandle fake(String name, List<String> log) {
+        return new FakeHandle(name, log);
+    }
+
+    /** The JDK's {@code descendants()} lists a foreign process after the root exited; the walk must not adopt it. */
+    @Test
+    void aForeignProcessThatDescendantsListsIsNeverKilled() {
+        List<String> log = new ArrayList<>();
+        FakeHandle real = fake("real", log);
+        FakeHandle foreign = fake("foreign", log);
+        Scripted child = new Scripted(fake("rootHandle", log).children(real), foreign);
+        new ProcessTree(child, false).kill();
+        assertEquals(0, foreign.kills, "the foreign process was killed");
+        assertTrue(real.kills > 0, "the real child was not killed");
+    }
+
+    /** The exit window: the process still reports alive, its handle no longer does. */
+    @Test
+    void aRootHandleThatIsDeadAdoptsNoChildren() {
+        List<String> log = new ArrayList<>();
+        FakeHandle foreign = fake("foreign", log);
+        FakeHandle rootHandle = fake("rootHandle", log).children(foreign);
+        rootHandle.alive = false;
+        new ProcessTree(new Scripted(rootHandle), false).kill();
+        assertEquals(0, rootHandle.childrenCalls, "the dead root was walked");
+        assertEquals(0, foreign.kills, "the foreign process was killed");
+    }
+
+    @Test
+    void aChildThatIsDeadIsNotWalked() {
+        List<String> log = new ArrayList<>();
+        FakeHandle grandchild = fake("grandchild", log);
+        FakeHandle child = fake("child", log).children(grandchild);
+        child.alive = false;
+        new ProcessTree(new Scripted(fake("rootHandle", log).children(child)), false).kill();
+        assertEquals(0, child.childrenCalls, "the dead child was walked");
+        assertEquals(0, grandchild.kills, "the grandchild of a dead handle was killed");
+    }
+
+    @Test
+    void theTreeNeverListsTheJvmOrItsAncestors() {
+        List<String> log = new ArrayList<>();
+        FakeHandle real = fake("real", log);
+        List<ProcessHandle> listed = new ArrayList<>(List.of(ProcessHandle.current()));
+        ProcessHandle.current().parent().ifPresent(listed::add);
+        listed.add(real);
+        FakeHandle rootHandle = fake("rootHandle", log);
+        rootHandle.answers.clear();
+        rootHandle.answers.add(listed);
+        Scripted child = new Scripted(rootHandle);
+        new ProcessTree(child, false).kill();
+        assertTrue(real.kills > 0, "the real child was not killed");
+        assertTrue(ProcessHandle.current().isAlive());
+    }
+
+    @Test
+    void aGrandchildIsKilledBeforeItsParent() {
+        List<String> log = new ArrayList<>();
+        FakeHandle grandchild = fake("grandchild", log);
+        FakeHandle child = fake("child", log).children(grandchild);
+        new ProcessTree(new Scripted(fake("rootHandle", log).children(child)), false).kill();
+        assertEquals(List.of("grandchild", "child", "root"), log);
+    }
+
+    @Test
+    void aHandleListedTwiceOrInACycleIsKilledOncePerRound() {
+        List<String> log = new ArrayList<>();
+        FakeHandle b = fake("b", log);
+        FakeHandle c = fake("c", log);
+        FakeHandle d = fake("d", log);
+        FakeHandle a = fake("a", log).children(b, c);
+        b.children(d);
+        c.children(d);
+        d.children(b);
+        for (FakeHandle each : List.of(a, b, c, d)) {
+            each.diesOnKill = false;
+        }
+        Scripted child = new Scripted(fake("rootHandle", log).children(a));
+        child.diesOnKill = false;
+        new ProcessTree(child, false).kill();
+        assertTrue(child.kills > 1, "the kill ran one round only");
+        for (FakeHandle each : List.of(a, b, c, d)) {
+            assertEquals(child.kills, each.kills, each.name + " per round");
         }
     }
 
