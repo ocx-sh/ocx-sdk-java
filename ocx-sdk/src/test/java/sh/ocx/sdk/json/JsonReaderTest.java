@@ -1,6 +1,9 @@
 package sh.ocx.sdk.json;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -19,6 +22,9 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import sh.ocx.sdk.types.BlobCounts;
+import sh.ocx.sdk.types.CommitInfo;
+import sh.ocx.sdk.types.IntegrationAttribution;
 
 /**
  * C-111 and C-171: the strict reader against the vendored JSONTestSuite. The suite is test data under
@@ -144,6 +150,65 @@ class JsonReaderTest {
         assertEquals(188, no, "n_ file count");
         assertEquals(35, implementation, "i_ file count");
         assertTrue(failures.isEmpty(), () -> String.join("\n", failures));
+    }
+
+    /** C-111: a repeated key is refused and the message names it. */
+    @Test
+    void duplicateKeyIsRefused() {
+        JsonException refused = assertThrows(JsonException.class, () -> Json.parse("{\"a\":1,\"dup\":2,\"dup\":3}"));
+        assertTrue(message(refused).contains("\"dup\""), message(refused));
+    }
+
+    /** C-112: null on a required field throws with the pointer, on an optional it is unset, in opaque JSON it stays. */
+    @Test
+    void nullOnRequiredIsAnError() {
+        String commit = "{\"sha\":\"s\",\"short\":\"s\",\"describe\":\"d\",\"dirty\":false,\"branch\":null}";
+        CommitInfo decoded = CommitInfo.fromJson(Json.parse(commit));
+        assertNull(decoded.getBranch());
+        assertNull(decoded.getCommittedAt());
+
+        JsonException refused = assertThrows(
+                JsonException.class, () -> CommitInfo.fromJson(Json.parse(commit.replace("\"sha\":\"s\"", "\"sha\":null"))));
+        assertTrue(message(refused).startsWith("/sha"), message(refused));
+
+        IntegrationAttribution opaque =
+                IntegrationAttribution.fromJson(Json.parse("{\"integration_key\":\"k\",\"payload\":null}"));
+        assertSame(JsonNull.INSTANCE, opaque.getPayload());
+    }
+
+    /** C-111, S-114, S-115, S-116: the numeric and size limits, and where the writer departs from none of them. */
+    @Test
+    void limitsAndSerdeDivergences() {
+        Json.parse(nestedText(127));
+        JsonException deep = assertThrows(JsonException.class, () -> Json.parse(nestedText(128)));
+        assertTrue(message(deep).contains("127"), message(deep));
+
+        String thousand = "1" + "0".repeat(999);
+        assertEquals(thousand, ((JsonNumber) Json.parse(thousand)).lexeme());
+        assertThrows(JsonException.class, () -> Json.parse(thousand + "0"));
+
+        for (String kept : List.of("1e999", "9".repeat(400), "1.50", "1E5", "-0")) {
+            JsonValue parsed = Json.parse(kept);
+            assertEquals(kept, ((JsonNumber) parsed).lexeme());
+            assertEquals(kept, new String(Json.writeUtf8(parsed), StandardCharsets.UTF_8));
+        }
+
+        JsonNumber huge = (JsonNumber) Json.parse("1e99999999999");
+        assertThrows(JsonException.class, huge::decimalValue);
+
+        String counts = "{\"present_count\":%s,\"mounted_count\":0,\"uploaded_count\":0}";
+        assertEquals(9007199254740991L, BlobCounts.fromJson(Json.parse(counts.formatted("9007199254740991"))).getPresentCount());
+        for (String refused : List.of("1.0", "1e3", "9223372036854775808", "-9223372036854775809")) {
+            assertThrows(JsonException.class, () -> BlobCounts.fromJson(Json.parse(counts.formatted(refused))), refused);
+        }
+    }
+
+    private static String message(JsonException failure) {
+        return String.valueOf(failure.getMessage());
+    }
+
+    private static String nestedText(int depth) {
+        return "[".repeat(depth) + "]".repeat(depth);
     }
 
     private static boolean accepts(Path file) throws IOException {
