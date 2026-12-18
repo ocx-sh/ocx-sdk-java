@@ -42,6 +42,13 @@ HAND_PROBE = f"{HAND_DIR}/provision/GateProbeHand.java"
 MODULE_INFO = "ocx-sdk/src/main/java/module-info.java"
 API_COMPAT = "build-logic/src/main/kotlin/ocx.api-compat.gradle.kts"
 CORPUS_FILE = "ocx-sdk/src/test/resources/conformance/captured_about/expect.json"
+# The documentation gates (C-406, C-402, C-404, C-413, C-403): one case plants one violation of each script-level gate.
+# The Lighthouse and dead-link gates need the built site and a browser, so `task verify` proves those instead.
+DOCS_PAGE = "docs/start/library.mdx"
+DOCS_TEST = "ocx-docs-examples/src/test/java/docs/start/StartLibraryTest.java"
+GEN_CONTENT = "site/scripts/gen-content.mjs"
+NAV = "site/node_modules/@ocx-sh/theme/src/nav.json"
+CLAIM = '{ "path": "/integrations/java/", "repo": "ocx-sh/ocx-sdk-java", "search": false }'
 
 
 def uncovered_method() -> str:
@@ -85,6 +92,7 @@ class Case:
     subs: tuple[tuple[str, str, str], ...] = ()  # (path, old, new) text substitutions
     adds: tuple[tuple[str, str], ...] = ()  # (path, content) added files
     flip: str = ""  # path of a file whose last byte is changed
+    drops: tuple[str, ...] = ()  # paths of files removed from the scratch tree
 
 
 class PlantError(Exception):
@@ -105,6 +113,10 @@ def plant(case: Case, tree: Path) -> None:
     for path, content in case.adds:
         (tree / path).parent.mkdir(parents=True, exist_ok=True)
         (tree / path).write_text(content, encoding="utf-8")
+    for path in case.drops:
+        if not (tree / path).is_file():
+            raise PlantError(f"{path} is not a file of the tree")
+        (tree / path).unlink()
     if case.flip:
         data = bytearray((tree / case.flip).read_bytes())
         data[-1] ^= 0xFF
@@ -273,6 +285,25 @@ public abstract class BadTask extends DefaultTask {
          adds=((HAND_PROBE, hand_class('        return java.security.MessageDigest.getInstance("MD5");')),)),
     Case("failOnModification off", gradle(":ocx-sdk:japicmpSelfTest"), "removed-method (binary only): the comparison should fail",
          subs=((API_COMPAT, "    failOnModification = true\n", "    failOnModification = false\n"),)),
+    Case("changed fence character", [sys.executable, "scripts/doc_examples_jvm.py", "--verbatim"], "DOC-EX-07: fence start-library-kotlin differs",
+         subs=((DOCS_PAGE, "```kotlin-run\n// doc: start-library-kotlin\n", "```kotlin-run\n// doc: start-library-kotlin\n//"),)),
+    Case("orphan example key", [sys.executable, "scripts/doc_examples_jvm.py", "--keys"], "source declares key 'gate-probe-java' and no page cites it",
+         adds=(("ocx-docs-examples/src/docs/java/GateProbe.java", "// doc: gate-probe-java\n// doc-begin\nclass GateProbe {}\n// doc-end\n"),)),
+    Case("example key no test runs", [sys.executable, "scripts/doc_examples_jvm.py", "--tests"], "example key 'start-library-java' has no DocExample.run",
+         subs=((DOCS_TEST, 'DocExample.run("start-library-java"', 'DocExample.run("renamed-java"'),)),
+    Case("docs:sources removed from ci:docs", [sys.executable, "-m", "unittest", "scripts.tests.test_task_surface"], "docs:sources",
+         subs=(("taskfile.yml", "      - task: docs:sources\n", ""),)),
+    Case("page removed, sidebar entry kept", [sys.executable, "scripts/docs_inventory.py", "check"], "INV-01: page 'library/session' is missing",
+         drops=("docs/library/session.md",)),
+    Case("claim twice in the installed theme", [sys.executable, "scripts/docs_bridge.py", "check"], "the claim appears 2 times",
+         adds=((NAV, f'{{"claims": [{CLAIM}, {CLAIM}]}}\n'),)),
+    Case("cast with a home path", [sys.executable, "scripts/docs_record.py", "check"], "holds the home path",
+         subs=(("site/public/casts/library-quickstart.cast", "$ ls\\r\\n", "$ ls /home/gate/probe\\r\\n"),)),
+    Case("docs:record in ci:docs", [sys.executable, "scripts/docs_record.py", "check"], "docs:record",
+         subs=(("taskfile.yml", "      - task: docs:lighthouse\n", "      - task: docs:lighthouse\n      - task: docs:record\n"),)),
+    # The generator test runs on the node of the docs group; a scratch tree has no install, and the test needs none.
+    Case("key line left in a built page", ["ocx", "exec", "-g", "docs", "--", "node", "--test", "site/scripts/gen-content.test.mjs"], "failing tests",
+         subs=((GEN_CONTENT, "const KEY_LINE = /^\\/\\/ doc: ", "const KEY_LINE = /^\\/\\/ gate: "),)),
     # The plugin module allows `:ocx-sdk` and nothing else; a second project dependency must be named by the gate.
     Case("second plugin dependency", gradle(":ocx-gradle-plugin:verifyNoRuntimeDependencies"), "implementation:project :ocx-sdk-consumers",
          subs=(("ocx-gradle-plugin/build.gradle.kts", "dependencies {\n", 'dependencies {\n    implementation(project(":ocx-sdk-consumers"))\n'),)),
