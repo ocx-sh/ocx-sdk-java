@@ -1,0 +1,4 @@
+# The package of the registry test. The test replaces @@REGISTRY@@ with the host of the local registry, runs
+# `ocx lock` and pulls the package into its own store.
+[tools]
+hello = "@@REGISTRY@@/plugin-fixture-sh:1.0.0"
