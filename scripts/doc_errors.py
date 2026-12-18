@@ -120,7 +120,8 @@ def class_runs(files: list[Path], name: str) -> list[str]:
 
 def hint_slugs(text: str) -> dict[str, str]:
     """slug -> the identifier or expression its `case` returns, read from the slug switch only."""
-    start = text.find("bySlug(@Nullable")
+    found = re.search(r"bySlug\(\s*@Nullable", text)  # the formatter may break the line after the parenthesis
+    start = found.start() if found else -1
     end = text.find("byCategory(String", start if start >= 0 else 0)
     text = text[start:end] if start >= 0 and end > start else text
     out = {}

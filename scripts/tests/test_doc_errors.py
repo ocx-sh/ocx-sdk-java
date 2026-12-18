@@ -123,6 +123,11 @@ class Errors(unittest.TestCase):
         names = {s for (_, s) in doc_errors.maintained(root)}
         self.assertEqual(names, {"NOT_FOUND", "NETWORK", "OcxProvisionException", "OcxToolException", "lock_stale", "command_not_found"})
 
+    def test_a_declaration_the_formatter_broke_after_the_parenthesis_still_limits_the_slugs(self):
+        broken = HINTS.replace("bySlug(@Nullable String slug, boolean offline)", "bySlug(\n            @Nullable String slug, boolean offline)")
+        tmp, root = tree(extra={"ocx-gradle-plugin/src/main/java/sh/ocx/gradle/internal/HintTable.java": broken})
+        self.assertNotIn("usage_error", {s for (_, s) in doc_errors.maintained(root)})
+
     def test_a_renamed_kind_constant_names_the_entry(self):
         tmp, root = tree(provision=PROVISION.replace("NETWORK", "NET_DOWN"))
         code, out = run(root)
