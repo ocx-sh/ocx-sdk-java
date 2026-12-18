@@ -1,0 +1,104 @@
+package sh.ocx.sdk;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/** C-113, S-117: every {@code <Words>Args} class returns a new object from each {@code withX} and leaves the base as it was. */
+class ArgsTest {
+    private static final int FLOOR = 78;
+
+    private static List<Class<?>> argsClasses() throws IOException, URISyntaxException, ClassNotFoundException {
+        Path root = Path.of(Ocx.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        assertTrue(Files.isDirectory(root), "the main classes are not a directory: " + root);
+        List<Class<?>> classes = new ArrayList<>();
+        try (Stream<Path> files = Files.list(root.resolve("sh/ocx/sdk"))) {
+            for (Path file : files.sorted().toList()) {
+                String name = file.getFileName().toString();
+                if (name.endsWith("Args.class")) {
+                    classes.add(Class.forName("sh.ocx.sdk." + name.substring(0, name.length() - ".class".length())));
+                }
+            }
+        }
+        return classes;
+    }
+
+    /** A plausible value of a parameter type: the types of the generated layer are strings, paths, lists, flags and secrets. */
+    private static Object placeholder(Type type) throws ReflectiveOperationException {
+        String name = type.getTypeName();
+        if (name.equals("boolean") || name.equals("java.lang.Boolean")) {
+            return true;
+        }
+        if (name.equals("long") || name.equals("java.lang.Long")) {
+            return 1L;
+        }
+        if (name.equals("int") || name.equals("java.lang.Integer")) {
+            return 1;
+        }
+        if (name.equals("java.lang.String")) {
+            return "x";
+        }
+        if (name.equals("java.nio.file.Path")) {
+            return Path.of("x");
+        }
+        if (name.startsWith("java.util.List")) {
+            return name.contains("Path") ? List.of(Path.of("x")) : List.of("x");
+        }
+        Class<?> cls = Class.forName(name);
+        Method of = cls.getMethod("of", String.class);
+        assertTrue(Modifier.isStatic(of.getModifiers()), name + ".of is not static");
+        return of.invoke(null, "x");
+    }
+
+    @Test
+    void settersReturnACopy() throws Exception {
+        List<Class<?>> classes = argsClasses();
+        assertTrue(classes.size() >= FLOOR, "found " + classes.size() + " Args classes, floor is " + FLOOR);
+        for (Class<?> cls : classes) {
+            Constructor<?> ctor = null;
+            for (Constructor<?> c : cls.getConstructors()) {
+                if (ctor == null || c.getParameterCount() > ctor.getParameterCount()) {
+                    ctor = c;
+                }
+            }
+            assertNotNull(ctor, cls.getName() + " has no public constructor");
+            Object[] required = new Object[ctor.getParameterCount()];
+            for (int i = 0; i < required.length; i++) {
+                required[i] = placeholder(ctor.getGenericParameterTypes()[i]);
+            }
+            Object base = ctor.newInstance(required);
+            for (Method m : cls.getMethods()) {
+                if (!m.getName().startsWith("with") || m.getParameterCount() != 1) {
+                    continue;
+                }
+                String before = base.toString();
+                Object copy;
+                try {
+                    copy = m.invoke(base, placeholder(m.getGenericParameterTypes()[0]));
+                } catch (InvocationTargetException e) {
+                    throw new AssertionError(cls.getSimpleName() + "." + m.getName() + " threw", e.getCause());
+                }
+                String where = cls.getSimpleName() + "." + m.getName();
+                assertNotNull(copy, where + " returned null");
+                assertNotSame(base, copy, where + " returned the receiver");
+                assertEquals(cls, copy.getClass(), where + " returned another class");
+                assertEquals(before, base.toString(), where + " changed the receiver");
+            }
+        }
+    }
+}

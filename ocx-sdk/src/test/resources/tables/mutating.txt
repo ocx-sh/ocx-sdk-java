@@ -1,0 +1,39 @@
+clean
+config push
+config setup
+config update
+config upgrade
+direnv init
+export
+import
+index regenerate
+index sign
+init
+login
+logout
+package announce
+package attest
+package cascade repair
+package claim
+package copy
+package create
+package description push
+package deselect
+package export
+package import
+package prune
+package push
+package select
+package sign
+package uninstall
+package vendor
+patch freeze
+patch publish
+patch push
+patch sync
+remove
+self setup
+self update
+shell allow
+shell revoke
+vendor
