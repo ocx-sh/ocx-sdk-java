@@ -82,7 +82,16 @@ One line per track. A link is the evidence that the track is on `main` or merged
 
 ## Owner-only acts known today
 
-- The Bunny storage zone and its secret for the site deploy.
+- A release of `ocx-sh/website` that carries the claim commit of [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), and the tag of `ocx-sh/conventions` that pins it. The site deploy fails at the claim check until then.
 - The `run-deep` label and the `basic-gate` ruleset on this repository.
 - The Maven Central namespace `sh.ocx`, the signing key and the Plugin Portal key.
 - The release of `ocx` 0.7.0 and any tag in `ocx-sh/website` or `ocx-sh/conventions`.
+
+## Closing review
+
+Each round reviews the whole tree with nine seats and one verifier per seat. The loop ends at the first round with no confirmed finding of kind functional or security, after five rounds at most.
+
+- Round 1, on [`1128429`](https://github.com/ocx-sh/ocx-sdk-java/commit/1128429): 29 findings, 26 confirmed, 5 of them functional, none security. The functional ones: the version pins outside `gradle.properties` were never bumped, the steps after a release left dependency verification red, a run through `OcxService.exec` used the directory Gradle was started in, and every functional test failed on a Windows host before its first build. The fixes are on `main` at [`4a9ad8a`](https://github.com/ocx-sh/ocx-sdk-java/commit/4a9ad8a).
+- The host fixes of the tests for macOS and Windows are on `main` at [`aa84521`](https://github.com/ocx-sh/ocx-sdk-java/commit/aa84521). They change tests and one task line. The three hosts are green in [run 50361730235](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50361730235).
+- Round 2, on [`aa84521`](https://github.com/ocx-sh/ocx-sdk-java/commit/aa84521): 14 findings, 12 confirmed, 2 of them functional, none security. A configuration-time capture still used the directory Gradle was started in, and that is fixed. The second one stays as it is: the handshake of a client runs under the client's own limits, so a stdout cap below the size of the version document fails the first command. The Rust SDK behaves the same, so a change belongs to the generator for the whole family and is the owner's decision. The page on streaming says it, a test pins it, and the design record of the generated layer holds the paragraph.
+
