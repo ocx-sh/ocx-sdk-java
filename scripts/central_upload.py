@@ -10,6 +10,11 @@ retried, and polls the deployment status (C-514): `PUBLISHED` exits 0 with the l
 timeout exit 1, and `VALIDATED` under `USER_MANAGED` exits 0 with the last line `validated, not published`.
 Exit status: 0 clean, 1 findings, 2 usage. Until P2 lands every command prints `not implemented: P2` on stderr and
 exits 1.
+
+Publisher API read on 2026-12-18 from https://central.sonatype.org/publish/publish-portal-api/ (the Portal's
+`central.sonatype.com/api-doc` page is a script-rendered viewer and was not readable): `POST /api/v1/publisher/upload`
+with multipart part `bundle` and query `name`, `publishingType`; `POST /api/v1/publisher/status?id=`; bearer token is
+base64 of `username:password`; states PENDING, VALIDATING, VALIDATED, PUBLISHING, PUBLISHED, FAILED; upload answers 201.
 """
 from __future__ import annotations
 
