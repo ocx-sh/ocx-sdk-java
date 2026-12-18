@@ -158,7 +158,7 @@ val fixtureCases =
 fun String.camel() = split('-').joinToString("") { it.replaceFirstChar { c -> c.uppercase() } }
 
 val caseTasks =
-    fixtureCases.map { case ->
+    fixtureCases.flatMap { case ->
         val jars =
             listOf("old", "new").associateWith { side ->
                 val compile =
@@ -175,15 +175,35 @@ val caseTasks =
                     archiveFileName = "$side.jar"
                 }
             }
-        tasks.register<JapicmpCase>("japicmpCase${case.camel()}") {
-            description = "Compares the fixture pair $case and checks the verdict against its expect file."
-            configureCompatibility()
-            caseName = case
-            expectation = providers.fileContents(fixtureRoot.file("$case/expect")).asText.map { it.trim() }
-            oldArchives.from(jars.getValue("old").flatMap { it.archiveFile })
-            newArchives.from(jars.getValue("new").flatMap { it.archiveFile })
-            txtOutputFile = layout.buildDirectory.file("reports/api-compat/self-test-$case.txt")
-        }
+        val whole =
+            tasks.register<JapicmpCase>("japicmpCase${case.camel()}") {
+                description = "Compares the fixture pair $case and checks the verdict against its expect file."
+                configureCompatibility()
+                caseName = case
+                expectation = providers.fileContents(fixtureRoot.file("$case/expect")).asText.map { it.trim() }
+                oldArchives.from(jars.getValue("old").flatMap { it.archiveFile })
+                newArchives.from(jars.getValue("new").flatMap { it.archiveFile })
+                txtOutputFile = layout.buildDirectory.file("reports/api-compat/self-test-$case.txt")
+            }
+        // A pair with an `expect-binary-only` file is compared a second time with the source flag off, so a binary
+        // break must fail on `failOnModification` alone. japicmp reports every binary break as a source break too,
+        // so the plain comparison cannot tell whether that flag still holds.
+        val binaryOnly =
+            if (fixtureRoot.file("$case/expect-binary-only").asFile.isFile) {
+                tasks.register<JapicmpCase>("japicmpCase${case.camel()}BinaryOnly") {
+                    description = "Compares the fixture pair $case with failOnSourceIncompatibility off."
+                    configureCompatibility()
+                    failOnSourceIncompatibility = false
+                    caseName = "$case (binary only)"
+                    expectation = providers.fileContents(fixtureRoot.file("$case/expect-binary-only")).asText.map { it.trim() }
+                    oldArchives.from(jars.getValue("old").flatMap { it.archiveFile })
+                    newArchives.from(jars.getValue("new").flatMap { it.archiveFile })
+                    txtOutputFile = layout.buildDirectory.file("reports/api-compat/self-test-$case-binary-only.txt")
+                }
+            } else {
+                null
+            }
+        listOfNotNull(whole, binaryOnly)
     }
 
 val japicmpSelfTest =
