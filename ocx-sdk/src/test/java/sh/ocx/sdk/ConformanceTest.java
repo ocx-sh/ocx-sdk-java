@@ -65,20 +65,19 @@ class ConformanceTest {
             JsonObject instance = (JsonObject) Json.parse(c.instance());
             Model decoded = Contract.decodeRoot(rootName, instance);
             JsonValue encoded = decoded.toJson();
+            if (!(encoded instanceof JsonObject out)) {
+                failures.add(c.name() + ": the root encodes to " + encoded);
+                continue;
+            }
             // The model does not keep the envelope version, so the re-decode gets the instance's
             // back.
-            Map<String, JsonValue> versioned =
-                    new java.util.LinkedHashMap<>(((JsonObject) encoded).members());
+            Map<String, JsonValue> versioned = new java.util.LinkedHashMap<>(out.members());
             versioned.put("schema_version", instance.get("schema_version"));
             if (!Contract.decodeRoot(rootName, new JsonObject(versioned)).equals(decoded)) {
                 failures.add(c.name() + ": fromJson(toJson(m)) does not equal m");
             }
             Map<String, JsonValue> expected = new java.util.LinkedHashMap<>(instance.members());
             expected.remove("schema_version");
-            if (!(encoded instanceof JsonObject out)) {
-                failures.add(c.name() + ": the root encodes to " + encoded);
-                continue;
-            }
             Map<String, JsonValue> actual = new java.util.LinkedHashMap<>(out.members());
             actual.remove("schema_version");
             if (!expected.equals(actual)) {
