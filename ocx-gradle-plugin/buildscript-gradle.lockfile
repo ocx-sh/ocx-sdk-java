@@ -2,6 +2,8 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 com.github.siom79.japicmp:japicmp:0.23.1=classpath
+com.gradle.plugin-publish:com.gradle.plugin-publish.gradle.plugin:2.2.1=classpath
+com.gradle.publish:plugin-publish-plugin:2.2.1=classpath
 com.sun.istack:istack-commons-runtime:3.0.8=classpath
 com.sun.xml.fastinfoset:FastInfoset:1.2.16=classpath
 jakarta.activation:jakarta.activation-api:1.2.1=classpath
@@ -9,8 +11,14 @@ jakarta.xml.bind:jakarta.xml.bind-api:2.3.2=classpath
 me.champeau.gradle:japicmp-gradle-plugin:0.4.6=classpath
 net.ltgt.gradle:gradle-errorprone-plugin:5.2.0=classpath
 net.ltgt.gradle:gradle-nullaway-plugin:3.3.0=classpath
+org.apache.maven:maven-model:3.6.3=classpath
 org.glassfish.jaxb:jaxb-runtime:2.3.2=classpath
 org.glassfish.jaxb:txw2:2.3.2=classpath
+org.gradle.plugin:compatibility-plugin:1.1.0=classpath
 org.javassist:javassist:3.30.2-GA=classpath
+org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0=classpath
+org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0=classpath
+org.jetbrains.kotlin:kotlin-stdlib:2.4.21=classpath
+org.jetbrains:annotations:13.0=classpath
 org.jvnet.staxex:stax-ex:1.8.1=classpath
 empty=
