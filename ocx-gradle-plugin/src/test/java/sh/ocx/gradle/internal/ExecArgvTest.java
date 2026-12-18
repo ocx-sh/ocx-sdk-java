@@ -489,7 +489,7 @@ class ExecArgvTest {
         assertSame(library, command.getCause());
         assertEquals(
                 "Could not run ocx tool 'jq' for task ':pretty': lock_stale (ocx exit 65, data_error).\n"
-                        + "ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit ocx.lock."
+                        + "ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit the lock."
                         + "\nocx: the ocx text",
                 command.getMessage());
     }

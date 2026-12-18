@@ -51,7 +51,8 @@ class VerifyTest {
         String missingOutput = missingVerify.getOutput();
         assertTrue(missingOutput.contains("lock_missing"), named("missing", missingOutput));
         assertTrue(
-                missingOutput.contains("No ocx.lock. Run ./gradlew ocxLock and commit it."),
+                missingOutput.contains(
+                        "No ocx.lock. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit it."),
                 named("missing", missingOutput));
         assertEquals(
                 TaskOutcome.NO_SOURCE,

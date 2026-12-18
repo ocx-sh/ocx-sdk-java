@@ -34,11 +34,13 @@ task `ocxVerify` fails the same way in `check`.
 The slug is `lock_stale`. The hint reads:
 
 ```text
-ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit
-ocx.lock.
+ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock, or
+ocx lock --project <file> for a launcher with its own projectFile, and commit
+the lock.
 ```
 
-Run `./gradlew ocxLock` and commit `ocx.lock`.
+Run `./gradlew ocxLock` and commit `ocx.lock`. A launcher with its own
+`projectFile` needs `ocx lock --project <file>` for that file instead.
 
 <!-- error: plugin:HintTable "ocx.lock is stale" -->
 
@@ -50,10 +52,12 @@ Without a slug, exit code 88 gives this hint: `ocx.lock is stale. Run
 The slug is `lock_missing`. The hint reads:
 
 ```text
-No ocx.lock. Run ./gradlew ocxLock and commit it.
+No ocx.lock. Run ./gradlew ocxLock, or ocx lock --project <file> for a
+launcher with its own projectFile, and commit it.
 ```
 
-Run `./gradlew ocxLock` and commit the file.
+Run `./gradlew ocxLock` and commit the file. For a launcher with its own
+`projectFile`, run `ocx lock --project <file>` and commit that lock.
 
 ## Error: the build is offline or the registry is out of reach {#offline}
 

@@ -22,8 +22,9 @@ import sh.ocx.gradle.OcxToolException;
 /** The hint of a failure of ocx, and the shape of the two failure exceptions. */
 class HintTableTest {
     private static final String LOCK_STALE =
-            "ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit ocx.lock.";
-    private static final String LOCK_MISSING = "No ocx.lock. Run ./gradlew ocxLock and commit it.";
+            "ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit the lock.";
+    private static final String LOCK_MISSING =
+            "No ocx.lock. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit it.";
     private static final String COLD_STORE =
             "Not in the local ocx store. Run ./gradlew ocxPull once without --offline.";
     private static final String COMMAND_NOT_FOUND =

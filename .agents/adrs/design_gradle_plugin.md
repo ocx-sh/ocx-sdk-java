@@ -1015,8 +1015,8 @@ The plugin branches only on the exit code and the detail slug (SDK-ERR-01). The 
 | Provision | sha256 mismatch | `OcxCommandException` | "The downloaded ocx does not match its manifest sha256; nothing was installed." |
 | Provision | a downloaded binary fails acceptance (handshake or minimum version) | `OcxCommandException` | a download problem that names `sh.ocx.download` and the refusal reason, never `sh.ocx.binary or OCX_BINARY_PIN` |
 | Provision | proxy authentication failure (HTTP 407) | `OcxCommandException` | "The proxy refused the ocx download. Set systemProp.https.proxyUser and proxyPassword, use OCX_INSTALL_MIRROR_URL, or install ocx and set sh.ocx.binary." |
-| Run | error document, `lock_stale` (65) | `OcxCommandException` | "ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit ocx.lock." |
-| Run | `lock_missing` (78) | `OcxCommandException` | "No ocx.lock. Run ./gradlew ocxLock and commit it." |
+| Run | error document, `lock_stale` (65) | `OcxCommandException` | "ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit the lock." |
+| Run | `lock_missing` (78) | `OcxCommandException` | "No ocx.lock. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit it." |
 | Run | `package_not_found` (79) under offline | `OcxCommandException` | "Not in the local ocx store. Run ./gradlew ocxPull once without --offline." |
 | Run | `offline_mode`, `offline_manifest_missing` (81) | `OcxCommandException` | same as above |
 | Run | `command_not_found` (65) | `OcxCommandException` | "'<cmd>' is not on the tool's PATH. Check executable and the binding's binaries." |
@@ -1033,7 +1033,7 @@ public `OcxService.exec` has no task path, and its message says `for task 'ocx.e
 
 ```text
 Could not run ocx tool 'jq' for task ':pretty': lock_stale (ocx exit 65, data_error).
-ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit ocx.lock.
+ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock, or ocx lock --project <file> for a launcher with its own projectFile, and commit the lock.
 ocx: <the error document's message, verbatim>
 ```
 
