@@ -60,7 +60,7 @@ class DiscoverCoverageTest {
 
     @Test
     void aPinThatNamesNoFileIsRefused() throws Exception {
-        String output = probe(Map.of("OCX_BINARY_PIN", dir.resolve("absent").toString()));
+        String output = probe(Map.of("OCX_BINARY_PIN", dir.resolve("absent.exe").toString()));
         assertTrue(output.startsWith("OcxSpawnException "), output);
     }
 

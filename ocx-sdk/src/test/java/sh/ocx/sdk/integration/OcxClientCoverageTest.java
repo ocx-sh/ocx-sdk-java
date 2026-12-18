@@ -48,7 +48,7 @@ class OcxClientCoverageTest {
 
     @Test
     void aMissingBinaryIsRefused() {
-        assertThrows(OcxSpawnException.class, () -> Ocx.of(dir.resolve("absent")));
+        assertThrows(OcxSpawnException.class, () -> Ocx.of(dir.resolve("absent.exe")));
     }
 
     @Test
