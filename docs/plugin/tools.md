@@ -39,7 +39,8 @@ build](../start/plugin.mdx).
 Ad-hoc mode takes one package identifier with its digest. The plugin checks the
 shape of the identifier in the call, before the provider exists.
 
-Replace `<64 hex>` with the digest of the package.
+Replace `<64 hex>` with the digest of the package. A launcher from
+`launcherForPackage` has no binding, so set `executable` on `OcxExec`.
 
 ```kotlin-run
 // doc: adhoc.kotlin
@@ -67,7 +68,7 @@ them with `-P`.
 # doc: binary-properties.properties
 # Optional: the ocx binary to run; else OCX_BINARY_PIN, else PATH.
 sh.ocx.binary=/opt/ocx/bin/ocx
-# Optional: allow ocxProvision and the service to download ocx.
+# Optional: allow the task ocxProvision to download ocx.
 sh.ocx.download=true
 ```
 <!-- markdownlint-enable MD013 -->
@@ -133,7 +134,8 @@ one.
 ## Apply the plugin in a multi-project build
 
 Apply the plugin with its version in the root project only. A subproject applies
-it by id, with no version. A version in a subproject fails configuration with a
-message that names the `plugins` line of the root project. The lifecycle tasks
+it by id, with no version. When two copies of the plugin load from different
+classpaths, configuration fails with a message that names the `plugins` line of
+the root project. The lifecycle tasks
 `ocxVerify`, `ocxLock`, `ocxPull` and `ocxProvision` exist in the root project
 only. They are in the task group `ocx`, so `gradle tasks` lists them.

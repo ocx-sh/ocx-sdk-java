@@ -423,7 +423,7 @@ Build-wide, in the root `gradle.properties`, the user's `gradle.properties` or o
 ```properties
 # Optional: the ocx binary to run; else OCX_BINARY_PIN, else PATH.
 sh.ocx.binary=/opt/ocx/bin/ocx
-# Optional: allow ocxProvision and the service to download ocx.
+# Optional: allow the task ocxProvision to download ocx.
 sh.ocx.download=true
 ```
 
