@@ -30,6 +30,7 @@ final class ZipMember {
      */
     static void extract(Path archive, Path out, Set<String> acceptedNames) {
         boolean created = false;
+        boolean finished = false;
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             if (zip.size() > MAX_ENTRIES) {
                 throw OcxProvisionException.tooLarge("the entry count", MAX_ENTRIES, null);
@@ -59,15 +60,15 @@ final class ZipMember {
                 created = true;
                 in.transferTo(file);
             }
+            finished = true;
         } catch (ZipException e) {
-            cleanup(out, created);
             throw OcxProvisionException.archive(archive, "it is not a valid zip archive", e);
         } catch (IOException e) {
-            cleanup(out, created);
             throw OcxProvisionException.io("the archive could not be extracted", archive, e);
-        } catch (RuntimeException e) {
-            cleanup(out, created);
-            throw e;
+        } finally {
+            if (!finished) {
+                cleanup(out, created);
+            }
         }
     }
 

@@ -37,6 +37,7 @@ final class TarGzMember {
      */
     static void extract(Path archive, Path out, Set<String> acceptedNames) {
         boolean created = false;
+        boolean finished = false;
         try {
             try (InputStream in =
                     new CappedInput(
@@ -118,15 +119,15 @@ final class TarGzMember {
             if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
                 Files.setPosixFilePermissions(out, PosixFilePermissions.fromString("rwxr-xr-x"));
             }
+            finished = true;
         } catch (EOFException | ZipException e) {
-            cleanup(out, created);
             throw OcxProvisionException.archive(archive, "it is truncated or not gzip data", e);
         } catch (IOException e) {
-            cleanup(out, created);
             throw OcxProvisionException.io("the archive could not be extracted", archive, e);
-        } catch (RuntimeException e) {
-            cleanup(out, created);
-            throw e;
+        } finally {
+            if (!finished) {
+                cleanup(out, created);
+            }
         }
     }
 
