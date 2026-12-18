@@ -63,7 +63,9 @@ standard error that the build reads makes a new entry when it differs.
 
 `ocx.environment` takes a launcher and returns a provider of an
 `OcxEnvironment`. The report has `entries`, `binaries` and `entrypoints`. An
-entry has `key`, `value`, `kind`, `separator` and `package`.
+entry has `key`, `value`, `kind`, `separator` and `package`. In Kotlin,
+write `` e.`package` `` or call `getPackage()`, because `package` is a reserved
+word.
 
 ```kotlin-run
 // doc: environment.kotlin
