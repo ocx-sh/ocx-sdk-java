@@ -9,6 +9,7 @@ table). A message with no symbol of its own has the marker `<!-- error: <module>
 expression of `<Class>.java` that holds the needle inside a literal. The entry runs to the next marker, or the next `## `
 heading; markers with only blank lines between them share the text that follows. The check fails when
 
+  * a line holds `<!-- error:` and does not match the marker form (`malformed error marker`),
   * a marker names a symbol that its module's sources do not hold, or a needle that no string literal of the class holds
     (DOC-ERR-01),
   * a symbol of the maintained list has no entry (DOC-ERR-02): every `Kind` constant, every `Ocx*Exception` class of
@@ -31,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = re.compile(r'<!--\s*error:\s*(sdk|plugin):([\w.]+(?: "[^"]+")?)\s*-->')
+OPENER = re.compile(r"<!--\s*error:")
 CAPS = re.compile(r"\b[A-Z][A-Z0-9_]+\b")
 CALL = re.compile(r"\b([a-z]\w*)\s*\(")
 PLACEHOLDER = re.compile(r"%[sd]|\{\d*\}|<[\w-]+>")
@@ -187,6 +189,46 @@ def class_runs(files: list[Path], name: str) -> list[str]:
     return []
 
 
+def enclosing_paren(text: str, pos: int) -> int:
+    """The index of the nearest unmatched opening parenthesis before `pos`, or -1."""
+    inside = {k: m.start() for m in STRING.finditer(text) for k in range(m.start(), m.end())}
+    depth, i = 0, pos
+    while i > 0:
+        i -= 1
+        if i in inside:
+            i = inside[i]
+            continue
+        if text[i] in ")]}":
+            depth += 1
+        elif text[i] in "([{":
+            if depth == 0:
+                return i if text[i] == "(" else -1
+            depth -= 1
+    return -1
+
+
+def setup_runs(text: str, at: int) -> list[str] | None:
+    """When `at` sits in an argument of a `setup(` call: the fixed start of the `setup` message, then the runs of
+    every argument, in order. Else None."""
+    paren = enclosing_paren(text, at)
+    if paren < 0 or not re.search(r"\bsetup\s*$", text[:paren]):
+        return None
+    body = method_body(text, "setup")
+    made = re.search(r"\bnew\s+\w+\s*\(", body)
+    if not made:
+        return None
+    runs = runs_of(split_args(body, made.end()))
+    pos = paren + 1
+    while True:
+        arg = split_args(text, pos, ",;")
+        runs += runs_of(arg)
+        pos += len(arg)
+        if text[pos : pos + 1] != ",":
+            break
+        pos += 1
+    return runs
+
+
 def message_runs(files: list[Path], cls: str, needle: str) -> list[str] | None:
     """The runs of the string expression of `cls` that holds `needle` inside a literal, or None when none does."""
     for path in (p for p in files if p.stem == cls):
@@ -195,6 +237,9 @@ def message_runs(files: list[Path], cls: str, needle: str) -> list[str] | None:
         at = text.find(needle)
         while at >= 0:
             if any(a <= at < b for a, b in spans):
+                found = setup_runs(text, at)
+                if found is not None:
+                    return found
                 start = expr_start(text, at)
                 return runs_of(split_args(text, start, ",;?:").strip().removeprefix("return "))
             at = text.find(needle, at + 1)
@@ -284,12 +329,20 @@ def entries(page: Path) -> list[tuple[int, str, str, str]]:
     return out
 
 
+def malformed(page: Path) -> list[int]:
+    """The 1-based lines that open an error marker the grammar does not accept."""
+    return [n + 1 for n, line in enumerate(page.read_text(encoding="utf-8").splitlines())
+            if OPENER.search(line) and not MARKER.search(line)]
+
+
 def check(root: Path) -> list[str]:
     known = maintained(root)
     pages = sorted((root / "docs" / "troubleshooting").rglob("*.md")) if (root / "docs" / "troubleshooting").is_dir() else []
     findings, entered = [], set()
     for page in pages:
         rel = page.relative_to(root).as_posix()
+        for line in malformed(page):
+            findings.append(f"{rel}:{line}: DOC-ERR-01: malformed error marker")
         for line, module, symbol, text in entries(page):
             runs = runs_for(root, module, symbol, known)
             if runs is None:

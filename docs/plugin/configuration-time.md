@@ -109,7 +109,8 @@ task. What a change does depends on the class of the variable:
 - `OCX_PATCH_SNAPSHOT` is the exception. The plugin reads it while Gradle builds
   the task graph, and only when the session holds no value for it. Any change
   of its value configures the build again. The task runs again only when the
-  content of the file differs. An unchanged value keeps both.
+  content of the file differs. An unchanged value keeps the configuration cache
+  entry.
 - A variable that starts with `OCX_` and that the SDK does not list enters the
   key as a SHA-256 hash of its value, never as text.
 

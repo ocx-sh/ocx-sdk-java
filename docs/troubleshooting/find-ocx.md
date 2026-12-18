@@ -47,6 +47,12 @@ binary, or call `Provision.download`.
 
 <!-- error: plugin:OcxServiceState "No ocx found. Install ocx 0.7" -->
 
+<!-- error: plugin:ExecRunner "no ocx binary was found" -->
+
+<!-- error: plugin:CaptureValueSource "no ocx binary was found" -->
+
+<!-- error: plugin:EnvironmentValueSource "no ocx binary was found" -->
+
 The plugin throws an `OcxCommandException` when it finds no binary through
 `sh.ocx.binary`, `OCX_BINARY_PIN`, `PATH` or the plugin cache and downloading
 is off. `command` is null and `exitCode` is -1. The message reads:
