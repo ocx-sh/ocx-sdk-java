@@ -2,7 +2,8 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   executing
+- Feature-branch: hex/plan-t1-foundation
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
@@ -238,7 +239,7 @@ Pipelines cut along file sets, not features. The contract wave `CW` runs first a
 |----------|-------|----------------|------|------------|-------|--------|
 | P1 | Covers C-004, C-005, C-007, C-008, C-028, C-033, C-034, S-008 | `grimoire.toml`, `agentic/rules/java-library.md`, `LICENSE`, `README.md`, `CHANGELOG.md`, `scripts/version_records.py`, `scripts/wrapper_check.py`, `scripts/junit_collect.py`, `scripts/wintest.sh`, `scripts/tests/test_deviation_rule.py`, `scripts/tests/test_version_records.py`, `scripts/tests/test_wrapper_check.py`, `scripts/tests/test_junit_collect.py`, `scripts/tests/test_wintest.py`, `scripts/tests/fixtures/**` | 1 | — | | pending |
 | P2 | Covers C-008, C-010, C-011, C-012, C-013, C-014, C-015, C-016, C-017, C-018, C-019, C-020, C-021, C-023, C-024, C-025, S-002, S-003, S-004 | `gradlew`, `gradlew.bat`, `gradle/wrapper/**`, `gradle/libs.versions.toml`, `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `build-logic/settings.gradle.kts`, `build-logic/build.gradle.kts`, `build-logic/src/**`, `config/checkstyle/**`, `ocx-sdk/build.gradle.kts`, `ocx-sdk/src/**`, `ocx-gradle-plugin/build.gradle.kts`, `ocx-gradle-plugin/src/**` | 1 | — | hard | pending |
-| P3 | Covers C-001, C-002, C-003, C-004, C-021, C-022, C-026, C-027, C-028, C-029, C-030, C-031, C-032, C-033, C-035, C-036, C-006, C-009, S-001, S-005, S-006, S-007, S-009, S-010 | `taskfile.yml`, `taskfiles/gradle.taskfile.yml`, `taskfiles/test.taskfile.yml`, `taskfiles/docs.taskfile.yml`, `taskfiles/scripts.taskfile.yml`, `taskfiles/gates.taskfile.yml`, `AGENTS.md`, `.github/CODEOWNERS`, `.gitleaks.toml`, `.gitattributes` (only if the binary keyring form is used), `grimoire.lock`, `.claude/**` and `.opencode/**` and `.agents/skills/**` and `opencode.json` (grim output), `gradle.lockfile`, `ocx-sdk/gradle.lockfile`, `ocx-gradle-plugin/gradle.lockfile`, `build-logic/gradle.lockfile`, `buildscript-gradle.lockfile`, `build-logic/buildscript-gradle.lockfile`, `gradle/verification-metadata.xml`, `gradle/verification-keyring.keys`, `ocx.lock` (only if `ocx lock --check` asks for a relock), `scripts/gate_proof.py`, `scripts/tests/test_gate_proof.py`, `scripts/tests/test_task_surface.py`, `scripts/tests/test_agents_md.py` | 2 | P1, P2 | review | pending |
+| P3 | Covers C-001, C-002, C-003, C-004, C-021, C-022, C-026, C-027, C-028, C-029, C-030, C-031, C-032, C-033, C-035, C-036, C-006, C-009, S-001, S-005, S-006, S-007, S-009, S-010 | `taskfile.yml`, `settings-gradle.lockfile`, `taskfiles/gradle.taskfile.yml`, `taskfiles/test.taskfile.yml`, `taskfiles/docs.taskfile.yml`, `taskfiles/scripts.taskfile.yml`, `taskfiles/gates.taskfile.yml`, `AGENTS.md`, `.github/CODEOWNERS`, `.gitleaks.toml`, `.gitattributes` (only if the binary keyring form is used), `grimoire.lock`, `.claude/**` and `.opencode/**` and `.agents/skills/**` and `opencode.json` (grim output), `gradle.lockfile`, `ocx-sdk/gradle.lockfile`, `ocx-gradle-plugin/gradle.lockfile`, `build-logic/gradle.lockfile`, `buildscript-gradle.lockfile`, `build-logic/buildscript-gradle.lockfile`, `gradle/verification-metadata.xml`, `gradle/verification-keyring.keys`, `ocx.lock` (only if `ocx lock --check` asks for a relock), `scripts/gate_proof.py`, `scripts/tests/test_gate_proof.py`, `scripts/tests/test_task_surface.py`, `scripts/tests/test_agents_md.py` | 2 | P1, P2 | review | pending |
 
 The contract wave builds C-001, C-002, C-006 and C-009; P3 re-verifies them in the integration step P3.6, which is why they sit in P3's Scope.
 
