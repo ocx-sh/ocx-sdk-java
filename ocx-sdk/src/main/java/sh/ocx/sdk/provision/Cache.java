@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
@@ -144,8 +145,37 @@ final class Cache {
      * @return the root, or null when none can be resolved
      */
     static @Nullable Path defaultRoot(Resolved resolved) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Path named = resolved.cacheDir();
+        if (named != null) {
+            return named;
+        }
+        ProvisionEnvironment env = resolved.environment();
+        String os = resolved.options().osName();
+        if (os.startsWith("Windows")) {
+            return absoluteVariable(env.value("LOCALAPPDATA"), null);
+        }
+        if (os.startsWith("Mac")) {
+            return absoluteVariable(env.value("HOME"), "Library/Caches");
+        }
+        Path xdg = absoluteVariable(env.value("XDG_CACHE_HOME"), null);
+        return xdg != null ? xdg : absoluteVariable(env.value("HOME"), ".cache");
+    }
+
+    /** Returns a variable as an absolute path with an optional suffix; a relative or unusable value is unset. */
+    private static @Nullable Path absoluteVariable(
+            @Nullable String value, @Nullable String suffix) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            Path base = Path.of(value);
+            if (!base.isAbsolute()) {
+                return null;
+            }
+            return suffix == null ? base : base.resolve(suffix);
+        } catch (InvalidPathException unusable) {
+            return null;
+        }
     }
 
     /**
