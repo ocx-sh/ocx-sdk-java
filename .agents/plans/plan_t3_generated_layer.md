@@ -2,7 +2,8 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   executing
+- Feature-branch: hex/plan-t3-generated-layer
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18

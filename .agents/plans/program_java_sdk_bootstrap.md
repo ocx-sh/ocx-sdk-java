@@ -60,6 +60,11 @@ rounds and stops at the first round with no functional finding.
   one exception.
 - An act only the owner can perform is recorded as `blocked: <act>` in the track's handoff. The track
   finishes everything else.
+- A track's feature branch starts from a parentless commit that holds the tree of `main`
+  (`git commit-tree main^{tree}`). The hex spine reads the `Hex-Step:` trailers of the whole branch
+  history, and every track plan numbers its steps `wave`, `P1.1`, and so on, so a branch cut from
+  `main` shows the steps of an earlier track as done. The track lands with
+  `git rebase --rebase-merges --onto main <that commit> <feature branch>` and a fast-forward of `main`.
 
 ## Owner-only acts known today
 
