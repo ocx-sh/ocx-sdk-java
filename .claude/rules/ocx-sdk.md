@@ -96,8 +96,9 @@ Raise the version of each changed entry in `publish.toml` of
 it when its checks are green, or push to main. The owner granted this for the
 SDK entries, so no approval is needed.
 
-The merge publishes. Afterwards run `grim update ocx-sdk-essentials` and
-`grim install` in the SDK repository. Commit the lock and the client files.
+The merge publishes. Afterwards run `grim update ocx-sdk ocx-sdk-reference`
+in the SDK repository. Name both entries: the bundle name does not move its
+members. Commit the lock and the client files.
 
 The grant does not cover other lore entries, a minor or major version, or any
 other repository.

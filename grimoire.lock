@@ -5,7 +5,7 @@ lock_version = 1
 declaration_hash_version = 1
 declaration_hash = "sha256:1dd60f9d303e8e3ff11ca13e5f01117acb61882d9af76da4eec67a586f154d86"
 generated_by = "grim 0.17.2"
-generated_at = "2026-12-18T22:16:27Z"
+generated_at = "2026-12-18T22:30:56Z"
 
 [[skill]]
 name = "ci-diagnose"
@@ -371,7 +371,7 @@ id = "./maven-build-reference:0"
 
 [[rule]]
 name = "ocx-sdk"
-pinned = "ghcr.io/ocx-sh/lore/ocx-sdk:latest@sha256:3de9c648c3baa49e920e171dc6516f396e22d8a985c906bc4f6ac766cc715116"
+pinned = "ghcr.io/ocx-sh/lore/ocx-sdk:latest@sha256:955f0b062229c6e74feedb92c3104f9fe20fe86ad30d8e9eb79b65a5e4dec784"
 bundle = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials"
 bundle_tag = "latest"
 
