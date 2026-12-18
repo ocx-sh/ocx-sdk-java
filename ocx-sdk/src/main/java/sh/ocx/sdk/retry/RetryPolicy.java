@@ -5,6 +5,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.sdk.CancelToken;
+import sh.ocx.sdk.Contract;
+import sh.ocx.sdk.OcxException;
 
 /**
  * How often, and how long apart, a failed {@code ocx} call is retried. Immutable and thread-safe.
@@ -186,7 +188,16 @@ public final class RetryPolicy {
      */
     public boolean shouldRetry(Throwable failure) {
         Objects.requireNonNull(failure, "failure");
-        throw new UnsupportedOperationException("not implemented: P2");
+        if (!(failure instanceof OcxException ocx) || !ocx.isRetryable()) {
+            return false;
+        }
+        String command = ocx.getCommand();
+        if (command == null
+                || !Contract.isKnownCommand(command)
+                || Contract.isPassthrough(command)) {
+            return false;
+        }
+        return mutating || !Contract.isMutating(command);
     }
 
     /**
