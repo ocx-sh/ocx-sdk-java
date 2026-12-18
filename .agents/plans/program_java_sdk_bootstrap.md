@@ -36,7 +36,7 @@ One line per track. A link is the evidence that the track is on `main` or merged
 - T4: on `main` at [`15dd6ec`](https://github.com/ocx-sh/ocx-sdk-java/commit/15dd6ec), after two review rounds. `verify-basic` is green in [run 50273211380](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50273211380). `verify-deep` is green on ubuntu and red on macOS and Windows in [run 50273350307](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50273350307); the repair runs on the branch `fix/deep-macos-windows`.
 - T5: in execution on the branch `hex/plan-t5-gradle-plugin`.
 - T6, T7: planned; they start when T5 is on `main`.
-- T8: merged are [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), [ocx-sh/conventions#44](https://github.com/ocx-sh/conventions/pull/44) and [ocx-sh/grimoire-lore#47](https://github.com/ocx-sh/grimoire-lore/pull/47). The docs page in `ocx-sh/ocx` is open work.
+- T8: merged are [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), [ocx-sh/conventions#44](https://github.com/ocx-sh/conventions/pull/44), [ocx-sh/grimoire-lore#47](https://github.com/ocx-sh/grimoire-lore/pull/47) and the docs page [ocx-sh/ocx#869](https://github.com/ocx-sh/ocx/pull/869). The page gives the build-from-source command; it needs the published coordinate after the first release.
 - T9: not started.
 
 ## Requirement coverage
