@@ -1,5 +1,5 @@
-def nodeEnv = ocx.environment(ocx.launcherFor('node'))
-tasks.register('printNodeBinaries') {
-    def names = nodeEnv.map { it.binaries }
-    doLast { println names.get() }
+def jqEnv = ocx.environment(ocx.launcherFor('jq'))
+tasks.register('printBinaries') {
+    def names = jqEnv.map { it.binaries }
+    doLast { println names.get() }     // wired, not read at configuration
 }

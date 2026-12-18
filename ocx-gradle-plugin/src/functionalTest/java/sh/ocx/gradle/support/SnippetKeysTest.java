@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -41,6 +42,12 @@ class SnippetKeysTest {
                             Map.entry("environment", List.of("groovy", "kotlin")),
                             Map.entry("custom-task", List.of("groovy", "java", "kotlin")),
                             Map.entry("worker", List.of("java"))));
+
+    private static final Pattern MARKER = Pattern.compile("^\\s*//@snippet ([a-z0-9-]+)\\s*$");
+
+    /** A test that reads a snippet by its literal key and language. */
+    private static final Pattern DIRECT_READ =
+            Pattern.compile("\\.text\\(\\s*\"([a-z0-9-]+)\"\\s*,\\s*\"([a-z]+)\"\\s*\\)");
 
     private final SnippetLibrary library = SnippetLibrary.load();
 
@@ -171,6 +178,69 @@ class SnippetKeysTest {
                             .count(),
                     fixture + ": an import appears once");
         }
+    }
+
+    @Test
+    void everySnippetIsBuiltByATest() throws IOException {
+        Path root = Paths.get(FunctionalSupport.property("ocx.root.dir"));
+        StringBuilder sources = new StringBuilder();
+        try (Stream<Path> files =
+                Files.walk(root.resolve("ocx-gradle-plugin/src/functionalTest/java"))) {
+            for (Path file : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
+                // This class names every key in its own text, so it proves nothing about the
+                // others.
+                if (!file.getFileName().toString().equals("SnippetKeysTest.java")) {
+                    sources.append(Files.readString(file, StandardCharsets.UTF_8)).append('\n');
+                }
+            }
+        }
+        Set<String> built = new HashSet<>();
+        Matcher direct = DIRECT_READ.matcher(sources);
+        while (direct.find()) {
+            built.add(direct.group(1) + "/" + direct.group(2));
+        }
+        try (Stream<Path> fixtures = Files.list(FunctionalSupport.fixturesDir())) {
+            for (Path fixture : (Iterable<Path>) fixtures.filter(Files::isDirectory)::iterator) {
+                // A fixture counts when some test names it.
+                if (!sources.toString().contains("\"" + fixture.getFileName() + "\"")) {
+                    continue;
+                }
+                try (Stream<Path> files = Files.walk(fixture)) {
+                    for (Path file :
+                            (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
+                        String language = languageOf(file);
+                        if (language.isEmpty()) {
+                            continue;
+                        }
+                        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                            Matcher marker = MARKER.matcher(line);
+                            if (marker.matches()) {
+                                built.add(marker.group(1) + "/" + language);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Set<String> unused = new TreeSet<>();
+        for (SnippetLibrary.Entry entry : library.entries()) {
+            String pair = entry.key() + "/" + entry.language();
+            if (!built.contains(pair)) {
+                unused.add(pair);
+            }
+        }
+        assertTrue(unused.isEmpty(), "snippets that no test splices or reads: " + unused);
+    }
+
+    private static String languageOf(Path file) {
+        String name = file.getFileName().toString();
+        if (name.endsWith(".kts")) {
+            return "kotlin";
+        }
+        if (name.endsWith(".gradle")) {
+            return "groovy";
+        }
+        return name.endsWith(".java") ? "java" : "";
     }
 
     private static String projectVersion() throws IOException {
