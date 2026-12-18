@@ -50,14 +50,20 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
             String displayName,
             Map<String, String> sessionValues) {
         this.mode = mode;
-        this.bindings = List.copyOf(bindings);
-        this.groups = List.copyOf(groups);
+        this.bindings = frozen(bindings);
+        this.groups = frozen(groups);
         this.identifier = identifier;
-        this.declarationFiles = List.copyOf(declarationFiles);
+        this.declarationFiles = frozen(declarationFiles);
         this.host = host;
         this.projectFile = projectFile;
         this.displayName = displayName;
         this.sessionValues = Collections.unmodifiableMap(new LinkedHashMap<>(sessionValues));
+    }
+
+    // Gradle 8.14 cannot load a List.copyOf list from the configuration cache ("null array"), so
+    // the lists are ArrayList copies behind an unmodifiable view.
+    private static <T> List<T> frozen(List<T> list) {
+        return Collections.unmodifiableList(new ArrayList<>(list));
     }
 
     @Override
