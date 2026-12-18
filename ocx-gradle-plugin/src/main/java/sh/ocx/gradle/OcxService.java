@@ -5,17 +5,19 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.services.BuildService;
 import org.gradle.api.services.BuildServiceParameters;
+import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.internal.OcxServiceState;
 
 /**
  * The shared {@code ocx} service of a build, and the operations object for custom tasks and workers. Reach it with
  * {@code @ServiceReference(OcxService.NAME)}. The plugin sets the parameters.
  */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 public abstract class OcxService implements BuildService<OcxService.Parameters>, AutoCloseable {
     /** The name of the service. */
     public static final String NAME = "sh.ocx";
+
+    private final Object stateLock = new Object();
+    private @Nullable OcxServiceState state;
 
     /** Creates the service; Gradle instantiates it. */
     public OcxService() {}
@@ -30,7 +32,7 @@ public abstract class OcxService implements BuildService<OcxService.Parameters>,
      * @throws OcxCommandException when {@code ocx} fails
      */
     public OcxExecResult exec(OcxLauncher launcher, Action<? super OcxExecSpec> spec) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return internalState().exec(launcher, spec, null);
     }
 
     /**
@@ -40,7 +42,7 @@ public abstract class OcxService implements BuildService<OcxService.Parameters>,
      * @return the report
      */
     public OcxEnvironment environment(OcxLauncher launcher) {
-        throw new UnsupportedOperationException("not implemented: P2");
+        return internalState().environment(launcher);
     }
 
     /**
@@ -49,13 +51,26 @@ public abstract class OcxService implements BuildService<OcxService.Parameters>,
      * @return the state of the service
      */
     public OcxServiceState internalState() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        synchronized (stateLock) {
+            OcxServiceState ready = state;
+            if (ready == null) {
+                ready = new OcxServiceState(getParameters());
+                state = ready;
+            }
+            return ready;
+        }
     }
 
     /** Cancels every running child. */
     @Override
     public void close() {
-        throw new UnsupportedOperationException("not implemented: P2");
+        OcxServiceState ready;
+        synchronized (stateLock) {
+            ready = state;
+        }
+        if (ready != null) {
+            ready.cancelAll();
+        }
     }
 
     /** Internal: set by the plugin; not for callers. */

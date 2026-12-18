@@ -1,5 +1,12 @@
 package sh.ocx.gradle.internal;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.Callable;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.RegularFileProperty;
@@ -18,12 +25,28 @@ import org.gradle.work.NormalizeLineEndings;
 import sh.ocx.gradle.OcxService;
 
 /** {@code ocxVerify}: runs {@code ocx lock --check}. Up to date while {@code ocx.toml} and {@code ocx.lock} are unchanged. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 @DisableCachingByDefault(because = "the check is pure, offline and takes milliseconds")
 public abstract class OcxVerifyTask extends DefaultTask {
     /** Creates the task; Gradle instantiates it. */
-    public OcxVerifyTask() {}
+    // Gradle only instantiates a generated subclass, so the conventions can be set here.
+    @SuppressWarnings("this-escape")
+    public OcxVerifyTask() {
+        getDeclarations().from((Callable<List<File>>) this::declarations);
+        getMarker().convention(getProject().getLayout().getBuildDirectory().file("ocx/verify.ok"));
+    }
+
+    /** The inputs: {@code ocx.toml} when it exists, and the sibling {@code ocx.lock} when it exists. */
+    private List<File> declarations() {
+        if (!getProjectFile().isPresent()) {
+            return List.of();
+        }
+        File toml = getProjectFile().get().getAsFile();
+        if (!toml.isFile()) {
+            return List.of();
+        }
+        File lock = new File(toml.getParentFile(), "ocx.lock");
+        return lock.isFile() ? List.of(toml, lock) : List.of(toml);
+    }
 
     /**
      * {@code ocx.toml} and its sibling {@code ocx.lock}.
@@ -64,6 +87,13 @@ public abstract class OcxVerifyTask extends DefaultTask {
     /** Runs the check. */
     @TaskAction
     public void verify() {
-        throw new UnsupportedOperationException("not implemented: P3");
+        getOcxService().get().internalState().lockCheck(getProjectFile().get().getAsFile());
+        Path marker = getMarker().get().getAsFile().toPath();
+        try {
+            Files.createDirectories(marker.getParent());
+            Files.writeString(marker, "ok\n");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }
