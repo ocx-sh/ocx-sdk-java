@@ -31,13 +31,14 @@ rounds and stops at the first round with no functional finding.
 One line per track. A link is the evidence that the track is on `main` or merged.
 
 - T1: on `main`.
-- T2: merged in `ocx-sh/ocx` as [ocx-sh/ocx#867](https://github.com/ocx-sh/ocx/pull/867). Two later changes are merged and pinned: the process-tree snapshot fix [ocx-sh/ocx#868](https://github.com/ocx-sh/ocx/pull/868) and `Ocx.withWorkingDir` [ocx-sh/ocx#870](https://github.com/ocx-sh/ocx/pull/870). A third fix is open: on Windows the process tree can adopt processes the child did not start.
-- T3: on `main` at [`e55d03b`](https://github.com/ocx-sh/ocx-sdk-java/commit/e55d03b). The generator package is now `0.7.0-canary_20261218122635`, pinned in [`702e997`](https://github.com/ocx-sh/ocx-sdk-java/commit/702e997).
-- T4: on `main` at [`15dd6ec`](https://github.com/ocx-sh/ocx-sdk-java/commit/15dd6ec), after two review rounds. The deep-tier repairs for macOS and Windows are on `main` at [`1abbf33`](https://github.com/ocx-sh/ocx-sdk-java/commit/1abbf33): ubuntu and macOS are green in [run 50290391062](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50290391062), and Windows waits for the third generator fix.
-- T5: on `main` at [`ef9dc7a`](https://github.com/ocx-sh/ocx-sdk-java/commit/ef9dc7a). The fixes of its first review round follow as commits on `main`.
-- T6, T7: in execution on the branches `hex/plan-t6-docs-site` and `hex/plan-t7-release-pipeline`.
-- T8: merged are [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), [ocx-sh/conventions#44](https://github.com/ocx-sh/conventions/pull/44), [ocx-sh/grimoire-lore#47](https://github.com/ocx-sh/grimoire-lore/pull/47) and the docs page [ocx-sh/ocx#869](https://github.com/ocx-sh/ocx/pull/869). The page gives the build-from-source command; it needs the published coordinate after the first release.
-- T9: not started.
+- T2: merged in `ocx-sh/ocx` as [ocx-sh/ocx#867](https://github.com/ocx-sh/ocx/pull/867). Three later fixes are merged and pinned: the process-tree snapshot fix [ocx-sh/ocx#868](https://github.com/ocx-sh/ocx/pull/868), `Ocx.withWorkingDir` [ocx-sh/ocx#870](https://github.com/ocx-sh/ocx/pull/870) and the Windows process-tree fix [ocx-sh/ocx#871](https://github.com/ocx-sh/ocx/pull/871).
+- T3: on `main` at [`e55d03b`](https://github.com/ocx-sh/ocx-sdk-java/commit/e55d03b). The generator package is `0.7.0-canary_20261218152107`, pinned in [`2a14a19`](https://github.com/ocx-sh/ocx-sdk-java/commit/2a14a19).
+- T4: on `main` at [`15dd6ec`](https://github.com/ocx-sh/ocx-sdk-java/commit/15dd6ec), after two review rounds. The deep-tier repairs for macOS and Windows are on `main` at [`1abbf33`](https://github.com/ocx-sh/ocx-sdk-java/commit/1abbf33).
+- T5: on `main` at [`168414e`](https://github.com/ocx-sh/ocx-sdk-java/commit/168414e), after two review rounds. Its review record is in `plan_t5_gradle_plugin.md`.
+- T6: on `main` at [`7e9b9d5`](https://github.com/ocx-sh/ocx-sdk-java/commit/7e9b9d5). The fixes of its two review rounds are on `main` at [`8eea136`](https://github.com/ocx-sh/ocx-sdk-java/commit/8eea136).
+- T7: on `main` at [`846063f`](https://github.com/ocx-sh/ocx-sdk-java/commit/846063f). The fixes of its two review rounds are on `main` at [`9cc49b2`](https://github.com/ocx-sh/ocx-sdk-java/commit/9cc49b2) and [`1128429`](https://github.com/ocx-sh/ocx-sdk-java/commit/1128429). The run of `release.yml` itself is left to the owner.
+- T8: merged are [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), [ocx-sh/conventions#44](https://github.com/ocx-sh/conventions/pull/44), [ocx-sh/grimoire-lore#47](https://github.com/ocx-sh/grimoire-lore/pull/47) and the docs page [ocx-sh/ocx#869](https://github.com/ocx-sh/ocx/pull/869). The page gives the build-from-source command; it needs the published coordinate after the first release. The site deploy stays red until a website release carries the claim commit and the baseline pins it.
+- T9: the closing review runs over the whole tree. Its record is the section `## Closing review` at the end of this file.
 
 ## Requirement coverage
 
