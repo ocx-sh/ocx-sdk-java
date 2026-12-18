@@ -31,6 +31,12 @@ T5_NAMES = [
     "plugin:functional", "plugin:functional-deep", "plugin:check-publication",
 ]
 
+# The release tasks (C-507): ci:lint runs check-bundle last, ci:deep runs dry-run before gates:prove.
+T7_NAMES = [
+    "release:bump-files", "release:validate", "release:check-tag", "release:check-bundle", "release:dry-run",
+    "release:verify", "release:bundle", "release:publish-central", "release:publish-plugin",
+]
+
 # The tasks of the docs site (C-416) and the example tests that ci:test runs for them.
 T6_NAMES = [
     "docs:check", "docs:install", "docs:build", "docs:links", "docs:lighthouse", "docs:examples", "docs:bridge",
@@ -65,6 +71,27 @@ class TaskSurface(unittest.TestCase):
         # ev-t5-tasks
         listed = listed_names()
         self.assertEqual([n for n in T5_NAMES if n not in listed], [])
+
+    def test_task_list_all_names_every_release_task(self):
+        listed = listed_names()
+        self.assertEqual([n for n in T7_NAMES if n not in listed], [])
+        self.assertEqual(sorted(n for n in listed if n.startswith("release:") and n not in T7_NAMES + ["release:prepare"]), [])
+
+    def test_ci_lint_ends_with_the_bundle_check_and_ci_deep_runs_the_dry_run_before_the_gate_proof(self):
+        lint = self.summary_commands("ci:lint")
+        self.assertEqual(lint[-1], "release:check-bundle", f"ci:lint runs {lint}")
+        deep = self.summary_commands("ci:deep")
+        wanted = ["gradle:test-deep", "plugin:functional-deep", "release:dry-run", "gates:prove"]
+        self.assertEqual([c for c in wanted if c not in deep], [], f"ci:deep runs {deep}")
+        positions = [deep.index(task) for task in wanted]
+        self.assertEqual(positions, sorted(positions), f"ci:deep runs {deep}")
+        block = (ROOT / "taskfile.yml").read_text().split("  ci:deep:")[1]
+        self.assertIn("defer:", block)
+        self.assertIn("junit_collect.py", block)
+        self.assertLess(block.index("defer:"), block.index("gradle:test-deep"))
+
+    def test_release_verify_runs_the_pr_gate_then_the_dry_run(self):
+        self.assertEqual(self.summary_commands("release:verify"), ["verify", "release:dry-run"])
 
     def summary_commands(self, name):
         out = subprocess.run(["task", "--summary", name, "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
