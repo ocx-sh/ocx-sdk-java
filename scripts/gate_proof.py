@@ -19,15 +19,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# The proof owns its probe: a public class of the hand-written source set of :ocx-sdk, in a package module-info exports.
-# It holds no executable line, so the clean tree passes every gate and the coverage floor sees only a planted method.
-SDK = "ocx-sdk/src/main/java/sh/ocx/sdk/GateProbe.java"
-PROBE = """package sh.ocx.sdk;
-
+# The proof owns its probe: a package-private class of the hand package `provision`. A file in the generated root package
+# fails HandLayerPlacementTest, and a public class fails the shape and nullness snapshots, so every test of the clean
+# tree still passes. It holds no executable line, so the coverage floor sees only a planted method.
+PKG = "package sh.ocx.sdk.provision;\n"
+SDK = "ocx-sdk/src/main/java/sh/ocx/sdk/provision/GateProbe.java"
+PROBE = f"""{PKG}
 /** A class of the gate proof; it holds the lines each case plants. */
-public final class GateProbe {
-    private GateProbe() {}
-}
+final class GateProbe {{
+    private GateProbe() {{}}
+}}
 """
 CTOR = "    private GateProbe() {}\n"
 # The floor is a ratio over the whole bundle, so the planted method must outweigh every covered line of the SDK:
@@ -36,6 +37,10 @@ CTOR = "    private GateProbe() {}\n"
 UNCOVERED_STATEMENTS = 2000
 PLUGIN_DIR = "ocx-gradle-plugin/src/main/java/sh/ocx/gradle"
 GENERATED = "ocx-sdk/src/generated/java/sh/ocx/sdk/Generated.java"
+HAND_DIR = "ocx-sdk/src/main/java/sh/ocx/sdk"
+HAND_PROBE = f"{HAND_DIR}/provision/GateProbeHand.java"
+MODULE_INFO = "ocx-sdk/src/main/java/module-info.java"
+API_COMPAT = "build-logic/src/main/kotlin/ocx.api-compat.gradle.kts"
 CORPUS_FILE = "ocx-sdk/src/test/resources/conformance/captured_about/expect.json"
 
 
@@ -43,6 +48,27 @@ def uncovered_method() -> str:
     """A package-private method of `UNCOVERED_STATEMENTS` branches that no test calls."""
     body = "        if (flag) {\n            count++;\n        }\n" * UNCOVERED_STATEMENTS
     return f"\n    static int pick(boolean flag) {{\n        int count = 0;\n{body}        return count;\n    }}\n"
+
+
+def hand_class(body: str, imports: str = "") -> str:
+    """A class `GateProbeHand` of the provision package whose one method has `body`; it compiles under -Werror."""
+    return f"""package sh.ocx.sdk.provision;
+{imports}
+/** A class of the gate proof; it plants one violation of a hand-layer gate. */
+final class GateProbeHand {{
+    private GateProbeHand() {{}}
+
+    /**
+     * Plants the violation.
+     *
+     * @return a value
+     * @throws Exception when the planted call fails
+     */
+    static Object plant() throws Exception {{
+{body}
+    }}
+}}
+"""
 
 
 def name_method(ret: str, javadoc: bool = True) -> str:
@@ -175,9 +201,9 @@ def run_wiring(cases: list[Case], root: Path = ROOT) -> int:
 
 CASES = [
     Case("unused import", gradle(":ocx-sdk:checkstyleMain"), "Unused import",
-         subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.List;\n"),)),
+         subs=((SDK, PKG, f"{PKG}\nimport java.util.List;\n"),)),
     Case("checkstyle violation", gradle(":ocx-sdk:checkstyleMain"), "AvoidStarImport",
-         subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.*;\n"),)),
+         subs=((SDK, PKG, f"{PKG}\nimport java.util.*;\n"),)),
     Case("null return", gradle("compileJava"), "NullAway", subs=((SDK, CTOR, name_method("null")),)),
     Case("StringCaseLocaleUsage", gradle("compileJava"), "StringCaseLocaleUsage",
          subs=((SDK, CTOR, name_method('"OCX-SDK".toLowerCase()')),)),
@@ -217,9 +243,9 @@ public abstract class BadTask extends DefaultTask {
     Case("tab character", gradle(":ocx-sdk:checkstyleMain"), "tab character",
          subs=((SDK, "    private GateProbe() {}", "\tprivate GateProbe() {}"),)),
     Case("missing javadoc", gradle(":ocx-sdk:checkstyleMain"), "Missing a Javadoc comment",
-         subs=((SDK, CTOR, name_method('"ocx-sdk"', javadoc=False)),)),
+         subs=((SDK, "final class GateProbe", "public final class GateProbe"), (SDK, CTOR, name_method('"ocx-sdk"', javadoc=False)))),
     Case("spotless unused import", gradle(":spotlessCheck"), "had format violations",
-         subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.List;\n"),)),
+         subs=((SDK, PKG, f"{PKG}\nimport java.util.List;\n"),)),
     Case("compileOnlyApi dependency", gradle("verifyNoRuntimeDependencies"), "compileOnlyApi:org.example:other:1.0",
          subs=(("ocx-sdk/build.gradle.kts", "dependencies {\n", 'dependencies {\n    compileOnlyApi("org.example:other:1.0")\n'),)),
     Case("dropped export", gradle(":ocx-sdk:test", "--tests", "sh.ocx.sdk.ModuleExportsTest"), "exportsEveryGeneratedPackage() FAILED",
@@ -227,6 +253,26 @@ public abstract class BadTask extends DefaultTask {
     Case("hand-edited generated file", [sys.executable, "scripts/sdkgen_check.py", "check"], "differs: ocx-sdk/src/generated/java/sh/ocx/sdk/Generated.java",
          subs=((GENERATED, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\n// edited by hand\n"),)),
     Case("changed corpus byte", [sys.executable, "scripts/corpus_check.py"], "sha256 differs from PROVENANCE", flip=CORPUS_FILE),
+    Case("hand getMessage", [sys.executable, "scripts/err_check.py"], "GateProbeHand.java",
+         adds=((HAND_PROBE, hand_class("        return new Exception().getMessage();")),)),
+    Case("hand ProcessBuilder", gradle(":ocx-sdk:test", "--tests", "sh.ocx.sdk.handshape.HandSourceScanTest"),
+         "handSourcesUseOnlyAllowedCalls() FAILED",
+         adds=((HAND_PROBE, hand_class('        return new ProcessBuilder("true");')),)),
+    # The gate reads text, so the import needs a class that compiles: a stub in the package the import names.
+    Case("hand org.apache import", gradle(":ocx-sdk:test", "--tests", "sh.ocx.sdk.handshape.HandSourceScanTest"),
+         "handImportsStayInTheAllowlist() FAILED",
+         adds=((HAND_PROBE, hand_class("        return new Foo();", "\nimport org.apache.Foo;\n")),
+               ("ocx-sdk/src/main/java/org/apache/Foo.java", "package org.apache;\n\n/** A stub that lets the planted import compile. */\npublic final class Foo {}\n"))),
+    Case("ignored knob in a provision source", gradle(":ocx-sdk:test", "--tests", "sh.ocx.sdk.provision.ProvisionParityTest"),
+         "everyKnobHasAClassThatHolds() FAILED",
+         adds=((HAND_PROBE, hand_class('        return "NO_COLOR";')),)),
+    Case("dropped hand export", gradle(":ocx-sdk:test", "--tests", "sh.ocx.sdk.ModuleExportsTest"),
+         "exportsEveryGeneratedAndHandPackage() FAILED",
+         subs=((MODULE_INFO, "    exports sh.ocx.sdk.retry;\n", ""),)),
+    Case("hand MD5 call", gradle(":ocx-sdk:spotbugsMain"), "SECMD5: This API MD5",
+         adds=((HAND_PROBE, hand_class('        return java.security.MessageDigest.getInstance("MD5");')),)),
+    Case("failOnModification off", gradle(":ocx-sdk:japicmpSelfTest"), "removed-method (binary only): the comparison should fail",
+         subs=((API_COMPAT, "    failOnModification = true\n", "    failOnModification = false\n"),)),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),
 ]
