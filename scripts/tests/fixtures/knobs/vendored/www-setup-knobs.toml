@@ -1,0 +1,29 @@
+[[knob]]
+name = "OCX_INSTALL_VERSION"
+origin = "www-setup"
+class = "honoured"
+note = "version"
+
+[[knob]]
+name = "OCX_INSTALL_QUIET"
+origin = "www-setup"
+class = "honoured"
+note = "quiet"
+
+[[knob]]
+name = "OCX_NO_MODIFY_PATH"
+origin = "www-setup"
+class = "honoured"
+note = "path"
+
+[[knob]]
+name = "GITHUB_PATH"
+origin = "www-setup"
+class = "ignored"
+note = "ci path"
+
+[[knob]]
+name = "OCX_HOME"
+origin = "www-setup"
+class = "session"
+note = "home"
