@@ -8,7 +8,11 @@ code-docs-essentials = "ghcr.io/ocx-sh/lore/code-docs-essentials:latest"
 docs-essentials = "ghcr.io/ocx-sh/lore/docs-essentials:latest"
 jvm-essentials = "ghcr.io/ocx-sh/lore/jvm-essentials:latest"
 ocx-sdk-essentials = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials:latest"
+ocx-theme = "ghcr.io/ocx-sh/lore/ocx-theme:latest"
+ci-essentials = "ghcr.io/ocx-sh/lore/ci-essentials:latest"
+ux-essentials = "ghcr.io/ocx-sh/lore/ux-essentials:latest"
 
 [skills]
 
 [rules]
+java-library = "./agentic/rules/java-library.md"
