@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -44,6 +45,7 @@ POM_NS = "{http://maven.apache.org/POM/4.0.0}"
 GROUP_PATH = "sh/ocx/"
 ZIP_STAMP = (2010, 1, 1, 0, 0, 0)
 ZIP_MODE = 0o644
+VERSION_RE = re.compile(r"[0-9][0-9A-Za-z.+_-]*")
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -341,6 +343,9 @@ def run_check(root: Path, args: argparse.Namespace) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if not VERSION_RE.fullmatch(args.version) or args.version.endswith("SNAPSHOT"):
+        print(f"bad --version {args.version!r}: expected a release version such as 1.2.3", file=sys.stderr)
+        return 2
     if args.command == "pack":
         try:
             out = pack(args.repo, args.version, args.out or default_out(args.version))

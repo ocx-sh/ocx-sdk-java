@@ -320,6 +320,52 @@ class UnsignedSignatureTest(TreeCase):
         self.assertIn("no-such-key.asc", err)
 
 
+class UsageTest(TreeCase):
+    def usage(self, *argv: str) -> tuple[int, str, str]:
+        try:
+            return run_main(*argv)
+        except SystemExit as exit_:
+            return int(exit_.code), "", ""
+
+    def test_missing_path_exits_two_with_one_line(self) -> None:
+        code, out, err = self.usage("check", str(self.root / "nope"), "--version", VERSION, "--allow-unsigned")
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+        self.assertIn("nope", err)
+
+    def test_bad_versions_exit_two(self) -> None:
+        for bad in ("", "1.0-SNAPSHOT", "a/b", "../x", " 1"):
+            with self.subTest(version=bad):
+                code, out, err = self.usage("check", str(self.root), "--version", bad, "--allow-unsigned")
+                self.assertEqual((code, out), (2, ""))
+                self.assertEqual(len(err.strip().splitlines()), 1, err)
+
+    def test_pack_bad_version_exits_two(self) -> None:
+        self.assertEqual(self.usage("pack", str(self.root), "--version", "1.0-SNAPSHOT")[0], 2)
+
+    def test_neither_key_nor_allow_unsigned_exits_two(self) -> None:
+        self.assertEqual(self.usage("check", str(self.root), "--version", VERSION)[0], 2)
+
+    def test_both_key_and_allow_unsigned_exits_two(self) -> None:
+        self.assertEqual(self.usage("check", str(self.root), "--version", VERSION, "--allow-unsigned", "--public-key", "k")[0], 2)
+
+    def test_expect_replaces_the_default_list(self) -> None:
+        for artifact in ("ocx-gradle-plugin", "sh.ocx.gradle.plugin"):
+            shutil.rmtree(self.root / "sh/ocx" / artifact)
+        base = ("check", str(self.root), "--version", VERSION, "--allow-unsigned")
+        self.assertEqual(run_main(*base, "--expect", "sh.ocx:ocx-sdk")[:2], (0, ""))
+        code, out, _ = run_main(*base)
+        self.assertEqual(code, 1)
+        self.assertIn("ocx-gradle-plugin", out)
+
+    def test_findings_print_one_line_each_on_stdout(self) -> None:
+        cf.drop(self.path("ocx-sdk", "-sources.jar"))
+        code, out, err = run_main("check", str(self.root), "--version", VERSION, "--allow-unsigned")
+        self.assertEqual((code, err), (1, ""))
+        self.assertTrue(out.strip())
+        self.assertTrue(all("ocx-sdk" in line for line in out.splitlines()), out)
+
+
 @unittest.skipUnless(cf.gpg_available(), "gpg is not installed")
 class SignatureTest(unittest.TestCase):
     @classmethod
