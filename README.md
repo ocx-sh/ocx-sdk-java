@@ -17,6 +17,16 @@ dependencies {
 }
 ```
 
+## Use
+
+The hand-written layer sits on top of the generated one, in three packages.
+`Provision` in `sh.ocx.sdk.provision` finds an `ocx` binary and downloads one
+only when you ask.
+`Session` in `sh.ocx.sdk.session` holds the settings of one run, such as
+environment values.
+`RetryPolicy` in `sh.ocx.sdk.retry` retries a read command whose error the wire
+marks as retryable.
+
 ## Contribute
 
 Set up the toolchain, then run every check:
