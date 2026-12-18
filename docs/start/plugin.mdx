@@ -27,6 +27,10 @@ Publish it to the test repository of this repository with the task `publishPlugi
 The task writes `build/plugin-repo`.
 Add that directory as a `maven` repository in the `pluginManagement` block of `settings.gradle.kts`.
 
+In the Kotlin DSL the block reads `pluginManagement { repositories { maven { url = uri("<path to build/plugin-repo>") } } }`.
+The snippets of this page belong in one `build.gradle.kts`, in the order shown.
+Move the `import` line of the last snippet to the top of the file.
+
 ### Kotlin DSL
 
 ```kotlin-run
@@ -55,6 +59,10 @@ jq = "ocx.sh/jqlang/jq:1.8.2"
 [group.codegen.tools]
 jq = "ocx.sh/jqlang/jq:1.8.2"
 ```
+
+Create the lock file once with `gradle ocxLock`.
+It writes `ocx.lock` beside `ocx.toml`.
+Without it the build stops with the error `lock_missing`.
 
 The block `ocx` reads the project file.
 The call `ocx.launcherFor("jq")` returns a launcher for the tool `jq`.
