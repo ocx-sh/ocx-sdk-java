@@ -1,6 +1,7 @@
 package sh.ocx.gradle.internal;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,21 +19,22 @@ import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxLauncher;
 
 /**
- * The immutable, serializable value behind {@link OcxLauncher}. It holds the key of a tool task and, apart from it, the
- * values the plugin passes to {@code ocx}. Two launchers are equal when all their content is equal.
+ * The immutable, serializable value behind {@link OcxLauncher}. It holds declared state only: no ambient {@code OCX_*}
+ * value is a field, so the value is safe to read while the build is configured and to store in the configuration
+ * cache. The ambient part of the key ({@link #getSettings()}, {@link #getPatchSnapshot()}) is read from the process
+ * environment each time Gradle calls the getter, which is when it fingerprints the task. Two launchers are equal when
+ * all their declared content is equal.
  */
 public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
+    private static final String PREFIX = "OCX_";
 
     private final String mode;
     private final List<String> bindings;
     private final List<String> groups;
     private final @Nullable String identifier;
     private final List<File> declarationFiles;
-    private final List<File> patchSnapshot;
     private final String host;
-    private final Map<String, String> settings;
-    private final Map<String, String> transportSettings;
     private final @Nullable File projectFile;
     private final String displayName;
     private final Map<String, String> sessionValues;
@@ -43,10 +45,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
             List<String> groups,
             @Nullable String identifier,
             List<File> declarationFiles,
-            List<File> patchSnapshot,
             String host,
-            Map<String, String> settings,
-            Map<String, String> transportSettings,
             @Nullable File projectFile,
             String displayName,
             Map<String, String> sessionValues) {
@@ -55,10 +54,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
         this.groups = List.copyOf(groups);
         this.identifier = identifier;
         this.declarationFiles = List.copyOf(declarationFiles);
-        this.patchSnapshot = List.copyOf(patchSnapshot);
         this.host = host;
-        this.settings = Collections.unmodifiableMap(new TreeMap<>(settings));
-        this.transportSettings = Collections.unmodifiableMap(new TreeMap<>(transportSettings));
         this.projectFile = projectFile;
         this.displayName = displayName;
         this.sessionValues = Collections.unmodifiableMap(new LinkedHashMap<>(sessionValues));
@@ -101,7 +97,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public List<File> getPatchSnapshot() {
-        return patchSnapshot;
+        return patchSnapshotFrom(System.getenv());
     }
 
     @Override
@@ -113,7 +109,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Input
     public Map<String, String> getSettings() {
-        return settings;
+        return settingsFrom(System.getenv());
     }
 
     @Override
@@ -125,7 +121,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Internal
     public Map<String, String> getTransportSettings() {
-        return transportSettings;
+        return select(System.getenv(), SettingClasses.Kind.TRANSPORT);
     }
 
     @Override
@@ -146,6 +142,46 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
         return sessionValues;
     }
 
+    /**
+     * The result-class values of an environment with the session values laid over it.
+     *
+     * @param ambient the environment, such as {@link System#getenv()}
+     * @return the settings, sorted by name
+     */
+    Map<String, String> settingsFrom(Map<String, String> ambient) {
+        return select(ambient, SettingClasses.Kind.RESULT);
+    }
+
+    /**
+     * The file {@code OCX_PATCH_SNAPSHOT} names in an environment with the session values laid over it.
+     *
+     * @param ambient the environment
+     * @return the file, or empty when the name is unset or empty
+     */
+    List<File> patchSnapshotFrom(Map<String, String> ambient) {
+        List<File> files = new ArrayList<>();
+        select(ambient, SettingClasses.Kind.RESULT_FILE)
+                .values()
+                .forEach(value -> {
+                    if (!value.isEmpty()) {
+                        files.add(new File(value));
+                    }
+                });
+        return List.copyOf(files);
+    }
+
+    private Map<String, String> select(Map<String, String> ambient, SettingClasses.Kind kind) {
+        Map<String, String> merged = new TreeMap<>();
+        ambient.forEach((name, value) -> {
+            if (name.startsWith(PREFIX)) {
+                merged.put(name, value);
+            }
+        });
+        merged.putAll(sessionValues);
+        merged.keySet().removeIf(name -> SettingClasses.classify(name) != kind);
+        return Collections.unmodifiableMap(merged);
+    }
+
     @Override
     public boolean equals(@Nullable Object other) {
         return other instanceof LauncherImpl that
@@ -154,10 +190,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
                 && groups.equals(that.groups)
                 && Objects.equals(identifier, that.identifier)
                 && declarationFiles.equals(that.declarationFiles)
-                && patchSnapshot.equals(that.patchSnapshot)
                 && host.equals(that.host)
-                && settings.equals(that.settings)
-                && transportSettings.equals(that.transportSettings)
                 && Objects.equals(projectFile, that.projectFile)
                 && displayName.equals(that.displayName)
                 && sessionValues.equals(that.sessionValues);
@@ -171,10 +204,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
                 groups,
                 identifier,
                 declarationFiles,
-                patchSnapshot,
                 host,
-                settings,
-                transportSettings,
                 projectFile,
                 displayName,
                 sessionValues);

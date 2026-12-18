@@ -19,9 +19,9 @@ import sh.ocx.gradle.internal.LauncherFactory;
 // Stub: capture and environment throw until their pipeline fills them.
 @SuppressWarnings("DoNotCallSuggester")
 public abstract class OcxExtension {
-    private final ProviderFactory providers;
     private final ObjectFactory objects;
     private final DefaultSession session;
+    private final LauncherFactory factory;
 
     /**
      * Creates the extension; Gradle instantiates it and sets the conventions.
@@ -35,9 +35,9 @@ public abstract class OcxExtension {
     @SuppressWarnings({"InjectOnConstructorOfAbstractClass", "this-escape"})
     @Inject
     public OcxExtension(ProjectLayout layout, ProviderFactory providers, ObjectFactory objects) {
-        this.providers = providers;
         this.objects = objects;
         this.session = new DefaultSession(providers);
+        this.factory = LauncherFactory.register(this, providers, objects);
         getProjectFile().convention(layout.getSettingsDirectory().file("ocx.toml"));
         getGroups().convention(List.of());
         getHostIndependent().convention(false);
@@ -118,7 +118,7 @@ public abstract class OcxExtension {
      * @return the provider of the launcher
      */
     public Provider<OcxLauncher> launcherForPackage(String identifier) {
-        return factory().pinned(identifier, getHostIndependent(), session.values());
+        return factory.pinned(identifier, getHostIndependent(), session.values());
     }
 
     private Provider<OcxLauncher> project(
@@ -129,17 +129,12 @@ public abstract class OcxExtension {
             throw new InvalidUserDataException(
                     "ocx.launcherFor needs at least one binding: name the bindings of ocx.toml in 'bindings'.");
         }
-        return factory()
-                .project(
-                        getProjectFile().getAsFile(),
-                        groups,
-                        List.copyOf(bindings),
-                        hostIndependent,
-                        session.values());
-    }
-
-    private LauncherFactory factory() {
-        return LauncherFactory.of(this, providers);
+        return factory.project(
+                getProjectFile().getAsFile(),
+                groups,
+                List.copyOf(bindings),
+                hostIndependent,
+                session.values());
     }
 
     /**
