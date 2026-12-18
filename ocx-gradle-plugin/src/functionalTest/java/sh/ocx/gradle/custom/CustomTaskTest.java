@@ -5,11 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Map;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import sh.ocx.gradle.support.FixtureProject;
 import sh.ocx.gradle.support.FunctionalSupport;
 import sh.ocx.gradle.support.SnippetLibrary;
@@ -17,8 +21,10 @@ import sh.ocx.gradle.support.SnippetLibrary;
 /**
  * A custom task that takes an {@code OcxLauncher} as a nested input and the {@code OcxService} as a service reference,
  * written as a Kotlin class in the build script, a Groovy class in the build script, a Java class in an included
- * {@code build-logic} and a Java {@code noIsolation} worker. Each variant runs {@code formatJson}, then is up to date,
- * and writes what {@code jq -S .} writes for {@code src/data.json}. Parallel tasks share one client, and an ambient
+ * {@code build-logic} and a Java {@code noIsolation} worker. Each variant runs, then is up to date, and writes what
+ * {@code jq -S .} writes for {@code src/data.json}. Each variant reruns after an edit of {@code ocx.lock} and after an
+ * ambient {@code OCX_PATCHES} change, stays up to date after a change of {@code OCX_MIRRORS} or of an auth token, and
+ * comes from the build cache only under the lock it ran with. Parallel tasks share one client, and an ambient
  * {@code OCX_*} change reruns a custom task while the configuration cache entry stays.
  */
 @Timeout(1800)
@@ -44,24 +50,122 @@ class CustomTaskTest {
     private static final String REUSED = "Reusing configuration cache.";
     private static final String PATCHES = "{\"registry\": \"patches.invalid/rules\"}";
 
-    @Test
-    void launcherInCustomTaskKotlin() {
-        runsThenUpToDate(FixtureProject.create("kts-custom"), "formatJson", "build/data.json");
+    /** The four forms of a custom task: the fixture it lives in, its task and the file it writes. */
+    enum Variant {
+        KOTLIN("kts-custom", "formatJson", "build/data.json"),
+        GROOVY("groovy-custom", "formatJson", "build/data.json"),
+        JAVA("java-custom", "formatJson", "build/data.json"),
+        WORKER("java-custom", "formatJsonWorker", "build/worker.json");
+
+        private final String fixture;
+        private final String task;
+        private final String output;
+
+        Variant(String fixture, String task, String output) {
+            this.fixture = fixture;
+            this.task = task;
+            this.output = output;
+        }
+
+        FixtureProject project() {
+            return "java-custom".equals(fixture) ? javaProject() : FixtureProject.create(fixture);
+        }
     }
 
-    @Test
-    void launcherInCustomTaskGroovy() {
-        runsThenUpToDate(FixtureProject.create("groovy-custom"), "formatJson", "build/data.json");
+    @ParameterizedTest
+    @EnumSource(Variant.class)
+    void launcherInCustomTask(Variant variant) {
+        FixtureProject project = variant.project();
+        String path = ":" + variant.task;
+
+        BuildResult first = FunctionalSupport.build(project.dir(), variant.task);
+        String text = project.read(variant.output);
+        BuildResult second = FunctionalSupport.build(project.dir(), variant.task);
+
+        FunctionalSupport.assertExecuted(first, path);
+        assertEquals(SORTED, text, "the task wrote what jq -S . writes");
+        FunctionalSupport.assertUpToDate(second, path);
+        assertEquals(SORTED, project.read(variant.output));
     }
 
-    @Test
-    void launcherInCustomTaskJava() {
-        runsThenUpToDate(javaProject(), "formatJson", "build/data.json");
+    @ParameterizedTest
+    @EnumSource(Variant.class)
+    void aResultSettingOfTheLauncherReruns(Variant variant) {
+        FixtureProject project = variant.project();
+        String path = ":" + variant.task;
+        FunctionalSupport.assertExecuted(
+                FunctionalSupport.build(project.dir(), variant.task), path);
+
+        project.write("ocx.lock", project.read("ocx.lock") + "# edited\n");
+        BuildResult edited = FunctionalSupport.build(project.dir(), variant.task);
+        BuildResult unchanged = FunctionalSupport.build(project.dir(), variant.task);
+        BuildResult ambient =
+                FunctionalSupport.build(
+                        project.dir(), Map.of("OCX_PATCHES", PATCHES), variant.task);
+
+        assertEquals(
+                TaskOutcome.SUCCESS,
+                FunctionalSupport.outcomeOf(edited, path),
+                "the task stayed up to date after an edit of ocx.lock");
+        FunctionalSupport.assertUpToDate(unchanged, path);
+        assertEquals(
+                TaskOutcome.SUCCESS,
+                FunctionalSupport.outcomeOf(ambient, path),
+                "the task stayed up to date after an ambient OCX_PATCHES change");
+        assertEquals(SORTED, project.read(variant.output));
     }
 
-    @Test
-    void launcherInCustomTaskWorker() {
-        runsThenUpToDate(javaProject(), "formatJsonWorker", "build/worker.json");
+    @ParameterizedTest
+    @EnumSource(Variant.class)
+    void aTransportOrSecretChangeStaysUpToDate(Variant variant) {
+        FixtureProject project = variant.project();
+        String path = ":" + variant.task;
+        FunctionalSupport.assertExecuted(
+                FunctionalSupport.build(project.dir(), variant.task), path);
+
+        BuildResult mirrors =
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of("OCX_MIRRORS", "mirror.invalid=mirror2.invalid"),
+                        variant.task);
+        BuildResult token =
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of("OCX_AUTH_PATCHES_INVALID_TOKEN", "a-token"),
+                        variant.task);
+
+        assertEquals(
+                TaskOutcome.UP_TO_DATE,
+                FunctionalSupport.outcomeOf(mirrors, path),
+                "the task reran after a change of OCX_MIRRORS");
+        assertEquals(
+                TaskOutcome.UP_TO_DATE,
+                FunctionalSupport.outcomeOf(token, path),
+                "the task reran after a change of an auth token");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Variant.class)
+    void theBuildCacheServesTheTaskOnlyUnderItsLock(Variant variant) throws IOException {
+        FixtureProject project = variant.project();
+        String path = ":" + variant.task;
+        FunctionalSupport.assertExecuted(
+                FunctionalSupport.build(project.dir(), variant.task, "--build-cache"), path);
+
+        Files.delete(project.path(variant.output));
+        BuildResult sameLock =
+                FunctionalSupport.build(project.dir(), variant.task, "--build-cache");
+        Files.delete(project.path(variant.output));
+        project.write("ocx.lock", project.read("ocx.lock") + "# edited\n");
+        BuildResult otherLock =
+                FunctionalSupport.build(project.dir(), variant.task, "--build-cache");
+
+        FunctionalSupport.assertFromCache(sameLock, path);
+        assertEquals(
+                TaskOutcome.SUCCESS,
+                FunctionalSupport.outcomeOf(otherLock, path),
+                "another lock was served from the cache entry of the first lock");
+        assertEquals(SORTED, project.read(variant.output));
     }
 
     @Test
@@ -111,19 +215,6 @@ class CustomTaskTest {
                 "an ambient OCX_PATCHES change reruns the custom task");
         FunctionalSupport.assertExecuted(third, ":formatJson");
         assertEquals(SORTED, project.read("build/data.json"));
-    }
-
-    private static void runsThenUpToDate(FixtureProject project, String task, String output) {
-        String path = ":" + task;
-
-        BuildResult first = FunctionalSupport.build(project.dir(), task);
-        String text = project.read(output);
-        BuildResult second = FunctionalSupport.build(project.dir(), task);
-
-        FunctionalSupport.assertExecuted(first, path);
-        assertEquals(SORTED, text, "the task wrote what jq -S . writes");
-        FunctionalSupport.assertUpToDate(second, path);
-        assertEquals(SORTED, project.read(output));
     }
 
     /**
