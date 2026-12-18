@@ -1,6 +1,70 @@
 {/* doc_type: how-to */}
 {/* doc_tier: first-steps */}
 
+import Terminal from '@ocx-sh/theme/components/Terminal.astro'
+
 # Print the version of ocx from a JVM program
 
 This page shows how to call ocx from Java, Kotlin or Groovy and print the version it reports.
+
+You need a JDK 17 or later and ocx 0.7.0 or later.
+Check the ocx version first:
+
+```console
+ocx version
+```
+
+The artifact `sh.ocx:ocx-sdk` is not on Maven Central until the first release.
+Until then, build it from this repository: see [the library reference](../reference/library.md).
+
+## Run it {#run}
+
+### Java
+
+```java-run
+// doc: start-library-java
+import sh.ocx.sdk.Ocx;
+
+public class StartLibrary {
+    public static void main(String[] args) {
+        Ocx ocx = Ocx.discover();
+        System.out.println("ocx " + ocx.about().getVersion());
+    }
+}
+```
+
+### Kotlin
+
+```kotlin-run
+// doc: start-library-kotlin
+import sh.ocx.sdk.Ocx
+
+fun main() {
+    val ocx = Ocx.discover()
+    println("ocx " + ocx.about().version)
+}
+```
+
+### Groovy
+
+```groovy-run
+// doc: start-library-groovy
+import sh.ocx.sdk.Ocx
+
+def ocx = Ocx.discover()
+println "ocx ${ocx.about().version}"
+```
+
+Each program prints one line with the version of the binary:
+
+```text
+ocx 0.7.0
+```
+
+<Terminal src="/casts/library-quickstart.cast" title="Run the quickstart" />
+
+## Next steps
+
+- [Make sure an ocx binary exists](../library/provide-ocx.md)
+- [Configure a session](../library/session.md)
+- [The ocx binary is too old](../troubleshooting/ocx-version.md)
