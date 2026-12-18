@@ -792,6 +792,36 @@ class FakeChildTest {
         assertEquals(1, stdin.starts.get(), "a second read started after the call returned");
     }
 
+    @Test
+    @Timeout(60)
+    void oneClientServesManyThreads() throws Exception {
+        Ocx ocx = new Ocx(BINARY, TestLaunchers.fakeWith("sleep", "100"));
+        Handshake first = ocx.handshake();
+        int threads = 16;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        try {
+            java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<Object[]>> results = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                results.add(pool.submit(() -> {
+                    go.await();
+                    Raw buffered = ocx.exec(new ExecArgs(List.of("x")));
+                    Streamed streamed = ocx.exec(new ExecArgs(List.of("x")), new Stdio(new Collect(), new Collect()));
+                    return new Object[] {buffered.getExitCode().getValue(), streamed.getExitCode().getValue(), ocx.handshake()};
+                }));
+            }
+            go.countDown();
+            for (java.util.concurrent.Future<Object[]> result : results) {
+                Object[] seen = result.get();
+                assertEquals(0L, seen[0]);
+                assertEquals(0L, seen[1]);
+                assertTrue(seen[2] == first, "a second Handshake instance was built");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     private static <T> T roundTrip(T value) throws IOException, ClassNotFoundException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
