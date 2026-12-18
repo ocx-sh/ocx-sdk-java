@@ -1,6 +1,13 @@
 package sh.ocx.sdk.provision;
 
+import com.sun.security.auth.module.NTSystem;
+import com.sun.security.auth.module.UnixSystem;
+import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.attribute.UserPrincipal;
+import java.nio.file.attribute.UserPrincipalLookupService;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
@@ -9,7 +16,36 @@ import org.jspecify.annotations.Nullable;
  * property (design 8.3). The factories build a value for each OS so the unit tier drives every decision on one host.
  */
 final class CallerIdentity {
-    private CallerIdentity() {}
+    private static final String ADMINISTRATORS_SID = "S-1-5-32-544";
+    private static final String SYSTEM_SID = "S-1-5-18";
+
+    private enum Kind {
+        UNKNOWN,
+        UNIX,
+        WINDOWS
+    }
+
+    private final Kind kind;
+    private final long uid;
+    private final @Nullable UserPrincipal caller;
+    private final @Nullable UserPrincipal system;
+    private final @Nullable UserPrincipal administrators;
+    private final boolean admin;
+
+    private CallerIdentity(
+            Kind kind,
+            long uid,
+            @Nullable UserPrincipal caller,
+            @Nullable UserPrincipal system,
+            @Nullable UserPrincipal administrators,
+            boolean admin) {
+        this.kind = kind;
+        this.uid = uid;
+        this.caller = caller;
+        this.system = system;
+        this.administrators = administrators;
+        this.admin = admin;
+    }
 
     /**
      * Reads the identity of this process.
@@ -17,8 +53,50 @@ final class CallerIdentity {
      * @return the identity, or {@link #unknown()} when the JDK module or a native call fails
      */
     static CallerIdentity current() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            return os.startsWith("windows") ? readWindows() : unix(new UnixSystem().getUid());
+        } catch (LinkageError | RuntimeException | IOException failed) {
+            return unknown();
+        }
+    }
+
+    private static CallerIdentity readWindows() throws IOException {
+        NTSystem nt = new NTSystem();
+        UserPrincipalLookupService lookup =
+                FileSystems.getDefault().getUserPrincipalLookupService();
+        String sid = nt.getUserSID();
+        if (sid == null) {
+            return unknown();
+        }
+        UserPrincipal caller = lookupOrNull(lookup, sid, null);
+        if (caller == null) {
+            caller = lookupOrNull(lookup, nt.getDomain() + "\\" + nt.getName(), null);
+        }
+        if (caller == null) {
+            return unknown();
+        }
+        String[] groups = nt.getGroupIDs();
+        boolean admin = false;
+        if (groups != null) {
+            for (String group : groups) {
+                admin |= ADMINISTRATORS_SID.equals(group);
+            }
+        }
+        return windows(
+                caller,
+                lookupOrNull(lookup, SYSTEM_SID, "NT AUTHORITY\\SYSTEM"),
+                lookupOrNull(lookup, ADMINISTRATORS_SID, "BUILTIN\\Administrators"),
+                admin);
+    }
+
+    private static @Nullable UserPrincipal lookupOrNull(
+            UserPrincipalLookupService lookup, String name, @Nullable String fallback) {
+        try {
+            return lookup.lookupPrincipalByName(name);
+        } catch (IOException | RuntimeException notResolved) {
+            return fallback == null ? null : lookupOrNull(lookup, fallback, null);
+        }
     }
 
     /**
@@ -27,8 +105,7 @@ final class CallerIdentity {
      * @return the unknown identity
      */
     static CallerIdentity unknown() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return new CallerIdentity(Kind.UNKNOWN, -1, null, null, null, false);
     }
 
     /**
@@ -38,8 +115,7 @@ final class CallerIdentity {
      * @return the identity
      */
     static CallerIdentity unix(long uid) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return new CallerIdentity(Kind.UNIX, uid, null, null, null, false);
     }
 
     /**
@@ -56,8 +132,7 @@ final class CallerIdentity {
             @Nullable UserPrincipal system,
             @Nullable UserPrincipal administrators,
             boolean admin) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return new CallerIdentity(Kind.WINDOWS, -1, caller, system, administrators, admin);
     }
 
     /**
@@ -66,8 +141,7 @@ final class CallerIdentity {
      * @return false for {@link #unknown()}
      */
     boolean isKnown() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return kind != Kind.UNKNOWN;
     }
 
     /**
@@ -77,8 +151,7 @@ final class CallerIdentity {
      * @return true when it is the caller's uid
      */
     boolean acceptsOwner(long uid) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return kind == Kind.UNIX && this.uid == uid;
     }
 
     /**
@@ -88,8 +161,10 @@ final class CallerIdentity {
      * @return true when it is accepted
      */
     boolean acceptsOwner(UserPrincipal owner) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        if (kind != Kind.WINDOWS) {
+            return false;
+        }
+        return owner.equals(caller) || (admin && owner.equals(administrators));
     }
 
     /**
@@ -99,7 +174,12 @@ final class CallerIdentity {
      * @return the trusted set
      */
     Set<UserPrincipal> trusted() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Set<UserPrincipal> set = new LinkedHashSet<>();
+        for (UserPrincipal principal : new UserPrincipal[] {caller, system, administrators}) {
+            if (principal != null) {
+                set.add(principal);
+            }
+        }
+        return set;
     }
 }
