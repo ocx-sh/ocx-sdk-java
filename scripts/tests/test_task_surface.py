@@ -1,3 +1,4 @@
+import platform
 import shutil
 import subprocess
 import unittest
@@ -96,7 +97,9 @@ class TaskSurface(unittest.TestCase):
                 ["task", "--dry", "plugin:dists", *args, "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True
             ).stderr
         self.assertIn("--os macos --tier deep", command("OS=macos", "TIER=deep"))
-        self.assertIn("--os linux --tier basic", command())
+        host = {"linux": "linux", "darwin": "macos", "windows": "windows"}[platform.system().lower()]
+        self.assertIn(f"--os {host} --tier basic", command())
+        self.assertIn(f"--os {host} --tier deep", command("TIER=deep"))
 
     def test_ci_docs_summary_names_lighthouse(self):
         out = subprocess.run(["task", "--summary", "ci:docs", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
