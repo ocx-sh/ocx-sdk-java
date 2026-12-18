@@ -28,6 +28,9 @@ export default defineConfig({
             'kotlin-no-run': 'kotlin',
             'groovy-no-run': 'groovy',
             'properties-no-run': 'properties',
+            // A `text` fence has no grammar, so Expressive Code paints it with the dark default colour on a light page
+            // (contrast 1.8). The `log` grammar has the same plain look and takes the theme's code colours.
+            text: 'log',
           },
         },
       },
