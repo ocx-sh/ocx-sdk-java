@@ -368,6 +368,24 @@ class Environment(unittest.TestCase):
         self.assertTrue((gradle / "gradle").stat().st_mode & 0o100)
         self.assertEqual(Path(env["OCX_HOME"]), t.root / "build" / "plugin-ocx-home")
 
+    def test_the_setup_step_keeps_the_real_ocx_home(self):
+        # The plugin recording points OCX_HOME at the plugin store; the quiet setup needs the user's own home.
+        t = Tree()
+        self.addCleanup(t.close)
+        t.write("ocx-gradle-plugin/gradle-matrix.json", json.dumps({"current": "9.9.4"}))
+        zip_path = t.root / "build/gradle-dists/gradle-9.9.4-bin.zip"
+        zip_path.parent.mkdir(parents=True)
+        with zipfile.ZipFile(zip_path, "w") as z:
+            z.writestr("gradle-9.9.4/bin/gradle", "#!/bin/sh\n")
+        scratch = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, scratch, True)
+        with mock.patch.object(docs_record, "jdk_home", return_value="/jdk17"), \
+                mock.patch.object(docs_record, "ocx_binary", return_value="/bin/ocx"):
+            set_home = docs_record.recording_env("plugin-incremental", t.root, scratch, {"PATH": "/usr/bin", "OCX_HOME": "/real/ocx"})
+            default = docs_record.recording_env("plugin-incremental", t.root, scratch, {"PATH": "/usr/bin", "HOME": "/home/real"})
+        self.assertEqual(set_home["DOCS_SETUP_OCX_HOME"], "/real/ocx")
+        self.assertEqual(default["DOCS_SETUP_OCX_HOME"], str(Path("/home/real/.ocx")))
+
     def test_a_missing_gradle_distribution_names_the_task_to_run(self):
         t = Tree()
         self.addCleanup(t.close)

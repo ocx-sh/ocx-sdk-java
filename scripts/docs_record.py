@@ -331,6 +331,7 @@ def recording_env(name: str, root: Path, scratch: Path, base: dict[str, str]) ->
         LANG="C.UTF-8", LC_ALL="C.UTF-8", USER="user", LOGNAME="user", DOCS_ROOT=str(root), DOCS_WORK=str(work),
         DOCS_RECORDING=str(root / RECORDINGS / f"{name}.sh"), OCX_BINARY_PIN=ocx_binary(root, base),
         # Setup steps that must reuse the real Gradle caches name them here; the recorded commands use the scratch HOME.
+        DOCS_SETUP_OCX_HOME=base.get("OCX_HOME") or str(Path(base.get("HOME", "~")).expanduser() / ".ocx"),
         DOCS_GRADLE_USER_HOME=base.get("GRADLE_USER_HOME") or str(Path(base.get("HOME", "~")).expanduser() / ".gradle"),
     )
     if name == "library-quickstart":
