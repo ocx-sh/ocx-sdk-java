@@ -11,12 +11,9 @@ tasks:
       - task: run
         vars: {CLI_ARGS: spotlessApply}
   lock:
-    desc: Regenerate gradle.lockfile and verification-metadata.xml; review the diff by hand
+    desc: Regenerate the lockfiles and verification-metadata.xml from one real run on all legs; review the diff by hand
     cmds:
-      - task: run
-        vars: {CLI_ARGS: "--write-locks help"}
-      - task: run
-        vars: {CLI_ARGS: "--write-verification-metadata sha256,pgp help"}
+      - "{{.PYTHON}} scripts/gradle_run.py --legs all check testDeep assemble javadoc --write-locks --write-verification-metadata sha256,pgp --export-keys"
   wrapper-check:
     desc: Fail unless the Gradle wrapper properties pin a checksum and the wrapper jar matches the table
     cmds:
