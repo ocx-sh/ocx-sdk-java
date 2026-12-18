@@ -10,7 +10,7 @@ import sh.ocx.sdk.Ocx;
 
 /**
  * A stand-in for the {@code ocx} binary written as a shell script, driven through the public API only. The handshake
- * prints the file {@code FAKE_VERSION}; every other call copies stdin to {@code FAKE_STDIN_TO}, prints the files
+ * prints the file {@code FAKE_VERSION} and the text {@code FAKE_VERSION_STDERR} on stderr; every other call writes the bytes of {@code FAKE_PROBE} to the file {@code FAKE_PROBE_TO}, copies stdin to {@code FAKE_STDIN_TO}, prints the files
  * {@code FAKE_STDOUT} and {@code FAKE_STDERR}, leaves a background {@code sleep} holding the pipes for
  * {@code FAKE_BACKGROUND} seconds, sleeps {@code FAKE_SLEEP} seconds and exits with {@code FAKE_EXIT}. The tests set those variables with {@link Ocx#withEnv}. POSIX only.
  */
@@ -20,8 +20,10 @@ final class ScriptBinary {
             #!/bin/sh
             if [ "$*" = "--format=json version" ]; then
               if [ -n "$FAKE_VERSION" ]; then cat "$FAKE_VERSION"; fi
+              if [ -n "$FAKE_VERSION_STDERR" ]; then printf %s "$FAKE_VERSION_STDERR" >&2; fi
               exit "${FAKE_VERSION_EXIT:-0}"
             fi
+            if [ -n "$FAKE_PROBE_TO" ]; then printf %s "$FAKE_PROBE" > "$FAKE_PROBE_TO"; fi
             if [ -n "$FAKE_STDIN_TO" ]; then cat > "$FAKE_STDIN_TO"; fi
             if [ -n "$FAKE_STDOUT" ]; then cat "$FAKE_STDOUT"; fi
             if [ -n "$FAKE_STDERR" ]; then cat "$FAKE_STDERR" >&2; fi
