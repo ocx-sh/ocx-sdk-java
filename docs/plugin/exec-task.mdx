@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Run a tool as a cacheable build task
 
 This page shows how to run a tool in a task that Gradle skips when nothing
@@ -16,7 +19,11 @@ in that snippet comes from [Declare the tools a build uses](tools.mdx).
 `OcxExec` is a task type. It runs one tool that `ocx` composes, as Gradle's
 `Exec` does. It takes a launcher and no path to a binary. The launcher is also
 an input of the task, so a change to the tool, to `ocx.toml` or to `ocx.lock`
-makes the task run again.
+makes the task run again. Any change of either file counts, also an entry of
+another tool.
+
+The task does not run `ocxPull`. `ocx` installs a missing tool when the task
+first runs.
 
 - `launcher`: The tool handle from `ocx.launcherFor` or
   `ocx.launcherForPackage`.
@@ -40,7 +47,8 @@ makes the task run again.
 - `workingDir`: The working directory. It defaults to the project directory. It
   is not an input.
 
-After the task runs, `executionResult` holds the result.
+After the task runs, `executionResult` holds the result. It is empty when the
+task did not run, as after `UP-TO-DATE` or `FROM-CACHE`.
 
 `environment` refuses `PATH` and every name that starts with `OCX_`. `ocx`
 composes `PATH`, and the session sets the `OCX_*` values. See [Declare the tools
@@ -68,9 +76,28 @@ is deterministic or what it reads. You declare the inputs and outputs, then you
 opt in with `outputs.cacheIf { true }`. The snippet on the
 [quickstart](../start/plugin.mdx) does this.
 
+`outputs.cacheIf { true }` makes the task eligible and forces nothing. Gradle
+stores or restores a result only when the build cache is on, through
+`--build-cache` or `org.gradle.caching=true`. A task with no declared output is
+never cached.
+
+For a correct hit the task declares all of this:
+
+- The tool. The launcher is a nested input, so `ocx.lock` or the package digest
+  stands for it.
+- Every file the tool reads: `standardInputFile`, an argument provider with
+  input files, or `inputs.files`.
+- Every file the tool writes: `standardOutputFile`, `errorOutputFile` or
+  `outputs.dir`.
+- Every variable the tool sees, through `environment`. Gradle does not track the
+  values of `passEnvironment`, so do not cache a task whose tool reads them.
+
 Opt in only when the tool gives the same output for the same inputs. A tool that
 reads the clock, the network or a file outside its declared inputs must stay
-uncached.
+uncached. Gradle does not sandbox the task, so an undeclared input is your risk.
+
+For what the key holds and what a remote cache carries, see [How the plugin
+works with the Gradle cache](../concepts/plugin-cache.md).
 
 ## Share the cache across operating systems
 
@@ -81,6 +108,9 @@ Set `hostIndependent` to leave the host out of the key. Do it only when the tool
 gives the same bytes on every host. `jq` run on JSON text is such a tool. A tool
 that prints its own platform, or a path, is not.
 
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
+
 ```kotlin-run
 // doc: host-independent.kotlin
 val jq = ocx.launcherFor {
@@ -89,6 +119,9 @@ val jq = ocx.launcherFor {
 }
 ```
 
+</TabItem>
+<TabItem label="Groovy">
+
 ```groovy-run
 // doc: host-independent.groovy
 def jq = ocx.launcherFor {
@@ -96,6 +129,9 @@ def jq = ocx.launcherFor {
     hostIndependent = true
 }
 ```
+
+</TabItem>
+</Tabs>
 
 The extension has the same property. Set it once to apply to every launcher of
 the build. The default is `false`.
@@ -110,11 +146,12 @@ what only changes how `ocx` fetches.
 - Mirrors and registry settings, such as `OCX_MIRRORS`.
 - Offline and logging switches.
 - Secrets, such as registry passwords. The plugin never stores them.
-- `sh.ocx.binary` and `OCX_BINARY_PIN`. Another `ocx` binary does not change a
-  locked tool.
+- `sh.ocx.binary` and `OCX_BINARY_PIN`. The release of `ocx` is in no key.
 
-A change to any of these keeps the cache entry. The digests in `ocx.lock` decide
-which tool runs.
+A change to any of these keeps the cache entry. In project mode the digests in
+`ocx.lock` decide which package runs on the host, and the whole file is an input.
+A new `ocx` release under the same contract version may compose the environment
+differently under an unchanged key.
 
 A change to a result setting is different. The plugin reads the ambient `OCX_*`
 variables when Gradle fingerprints the task, so a new value of `OCX_PATCHES`

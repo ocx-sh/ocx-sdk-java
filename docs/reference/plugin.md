@@ -20,11 +20,11 @@ The plugin adds the extension `ocx` to the project. It is the class
 
 Properties:
 
-- `projectFile`: the project file. The default is `ocx.toml` in the settings
-  directory. The plugin passes it to `ocx` as `--project`. The lock file
-  `ocx.lock` is always its sibling.
-- `groups`: the groups of `ocx.toml`. The default is empty, which means the
-  default group.
+- `projectFile`: the project file, see [Project file](#project-file). The
+  default is `ocx.toml` in the settings directory.
+- `groups`: the groups of `ocx.toml`, the names `<name>` of the tables
+  `[group.<name>.tools]`. The default is empty, which selects the top-level
+  `[tools]`. A named group does not add them.
 - `hostIndependent`: when true, a launcher leaves `os.name` and `os.arch` out
   of its key. The default is false.
 - `session`: the session settings, see [Session](#session).
@@ -34,18 +34,18 @@ Methods:
 - `launcherFor(String...)`: one launcher for the named bindings of
   `ocx.toml`, in the groups of the extension. At least one binding is
   required.
-- `launcherFor(Action)`: the same with a block. The block sets `bindings`,
-  `groups` and `hostIndependent` for this launcher only. The class is
-  `OcxToolSpec`.
+- `launcherFor(Action)`: the same with a block, the class `OcxToolSpec`. It sets
+  `bindings`, `groups`, `projectFile` and `hostIndependent` for this launcher
+  only. The default of each is the value of the extension.
 - `launcherForPackage(String)`: one package, given as an identifier that ends
   in `@sha256:` and a digest. The shape is checked in the call.
 - `capture(Action)`: runs a tool at configuration time and returns an
   `OcxCapture`. The block is an `OcxCaptureSpec` with `launcher`
   (required), `executable`, `args`, `environment`, `passEnvironment` and
-  `ignoreExitValue`. The tool runs in the project directory, wherever Gradle
-  started.
-- `environment(Provider)`: reads the report of `ocx env --pinned` at
-  configuration time. It returns a provider of an `OcxEnvironment`.
+  `ignoreExitValue`.
+- `environment(Provider)`: returns a provider of an `OcxEnvironment`. `ocx`
+  runs when the provider is read. The values hold absolute store paths, so they
+  are no task input.
 - `session(Action)`: configures the session.
 
 Every launcher method returns a `Provider<OcxLauncher>`. Hand it to a task
@@ -56,6 +56,19 @@ as an input.
 
 `OcxEnvironment` has `entries`, `binaries` and `entrypoints`. Each entry has
 `key`, `value`, `kind`, `separator` and `package`.
+
+## Project file {#project-file}
+
+- The default is `ocx.toml` in the settings directory, with `ocx.lock` as its
+  sibling. The plugin never walks up the directory tree. It always passes the
+  file as `--project`.
+- `ocx { projectFile = ... }` points a project at another file. A subproject
+  that sets nothing reads the file of the settings directory. A launcher block
+  can set its own `projectFile`.
+- The plugin never writes a lock. Each extra file needs its own `ocx lock`.
+  `ocxLock`, `ocxPull` and `ocxVerify` handle only the file of the root extension.
+
+Snippets: [Declare the tools a build uses](../plugin/tools.mdx#project-file).
 
 ## Session {#session}
 
@@ -73,8 +86,9 @@ session value that is not a secret is stored in the configuration cache entry.
 ## The task OcxExec {#ocxexec}
 
 `OcxExec` runs a tool that `ocx` composes. It is the counterpart of the
-Gradle task `Exec`. It is not cached unless you opt in with
-`outputs.cacheIf`.
+Gradle task `Exec`. It is eligible for the build cache only after an opt-in with
+`outputs.cacheIf`. Gradle stores or restores a result only when the build cache
+is enabled. See [the cache page](../concepts/plugin-cache.md).
 
 Properties:
 
@@ -91,13 +105,13 @@ Properties:
 - `standardInputFile`, `standardOutputFile` and `errorOutputFile`.
 - `ignoreExitValue`: tolerates a non-zero exit value. The default is false.
 - `executionResult`: a provider of an `OcxExecResult`, set after the task
-  ran.
+  ran. It is empty when the task did not run, as after `UP-TO-DATE` or
+  `FROM-CACHE`.
 
 The task refuses a name that starts with `OCX_` in `environment` and in
 `passEnvironment`. It also refuses `PATH` in `environment`. Use
-`passEnvironment("PATH")` to append the daemon `PATH`. Both refuse a name that
-is empty or holds `=`, `:` or a NUL character. On Windows, names are compared
-without regard to case.
+`passEnvironment("PATH")` to append the daemon `PATH`. The
+[exceptions](#exceptions) list the other refused names.
 
 ## The service OcxService {#service}
 
@@ -129,25 +143,55 @@ The plugin registers four tasks in the root project. They are in the task group
 - `ocxLock`: runs `ocx lock`, which resolves `ocx.toml` and writes
   `ocx.lock`.
 - `ocxPull`: installs the locked tools into the `ocx` store, for the groups
-  of the extension.
+  of the extension. It does not pull a package launcher or a group that only a
+  launcher names.
 - `ocxProvision`: downloads the `ocx` binary into the plugin cache when
-  `sh.ocx.download` is true. A downloaded binary that fails the acceptance
-  check is reported as a download problem that names `sh.ocx.download`.
+  `sh.ocx.download` is true, see [Find or download ocx](#provision).
 
-Every `OcxExec` task runs after `ocxLock` and `ocxPull` when they are in the
-build. `ocxLock`, `ocxPull` and `ocxVerify` pass the session values to `ocx`.
-The plugin logs the stderr of the commands `lock`, `pull` and `lock --check` at
-INFO level, so `gradle --info` shows it.
+Every `OcxExec` task of the root project is ordered after `ocxLock` and
+`ocxPull` with `mustRunAfter`. Neither is run by the task, and tasks of other
+projects get no ordering. `ocxLock`, `ocxPull` and `ocxVerify` pass the session
+values to `ocx`. The plugin logs the stderr of the commands `lock`, `pull` and
+`lock --check` at INFO level, so `gradle --info` shows it.
 
 ## Gradle properties {#properties}
 
-- `sh.ocx.binary`: the absolute path of the `ocx` binary. A relative path is
-  refused. The search order is this property, then `OCX_BINARY_PIN`, then
-  `PATH`, then the plugin cache.
-- `sh.ocx.download`: when true, `ocxProvision` downloads `ocx`. The
-  default is to not download.
+Put the properties in `gradle.properties` or pass them with `-P`.
 
-The plugin cache is `caches/sh.ocx` in the Gradle user home.
+```properties-run
+# doc: binary-properties.properties
+# Optional: the ocx binary to run; else OCX_BINARY_PIN, else PATH.
+sh.ocx.binary=/opt/ocx/bin/ocx
+# Optional: allow the task ocxProvision to download ocx.
+sh.ocx.download=true
+```
+
+A relative path in `sh.ocx.binary` is refused. The plugin cache is
+`caches/sh.ocx` in the Gradle user home.
+
+## Find or download ocx {#provision}
+
+<!-- markdownlint-disable MD013 -->
+| Setting | Effect |
+| --- | --- |
+| `sh.ocx.binary` | Property: the absolute path of the binary. It wins. |
+| `OCX_BINARY_PIN` | Variable: the binary when the property is unset. |
+| `PATH` | The binary when neither of the two above is set. |
+| Plugin cache | The binary that `ocxProvision` downloaded earlier. |
+| `sh.ocx.download` | Property: lets `ocxProvision` download. The default is false. |
+| `ocxProvision` | Task: downloads `ocx` into the cache. It fails without `sh.ocx.download` and with `--offline`. |
+<!-- markdownlint-enable MD013 -->
+
+The first four rows are the sources of the binary, in search order. A tool task
+never downloads.
+
+The plugin has no Gradle property for the mirror, the dist URL, the CA bundle or
+the version. They reach a download only through the `OCX_INSTALL_*` variables in
+the environment of the Gradle daemon: `OCX_INSTALL_MIRROR_URL`,
+`OCX_INSTALL_DIST_URL`, `OCX_INSTALL_CA_BUNDLE`, `OCX_INSTALL_VERSION` and
+`OCX_INSTALL_FORCE`. A value set with `ocx { session { ... } }` does not reach
+the download. The [options table](../library/provide-ocx.mdx#options) of the
+library lists each variable.
 
 ## Exceptions {#exceptions}
 

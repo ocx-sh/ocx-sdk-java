@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Use a tool from your own task or worker
 
 This page shows how to run a tool from a custom task class and from a worker.
@@ -29,7 +32,8 @@ Three parts matter:
 Declare the source with `@InputFile` and the target with `@OutputFile`, as in
 any cacheable task.
 
-Kotlin:
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: custom-task.kotlin
@@ -57,7 +61,8 @@ tasks.register<FormatJson>("formatJson") {
 }
 ```
 
-Groovy:
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: custom-task.groovy
@@ -86,6 +91,9 @@ tasks.register('formatJson', FormatJson) {
     target = layout.buildDirectory.file('data.json')
 }
 ```
+
+</TabItem>
+</Tabs>
 
 For the same task class in Java, as it sits in `build-logic` or a plugin, see
 [Write the tool task in Java](java-task.md).

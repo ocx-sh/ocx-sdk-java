@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Read a tool's output while the build is configured
 
 This page shows how to read a tool's output at configuration time without
@@ -23,6 +26,9 @@ path in `args` resolves there.
 The result has `standardOutput`, `standardError` and `result`. Each of the two
 streams has `asText` and `asBytes`.
 
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
+
 ```kotlin-run
 // doc: capture.kotlin
 val jqVersion = ocx.capture {
@@ -33,6 +39,9 @@ val jqVersion = ocx.capture {
 version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
 
+</TabItem>
+<TabItem label="Groovy">
+
 ```groovy-run
 // doc: capture.groovy
 def jqVersion = ocx.capture {
@@ -42,6 +51,9 @@ def jqVersion = ocx.capture {
 
 version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
+
+</TabItem>
+</Tabs>
 
 Each captured value is a fingerprinted provider. Gradle stores the value in the
 configuration cache entry, and each part has its own fingerprint. A change in a
@@ -66,6 +78,9 @@ entry has `key`, `value`, `kind`, `separator` and `package`. In Kotlin,
 write `` e.`package` `` or call `getPackage()`, because `package` is a reserved
 word.
 
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
+
 ```kotlin-run
 // doc: environment.kotlin
 val jqEnv = ocx.environment(ocx.launcherFor("jq"))
@@ -74,6 +89,9 @@ tasks.register("printBinaries") {
     doLast { println(names.get()) }    // wired, not read at configuration
 }
 ```
+
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: environment.groovy
@@ -84,8 +102,13 @@ tasks.register('printBinaries') {
 }
 ```
 
+</TabItem>
+</Tabs>
+
 The provider is wired, not read. Nothing runs when Gradle configures the build.
 The report is read when a task action calls `get()`.
+The entry values hold absolute store paths. Do not use them as task inputs,
+because a path breaks the relocation of the cache key.
 
 ## Use the configuration cache {#use-the-configuration-cache}
 

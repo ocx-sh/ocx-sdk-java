@@ -1,7 +1,8 @@
 {/* doc_type: how-to */}
 {/* doc_tier: first-steps */}
 
-import Terminal from '@ocx-sh/theme/components/Terminal.astro'
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 
 # Run a pinned tool from a Gradle build
 
@@ -15,12 +16,9 @@ You need:
   Another ocx works while its [contract version](../troubleshooting/ocx-version.md#contract) is the same.
 - An `ocx.toml` with the tools, as the section "Declare a tool" shows.
 
-If Gradle or the JDK is too old, or the plugin does not apply, see [The plugin does not apply](../troubleshooting/plugin-setup.md).
-
 ## Apply the plugin
 
 Add the plugin to the `plugins` block of `build.gradle.kts` or `build.gradle`.
-The version `0.1.0` is the version of this build.
 
 No release exists yet, so the plugin is not on the Gradle Plugin Portal.
 
@@ -30,27 +28,32 @@ It writes the plugin and `sh.ocx:ocx-sdk` to `<repository root>/build/plugin-rep
 
 Add that directory as a `maven` repository in the `pluginManagement` block of your `settings.gradle.kts` or `settings.gradle`.
 The block reads `pluginManagement { repositories { maven { url = uri("<repository root>/build/plugin-repo") } } }` in both DSLs.
-The snippets of this page belong in one `build.gradle.kts`, in the order shown.
-Move the `import` line of the last snippet to the top of the file.
+Put the snippets of this page in one build script, in the order shown.
+Move the `import` line to the top of the file.
 
-### Kotlin DSL
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: apply.kotlin
 plugins { id("sh.ocx") version "0.1.0" }
 ```
 
-### Groovy DSL
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: apply.groovy
 plugins { id 'sh.ocx' version '0.1.0' }
 ```
 
+</TabItem>
+</Tabs>
+
 ## Declare a tool
 
 The project file `ocx.toml` sits beside `settings.gradle.kts`.
-It lists `jq`, the JSON processor, in the default group and in the group `codegen`.
+It lists `jq` in the default group and in the group `codegen`.
 It lists `node` and `pnpm` in the group `web`.
 The snippet below reads the group `codegen` for `jq` and the group `web` for the two others.
 
@@ -66,14 +69,18 @@ node = "ocx.sh/nodejs/node:24.21.0"
 pnpm = "ocx.sh/pnpm/pnpm:11.22.0"
 ```
 
+The plugin looks only beside `settings.gradle.kts` and never walks up. For another file, see [Declare the tools a build uses](../plugin/tools.mdx#project-file).
+
 Create the lock file once with `gradle ocxLock`.
 It writes `ocx.lock` beside `ocx.toml`.
-Without it the build stops with the error `lock_missing`.
 
-The block `ocx` reads the project file.
 The call `ocx.launcherFor("jq")` returns a launcher for the tool `jq`.
 
-### Kotlin DSL
+A group is a table of `ocx.toml` such as `[group.codegen.tools]`.
+An unset `groups` selects the top-level `[tools]`, and a named group does not add them.
+
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: project-mode.kotlin
@@ -90,7 +97,8 @@ val web = ocx.launcherFor {
 }
 ```
 
-### Groovy DSL
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: project-mode.groovy
@@ -106,13 +114,17 @@ def web = ocx.launcherFor {
 }
 ```
 
+</TabItem>
+</Tabs>
+
 ## Run the tool in a task
 
 The task `pretty` runs `jq -S .` on `src/data.json` and writes `build/pretty.json`.
 Create `src/data.json` with this content: `{"b": 2, "a": [3, 1], "c": {"z": null, "y": true}}`.
 Run the task with `gradle pretty --build-cache`.
 
-### Kotlin DSL
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: exec-task.kotlin
@@ -127,7 +139,8 @@ tasks.register<OcxExec>("pretty") {
 }
 ```
 
-### Groovy DSL
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: exec-task.groovy
@@ -142,34 +155,21 @@ tasks.register('pretty', OcxExec) {
 }
 ```
 
-The task writes the file `build/pretty.json`.
-The option `-S` sorts the keys:
+</TabItem>
+</Tabs>
 
-```text
-{
-  "a": [
-    3,
-    1
-  ],
-  "b": 2,
-  "c": {
-    "y": true,
-    "z": null
-  }
-}
-```
+`outputs.cacheIf { true }` makes the task eligible for the build cache and forces nothing.
+Gradle stores the result only when the build cache is on, here through `--build-cache`.
+Opt in only tasks that declare all inputs and outputs, as [the cache page](../concepts/plugin-cache.md) explains.
 
-Run the same command again.
-The inputs have not changed, so Gradle skips the task:
+The task writes the sorted JSON to `build/pretty.json`: the option `-S` puts the key `a` before `b`.
 
-```console
-> Task :pretty UP-TO-DATE
-```
+Run the same command again. The inputs have not changed, so Gradle skips the task
+and prints `> Task :pretty UP-TO-DATE`.
 
-The recording runs the task, runs it again, deletes `build` and runs it a third time.
-The third run prints `FROM-CACHE`: with `--build-cache`, Gradle stored the output of the first run and restores it.
-
-<Terminal src="/casts/plugin-incremental.cast" title="Run the task, run it again, then restore it from the build cache" />
+Delete the directory `build` and run the command a third time. The task prints
+`FROM-CACHE`: with `--build-cache`, Gradle restores the stored output. A restored
+task starts no `ocx` process, so that machine needs no tool in its `ocx` store.
 
 ## Next steps
 
