@@ -2,6 +2,7 @@ import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     `java-library`
+    checkstyle
     id("net.ltgt.errorprone")
     id("net.ltgt.nullaway")
 }
@@ -77,11 +78,27 @@ tasks.withType<JavaCompile>().configureEach {
     )
 }
 
-// Every later gate attaches itself to `lint`; `check` runs it.
-val lint = tasks.register("lint") {
-    group = "verification"
-    description = "Runs every non-test verification of this project."
+// Checkstyle is a style gate and never a substitute for Error Prone (JAVA-LINT-01). The ruleset is a committed,
+// pruned file named here, never read out of the Checkstyle jar (JAVA-LINT-08); it leaves layout to Spotless.
+checkstyle {
+    toolVersion = catalog.findVersion("checkstyle").get().requiredVersion
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+    maxWarnings = 0
 }
+
+// JAVA-LINT-03: generated code is emitted by ocx-sdkgen, so a finding there is fixed in the generator and not
+// here (ADR 0001, JAVA-CORE-01). Its formatter and Checkstyle both skip the tree; Error Prone still compiles it.
+tasks.withType<Checkstyle>().configureEach {
+    exclude { it.file.invariantSeparatorsPath.contains("/src/generated/") }
+}
+
+// Every later gate attaches itself to `lint`; `check` runs it.
+val lint =
+    tasks.register("lint") {
+        group = "verification"
+        description = "Runs every non-test verification of this project."
+        dependsOn(tasks.withType<Checkstyle>())
+    }
 
 tasks.named("check") {
     dependsOn(lint)

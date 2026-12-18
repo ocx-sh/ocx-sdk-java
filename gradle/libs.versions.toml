@@ -1,9 +1,16 @@
 [versions]
+checkstyle = "14.5.0"
 error-prone = "2.54.0"
+google-java-format = "2.0.0"
 jspecify = "1.0.1"
+ktlint = "1.8.0"
 nullaway = "0.14.4"
+spotless = "8.12.0"
 
 [libraries]
 error-prone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "error-prone" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

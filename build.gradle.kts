@@ -1,14 +1,40 @@
 plugins {
     base
+    alias(libs.plugins.spotless)
 }
 
 val modules = listOf(":ocx-sdk", ":ocx-gradle-plugin")
 
-val lint = tasks.register("lint") {
-    group = "verification"
-    description = "Runs every non-test verification of the build."
-    dependsOn(modules.map { "$it:lint" })
+// Spotless is applied once, here: a root-applied plugin reaches the build-logic scripts, and one on sibling
+// projects with no parent fails with "Cannot set the value of task ... property 'taskService'".
+spotless {
+    java {
+        target("ocx-sdk/src/**/*.java", "ocx-gradle-plugin/src/**/*.java")
+        // JAVA-LINT-03: generated code is the generator's output, never hand-formatted (ADR 0001, JAVA-CORE-01).
+        targetExclude("ocx-sdk/src/generated/**")
+        // AOSP style keeps the four-space indent the generated layer and the hand-written code share.
+        // cleanup(false) is written out because google-java-format 2.0.0 turned on non-whitespace rewrites by
+        // default (redundant semicolons, empty annotation parentheses, lambda parentheses): the formatter stays a
+        // whitespace gate and cannot start disagreeing with Checkstyle on a release bump. Javadoc stays as the
+        // author wrote it: reflowing it is prose editing, not layout.
+        googleJavaFormat(
+            libs.versions.google.java.format
+                .get(),
+        ).aosp().cleanup(false).formatJavadoc(false)
+    }
+    kotlinGradle {
+        target("*.gradle.kts", "**/*.gradle.kts")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
 }
+
+val lint =
+    tasks.register("lint") {
+        group = "verification"
+        description = "Runs every non-test verification of the build."
+        dependsOn(modules.map { "$it:lint" }, "spotlessCheck")
+    }
 
 tasks.named("check") {
     dependsOn(lint, modules.map { "$it:check" })
