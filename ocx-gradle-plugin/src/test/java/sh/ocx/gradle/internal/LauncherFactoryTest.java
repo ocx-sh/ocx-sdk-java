@@ -8,7 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.gradle.api.InvalidUserDataException;
@@ -17,6 +20,7 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.OcxExtension;
 import sh.ocx.gradle.OcxLauncher;
 
@@ -26,6 +30,8 @@ class LauncherFactoryTest {
     private static final ProviderFactory PROVIDERS = PROJECT.getProviders();
     private static final String HEX = "0123456789abcdef".repeat(4);
     private static final String BASE = "ocx.sh/koalaman/shellcheck:0.10.0";
+
+    @TempDir Path temp;
 
     private final LauncherFactory factory = new LauncherFactory(PROVIDERS, PROJECT.getObjects());
 
@@ -99,9 +105,24 @@ class LauncherFactoryTest {
         assertSame(PROJECT.getObjects(), registered.objects());
     }
 
+    /** The registry keeps a factory only weakly, so it never keeps a project reachable through its services. */
+    @Test
+    void theRegistryHoldsNoFactoryStrongly() throws ReflectiveOperationException {
+        OcxExtension ocx = PROJECT.getExtensions().create("ocxWeak", OcxExtension.class);
+        Field field = LauncherFactory.class.getDeclaredField("FACTORIES");
+        field.setAccessible(true);
+        Map<?, ?> registry = (Map<?, ?>) field.get(null);
+        Object entry;
+        synchronized (registry) {
+            entry = registry.get(ocx);
+        }
+        assertTrue(entry instanceof WeakReference, "the registry value is " + entry);
+        assertSame(LauncherFactory.of(ocx), ((WeakReference<?>) entry).get());
+    }
+
     @Test
     void projectModeNamesTheSiblingLockAndTheDefaultExecutable() {
-        File toml = new File("/nowhere/ocx.toml");
+        File toml = new File(temp.toFile(), "ocx.toml");
         OcxLauncher one =
                 factory.project(
                                 PROVIDERS.provider(() -> toml),
@@ -111,7 +132,9 @@ class LauncherFactoryTest {
                                 PROVIDERS.provider(() -> Map.<String, String>of()))
                         .get();
         assertEquals(
-                List.of(toml.getAbsoluteFile(), new File("/nowhere/ocx.lock")),
+                List.of(
+                        toml.getAbsoluteFile(),
+                        new File(toml.getAbsoluteFile().getParentFile(), "ocx.lock")),
                 one.getDeclarationFiles());
         assertEquals("jq", one.getDefaultExecutable());
         assertEquals("jq (ocx.toml, group default)", one.getDisplayName());

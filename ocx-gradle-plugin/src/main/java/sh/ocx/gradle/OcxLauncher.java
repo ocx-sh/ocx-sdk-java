@@ -94,7 +94,9 @@ public interface OcxLauncher {
     @Nullable String getDefaultExecutable();
 
     /**
-     * The session values of transport class; they change where bytes come from, never which bytes.
+     * The ambient and session values of transport class, the session ones laid over the ambient ones; they change where
+     * bytes come from, never which bytes. Secrets are never in it. The process environment is read each time this is
+     * called.
      *
      * @return the settings
      */
