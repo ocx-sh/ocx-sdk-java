@@ -2,7 +2,7 @@
 
 ## Status
 
-- State:   executing
+- State:   review
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
@@ -718,3 +718,16 @@ Versions are looked up in the step that uses them (rule in Key Decisions). The p
 - Hand-offs: to the orchestrator for `ocx-sh/conventions`, the cache and sharding request of open question 3 and the scheduled release-candidate row (GRADLE-PLUG-13), both blocked on the template-owned `verify-*.yml`; to T6 the snippets, their index and the cancellation limitation; to T7 the `compatibility` declaration and the Plugin Portal block (S-312 green is its precondition, recorded in `p8.md`); to T8 the Java and Gradle plugin rows of the `ocx-sdk-reference` skill.
 - Plan-time facts verified: `ocx.sh/jqlang/jq` has tags 1.8 and 1.8.2 on the registry; `ocx package create` and `ocx package push` exist and the Python SDK seeds a package with them against a pinned `registry` image; the Python SDK taskfile pins the `registry` image by digest and says the Rust SDK's matches.
 - Plan-time facts not verified: the exact generated method names of `Ocx` for the commands this plugin calls; the newest 9.x patch versions and per-line JDK maxima (the matrix step looks them up); whether `ocx` accepts a `lock --check` exit 88 with an empty stdout on the bound canary (P2.3 reads the real behaviour).
+
+## Review record
+
+Two review rounds ran on this track, the limit of the goal loop.
+
+- Round 1 read the whole track with nine seats and confirmed 43 of 56 findings. All are fixed, each with a test that was seen to fail.
+- A test added in round 1 found a real leak: the launcher read the whole process environment while Gradle built the task graph, so every configuration cache entry held every variable, tokens included. The patch snapshot getter now reads one name. The settings getter reads the environment only when Gradle fingerprints a task.
+- Round 2 read only the fixes with four seats and confirmed 15 of 19 findings: 2 functional, 3 tests that could not fail, the rest records and nits. All are fixed.
+- Hardening from a refuted round 2 finding: the value of an ambient `OCX_*` name the SDK does not list enters the task key as a SHA-256, never as text.
+- Integration gate on the final tree: `task verify` exits 0. `task ci:deep` ran green on the tree before the fix rounds; its run on the final tree is recorded in the program plan.
+- Not run on this machine: every Windows and macOS branch, among them the name fold of `EnvRules` and the launcher. The `verify-deep` workflow covers them.
+- Accepted limits: `LifecycleSessionBuildTest` and `SnippetsTest` run on Linux only, because the recording `ocx` is a shell script. A session value that is not a secret is stored in the configuration cache entry.
+
