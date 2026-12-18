@@ -231,3 +231,5 @@ Limits.withMaxStdout or narrow the command
 
 For stderr, the message names `stderr` and `Limits.withMaxStderr`. Raise the
 limit, or narrow the command.
+
+A client that has not run its handshake reads `ocx version` under the same limit.

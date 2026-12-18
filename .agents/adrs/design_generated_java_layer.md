@@ -1338,6 +1338,12 @@ abandoned as a daemon thread. A descendant forked after the last snapshot surviv
   propagates unchanged.
 - The handler never runs for the child of a stream call, whose stderr goes to the caller's stream (C-128); the
   handshake of that call still reports to it as `"version"`.
+- The handshake runs under the limits, the cancel token and the stderr handler of the client that first needs it.
+  A stdout cap under the 4 KiB version document therefore fails the first command of a client that has not run its
+  handshake, with `OcxOutputTooLargeException` for command `version`; `withLimits` keeps a cached handshake, so a
+  client warmed first caps its commands only. The Rust SDK does the same (its `fetch_handshake` calls `execute` with
+  `self.limits`). A change belongs to the generator for the whole family, not to this repository
+  (`FakeChildTest.theLimitsBindTheHandshakeOfAClientThatHasNotRunIt`).
 - The buffered method of a passthrough command spawns the same way as any call: output captured and bounded, and a
   non-zero exit whose stdout strictly decodes as this command's error document throws `OcxFailedException`
   (`own_error_document`, `TPL/runtime.rs:632-637`, `command` only). Rust's rule that a passthrough call without a

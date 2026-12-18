@@ -67,8 +67,8 @@ public final class Session {
     }
 
     /**
-     * Returns {@code ocx} with every pair applied in insertion order: {@code withSecretEnv} for a pair written by {@link
-     * #withSecret}, {@code withEnv} for every other pair. A name written twice keeps the last value, because the generated
+     * Returns {@code ocx} with every pair applied in insertion order: {@code withSecretEnv} for a pair this session
+     * redacts (written by {@link #withSecret} or under a secret name), {@code withEnv} for every other pair. A name written twice keeps the last value, because the generated
      * client replaces a caller pair of the same name.
      *
      * @param ocx the client to configure
@@ -80,7 +80,7 @@ public final class Session {
         Ocx result = ocx;
         for (Pair pair : pairs) {
             result =
-                    pair.secret()
+                    pair.redact()
                             ? result.withSecretEnv(pair.name(), pair.value())
                             : result.withEnv(pair.name(), pair.value());
         }

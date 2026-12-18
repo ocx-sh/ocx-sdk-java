@@ -13,8 +13,8 @@ client. `withLimits` and `withCancel` each return a copy.
 ## Stop a call with a limit and a token {#bound}
 
 The example runs `version` twice. The first call has a stdout limit of 4 bytes.
-The output of `ocx version` is longer, so the call throws
-`OcxOutputTooLargeException`. The second call has a token that is already
+The output of `ocx version` is longer, so the handshake of the new client
+throws `OcxOutputTooLargeException`. The second call has a token that is already
 cancelled. It throws `OcxCancelledException`.
 
 ### Bound in Java
@@ -111,6 +111,10 @@ stopped: cancelled before the call
 
 - `OcxOutputTooLargeException` names the stream (`getStream()`) and the limit
   (`getLimit()`). The SDK kills the `ocx` process once the output passes the limit.
+- The limits also bind the handshake, the `ocx version` call of about 4 KB that
+  a client runs before its first command. A stdout cap under 4 KB makes the
+  first command of such a client throw. To cap one command, call `handshake()`
+  first. `withLimits` keeps the answer.
 - `withMaxStdout` and `withMaxStderr` cap a buffered call. A stream call has no
   output limit. It keeps the timeout and the cancel grace.
 - `withTimeout` ends a call that runs too long and throws

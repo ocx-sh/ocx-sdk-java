@@ -221,7 +221,8 @@ pull request:
 - `docs/start/plugin.mdx`: the sentence that no release exists. Also the route
   through the test repository and its `pluginManagement` block.
 - `docs/reference/library.md`: the sentence that no release exists, so the page
-  states no version of the coordinates.
+  states no version of the coordinates. Also the sentence that no external URL
+  for the API exists.
 
 ## Controls over code that holds secrets {#controls}
 

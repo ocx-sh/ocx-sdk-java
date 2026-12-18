@@ -225,6 +225,18 @@ class SessionTest {
     }
 
     @Test
+    void aSecretNameThatTheClientCannotMatchIsStillRedactedWhenApplied() {
+        // fill("") gives OCX_AUTH__TOKEN, which the client's own name check does not call secret.
+        EnvName name = PublicEnv.OCX_AUTH_REGISTRY_TOKEN.fill("");
+        assertTrue(name.isSecret(), "the filled name carries the secret mark");
+        assertFalse(PublicEnv.isSecret(name.getName()), "the client's name check misses it");
+        Session session = Session.empty().withVar(name, "hunter2-filled");
+        assertEquals("[OCX_AUTH__TOKEN=<redacted>]", session.toString());
+        String applied = session.applyTo(client("env")).toString();
+        assertFalse(applied.contains("hunter2"), "the applied client leaks: " + applied);
+    }
+
+    @Test
     void oneSessionAppliesToTwoClients() {
         Session session = Session.empty().withVar(PublicEnv.OCX_HOME, "shared");
         String before = session.toString();

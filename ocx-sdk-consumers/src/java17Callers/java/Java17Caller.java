@@ -42,7 +42,7 @@ public final class Java17Caller {
     public static Ocx client(Path binary) {
         return Ocx.of(binary)
                 .withGlobals(new GlobalOptions().withOffline(true).withJobs(2))
-                .withLimits(Limits.defaults().withMaxStdout(1024))
+                .withLimits(Limits.defaults().withMaxStdout(8L * 1024 * 1024))
                 .withEnv("OCX_NO_VERIFY", "1")
                 .withSecretEnv("TOKEN", "value");
     }
