@@ -176,7 +176,20 @@ class FakeChildTest {
         public Process start(
                 List<String> argv, List<Map.Entry<String, String>> environment, boolean stdinPipe)
                 throws IOException {
-            Process process = delegate.start(argv, environment, stdinPipe);
+            return keep(delegate.start(argv, environment, stdinPipe));
+        }
+
+        @Override
+        public Process start(
+                List<String> argv,
+                List<Map.Entry<String, String>> environment,
+                boolean stdinPipe,
+                Path directory)
+                throws IOException {
+            return keep(delegate.start(argv, environment, stdinPipe, directory));
+        }
+
+        private Process keep(Process process) {
             processes.add(process);
             exits.put(process, process.onExit().thenApply(ended -> System.nanoTime()));
             return process;
@@ -638,6 +651,55 @@ class FakeChildTest {
         assertTrue(
                 seen.keySet().stream().noneMatch(name -> name.equalsIgnoreCase("PATH")),
                 "the child still has a PATH");
+    }
+
+    private static String cwdOf(Ocx ocx) throws IOException {
+        Path seen = Path.of(ocx.callRaw("exec", List.of(), ocx.argv("exec")).getStdoutText());
+        return seen.toRealPath().toString();
+    }
+
+    @Test
+    void aChildStartsInTheWorkingDirectoryOfTheCall(@TempDir Path dir) throws IOException {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd"));
+        assertEquals(dir.toRealPath().toString(), cwdOf(ocx.withWorkingDir(dir)));
+    }
+
+    @Test
+    void aChildWithoutAWorkingDirectoryStartsInTheDirectoryOfTheJvm() throws IOException {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd"));
+        assertEquals(Path.of("").toAbsolutePath().toRealPath().toString(), cwdOf(ocx));
+    }
+
+    @Test
+    void aMissingWorkingDirectoryRefusesTheChild(@TempDir Path dir) {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd")).withWorkingDir(dir.resolve("absent"));
+        OcxSpawnException refused =
+                assertThrows(
+                        OcxSpawnException.class,
+                        () -> ocx.callRaw("exec", List.of(), ocx.argv("exec")));
+        assertInstanceOf(IOException.class, refused.getCause());
+    }
+
+    @Test
+    void withWorkingDirLeavesTheReceiverUnchanged(@TempDir Path dir) throws IOException {
+        Ocx ocx = warmed(TestLaunchers.fakeWith("cwd"));
+        Ocx moved = ocx.withWorkingDir(dir);
+        assertEquals(dir.toRealPath().toString(), cwdOf(moved));
+        assertEquals(Path.of("").toAbsolutePath().toRealPath().toString(), cwdOf(ocx));
+    }
+
+    @Test
+    void aRelativeWorkingDirectoryIsMadeAbsoluteAtTheCall(@TempDir Path dir) throws IOException {
+        Path relative;
+        try {
+            relative = Path.of("").toAbsolutePath().relativize(dir);
+        } catch (IllegalArgumentException differentRoots) {
+            Assumptions.abort(
+                    "the temporary directory has no relative path from the JVM directory: different roots");
+            return;
+        }
+        Ocx moved = warmed(TestLaunchers.fakeWith("cwd")).withWorkingDir(relative);
+        assertEquals(dir.toRealPath().toString(), cwdOf(moved));
     }
 
     @Test
