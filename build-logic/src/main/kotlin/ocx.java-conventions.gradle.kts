@@ -1,0 +1,209 @@
+import net.ltgt.gradle.errorprone.errorprone
+
+plugins {
+    `java-library`
+    checkstyle
+    jacoco
+    id("net.ltgt.errorprone")
+    id("net.ltgt.nullaway")
+    id("ocx.dependency-gate")
+}
+
+// C-021: the default LENIENT mode keeps every build running while no lock state exists; P3.3 writes the lock files
+// and sets lockMode = LockMode.STRICT here and in build-logic/build.gradle.kts.
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+// The convention plugin cannot use the generated `libs` accessor, so it reads the root catalog by name.
+val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
+
+dependencies {
+    errorprone(catalog.findLibrary("error-prone-core").get())
+    errorprone(catalog.findLibrary("nullaway").get())
+
+    // JUnit 6 through its BOM (JAVA-TEST-01); the launcher is declared because Gradle 9 no longer supplies it.
+    testImplementation(platform(catalog.findLibrary("junit-bom").get()))
+    testImplementation(catalog.findLibrary("junit-jupiter").get())
+    testRuntimeOnly(catalog.findLibrary("junit-platform-launcher").get())
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+// The one NullAway setting (JAVA-LINT-04): only `@NullMarked` code is checked. The toolchain is Temurin 25,
+// which JAVA-PLAT-03 allows for jspecifyMode without a javac flag.
+nullaway {
+    onlyNullMarked = true
+    jspecifyMode = true
+}
+
+// The compile toolchain is Temurin 25; the bytecode floor is 17 (JAVA-PLAT-01).
+// Naming the vendor keeps the pick between the two Java 21 packages off Gradle's vendor ranking.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
+// The one home of -Werror (JAVA-LINT-07): enumerated keys only, never -Xlint:all, no `deprecation`.
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 17
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(
+        listOf(
+            "-Xlint:this-escape,identity,restricted,removal,missing-explicit-ctor",
+            "-Xlint:dangling-doc-comments,output-file-clash,lossy-conversions",
+            "-Werror",
+        ),
+    )
+    // Error Prone reaches into javac internals; the forked compiler JVM needs these opens on JDK 17 and later.
+    options.isFork = true
+    options.forkOptions.jvmArgs!!.addAll(
+        listOf(
+            "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED",
+            "--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED",
+            "--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED",
+            "--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED",
+        ),
+    )
+    // The 13 checks of JAVA-LINT-02 (C-014): twelve ship disabled and one is a warning, so each needs a switch.
+    options.errorprone.error(
+        "DefaultLocale",
+        "StringCaseLocaleUsage",
+        "EqualsMissingNullable",
+        "FieldMissingNullable",
+        "VoidMissingNullable",
+        "CatchingUnchecked",
+        "UnusedException",
+        "ConstantPatternCompile",
+        "UnnecessaryDefaultInEnumSwitch",
+        "InterruptedExceptionSwallowed",
+        "BanSerializableRead",
+        "BanJNDI",
+        "DefaultCharset",
+    )
+}
+
+// Checkstyle is a style gate and never a substitute for Error Prone (JAVA-LINT-01). The ruleset is a committed,
+// pruned file named here, never read out of the Checkstyle jar (JAVA-LINT-08); it leaves layout to Spotless.
+checkstyle {
+    toolVersion = catalog.findVersion("checkstyle").get().requiredVersion
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+    maxWarnings = 0
+}
+
+// JAVA-LINT-03: generated code is emitted by ocx-sdkgen, so a finding there is fixed in the generator and not
+// here (ADR 0001, JAVA-CORE-01). Its formatter and Checkstyle both skip the tree; Error Prone still compiles it.
+tasks.withType<Checkstyle>().configureEach {
+    exclude { it.file.invariantSeparatorsPath.contains("/src/generated/") }
+}
+
+// One Test task per JDK leg. Gradle 9 does not wire a custom Test task to the test source set, so each leg reuses the
+// classes and classpath of the built-in `test` task; a JVM Test Suite has one target per suite and cannot give
+// per-JDK legs. Each leg names its vendor so the pick between the two Java 21 packages never rests on Gradle's ranking,
+// and passes the JVM it expects to ToolchainLegTest. A leg whose JDK did not reach Gradle fails at launcher
+// resolution, and failOnNoDiscoveredTests (the Gradle 9 default) fails a leg that finds no tests.
+val temurin = "Eclipse Adoptium"
+val corretto = "Amazon.com Inc."
+
+fun Test.configureLeg(
+    feature: Int,
+    vendor: JvmVendorSpec,
+    vendorName: String,
+) {
+    group = "verification"
+    useJUnitPlatform()
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(feature)
+            this.vendor = vendor
+        }
+    systemProperty("ocx.expected.feature", feature)
+    systemProperty("ocx.expected.vendor", vendorName)
+    // Coverage is measured on `test` alone (C-019); the other legs would only repeat it on another JVM.
+    extensions.configure<JacocoTaskExtension> { isEnabled = false }
+}
+
+tasks.test {
+    description = "Runs the tests on Temurin 25."
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(25)
+            vendor = JvmVendorSpec.ADOPTIUM
+        }
+    systemProperty("ocx.expected.feature", 25)
+    systemProperty("ocx.expected.vendor", temurin)
+}
+
+val legs =
+    mapOf(
+        "testJdk17" to Triple(17, JvmVendorSpec.ADOPTIUM, temurin),
+        "testJdk21" to Triple(21, JvmVendorSpec.ADOPTIUM, temurin),
+        "testJdk26" to Triple(26, JvmVendorSpec.ADOPTIUM, temurin),
+        "testCorretto21" to Triple(21, JvmVendorSpec.AMAZON, corretto),
+    ).map { (name, leg) ->
+        tasks.register<Test>(name) {
+            description = "Runs the tests on JDK ${leg.first} (${leg.third})."
+            testClassesDirs = tasks.test.get().testClassesDirs
+            classpath = tasks.test.get().classpath
+            configureLeg(leg.first, leg.second, leg.third)
+        }
+    }
+
+val testBasic =
+    tasks.register("testBasic") {
+        group = "verification"
+        description = "Runs the tests on Temurin 25 and Temurin 17."
+        dependsOn(tasks.test, "testJdk17")
+    }
+
+tasks.register("testDeep") {
+    group = "verification"
+    description = "Runs the tests on every JDK leg."
+    dependsOn(tasks.test, legs)
+}
+
+// Every later gate attaches itself to `lint`; `check` runs it.
+val lint =
+    tasks.register("lint") {
+        group = "verification"
+        description = "Runs every non-test verification of this project."
+        dependsOn(tasks.withType<Checkstyle>(), tasks.javadoc)
+    }
+
+// The floor is 90 percent of lines and of branches (C-019). Release 0.8.15 is the first to officially support
+// Java 26, the newest JDK of the test matrix; 0.8.16 is current. JaCoCo skips `@Generated` code (ADR 0001,
+// JAVA-CORE-01), so the generated tree needs no exclusion here.
+jacoco {
+    toolVersion = "0.8.16"
+}
+
+tasks.jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.90".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                minimum = "0.90".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(lint, testBasic, tasks.jacocoTestCoverageVerification)
+}
