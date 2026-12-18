@@ -1,13 +1,36 @@
 package sh.ocx.sdk.provision;
 
 import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
 import java.nio.file.attribute.UserPrincipal;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The Windows owner, ACL and reparse-point rules as pure functions over plain values, so Linux runs every branch. */
 final class WindowsTrust {
+    private static final int FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
+
+    /** What lets another user rename or take over a directory. */
+    private static final Set<AclEntryPermission> TAKEOVER =
+            EnumSet.of(
+                    AclEntryPermission.DELETE_CHILD,
+                    AclEntryPermission.WRITE_ACL,
+                    AclEntryPermission.WRITE_OWNER);
+
+    /** What lets another user change a directory the caller owns. */
+    private static final Set<AclEntryPermission> WRITE;
+
+    static {
+        WRITE = EnumSet.copyOf(TAKEOVER);
+        WRITE.add(AclEntryPermission.WRITE_DATA);
+        WRITE.add(AclEntryPermission.APPEND_DATA);
+        WRITE.add(AclEntryPermission.ADD_SUBDIRECTORY);
+        WRITE.add(AclEntryPermission.DELETE);
+    }
+
     private WindowsTrust() {}
 
     /**
@@ -18,8 +41,9 @@ final class WindowsTrust {
      * @return the problem text, or null when the owner is acceptable
      */
     static @Nullable String ownerProblem(UserPrincipal owner, CallerIdentity id) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return id.acceptsOwner(owner)
+                ? null
+                : "owned by " + owner.getName() + ", not by the user this JVM runs as";
     }
 
     /**
@@ -33,8 +57,18 @@ final class WindowsTrust {
      */
     static @Nullable String aclProblem(
             List<AclEntry> acl, Set<UserPrincipal> trusted, boolean root) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Set<AclEntryPermission> refused = root ? TAKEOVER : WRITE;
+        for (AclEntry entry : acl) {
+            if (entry.type() != AclEntryType.ALLOW || trusted.contains(entry.principal())) {
+                continue;
+            }
+            for (AclEntryPermission permission : entry.permissions()) {
+                if (refused.contains(permission)) {
+                    return entry.principal().getName() + " is granted " + permission;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -44,7 +78,8 @@ final class WindowsTrust {
      * @return the problem text, or null when the directory is no reparse point
      */
     static @Nullable String reparseProblem(int dosAttributes) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return (dosAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+                ? "is a reparse point (a link or junction)"
+                : null;
     }
 }

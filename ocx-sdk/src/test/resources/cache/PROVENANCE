@@ -1,0 +1,8 @@
+repository: git@github.com:ocx-sh/ocx-sdk-rust.git
+commit: b1e8ff079f7572ff10072e9365c8527c14db4c1f (the last commit that changed src/bootstrap/cache.rs; the checkout used was e43318c328f59f335e2d1efb44eac4b1486938eb)
+source: src/bootstrap/cache.rs, stage_and_place: source.json is `serde_json::json!({"archive_sha256", "binary_sha256", "url"}).to_string()`, so compact JSON with those keys in that order and no trailing newline
+written here: ocx-sdk/v1/0.7.0/x86_64-unknown-linux-gnu/source.json, byte for byte what that code writes for the values below; ocx is a stand-in text file, not a real binary
+values: binary_sha256 is the sha256 of ocx; archive_sha256 is the sha256 of the text "the release archive the entry was built from"
+sha256:
+8951b69262ece4148e5eccdf0a428149352e1b666bca3fb41cac45a9efd67d55  ocx-sdk/v1/0.7.0/x86_64-unknown-linux-gnu/ocx
+4f0a22e10ef42cf869f006370d54fcbcdc1a80b79a287131e948ca3be70b98c1  ocx-sdk/v1/0.7.0/x86_64-unknown-linux-gnu/source.json
