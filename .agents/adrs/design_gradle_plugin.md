@@ -71,8 +71,9 @@ public abstract class OcxPlugin implements Plugin<Project> {
 5. Root only, `pluginManager.withPlugin("lifecycle-base", ...)`: `check` depends on `ocxVerify` (C-320).
 
 It never reads `ocx.toml` or `ocx.lock`, checks no file, starts no process, downloads nothing, registers no task per
-tool and touches no `OCX_HOME`. A subproject whose `projectFile` names another `ocx.toml` has no lifecycle task;
-its author runs `ocx lock` there. Tool tasks outside the root project are not ordered after `:ocxLock`: reaching
+tool and touches no `OCX_HOME`. The lifecycle tasks handle the `projectFile` of the root extension only. A subproject
+whose `projectFile` names another `ocx.toml`, and a launcher that sets its own `projectFile`, have no lifecycle task;
+their author runs `ocx lock` there. Tool tasks outside the root project are not ordered after `:ocxLock`: reaching
 another project's tasks breaks isolated projects (GRADLE-PLUG-27), so the docs say to run `./gradlew ocxLock` on
 its own (ADR Risks).
 
@@ -105,6 +106,7 @@ public abstract class OcxExtension {
 
 public interface OcxToolSpec {
     ListProperty<String> getBindings();     // required, at least one
+    RegularFileProperty getProjectFile();   // convention: the extension's projectFile; ocx.lock is its sibling
     ListProperty<String> getGroups();       // convention: the extension's groups
     Property<Boolean> getHostIndependent(); // convention: the extension's value
 }
@@ -115,6 +117,12 @@ public interface OcxSession {
     void put(EnvName name, Provider<String> value);
 }
 ```
+
+`OcxToolSpec.projectFile` is read when the launcher is read, like the other conventions, so one project can mix files:
+`launcherFor("jq")` uses the extension's file and `launcherFor { projectFile = ... }` its own. The launcher carries its
+file, so `--project`, the two declaration files of the key and the displayed name all follow it. The build service
+holds no project file: every call passes one. A package launcher has none. The change adds one member to an interface
+that only Gradle implements, so a caller does not break; the baseline of the first release carries it from the start.
 
 The two `launcherFor` overloads differ by `String...` against an `Action`, not by two functional types, so Kotlin
 and Groovy resolve both. The two `put` overloads differ by `String` against `Provider`. `EnvName` and `PublicEnv`
@@ -461,7 +469,9 @@ Kotlin:
 
 ```kotlin
 ocx {
-    groups = listOf("codegen")            // default: ocx's default group
+    // A group of ocx.toml, as in [group.codegen.tools]. Unset, ocx uses the top-level [tools].
+    // A named group does not add [tools]: list "default" too to keep them.
+    groups = listOf("codegen")
     // projectFile defaults to the settings directory; ocx.lock is its sibling
 }
 val jq = ocx.launcherFor("jq")
@@ -475,6 +485,8 @@ Groovy:
 
 ```groovy
 ocx {
+    // A group of ocx.toml, as in [group.codegen.tools]. Unset, ocx uses the top-level [tools].
+    // A named group does not add [tools]: list "default" too to keep them.
     groups = ['codegen']
 }
 def jq = ocx.launcherFor('jq')
@@ -483,6 +495,31 @@ def web = ocx.launcherFor {
     groups = ['web']
 }
 ```
+
+### 3.2a A project file per project or per launcher
+
+Kotlin, snippet `project-file` (a subproject or the root project sets the file of its extension) and snippet
+`launcher-project-file` (one launcher sets its own):
+
+```kotlin
+ocx {
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file("tools/ocx.toml")
+}
+val runner = ocx.launcherFor("task")
+```
+
+```kotlin
+val jq = ocx.launcherFor("jq")            // reads ocx.toml of the settings directory
+val runner = ocx.launcherFor {
+    bindings = listOf("task")
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file("tools/ocx.toml")
+}
+```
+
+The Groovy twins differ by quotes and `def`. The plugin never walks up from a directory: `--project` is always
+passed. `ocx lock` for each extra file is the author's step, because the lifecycle tasks keep to the root file.
 
 ### 3.3 Ad-hoc package pinned by digest
 
@@ -860,7 +897,9 @@ byte-identically and keeps `generated_at` (`ocx lock --help`), so a habit `ocxLo
 
 ### 6.4 When `ocx.lock` changes
 
-Every task holding a project-mode launcher reruns or misses the cache once. The configuration cache stays valid,
+Every task holding a project-mode launcher of that file reruns or misses the cache once, also when the edit concerns a
+tool the task does not run: the whole file is one input (`ChainTest`). A launcher of another project file and a package
+launcher keep their key. The configuration cache stays valid,
 because no configuration-time code read the lock (C-309). A stale lock (`ocx.toml` edited, not relocked) fails the
 tool task with `lock_stale` (ocx exit 65) and the hint "run ./gradlew ocxLock", and fails `check` through
 `ocxVerify` with exit 88.
@@ -1067,6 +1106,7 @@ generator splices them verbatim, imports included, so S-305 compiles the exact t
 |---|---|
 | `kts-basic`, `groovy-basic` | `settings`, build script, `ocx.toml` with an `[env]` row, `ocx.lock` for four platforms, `src/data.json`, tasks `pretty`, `prettyAdHoc`, `printEnv` |
 | `kts-multi`, `groovy-multi` | root plus `a` and `b`, all applying `sh.ocx`, the version in the root only |
+| `kts-projects`, `groovy-projects` | `ocx.toml` with `jq`, `tools/ocx.toml` with `task` (both read by launchers of the root project), and a subproject `a` whose extension sets `projectFile` to its own `tools/ocx.toml`; no file lists the tool of the other. Each file has its sibling lock, and `plugin_fixtures.py check` reads every `ocx.lock` below a fixture |
 | `kts-convention` | a `build-logic` convention plugin that registers `OcxExec` and never applies `sh.ocx` |
 | `sh-tool` (Linux) | a small package pushed to the local registry whose entry point runs `sh` by name |
 | `kts-custom`, `groovy-custom`, `java-custom` | `FormatJson` in the build script, in `buildSrc`, and in an included Java `build-logic`; plus the worker variant |
@@ -1089,6 +1129,13 @@ generator splices them verbatim, imports included, so S-305 compiles the exact t
 | `CacheTest.lineEndingsDoNotMiss` | CRLF copy | S-307 | C-304, C-305 |
 | `CacheTest.declarationEditsRerun` | `kts-basic` | S-308 | C-305 |
 | `CacheTest.transportChangesStayUpToDate` | `kts-basic` | S-309 | C-305 |
+| `ChainTest.aChainKeysTheBytesOfTheUpstreamOutput` | `kts-basic`, `groovy-basic` plus a task that reads the output file of `pretty` through a provider; both restore `FROM-CACHE` in a second checkout, the second is `UP-TO-DATE` after an upstream rerun with the same bytes and runs after other bytes | - | C-305, C-307 |
+| `ChainTest.aLockEditForAnotherToolMissesEveryProjectLauncher` | `kts-basic`, `groovy-basic`; an edit of the `task` entry misses the build cache of the `jq` launcher and leaves the package launcher up to date (section 6.4) | - | C-305 |
+| `ProjectFileTest.oneProjectRunsToolsOfTwoProjectFiles` | `kts-projects`, `groovy-projects` | - | C-304 |
+| `ProjectFileTest.aSubprojectReadsItsOwnFileAndTheRootKeepsTheDefault` | `kts-projects`, `groovy-projects` | - | C-304 |
+| `ProjectFileTest.theKeyFollowsTheFileOfTheLauncher` | `kts-projects`, `groovy-projects`; a lock edit of one file reruns only the tasks of that file | - | C-305 |
+| `ProjectFileTest.theConfigurationCacheEntryIsReused` | `kts-projects`, tagged `configuration-cache` | - | C-309 |
+| `ExtensionTest.aLauncherReadsItsOwnProjectFileAndInheritsTheExtensionOne` | unit | - | C-304 |
 | `AdHocTest.unpinnedIdentifierIsRefused` | `kts-basic` | S-310 | C-306 |
 | `CacheTest.execIsNotCacheableByDefault` | `kts-basic` | S-311 | C-308 |
 | `ConfigurationCacheTest.lockAndAmbientEditsKeepTheEntry` | `kts-basic`, `groovy-basic`, on 8.14.9 and 9.9.4 | S-312 | C-309 |

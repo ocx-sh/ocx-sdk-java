@@ -1,0 +1,6 @@
+def jq = ocx.launcherFor('jq')            // reads ocx.toml of the settings directory
+def runner = ocx.launcherFor {
+    bindings = ['task']
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file('tools/ocx.toml')
+}

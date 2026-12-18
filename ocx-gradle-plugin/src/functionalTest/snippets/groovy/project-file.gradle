@@ -1,0 +1,5 @@
+ocx {
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file('tools/ocx.toml')
+}
+def runner = ocx.launcherFor('task')

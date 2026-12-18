@@ -109,13 +109,13 @@ def check(root: Path = ROOT, fixtures: Path | None = None) -> list[str]:
     for tool in read_lock(root / "ocx.lock"):
         if tool.get("name") in TOOLS:
             known.update(tool.get("platforms", {}).values())
-    locks = sorted(fixtures.glob("*/ocx.lock"))
+    locks = sorted(fixtures.rglob("ocx.lock"))
     problems = [] if locks else [f"no fixture lock found under {fixtures}"]
     for lock in locks:
         for tool in read_lock(lock):
             for key, digest in tool.get("platforms", {}).items():
                 if digest not in known:
-                    problems.append(f"fixture {lock.parent.name}: {tool.get('name')} {key} digest {digest} is not in ocx.lock")
+                    problems.append(f"fixture {lock.parent.relative_to(fixtures).as_posix()}: {tool.get('name')} {key} digest {digest} is not in ocx.lock")
     return problems
 
 

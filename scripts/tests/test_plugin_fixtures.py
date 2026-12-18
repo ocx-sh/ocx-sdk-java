@@ -150,6 +150,12 @@ class Check(Base):
         self.assertIn("kts-basic", problems[0])
         self.assertIn(changed, problems[0])
 
+    def test_a_lock_below_a_fixture_directory_is_checked_and_named_by_its_path(self):
+        self.write("kts-basic", fixture_lock(JQ_LINUX))
+        self.write("kts-basic/tools", fixture_lock("sha256:" + "ee" * 32))
+        problems = pf.check(self.root)
+        self.assertEqual([p.split(":")[0] for p in problems], ["fixture kts-basic/tools"])
+
     def test_no_fixture_lock_at_all_is_a_problem_not_a_green_check(self):
         self.assertEqual(len(pf.check(self.root)), 1)
 
@@ -160,7 +166,7 @@ class Check(Base):
         self.assertEqual([p.split(":")[0] for p in problems], ["fixture b"])
 
     def test_the_committed_fixture_locks_are_platform_digests_of_the_repository_lock(self):
-        locks = sorted((pf.ROOT / pf.FIXTURES).glob("*/ocx.lock"))
+        locks = sorted((pf.ROOT / pf.FIXTURES).rglob("ocx.lock"))
         self.assertGreaterEqual(len(locks), 1, "a floor: the fixtures with a lock are kts-basic and groovy-basic")
         self.assertEqual(pf.check(pf.ROOT), [])
 

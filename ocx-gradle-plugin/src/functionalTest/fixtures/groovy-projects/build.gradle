@@ -1,0 +1,14 @@
+//@snippet apply
+//@snippet launcher-project-file
+
+tasks.register('jqVersion', sh.ocx.gradle.OcxExec) {
+    launcher = jq
+    args '--version'
+    standardOutputFile = layout.buildDirectory.file('jq.txt')
+}
+
+tasks.register('taskVersion', sh.ocx.gradle.OcxExec) {
+    launcher = runner
+    args '--version'
+    standardOutputFile = layout.buildDirectory.file('task.txt')
+}

@@ -82,6 +82,26 @@
       "file": "kotlin/host-independent.kts"
     },
     {
+      "key": "launcher-project-file",
+      "language": "groovy",
+      "file": "groovy/launcher-project-file.gradle"
+    },
+    {
+      "key": "launcher-project-file",
+      "language": "kotlin",
+      "file": "kotlin/launcher-project-file.kts"
+    },
+    {
+      "key": "project-file",
+      "language": "groovy",
+      "file": "groovy/project-file.gradle"
+    },
+    {
+      "key": "project-file",
+      "language": "kotlin",
+      "file": "kotlin/project-file.kts"
+    },
+    {
       "key": "project-mode",
       "language": "groovy",
       "file": "groovy/project-mode.gradle"

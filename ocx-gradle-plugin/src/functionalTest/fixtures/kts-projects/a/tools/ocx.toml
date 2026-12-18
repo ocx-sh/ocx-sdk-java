@@ -1,0 +1,2 @@
+[tools]
+task = "ocx.sh/go-task/task:3.53.1@sha256:732d0ca425495fd2c0a6ad19f20b34754005f3f257d00ab8977b8f14b8ad3001"

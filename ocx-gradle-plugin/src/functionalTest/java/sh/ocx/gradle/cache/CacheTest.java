@@ -259,7 +259,7 @@ class CacheTest {
     }
 
     /** A {@code *-basic} fixture with the {@code base} plugin, which brings {@code clean}. */
-    private static FixtureProject prettyProject(String fixture) {
+    static FixtureProject prettyProject(String fixture) {
         boolean kotlin = KTS.equals(fixture);
         FixtureProject project = FixtureProject.create(fixture);
         String script = kotlin ? "build.gradle.kts" : "build.gradle";
@@ -271,7 +271,7 @@ class CacheTest {
     }
 
     /** Points the build cache of {@code to} at the one of {@code from}, so both builds share their entries. */
-    private static void shareCache(FixtureProject from, FixtureProject to) {
+    static void shareCache(FixtureProject from, FixtureProject to) {
         boolean kotlin = Files.exists(to.path("settings.gradle.kts"));
         String settingsFile = kotlin ? "settings.gradle.kts" : "settings.gradle";
         String quote = kotlin ? "\"" : "'";

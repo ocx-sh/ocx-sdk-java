@@ -45,7 +45,9 @@ public abstract class OcxExtension {
 
     /**
      * The project file. The convention is {@code ocx.toml} in the settings directory. It is passed as {@code --project},
-     * and {@code ocx.lock} is always its sibling.
+     * and {@code ocx.lock} is always its sibling. Every launcher of this project reads it unless its own
+     * {@link OcxToolSpec#getProjectFile() projectFile} is set. The lifecycle tasks of the root project handle only the
+     * file of the root extension.
      *
      * @return the property
      */
@@ -91,22 +93,24 @@ public abstract class OcxExtension {
      * @return the provider of the launcher
      */
     public Provider<OcxLauncher> launcherFor(String... bindings) {
-        return project(List.of(bindings), getGroups(), getHostIndependent());
+        return project(List.of(bindings), getProjectFile(), getGroups(), getHostIndependent());
     }
 
     /**
-     * Project mode with per-launcher groups.
+     * Project mode with per-launcher groups and project file.
      *
      * @param action the block
      * @return the provider of the launcher
      */
     public Provider<OcxLauncher> launcherFor(Action<? super OcxToolSpec> action) {
         OcxToolSpec spec = objects.newInstance(OcxToolSpec.class);
+        spec.getProjectFile().convention(getProjectFile());
         spec.getGroups().convention(getGroups());
         spec.getHostIndependent().convention(getHostIndependent());
         action.execute(spec);
         return project(
                 spec.getBindings().getOrElse(List.of()),
+                spec.getProjectFile(),
                 spec.getGroups(),
                 spec.getHostIndependent());
     }
@@ -123,6 +127,7 @@ public abstract class OcxExtension {
 
     private Provider<OcxLauncher> project(
             List<String> bindings,
+            RegularFileProperty projectFile,
             Provider<List<String>> groups,
             Provider<Boolean> hostIndependent) {
         if (bindings.isEmpty()) {
@@ -130,7 +135,7 @@ public abstract class OcxExtension {
                     "ocx.launcherFor needs at least one binding: name the bindings of ocx.toml in 'bindings'.");
         }
         return factory.project(
-                getProjectFile().getAsFile(),
+                projectFile.getAsFile(),
                 groups,
                 List.copyOf(bindings),
                 hostIndependent,

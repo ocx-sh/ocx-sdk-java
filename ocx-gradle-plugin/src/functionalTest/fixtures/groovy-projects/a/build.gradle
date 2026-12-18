@@ -1,0 +1,8 @@
+plugins { id 'sh.ocx' }
+//@snippet project-file
+
+tasks.register('taskVersion', sh.ocx.gradle.OcxExec) {
+    launcher = runner
+    args '--version'
+    standardOutputFile = layout.buildDirectory.file('task.txt')
+}
