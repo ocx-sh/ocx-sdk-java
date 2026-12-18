@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- C-251: SpotBugs looks at the three hand-written packages only. The generated packages belong to ocx-sdkgen and its
+     regenerate-and-diff gate, so a finding there is a generator finding. -->
+<FindBugsFilter>
+    <Match>
+        <Package name="~sh\.ocx\.sdk\.(session|retry|provision)"/>
+    </Match>
+</FindBugsFilter>

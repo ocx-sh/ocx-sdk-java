@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 class ModuleExportsTest {
     private static final Set<String> GENERATED_PACKAGES =
             Set.of("sh.ocx.sdk", "sh.ocx.sdk.types", "sh.ocx.sdk.json");
+    private static final Set<String> HAND_PACKAGES =
+            Set.of("sh.ocx.sdk.session", "sh.ocx.sdk.retry", "sh.ocx.sdk.provision");
 
     private static Path directory(String property) {
         String value = System.getProperty(property);
@@ -86,5 +88,37 @@ class ModuleExportsTest {
                     Files.readString(info.resolve("package-info.java")).contains("NullMarked"),
                     name + " package-info.java lacks @NullMarked");
         }
+    }
+
+    /**
+     * C-201, S-241: the module exports the three generated and the three hand-written packages and no
+     * other, and it requires the two JDK modules the provision package needs.
+     */
+    @Test
+    void exportsEveryGeneratedAndHandPackage() throws IOException {
+        ModuleDescriptor descriptor = read();
+        Set<String> expected = new TreeSet<>(GENERATED_PACKAGES);
+        expected.addAll(HAND_PACKAGES);
+        Set<String> exported =
+                descriptor.exports().stream()
+                        .map(ModuleDescriptor.Exports::source)
+                        .collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(6, expected.size());
+        assertEquals(expected, exported);
+        assertTrue(
+                descriptor.exports().stream().noneMatch(ModuleDescriptor.Exports::isQualified),
+                "no export is qualified");
+        assertEquals(Set.of(), descriptor.opens(), "the module opens nothing");
+        Set<String> required =
+                descriptor.requires().stream()
+                        .map(ModuleDescriptor.Requires::name)
+                        .collect(Collectors.toCollection(TreeSet::new));
+        assertTrue(required.contains("java.net.http"), "requires java.net.http: " + required);
+        assertTrue(
+                required.contains("jdk.security.auth"), "requires jdk.security.auth: " + required);
+        assertEquals(
+                Set.of("java.base", "java.net.http", "jdk.security.auth", "org.jspecify"),
+                required,
+                "the module requires nothing else (C-255)");
     }
 }
