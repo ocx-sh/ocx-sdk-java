@@ -48,6 +48,9 @@ final class Manifest {
      * @throws OcxProvisionException kind {@code MANIFEST} for a bad document or a schema other than 1, kind {@code
      *     CHECKSUM_MISMATCH} when the URL names a digest the body does not have
      */
+    // The parser message is not read: SDK-ERR-01 allows no message reads, so it is not kept as a
+    // cause.
+    @SuppressWarnings("UnusedException")
     static Manifest parse(byte[] body, URI source) {
         String url = source.toString();
         String path = source.getPath();
@@ -65,8 +68,7 @@ final class Manifest {
         try {
             root = Json.parseUtf8(body);
         } catch (JsonException bad) {
-            throw OcxProvisionException.manifest(
-                    url, "it is not valid JSON (" + bad.getMessage() + ")");
+            throw OcxProvisionException.manifest(url, "it is not valid JSON");
         }
         if (!(root instanceof JsonObject object)) {
             throw OcxProvisionException.manifest(url, "the document is not an object");
