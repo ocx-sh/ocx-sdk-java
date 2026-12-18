@@ -1,7 +1,7 @@
 # Offline link check over the built site (task docs:links, C-415). The stage is target/docs-links (scripts/docs_links.py).
-# Two kinds of exclusion: frag/ pages are noindex fragments the theme loads on demand, and the links of the theme
-# chrome to the other sections of ocx.sh (the claims of its nav.json) have no target in the stage; `ocx-site check` covers them against the claim list. The last pattern keeps integrations/java
-# itself checked.
+# Two kinds of exclusion: frag/ pages are noindex fragments the theme loads on demand, and the links of the theme chrome
+# to the other sections of ocx.sh (the claims of its nav.json) have no target in the stage; `ocx-site check` covers them
+# against the claim list. The last pattern keeps integrations/java itself checked.
 offline = true
 include_fragments = "anchor-only"
 # A link such as reference/plugin/#session names a directory; lychee reads the fragment from its index.html. The "."

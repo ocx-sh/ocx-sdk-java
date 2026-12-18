@@ -97,6 +97,12 @@ class TaskSurface(unittest.TestCase):
         self.assertIn("junit_collect.py", block)
         self.assertLess(block.index("defer:"), block.index("gradle:test-deep"))
 
+    def test_the_tasks_that_run_the_site_node_code_install_the_site_first(self):
+        """A clean clone has no site/node_modules: docs:sources and the gate proof must not rely on an earlier task."""
+        out = subprocess.run(["task", "--summary", "docs:sources", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        self.assertRegex(out, r"dependencies:\s*\n\s*- docs:install")
+        self.assertIn("docs:install", self.summary_commands("gates:prove"))
+
     def test_release_verify_runs_the_pr_gate_then_the_dry_run(self):
         self.assertEqual(self.summary_commands("release:verify"), ["verify", "release:dry-run"])
 

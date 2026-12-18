@@ -139,7 +139,7 @@ class DocsCases(unittest.TestCase):
         "claim twice in the installed theme": "the claim appears 2 times",
         "cast with a home path": "holds the home path",
         "docs:record in ci:docs": "docs:record",
-        "key line left in a built page": "failing tests",
+        "key line left in a built page": "the key line and the doc-begin and doc-end markers leave the fences only",
     }
     # Pure Python commands: each runs on the scratch copy with no site install and no browser.
     SCRIPT_CASES = [
@@ -154,7 +154,7 @@ class DocsCases(unittest.TestCase):
     def run_named(self, names, control=False):
         cases = [self.case(n) for n in names]
         if control:
-            cases = [gate_proof.Case(c.name, c.cmd, c.marker) for c in cases]
+            cases = [gate_proof.Case(c.name, c.cmd, c.marker, node=c.node) for c in cases]
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = gate_proof.run(cases, gate_proof.ROOT)
@@ -175,6 +175,29 @@ class DocsCases(unittest.TestCase):
     def test_the_task_graph_cases_are_caught(self):
         code, out = self.run_named(self.NEEDS_TASK)
         self.assertEqual(code, 0, out)
+
+    def test_the_site_cases_borrow_the_install_and_name_the_assertion_they_plant_against(self):
+        for name in ("script element in an API comment", "key line left in a built page"):
+            self.assertTrue(self.case(name).node, name)
+        self.assertNotIn("failing tests", self.case("key line left in a built page").marker)
+
+    def test_a_site_case_without_an_install_is_reported_not_run(self):
+        """A clean runner must not turn a missing install into a catch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            root.mkdir()
+            reason = gate_proof.run_case(self.case("key line left in a built page"), root, [], Path(tmp) / "scratch", dict(os.environ))
+        self.assertIn("task docs:install", reason)
+
+    @unittest.skipUnless(shutil.which("ocx") and (gate_proof.ROOT / "site" / "node_modules").is_dir(), "the docs group is not installed")
+    def test_the_key_line_case_is_caught_by_its_assertion_and_passes_unplanted(self):
+        c = self.case("key line left in a built page")
+        files = gate_proof.tracked(gate_proof.ROOT)
+        clean = gate_proof.Case("clean", c.cmd, c.marker, node=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), env), "")
+            self.assertEqual(gate_proof.run_case(clean, gate_proof.ROOT, files, Path(tmp), env), "the command exited 0")
 
     def test_the_commands_pass_on_the_unplanted_tree_so_each_case_can_fail(self):
         controls = ["changed fence character", "orphan example key", "example key no test runs", "page removed, sidebar entry kept"]
@@ -209,7 +232,7 @@ class ApiCases(unittest.TestCase):
     def test_the_script_case_is_caught_and_its_command_passes_unplanted(self):
         c = self.case(self.SCRIPT)
         files = gate_proof.tracked(gate_proof.ROOT)
-        clean = gate_proof.Case("clean", c.cmd, c.marker)
+        clean = gate_proof.Case("clean", c.cmd, c.marker, node=c.node)
         with tempfile.TemporaryDirectory() as tmp:
             env = dict(os.environ)
             self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), env), "")

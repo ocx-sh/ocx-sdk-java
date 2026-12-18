@@ -94,6 +94,7 @@ class Case:
     adds: tuple[tuple[str, str], ...] = ()  # (path, content) added files
     flip: str = ""  # path of a file whose last byte is changed
     drops: tuple[str, ...] = ()  # paths of files removed from the scratch tree
+    node: bool = False  # the command imports from the site install, which the scratch tree borrows from the real tree
 
 
 class PlantError(Exception):
@@ -131,6 +132,11 @@ def run_case(case: Case, root: Path, files: list[str], scratch: Path, env: dict[
     for path in files:
         (tree / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(root / path, tree / path)
+    if case.node:
+        modules = root / "site" / "node_modules"
+        if not modules.is_dir():
+            return "site/node_modules is missing: run `task docs:install` first"
+        (tree / "site" / "node_modules").symlink_to(modules)
     try:
         plant(Case(case.name, case.cmd, case.marker, adds=base), tree)
         plant(case, tree)
@@ -305,14 +311,16 @@ public abstract class BadTask extends DefaultTask {
     # The API data is a committed generated tree: one changed byte makes the regenerated run differ from it (SDK-GEN-01).
     Case("hand-edited API data", [sys.executable, "scripts/api_data.py", "check"], "file(s) differ from the sources",
          subs=((API_DATA, '"kind": "CLASS"', '"kind": "CLASS "'),)),
-    # `docs:build` starts with `pnpm gen`, which loads the data strictly. A scratch tree has no install, so it borrows the
-    # one of the real tree; the fragment fails the load before Astro runs.
-    Case("script element in an API comment", ["sh", "-c", f"ln -s {ROOT}/site/node_modules site/node_modules && cd site && ocx exec -g docs -- node scripts/gen-content.mjs"],
+    # `docs:build` starts with `pnpm gen`, which loads the data strictly. The scratch tree borrows the site install of the
+    # real tree (`node`); the fragment fails the load before Astro runs.
+    Case("script element in an API comment", ["sh", "-c", "cd site && ocx exec -g docs -- node scripts/gen-content.mjs"],
          "element <script> is not allowed",
-         subs=((API_DATA, '"summary": "How often', '"summary": "<script>x()</script>How often'),)),
-    # The generator test runs on the node of the docs group; a scratch tree has no install, and the test needs none.
-    Case("key line left in a built page", ["ocx", "exec", "-g", "docs", "--", "node", "--test", "site/scripts/gen-content.test.mjs"], "failing tests",
-         subs=((GEN_CONTENT, "const KEY_LINE = /^\\s*(?:\\/\\/|#) doc: ", "const KEY_LINE = /^\\s*(?:\\/\\/|#) gate: "),)),
+         subs=((API_DATA, '"summary": "How often', '"summary": "<script>x()</script>How often'),), node=True),
+    # The generator test runs on the node of the docs group and imports the site install. The marker is the name of the
+    # assertion that fails, which a failed import never prints.
+    Case("key line left in a built page", ["ocx", "exec", "-g", "docs", "--", "node", "--test", "site/scripts/gen-content.test.mjs"],
+         "the key line and the doc-begin and doc-end markers leave the fences only",
+         subs=((GEN_CONTENT, "const KEY_LINE = /^\\s*(?:\\/\\/|#) doc: ", "const KEY_LINE = /^\\s*(?:\\/\\/|#) gate: "),), node=True),
     # The plugin module allows `:ocx-sdk` and nothing else; a second project dependency must be named by the gate.
     Case("second plugin dependency", gradle(":ocx-gradle-plugin:verifyNoRuntimeDependencies"), "implementation:project :ocx-sdk-consumers",
          subs=(("ocx-gradle-plugin/build.gradle.kts", "dependencies {\n", 'dependencies {\n    implementation(project(":ocx-sdk-consumers"))\n'),)),
