@@ -63,7 +63,8 @@ import sh.ocx.gradle.support.RecordingOcx;
  */
 @Timeout(600)
 class ServiceRunTest {
-    private static final String BUSY_FILTER = "\"ready\", last(range(1e12))";
+    // No double quote in any argument: the SDK refuses one on Windows.
+    private static final String BUSY_FILTER = "$r, last(range(1e12))";
 
     @TempDir Path tmp;
 
@@ -300,7 +301,7 @@ class ServiceRunTest {
     void execRunsTheToolAndForwardsItsStdout() {
         OcxService service = service(realBinary(), false);
 
-        OcxExecResult result = service.exec(warmJq(), jq("-rn", "\"hello\""));
+        OcxExecResult result = service.exec(warmJq(), jq("-rn", "--arg", "v", "hello", "$v"));
 
         assertEquals(0, result.getExitValue());
         assertEquals("hello", out().strip());
@@ -332,12 +333,21 @@ class ServiceRunTest {
                         OcxToolException.class,
                         () ->
                                 service.exec(
-                                        warmJq(), jq("-n", "\"tool said no\\n\" | halt_error(3)")));
+                                        warmJq(),
+                                        jq(
+                                                "-n",
+                                                "--arg",
+                                                "v",
+                                                "tool said no\n",
+                                                "$v | halt_error(3)")));
 
         assertEquals(3, failed.getExitValue());
         assertEquals("jq", failed.getExecutable());
         assertEquals("", out());
-        assertEquals("tool said no\n", err(), "only the tool's own words reach the stream");
+        assertEquals(
+                "tool said no\n",
+                err().replace("\r\n", "\n"),
+                "only the tool's own words reach the stream");
     }
 
     @Test
@@ -348,7 +358,7 @@ class ServiceRunTest {
                 service.exec(
                         warmJq(),
                         spec -> {
-                            spec.args("-n", "\"x\\n\" | halt_error(4)");
+                            spec.args("-n", "--arg", "v", "x\n", "$v | halt_error(4)");
                             spec.setIgnoreExitValue(true);
                             spec.setStandardOutput(stdout);
                             spec.setErrorOutput(stderr);
@@ -386,7 +396,8 @@ class ServiceRunTest {
 
         OcxCommandException refused =
                 assertThrows(
-                        OcxCommandException.class, () -> service.exec(cold, jq("-rn", "\"x\"")));
+                        OcxCommandException.class,
+                        () -> service.exec(cold, jq("-rn", "--arg", "v", "x", "$v")));
 
         assertEquals(79, refused.getExitCode());
         assertTrue(refused.getMessage().contains("ocxPull"), refused.getMessage());
@@ -394,7 +405,7 @@ class ServiceRunTest {
         stdout.reset();
         stderr.reset();
 
-        OcxExecResult warm = service.exec(warmJq(), jq("-rn", "\"warm\""));
+        OcxExecResult warm = service.exec(warmJq(), jq("-rn", "--arg", "v", "warm", "$v"));
 
         assertEquals(0, warm.getExitValue());
         assertEquals("warm", out().strip());
@@ -439,7 +450,16 @@ class ServiceRunTest {
         OcxExecResult result =
                 state.exec(
                         warmJq(),
-                        spec -> spec.args("-rn", "\"out one\", (\"err one\" | debug | empty)"),
+                        spec ->
+                                spec.args(
+                                        "-rn",
+                                        "--arg",
+                                        "a",
+                                        "out one",
+                                        "--arg",
+                                        "b",
+                                        "err one",
+                                        "$a, ($b | debug | empty)"),
                         null);
 
         assertEquals(0, result.getExitValue());
@@ -508,7 +528,7 @@ class ServiceRunTest {
                                         unreachable,
                                         spec -> {
                                             spec.setExecutable("jq");
-                                            spec.args("-rn", "\"x\"");
+                                            spec.args("-rn", "--arg", "v", "x", "$v");
                                             spec.setStandardOutput(stdout);
                                             spec.setErrorOutput(stderr);
                                         }));
@@ -542,7 +562,13 @@ class ServiceRunTest {
                             service.exec(
                                     warmJq(),
                                     spec -> {
-                                        spec.args("--unbuffered", "-n", BUSY_FILTER);
+                                        spec.args(
+                                                "--unbuffered",
+                                                "-n",
+                                                "--arg",
+                                                "r",
+                                                "ready",
+                                                BUSY_FILTER);
                                         spec.setStandardOutput(signal);
                                         spec.setErrorOutput(stderr);
                                     }));
