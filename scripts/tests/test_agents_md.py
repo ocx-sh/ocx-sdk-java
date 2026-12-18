@@ -24,7 +24,7 @@ class AgentsMd(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("task"), "task is not installed")
     def test_every_backticked_task_exists(self):
-        out = subprocess.run(["task", "--list-all"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(["task", "--list-all", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         listed = {line.split()[1].rstrip(":") for line in out.splitlines() if line.startswith("* ")}
         self.assertEqual(sorted(named_tasks() - listed), [])
 
