@@ -14,6 +14,7 @@ import {
   HEADROOM_BYTES,
   LANE_BYTES,
   REPORTS,
+  auditRuns,
   cachedKey,
   existingReports,
   judgedRun,
@@ -244,4 +245,48 @@ test('existingReports: a crashed run leaves no file and keeps the others at thei
   ]);
   assert.deepEqual(existingReports(dir, 'p', 1), []);
   rmSync(dir, { recursive: true });
+});
+
+// The retry pass of one URL (runs 2 and 3) after a first run that `first` ('fail' or 'crash') ended. Run k writes
+// report k unless it crashes; `fate` is the fate of runs 2 and 3. The median pick takes the last report.
+async function retries(first, fate) {
+  const dir = mkdtempSync(join(tmpdir(), 'lh-audit-'));
+  if (first === 'fail') writeFileSync(join(dir, 'p-1.report.json'), '{"k":1}');
+  const once = async (k) => {
+    const f = fate[k - 2];
+    if (f === 'crash') throw new Error(`boom ${k}`);
+    writeFileSync(join(dir, `p-${k}.report.json`), JSON.stringify({ k }));
+    return { failures: f === 'fail' ? [`budget ${k}`] : [] };
+  };
+  const pick = (last) => existingReports(dir, 'p', last).at(-1)?.index;
+  const res = await auditRuns({ once, runs: 2, from: 2, pick });
+  rmSync(dir, { recursive: true });
+  const prior = { failures: [first === 'crash' ? 'boom 1' : 'budget 1'], ...(first === 'crash' ? { crash: true } : {}) };
+  return { runs: [prior, ...res.runs], median: res.median };
+}
+
+for (const [name, first, fate, crashAt, median] of [
+  ['first', 'crash', ['ok', 'ok'], 0, 2],
+  ['middle', 'fail', ['crash', 'ok'], 1, 2],
+  ['last', 'fail', ['ok', 'crash'], 2, 1],
+]) {
+  test(`auditRuns: a crashed ${name} run keeps its slot and the page is never green`, async () => {
+    const r = await retries(first, fate);
+    assert.equal(r.runs.length, 3);
+    assert.equal(r.runs[crashAt].crash, true);
+    assert.match(r.runs[crashAt].failures[0], new RegExp(`boom ${crashAt + 1}`));
+    assert.equal(r.median, median, 'the last run with a report; run k sits at index k - 1');
+    assert.equal(r.runs[r.median].crash, undefined);
+    const verdict = judgedRun({ path: '/', ms: 0, ...r });
+    assert.equal(verdict, r.runs[crashAt]);
+    assert.ok(verdict.failures.length > 0);
+  });
+}
+
+test('auditRuns: run 1 passing ends the loop; a clean retry pass judges the median run', async () => {
+  const once = async () => ({ failures: [] });
+  assert.equal((await auditRuns({ once, runs: 3, from: 1, pick: () => 0 })).runs.length, 1);
+  const r = await retries('fail', ['ok', 'ok']);
+  assert.equal(r.runs.length, 3);
+  assert.equal(judgedRun({ path: '/', ms: 0, ...r }), r.runs[2]);
 });
