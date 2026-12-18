@@ -13,7 +13,9 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import sh.ocx.gradle.OcxCommandException;
 import sh.ocx.gradle.internal.ExecArgvTest.FakeLauncher;
+import sh.ocx.sdk.CancelToken;
 import sh.ocx.sdk.Ocx;
 
 /** The child environment (C-311): what a tool run sets, removes and never sets. */
@@ -121,5 +123,38 @@ class ChildEnvironmentTest {
             assertTrue(windows.contains("--env=" + name + " "), windows);
             assertFalse(other.contains(name), other);
         }
+    }
+
+    @Test
+    void aMissingWorkingDirectoryFailsNamingTheProperty() {
+        FakeLauncher launcher = FakeLauncher.project(List.of("jq"), List.of());
+        DefaultExecSpec spec = new DefaultExecSpec();
+        spec.setExecutable("jq");
+        spec.setWorkingDir(temp.resolve("no-such-dir").toFile());
+
+        OcxCommandException failure =
+                assertThrows(
+                        OcxCommandException.class,
+                        () -> ExecRunner.streamed(client, launcher, spec, new CancelToken()));
+
+        assertTrue(
+                String.valueOf(failure.getMessage()).contains("set the workingDir property"),
+                failure.getMessage());
+    }
+
+    @Test
+    void anExistingWorkingDirectoryIsNotBlamedForASpawnFailure() {
+        FakeLauncher launcher = FakeLauncher.project(List.of("jq"), List.of());
+        DefaultExecSpec spec = new DefaultExecSpec();
+        spec.setExecutable("jq");
+        spec.setWorkingDir(temp.toFile());
+
+        RuntimeException failure =
+                assertThrows(
+                        RuntimeException.class,
+                        () -> ExecRunner.streamed(client, launcher, spec, new CancelToken()));
+
+        assertFalse(
+                String.valueOf(failure.getMessage()).contains("workingDir"), failure.getMessage());
     }
 }

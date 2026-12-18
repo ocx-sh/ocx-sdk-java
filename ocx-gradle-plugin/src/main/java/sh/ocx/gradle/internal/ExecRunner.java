@@ -27,6 +27,7 @@ import sh.ocx.sdk.OcxContractMismatchException;
 import sh.ocx.sdk.OcxException;
 import sh.ocx.sdk.OcxExitedException;
 import sh.ocx.sdk.OcxFailedException;
+import sh.ocx.sdk.OcxSpawnException;
 import sh.ocx.sdk.OcxUnsupportedException;
 import sh.ocx.sdk.PackageExecArgs;
 import sh.ocx.sdk.PublicEnv;
@@ -41,8 +42,9 @@ import sh.ocx.sdk.types.ErrorDocument;
 import sh.ocx.sdk.types.ExitCode;
 
 /**
- * Builds the argv and the environment of a tool run and classifies its failure. The working directory of a spec is not
- * passed on: the library has no way to set the directory of a child.
+ * Builds the argv and the environment of a tool run and classifies its failure. A streamed run starts the child in
+ * the working directory of its spec. {@code --project} is passed explicitly, so that directory never changes which
+ * {@code ocx.toml} is used.
  */
 public final class ExecRunner {
     private static final String OCX_PROJECT = "OCX_PROJECT";
@@ -188,7 +190,10 @@ public final class ExecRunner {
                         spec.getEnvironment(),
                         spec.getPassEnvironment());
         Call call = call(launcher, inputs, context.offline(), WINDOWS, context.daemonPath());
-        Ocx child = childClient(client, launcher, inputs.getEnvironment()).withCancel(token);
+        Ocx child =
+                childClient(client, launcher, inputs.getEnvironment())
+                        .withCancel(token)
+                        .withWorkingDir(spec.getWorkingDir().toPath());
         log.accept(call.render());
         Stdio stdio = new Stdio(spec.getStandardOutput(), spec.getErrorOutput());
         int exit;
@@ -196,6 +201,16 @@ public final class ExecRunner {
             Streamed done = call.run(child, stdio.withStdin(spec.getStandardInput()));
             exit = (int) done.getExitCode().getValue();
         } catch (RuntimeException failure) {
+            if (failure instanceof OcxSpawnException && !spec.getWorkingDir().isDirectory()) {
+                throw setup(
+                        failure,
+                        launcher.getDisplayName(),
+                        context.taskPath(),
+                        "the working directory does not exist",
+                        "The working directory '"
+                                + spec.getWorkingDir()
+                                + "' is not a directory. Create it or set the workingDir property.");
+            }
             throw classify(
                     failure,
                     launcher.getDisplayName(),
