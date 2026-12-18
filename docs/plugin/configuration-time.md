@@ -86,7 +86,7 @@ tasks.register('printBinaries') {
 The provider is wired, not read. Nothing runs when Gradle configures the build.
 The report is read when a task action calls `get()`.
 
-## Use the configuration cache
+## Use the configuration cache {#use-the-configuration-cache}
 
 The plugin supports the configuration cache. A test runs four builds on Gradle
 8.14.9 and on Gradle 9.9.4, in both script languages. The second build reuses
