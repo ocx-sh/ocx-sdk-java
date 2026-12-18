@@ -7,9 +7,10 @@ A Java SDK that wraps the `ocx` binary. It is tested against `ocx` 0.7.0.
 
 ## Install
 
-The coordinates are `sh.ocx:ocx-sdk`. The artifact is not yet published to Maven Central.
+The coordinates are `sh.ocx:ocx-sdk`.
+The artifact is not yet published to Maven Central.
 
-```kotlin
+```text
 dependencies {
     implementation("sh.ocx:ocx-sdk:<version>")
 }
