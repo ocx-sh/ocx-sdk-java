@@ -2,12 +2,21 @@ package sh.ocx.sdk.retry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import sh.ocx.sdk.CancelToken;
 import sh.ocx.sdk.Contract;
+import sh.ocx.sdk.OcxCancelledException;
+import sh.ocx.sdk.OcxException;
 import sh.ocx.sdk.RetryFailures;
 
 /** C-207: the classification of a failure, from the exception's own command and the generated tables. */
@@ -180,5 +189,259 @@ class RetryPolicyTest {
     void attemptsAreKeptAsGiven() {
         assertEquals(0, POLICY.withAttempts(0).getAttempts());
         assertEquals(-5, POLICY.withAttempts(-5).getAttempts());
+    }
+
+    private static final class Recorder implements Sleeper {
+        final List<Duration> waits = new java.util.ArrayList<>();
+
+        @Override
+        public void sleep(Duration delay) {
+            waits.add(delay);
+        }
+    }
+
+    private static RetryPolicy recorded(Recorder rec) {
+        return POLICY.withJitter(false).withSleeper(rec);
+    }
+
+    @Test
+    void returnsTheSameInstanceWhenAttemptsRunOut() {
+        String command = readOnly();
+        Recorder rec = new Recorder();
+        List<OcxException> thrown = new java.util.ArrayList<>();
+        OcxException seen =
+                assertThrows(
+                        OcxException.class,
+                        () ->
+                                recorded(rec)
+                                        .call(() -> {
+                                            OcxException e = RetryFailures.failed(command, true);
+                                            thrown.add(e);
+                                            throw e;
+                                        }));
+        assertEquals(3, thrown.size());
+        assertSame(thrown.get(2), seen);
+        assertEquals(List.of(Duration.ofSeconds(1), Duration.ofSeconds(2)), rec.waits);
+    }
+
+    @Test
+    void nonOcxExceptionPropagatesAtOnce() {
+        Recorder rec = new Recorder();
+        AtomicInteger calls = new AtomicInteger();
+        IllegalStateException boom = new IllegalStateException("x");
+        IllegalStateException seen =
+                assertThrows(
+                        IllegalStateException.class,
+                        () ->
+                                recorded(rec)
+                                        .call(() -> {
+                                            calls.incrementAndGet();
+                                            throw boom;
+                                        }));
+        assertSame(boom, seen);
+        assertEquals(1, calls.get());
+        assertTrue(rec.waits.isEmpty());
+    }
+
+    @Test
+    void nonRetryableFailureIsRethrownAtOnce() {
+        Recorder rec = new Recorder();
+        AtomicInteger calls = new AtomicInteger();
+        OcxException failure = RetryFailures.failed(readOnly(), false);
+        assertSame(
+                failure,
+                assertThrows(
+                        OcxException.class,
+                        () ->
+                                recorded(rec)
+                                        .call(() -> {
+                                            calls.incrementAndGet();
+                                            throw failure;
+                                        })));
+        assertEquals(1, calls.get());
+        assertTrue(rec.waits.isEmpty());
+    }
+
+    @Test
+    void waitsOnlyBetweenAttempts() {
+        String command = readOnly();
+        for (int total : new int[] {1, 2, 4}) {
+            Recorder rec = new Recorder();
+            AtomicInteger calls = new AtomicInteger();
+            assertThrows(
+                    OcxException.class,
+                    () ->
+                            recorded(rec)
+                                    .withAttempts(total)
+                                    .call(() -> {
+                                        calls.incrementAndGet();
+                                        throw RetryFailures.failed(command, true);
+                                    }));
+            assertEquals(total, calls.get());
+            assertEquals(total - 1, rec.waits.size(), "attempts " + total);
+        }
+        Recorder rec = new Recorder();
+        assertThrows(
+                OcxException.class,
+                () ->
+                        recorded(rec)
+                                .withAttempts(0)
+                                .call(() -> {
+                                    throw RetryFailures.failed(command, true);
+                                }));
+        assertTrue(rec.waits.isEmpty(), "attempts below 1 count as 1");
+    }
+
+    @Test
+    void returnsTheValueAfterARetry() {
+        String command = readOnly();
+        Recorder rec = new Recorder();
+        AtomicInteger calls = new AtomicInteger();
+        String value =
+                recorded(rec)
+                        .call(() -> {
+                            if (calls.incrementAndGet() < 3) {
+                                throw RetryFailures.failed(command, true);
+                            }
+                            return "ok";
+                        });
+        assertEquals("ok", value);
+        assertEquals(3, calls.get());
+        assertEquals(2, rec.waits.size());
+    }
+
+    @Test
+    void executeBehavesAsCallForARunnable() {
+        String command = readOnly();
+        Recorder rec = new Recorder();
+        AtomicInteger calls = new AtomicInteger();
+        recorded(rec)
+                .execute(() -> {
+                    if (calls.incrementAndGet() < 2) {
+                        throw RetryFailures.failed(command, true);
+                    }
+                });
+        assertEquals(2, calls.get());
+        assertEquals(1, rec.waits.size());
+        OcxException failure = RetryFailures.failed(command, false);
+        assertSame(
+                failure,
+                assertThrows(
+                        OcxException.class,
+                        () ->
+                                recorded(rec)
+                                        .execute(() -> {
+                                            throw failure;
+                                        })));
+    }
+
+    @Test
+    void aCancelledTokenStartsNoWait() {
+        String command = readOnly();
+        CancelToken token = new CancelToken();
+        token.cancel();
+        Recorder rec = new Recorder();
+        AtomicInteger calls = new AtomicInteger();
+        assertThrows(
+                OcxCancelledException.class,
+                () ->
+                        recorded(rec)
+                                .withCancel(token)
+                                .call(() -> {
+                                    calls.incrementAndGet();
+                                    throw RetryFailures.failed(command, true);
+                                }));
+        assertEquals(1, calls.get());
+        assertTrue(rec.waits.isEmpty());
+    }
+
+    @Test
+    @Timeout(60)
+    void cancelDuringWaitEndsWithin50ms() throws Exception {
+        String command = readOnly();
+        CancelToken token = new CancelToken();
+        RetryPolicy policy =
+                POLICY.withJitter(false).withInitialDelay(Duration.ofSeconds(30)).withCancel(token);
+        // warm the exception and wait paths so class loading is not part of the measurement
+        CancelToken warm = new CancelToken();
+        warm.cancel();
+        assertThrows(
+                OcxCancelledException.class,
+                () ->
+                        policy.withCancel(warm)
+                                .call(() -> {
+                                    throw RetryFailures.failed(command, true);
+                                }));
+        CountDownLatch firstAttempt = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        long[] endedAt = new long[1];
+        java.util.concurrent.ExecutorService pool =
+                java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            java.util.concurrent.Future<Throwable> result =
+                    pool.submit(() -> {
+                        try {
+                            policy.call(() -> {
+                                calls.incrementAndGet();
+                                firstAttempt.countDown();
+                                throw RetryFailures.failed(command, true);
+                            });
+                            return null;
+                        } catch (Throwable t) {
+                            endedAt[0] = System.nanoTime();
+                            return t;
+                        }
+                    });
+            assertTrue(firstAttempt.await(30, TimeUnit.SECONDS));
+            long cancelledAt = System.nanoTime();
+            token.cancel();
+            Throwable thrown = result.get(30, TimeUnit.SECONDS);
+            assertTrue(thrown instanceof OcxCancelledException, String.valueOf(thrown));
+            assertEquals(1, calls.get(), "no further attempt");
+            long millis = TimeUnit.NANOSECONDS.toMillis(endedAt[0] - cancelledAt);
+            assertTrue(millis < 50, "ended " + millis + " ms after the cancel");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @Timeout(60)
+    void interruptDuringWaitSetsTheFlag() {
+        String command = readOnly();
+        try {
+            Thread.currentThread().interrupt();
+            OcxCancelledException thrown =
+                    assertThrows(
+                            OcxCancelledException.class,
+                            () ->
+                                    POLICY.call(() -> {
+                                        throw RetryFailures.failed(command, true);
+                                    }));
+            assertTrue(thrown.getCause() instanceof InterruptedException);
+            assertTrue(Thread.currentThread().isInterrupted(), "the flag is set again");
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    @Test
+    void interruptFromASleeperSetsTheFlag() {
+        String command = readOnly();
+        try {
+            assertThrows(
+                    OcxCancelledException.class,
+                    () ->
+                            POLICY.withSleeper(
+                                            d -> {
+                                                throw new InterruptedException("stop");
+                                            })
+                                    .call(() -> {
+                                        throw RetryFailures.failed(command, true);
+                                    }));
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
     }
 }

@@ -3,10 +3,12 @@ package sh.ocx.sdk.retry;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.sdk.CancelToken;
 import sh.ocx.sdk.Contract;
+import sh.ocx.sdk.OcxCancelledException;
 import sh.ocx.sdk.OcxException;
 
 /**
@@ -16,6 +18,7 @@ import sh.ocx.sdk.OcxException;
  * full jitter, no retry of a mutating command, no cancel token, real waiting.
  */
 public final class RetryPolicy {
+    private static final long SLICE_MILLIS = 10;
     private static final RetryPolicy DEFAULTS =
             new RetryPolicy(
                     3, Duration.ofSeconds(1), Duration.ofSeconds(30), true, false, null, null);
@@ -253,7 +256,17 @@ public final class RetryPolicy {
      */
     public <T extends @Nullable Object> T call(Supplier<T> call) {
         Objects.requireNonNull(call, "call");
-        throw new UnsupportedOperationException("not implemented: P2");
+        int total = Math.max(1, attempts);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return call.get();
+            } catch (OcxException failure) {
+                if (attempt >= total || !shouldRetry(failure)) {
+                    throw failure;
+                }
+                pause(delay(attempt));
+            }
+        }
     }
 
     /**
@@ -263,6 +276,39 @@ public final class RetryPolicy {
      */
     public void execute(Runnable call) {
         Objects.requireNonNull(call, "call");
-        throw new UnsupportedOperationException("not implemented: P2");
+        call(() -> {
+            call.run();
+            return null;
+        });
+    }
+
+    private void pause(Duration wait) {
+        throwIfCancelled();
+        try {
+            if (sleeper != null) {
+                sleeper.sleep(wait);
+            } else {
+                long end = System.nanoTime() + saturatedNanos(wait);
+                long left = end - System.nanoTime();
+                while (left > 0 && !isCancelled()) {
+                    Thread.sleep(Math.min(TimeUnit.NANOSECONDS.toMillis(left) + 1, SLICE_MILLIS));
+                    left = end - System.nanoTime();
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw OcxCancelledException.of(e);
+        }
+        throwIfCancelled();
+    }
+
+    private boolean isCancelled() {
+        return cancel != null && cancel.isCancelled();
+    }
+
+    private void throwIfCancelled() {
+        if (isCancelled()) {
+            throw OcxCancelledException.of(null);
+        }
     }
 }
