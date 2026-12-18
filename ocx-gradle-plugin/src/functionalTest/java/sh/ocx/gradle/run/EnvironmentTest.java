@@ -127,8 +127,7 @@ class EnvironmentTest {
         assertTrue(
                 childPath.endsWith(File.pathSeparator + DAEMON_PATH),
                 "the child PATH '" + childPath + "' does not end with the daemon PATH");
-        String installPath =
-                childPath.substring(0, childPath.length() - DAEMON_PATH.length() - 1);
+        String installPath = childPath.substring(0, childPath.length() - DAEMON_PATH.length() - 1);
         assertTrue(
                 installPath.startsWith(home.toRealPath().toString())
                         && installPath.endsWith(File.separator + "bin"),
