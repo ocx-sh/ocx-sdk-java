@@ -5,22 +5,32 @@
 
 This page shows how to run a tool from a custom task class and from a worker.
 
-The plugin needs Gradle 8.14.9 or later and Java 17 or later. For the first working task, see [Run a pinned tool from a Gradle build](../start/plugin.mdx). For the ready-made task type, see [Run a tool as a cacheable build task](exec-task.md).
+The plugin needs Gradle 8.14.9 or later and Java 17 or later. For the first
+working task, see [Run a pinned tool from a Gradle build](../start/plugin.mdx).
+For the ready-made task type, see [Run a tool as a cacheable build
+task](exec-task.md).
 
 ## Write the task class
 
-A custom task takes the launcher as a nested input and reaches the tool through the shared build service. This task formats a JSON file with `jq`.
+A custom task takes the launcher as a nested input and reaches the tool through
+the shared build service. This task formats a JSON file with `jq`.
 
 Three parts matter:
 
-- `@Nested` on the launcher property. The launcher is an input of the task, so a change to the tool makes the task run again.
-- `@ServiceReference(OcxService.NAME)` on the service property. `OcxService.NAME` is `sh.ocx`. The plugin registers the service, and Gradle fills the property.
-- `exec(launcher, spec)` on the service, in the task action. It runs the tool and returns the result.
+- `@Nested` on the launcher property. The launcher is an input of the task, so a
+  change to the tool makes the task run again.
+- `@ServiceReference(OcxService.NAME)` on the service property.
+  `OcxService.NAME` is `sh.ocx`. The plugin registers the service, and Gradle
+  fills the property.
+- `exec(launcher, spec)` on the service, in the task action. It runs the tool
+  and returns the result.
 
-Declare the source with `@InputFile` and the target with `@OutputFile`, as in any cacheable task.
+Declare the source with `@InputFile` and the target with `@OutputFile`, as in
+any cacheable task.
 
 Kotlin:
 
+<!-- markdownlint-disable MD013 -->
 ```kotlin-run
 // doc: custom-task.kotlin
 import sh.ocx.gradle.OcxLauncher
@@ -46,9 +56,11 @@ tasks.register<FormatJson>("formatJson") {
     target = layout.buildDirectory.file("data.json")
 }
 ```
+<!-- markdownlint-enable MD013 -->
 
 Groovy:
 
+<!-- markdownlint-disable MD013 -->
 ```groovy-run
 // doc: custom-task.groovy
 import sh.ocx.gradle.OcxLauncher
@@ -76,9 +88,11 @@ tasks.register('formatJson', FormatJson) {
     target = layout.buildDirectory.file('data.json')
 }
 ```
+<!-- markdownlint-enable MD013 -->
 
 Java, for a task class in `build-logic` or a plugin:
 
+<!-- markdownlint-disable MD013 -->
 ```java-run
 // doc: custom-task.java
 import sh.ocx.gradle.OcxLauncher;
@@ -114,12 +128,18 @@ public abstract class FormatJson extends DefaultTask {
     }
 }
 ```
+<!-- markdownlint-enable MD013 -->
 
-`OcxService.exec` throws `OcxToolException` when the tool exits with a non-zero value, and `OcxCommandException` when `ocx` itself fails. Set `ignoreExitValue` on the spec to tolerate a non-zero exit value.
+`OcxService.exec` throws `OcxToolException` when the tool exits with a non-zero
+value, and `OcxCommandException` when `ocx` itself fails. Set `ignoreExitValue`
+on the spec to tolerate a non-zero exit value.
 
 ## Run the tool from a worker
 
-A worker runs the tool off the task thread. Pass the service and the launcher as worker parameters, and submit the action with `noIsolation()`. A worker with classpath or process isolation runs in another class loader or process, and the service and launcher of the build do not reach it.
+A worker runs the tool off the task thread. Pass the service and the launcher as
+worker parameters, and submit the action with `noIsolation()`. A worker with
+classpath or process isolation runs in another class loader or process. The
+service and launcher of the build do not reach it.
 
 ```java-run
 // doc: worker.java
@@ -136,8 +156,12 @@ workerExecutor.noIsolation().submit(FormatAction.class, p -> {
 });
 ```
 
-The first part declares the parameters. The second part is the body of the task action. The worker action reads the two parameters and calls `exec`, as the task above does.
+The first part declares the parameters. The second part is the body of the task
+action. The worker action reads the two parameters and calls `exec`, as the task
+above does.
 
 ## Cancel a build
 
-A cancelled build ends the tool. Gradle interrupts the task thread on a cancel, and the plugin ends the child process. A test shows this on Gradle 8.14.9 and 9.9.4, so this page states no cancellation limitation.
+A cancelled build ends the tool. Gradle interrupts the task thread on a cancel,
+and the plugin ends the child process. A test shows this on Gradle 8.14.9 and
+9.9.4, so this page states no cancellation limitation.
