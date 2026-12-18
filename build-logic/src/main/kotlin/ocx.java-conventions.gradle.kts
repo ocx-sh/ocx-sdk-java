@@ -13,6 +13,15 @@ val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 dependencies {
     errorprone(catalog.findLibrary("error-prone-core").get())
     errorprone(catalog.findLibrary("nullaway").get())
+
+    // JUnit 6 through its BOM (JAVA-TEST-01); the launcher is declared because Gradle 9 no longer supplies it.
+    testImplementation(platform(catalog.findLibrary("junit-bom").get()))
+    testImplementation(catalog.findLibrary("junit-jupiter").get())
+    testRuntimeOnly(catalog.findLibrary("junit-platform-launcher").get())
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 // The one NullAway setting (JAVA-LINT-04): only `@NullMarked` code is checked. The toolchain is Temurin 25,
@@ -92,6 +101,69 @@ tasks.withType<Checkstyle>().configureEach {
     exclude { it.file.invariantSeparatorsPath.contains("/src/generated/") }
 }
 
+// One Test task per JDK leg. Gradle 9 does not wire a custom Test task to the test source set, so each leg reuses the
+// classes and classpath of the built-in `test` task; a JVM Test Suite has one target per suite and cannot give
+// per-JDK legs. Each leg names its vendor so the pick between the two Java 21 packages never rests on Gradle's ranking,
+// and passes the JVM it expects to ToolchainLegTest. A leg whose JDK did not reach Gradle fails at launcher
+// resolution, and failOnNoDiscoveredTests (the Gradle 9 default) fails a leg that finds no tests.
+val temurin = "Eclipse Adoptium"
+val corretto = "Amazon.com Inc."
+
+fun Test.configureLeg(
+    feature: Int,
+    vendor: JvmVendorSpec,
+    vendorName: String,
+) {
+    group = "verification"
+    useJUnitPlatform()
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(feature)
+            this.vendor = vendor
+        }
+    systemProperty("ocx.expected.feature", feature)
+    systemProperty("ocx.expected.vendor", vendorName)
+}
+
+tasks.test {
+    description = "Runs the tests on Temurin 25."
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(25)
+            vendor = JvmVendorSpec.ADOPTIUM
+        }
+    systemProperty("ocx.expected.feature", 25)
+    systemProperty("ocx.expected.vendor", temurin)
+}
+
+val legs =
+    mapOf(
+        "testJdk17" to Triple(17, JvmVendorSpec.ADOPTIUM, temurin),
+        "testJdk21" to Triple(21, JvmVendorSpec.ADOPTIUM, temurin),
+        "testJdk26" to Triple(26, JvmVendorSpec.ADOPTIUM, temurin),
+        "testCorretto21" to Triple(21, JvmVendorSpec.AMAZON, corretto),
+    ).map { (name, leg) ->
+        tasks.register<Test>(name) {
+            description = "Runs the tests on JDK ${leg.first} (${leg.third})."
+            testClassesDirs = tasks.test.get().testClassesDirs
+            classpath = tasks.test.get().classpath
+            configureLeg(leg.first, leg.second, leg.third)
+        }
+    }
+
+val testBasic =
+    tasks.register("testBasic") {
+        group = "verification"
+        description = "Runs the tests on Temurin 25 and Temurin 17."
+        dependsOn(tasks.test, "testJdk17")
+    }
+
+tasks.register("testDeep") {
+    group = "verification"
+    description = "Runs the tests on every JDK leg."
+    dependsOn(tasks.test, legs)
+}
+
 // Every later gate attaches itself to `lint`; `check` runs it.
 val lint =
     tasks.register("lint") {
@@ -101,5 +173,5 @@ val lint =
     }
 
 tasks.named("check") {
-    dependsOn(lint)
+    dependsOn(lint, testBasic)
 }
