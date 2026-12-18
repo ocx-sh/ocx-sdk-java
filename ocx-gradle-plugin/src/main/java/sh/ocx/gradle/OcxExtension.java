@@ -1,18 +1,47 @@
 package sh.ocx.gradle;
 
+import java.util.List;
+import javax.inject.Inject;
 import org.gradle.api.Action;
+import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.provider.ProviderFactory;
 import sh.ocx.gradle.internal.ConfigTime;
+import sh.ocx.gradle.internal.DefaultSession;
+import sh.ocx.gradle.internal.LauncherFactory;
 
 /** The {@code ocx} extension: where {@code ocx.toml} is, which groups to use, and the factories of launchers. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
+// Stub: capture and environment throw until their pipeline fills them.
 @SuppressWarnings("DoNotCallSuggester")
 public abstract class OcxExtension {
-    /** Creates the extension; Gradle instantiates it. */
-    public OcxExtension() {}
+    private final ObjectFactory objects;
+    private final DefaultSession session;
+    private final LauncherFactory factory;
+
+    /**
+     * Creates the extension; Gradle instantiates it and sets the conventions.
+     *
+     * @param layout the project layout
+     * @param providers the provider factory
+     * @param objects the object factory
+     */
+    // Gradle injects the constructor of the generated subclass from this one, and its getters are
+    // managed.
+    @SuppressWarnings({"InjectOnConstructorOfAbstractClass", "this-escape"})
+    @Inject
+    public OcxExtension(ProjectLayout layout, ProviderFactory providers, ObjectFactory objects) {
+        this.objects = objects;
+        this.session = new DefaultSession(providers);
+        this.factory = LauncherFactory.register(this, providers, objects);
+        getProjectFile().convention(layout.getSettingsDirectory().file("ocx.toml"));
+        getGroups().convention(List.of());
+        getHostIndependent().convention(false);
+    }
 
     /**
      * The project file. The convention is {@code ocx.toml} in the settings directory. It is passed as {@code --project},
@@ -37,11 +66,14 @@ public abstract class OcxExtension {
     public abstract Property<Boolean> getHostIndependent();
 
     /**
-     * The session settings.
+     * The session settings. The object is created with the extension, because Gradle cannot make a managed property
+     * of {@link OcxSession}.
      *
      * @return the session
      */
-    public abstract OcxSession getSession();
+    public OcxSession getSession() {
+        return session;
+    }
 
     /**
      * Configures the session settings.
@@ -49,7 +81,7 @@ public abstract class OcxExtension {
      * @param action the block
      */
     public void session(Action<? super OcxSession> action) {
-        throw new UnsupportedOperationException("not implemented: P1");
+        action.execute(session);
     }
 
     /**
@@ -59,7 +91,7 @@ public abstract class OcxExtension {
      * @return the provider of the launcher
      */
     public Provider<OcxLauncher> launcherFor(String... bindings) {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return project(List.of(bindings), getGroups(), getHostIndependent());
     }
 
     /**
@@ -69,7 +101,14 @@ public abstract class OcxExtension {
      * @return the provider of the launcher
      */
     public Provider<OcxLauncher> launcherFor(Action<? super OcxToolSpec> action) {
-        throw new UnsupportedOperationException("not implemented: P1");
+        OcxToolSpec spec = objects.newInstance(OcxToolSpec.class);
+        spec.getGroups().convention(getGroups());
+        spec.getHostIndependent().convention(getHostIndependent());
+        action.execute(spec);
+        return project(
+                spec.getBindings().getOrElse(List.of()),
+                spec.getGroups(),
+                spec.getHostIndependent());
     }
 
     /**
@@ -79,7 +118,23 @@ public abstract class OcxExtension {
      * @return the provider of the launcher
      */
     public Provider<OcxLauncher> launcherForPackage(String identifier) {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return factory.pinned(identifier, getHostIndependent(), session.values());
+    }
+
+    private Provider<OcxLauncher> project(
+            List<String> bindings,
+            Provider<List<String>> groups,
+            Provider<Boolean> hostIndependent) {
+        if (bindings.isEmpty()) {
+            throw new InvalidUserDataException(
+                    "ocx.launcherFor needs at least one binding: name the bindings of ocx.toml in 'bindings'.");
+        }
+        return factory.project(
+                getProjectFile().getAsFile(),
+                groups,
+                List.copyOf(bindings),
+                hostIndependent,
+                session.values());
     }
 
     /**

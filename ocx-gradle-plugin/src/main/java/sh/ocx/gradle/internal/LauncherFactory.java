@@ -1,34 +1,263 @@
 package sh.ocx.gradle.internal;
 
+import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.BiFunction;
+import java.util.regex.Pattern;
+import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.Transformer;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.provider.ProviderFactory;
+import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxExtension;
 import sh.ocx.gradle.OcxLauncher;
 
-/** Builds launchers for an extension and remembers the ambient-free view of each provider it returns. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
+/**
+ * Builds launchers for an extension and hands its services to configuration-time code. Every provider is built from
+ * declared providers and named classes only, so the configuration cache can store it and a read while the build is
+ * configured records no ambient {@code OCX_*} variable. The ambient values enter as task inputs through the getters of
+ * {@link LauncherImpl}.
+ */
 public final class LauncherFactory {
-    LauncherFactory() {}
+    private static final Pattern PINNED = Pattern.compile(".+@sha256:[0-9a-f]{64}");
+    private static final String PROJECT = "project";
+    private static final String PACKAGE = "package";
+    private static final String LOCK_NAME = "ocx.lock";
 
-    /**
-     * Returns the factory of an extension, creating it on first use. The factory lives with the extension and is shared
-     * by nothing else.
-     *
-     * @param extension the extension
-     * @return its factory
-     */
-    public static LauncherFactory of(OcxExtension extension) {
-        throw new UnsupportedOperationException("not implemented: P1");
+    private static final Map<OcxExtension, LauncherFactory> FACTORIES = new WeakHashMap<>();
+
+    private final ProviderFactory providers;
+    private final ObjectFactory objects;
+
+    LauncherFactory(ProviderFactory providers, ObjectFactory objects) {
+        this.providers = providers;
+        this.objects = objects;
     }
 
     /**
-     * Returns the ambient-free view of a launcher provider this factory created.
+     * Creates the factory of an extension. The extension calls it once, from its constructor.
      *
-     * @param launcher a provider returned by the extension's {@code launcherFor} methods
+     * @param extension the extension
+     * @param providers the provider factory of the build
+     * @param objects the object factory of the project
+     * @return the new factory
+     */
+    public static LauncherFactory register(
+            OcxExtension extension, ProviderFactory providers, ObjectFactory objects) {
+        LauncherFactory factory = new LauncherFactory(providers, objects);
+        synchronized (FACTORIES) {
+            FACTORIES.put(extension, factory);
+        }
+        return factory;
+    }
+
+    /**
+     * Returns the factory of an extension.
+     *
+     * @param extension the extension
+     * @return its factory
+     * @throws IllegalStateException when the extension was not created by Gradle
+     */
+    public static LauncherFactory of(OcxExtension extension) {
+        synchronized (FACTORIES) {
+            LauncherFactory factory = FACTORIES.get(extension);
+            if (factory == null) {
+                throw new IllegalStateException("the extension has no launcher factory");
+            }
+            return factory;
+        }
+    }
+
+    /**
+     * The provider factory the extension was created with.
+     *
+     * @return the provider factory
+     */
+    public ProviderFactory providers() {
+        return providers;
+    }
+
+    /**
+     * The object factory the extension was created with.
+     *
+     * @return the object factory
+     */
+    public ObjectFactory objects() {
+        return objects;
+    }
+
+    /**
+     * Project mode: the bindings of {@code ocx.toml}, composed together.
+     *
+     * @param projectFile the {@code ocx.toml}
+     * @param groups the groups; empty means the default group
+     * @param bindings the bindings
+     * @param hostIndependent whether the host stays out of the key
+     * @param session the session values by variable name
+     * @return the provider of the launcher
+     */
+    public Provider<OcxLauncher> project(
+            Provider<File> projectFile,
+            Provider<List<String>> groups,
+            List<String> bindings,
+            Provider<Boolean> hostIndependent,
+            Provider<Map<String, String>> session) {
+        Provider<Place> place = projectFile.zip(groups, new ToPlace());
+        return build(place, new Plan(PROJECT, bindings, null), hostIndependent, session);
+    }
+
+    /**
+     * Ad-hoc mode: one identifier pinned by digest. The shape is checked here, and no process starts.
+     *
+     * @param identifier the identifier with its {@code @sha256:} digest
+     * @param hostIndependent whether the host stays out of the key
+     * @param session the session values by variable name
+     * @return the provider of the launcher
+     * @throws InvalidUserDataException when the identifier does not end in {@code @sha256:} and 64 lowercase hex digits
+     */
+    public Provider<OcxLauncher> pinned(
+            String identifier,
+            Provider<Boolean> hostIndependent,
+            Provider<Map<String, String>> session) {
+        if (!PINNED.matcher(identifier).matches()) {
+            throw new InvalidUserDataException(
+                    "'"
+                            + identifier
+                            + "' is not pinned by digest: it must end in @sha256: and 64 lowercase hex"
+                            + " characters. Run 'ocx package inspect --resolve "
+                            + identifier
+                            + "' to read the digest to pin.");
+        }
+        Provider<Place> place = hostKey(hostIndependent).map(new NoPlace());
+        return build(place, new Plan(PACKAGE, List.of(), identifier), hostIndependent, session);
+    }
+
+    private Provider<OcxLauncher> build(
+            Provider<Place> place,
+            Plan plan,
+            Provider<Boolean> hostIndependent,
+            Provider<Map<String, String>> session) {
+        Provider<Placed> placed = place.zip(hostKey(hostIndependent), new ToPlaced());
+        return placed.zip(session, new Build(plan));
+    }
+
+    private Provider<String> hostKey(Provider<Boolean> hostIndependent) {
+        Provider<String> name = providers.systemProperty("os.name").orElse("");
+        Provider<String> arch = providers.systemProperty("os.arch").orElse("");
+        return hostIndependent.zip(name.zip(arch, new JoinHost()), new PickHost());
+    }
+
+    /**
+     * Returns the launcher a provider holds, as the view value sources and the service build their calls from. The
+     * launcher holds no ambient value, so reading it while the build is configured is safe.
+     *
+     * @param launcher a provider of a launcher the extension created, mapped or not
      * @return the view
-     * @throws IllegalArgumentException when the provider is not one the extension created
+     * @throws IllegalArgumentException when the launcher is not one the extension created
      */
     public OcxLauncherView viewOf(Provider<OcxLauncher> launcher) {
-        throw new UnsupportedOperationException("not implemented: P1");
+        if (launcher.get() instanceof OcxLauncherView view) {
+            return view;
+        }
+        throw new IllegalArgumentException("pass a launcher of ocx.launcherFor(...)");
+    }
+
+    private record Plan(String mode, List<String> bindings, @Nullable String identifier) {}
+
+    private record Place(@Nullable File projectFile, List<String> groups) {}
+
+    private record Placed(Place place, String host) {}
+
+    private static final class ToPlace implements BiFunction<File, List<String>, Place> {
+        @Override
+        public Place apply(File projectFile, List<String> groups) {
+            return new Place(projectFile.getAbsoluteFile(), groups);
+        }
+    }
+
+    private static final class NoPlace implements Transformer<Place, String> {
+        @Override
+        public Place transform(String host) {
+            return new Place(null, List.of());
+        }
+    }
+
+    private static final class JoinHost implements BiFunction<String, String, String> {
+        @Override
+        public String apply(String name, String arch) {
+            return name + "/" + arch;
+        }
+    }
+
+    private static final class PickHost implements BiFunction<Boolean, String, String> {
+        @Override
+        public String apply(Boolean hostIndependent, String host) {
+            return hostIndependent ? "" : host;
+        }
+    }
+
+    private static final class ToPlaced implements BiFunction<Place, String, Placed> {
+        @Override
+        public Placed apply(Place place, String host) {
+            return new Placed(place, host);
+        }
+    }
+
+    private static final class Build
+            implements BiFunction<Placed, Map<String, String>, OcxLauncher> {
+        private final Plan plan;
+
+        Build(Plan plan) {
+            this.plan = plan;
+        }
+
+        @Override
+        public OcxLauncher apply(Placed placed, Map<String, String> session) {
+            Map<String, String> sessionValues = new LinkedHashMap<>();
+            session.forEach((name, value) -> {
+                SettingClasses.Kind kind = SettingClasses.classify(name);
+                if (kind != SettingClasses.Kind.SECRET && kind != SettingClasses.Kind.OWNED) {
+                    sessionValues.put(name, value);
+                }
+            });
+            File projectFile = placed.place().projectFile();
+            List<File> declarations =
+                    projectFile == null
+                            ? List.of()
+                            : List.of(
+                                    projectFile, new File(projectFile.getParentFile(), LOCK_NAME));
+            return new LauncherImpl(
+                    plan.mode(),
+                    plan.bindings(),
+                    placed.place().groups(),
+                    plan.identifier(),
+                    declarations,
+                    placed.host(),
+                    projectFile,
+                    displayName(plan, projectFile, placed.place().groups()),
+                    sessionValues);
+        }
+
+        private static String displayName(
+                Plan plan, @Nullable File projectFile, List<String> groups) {
+            if (projectFile == null) {
+                return String.valueOf(plan.identifier());
+            }
+            String group =
+                    groups.isEmpty()
+                            ? "group default"
+                            : (groups.size() == 1 ? "group " : "groups ")
+                                    + String.join(", ", groups);
+            return String.join(", ", plan.bindings())
+                    + " ("
+                    + projectFile.getName()
+                    + ", "
+                    + group
+                    + ")";
+        }
     }
 }

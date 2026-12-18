@@ -1,81 +1,223 @@
 package sh.ocx.gradle.internal;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
+import org.gradle.api.tasks.PathSensitive;
+import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.work.NormalizeLineEndings;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxLauncher;
 
-/** The immutable, serializable value behind {@link OcxLauncher}. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
+/**
+ * The immutable, serializable value behind {@link OcxLauncher}. It holds declared state only: no ambient {@code OCX_*}
+ * value is a field, so the value is safe to read while the build is configured and to store in the configuration
+ * cache. The ambient part of the key ({@link #getSettings()}, {@link #getPatchSnapshot()}) is read from the process
+ * environment each time Gradle calls the getter, which is when it fingerprints the task. Two launchers are equal when
+ * all their declared content is equal.
+ */
 public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
+    private static final String PREFIX = "OCX_";
 
-    LauncherImpl() {}
+    private final String mode;
+    private final List<String> bindings;
+    private final List<String> groups;
+    private final @Nullable String identifier;
+    private final List<File> declarationFiles;
+    private final String host;
+    private final @Nullable File projectFile;
+    private final String displayName;
+    private final Map<String, String> sessionValues;
+
+    LauncherImpl(
+            String mode,
+            List<String> bindings,
+            List<String> groups,
+            @Nullable String identifier,
+            List<File> declarationFiles,
+            String host,
+            @Nullable File projectFile,
+            String displayName,
+            Map<String, String> sessionValues) {
+        this.mode = mode;
+        this.bindings = frozen(bindings);
+        this.groups = frozen(groups);
+        this.identifier = identifier;
+        this.declarationFiles = frozen(declarationFiles);
+        this.host = host;
+        this.projectFile = projectFile;
+        this.displayName = displayName;
+        this.sessionValues = Collections.unmodifiableMap(new LinkedHashMap<>(sessionValues));
+    }
+
+    // Gradle 8.14 cannot load a List.copyOf list from the configuration cache ("null array"), so
+    // the lists are ArrayList copies behind an unmodifiable view.
+    private static <T> List<T> frozen(List<T> list) {
+        return Collections.unmodifiableList(new ArrayList<>(list));
+    }
 
     @Override
+    @Input
     public String getMode() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return mode;
     }
 
     @Override
+    @Input
     public List<String> getBindings() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return bindings;
     }
 
     @Override
+    @Input
     public List<String> getGroups() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return groups;
     }
 
     @Override
+    @Input
+    @Optional
     public @Nullable String getIdentifier() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return identifier;
     }
 
     @Override
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    @NormalizeLineEndings
     public List<File> getDeclarationFiles() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return declarationFiles;
     }
 
     @Override
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
     public List<File> getPatchSnapshot() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return patchSnapshotFrom(System.getenv());
     }
 
     @Override
+    @Input
     public String getHost() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return host;
     }
 
     @Override
+    @Input
     public Map<String, String> getSettings() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return settingsFrom(System.getenv());
     }
 
     @Override
+    @Internal
     public @Nullable String getDefaultExecutable() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return mode.equals("project") && bindings.size() == 1 ? bindings.get(0) : null;
     }
 
     @Override
+    @Internal
     public Map<String, String> getTransportSettings() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return select(System.getenv(), SettingClasses.Kind.TRANSPORT);
     }
 
     @Override
+    @Internal
     public @Nullable File getProjectFile() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return projectFile;
     }
 
     @Override
+    @Internal
     public String getDisplayName() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return displayName;
     }
 
     @Override
+    @Internal
     public Map<String, String> getSessionValues() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        return sessionValues;
+    }
+
+    /**
+     * The result-class values of an environment with the session values laid over it.
+     *
+     * @param ambient the environment, such as {@link System#getenv()}
+     * @return the settings, sorted by name
+     */
+    Map<String, String> settingsFrom(Map<String, String> ambient) {
+        return select(ambient, SettingClasses.Kind.RESULT);
+    }
+
+    /**
+     * The file {@code OCX_PATCH_SNAPSHOT} names in an environment with the session values laid over it.
+     *
+     * @param ambient the environment
+     * @return the file, or empty when the name is unset or empty
+     */
+    List<File> patchSnapshotFrom(Map<String, String> ambient) {
+        List<File> files = new ArrayList<>();
+        select(ambient, SettingClasses.Kind.RESULT_FILE)
+                .values()
+                .forEach(value -> {
+                    if (!value.isEmpty()) {
+                        files.add(new File(value));
+                    }
+                });
+        return List.copyOf(files);
+    }
+
+    private Map<String, String> select(Map<String, String> ambient, SettingClasses.Kind kind) {
+        Map<String, String> merged = new TreeMap<>();
+        ambient.forEach((name, value) -> {
+            if (name.startsWith(PREFIX)) {
+                merged.put(name, value);
+            }
+        });
+        merged.putAll(sessionValues);
+        merged.keySet().removeIf(name -> SettingClasses.classify(name) != kind);
+        return Collections.unmodifiableMap(merged);
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof LauncherImpl that
+                && mode.equals(that.mode)
+                && bindings.equals(that.bindings)
+                && groups.equals(that.groups)
+                && Objects.equals(identifier, that.identifier)
+                && declarationFiles.equals(that.declarationFiles)
+                && host.equals(that.host)
+                && Objects.equals(projectFile, that.projectFile)
+                && displayName.equals(that.displayName)
+                && sessionValues.equals(that.sessionValues);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(
+                mode,
+                bindings,
+                groups,
+                identifier,
+                declarationFiles,
+                host,
+                projectFile,
+                displayName,
+                sessionValues);
+    }
+
+    @Override
+    public String toString() {
+        return displayName;
     }
 }
