@@ -4,6 +4,9 @@
 # against the claim list. The last pattern keeps integrations/java itself checked.
 offline = true
 include_fragments = "anchor-only"
+# A link such as reference/plugin/#session names a directory; lychee reads the fragment from its index.html. The "."
+# keeps a directory link without an index file valid, as it is by default.
+index_files = ["index.html", "."]
 exclude_path = ['/frag/']
 exclude = [
   '^file://.*/docs-links/?$',
