@@ -935,10 +935,10 @@ ocx.toml changed since ocx.lock was written. Run ./gradlew ocxLock and commit oc
 ocx: <the error document's message, verbatim>
 ```
 
-Classification (C-312): the library holds back stdout while the bytes so far can still be the start of an error
-document, at most 64 KiB, and forwards them the moment they cannot. On exit it strictly decodes the held head as
-`Roots.ERROR_DOCUMENT`; a match on `command` (`exec` or `package exec`) and on `exit_code` equal to the process exit
-means `ocx` failed, and the document is not forwarded. A tool that prints JSON and exits non-zero is delayed at most
+Classification (C-312, ADR 0001 C-129): the library holds back stdout while the bytes so far can still be the start
+of an error document, at most 64 KiB, and forwards them the moment they cannot. On exit it strictly decodes the held
+head as `Roots.ERROR_DOCUMENT`; a match on `command` (`exec` or `package exec`) and on `exit_code` equal to the
+process exit means `ocx` failed: the library throws `OcxFailedException`, and the document is not forwarded. A tool that prints JSON and exits non-zero is delayed at most
 until exit, then forwarded. Execution records were rejected: `--records-dir` would divert a user's audit sink, and a
 locked system tier makes the flag ineffective (`../ocx/website/src/content/docs/explanation/execution-records.mdx:63`).
 
@@ -951,7 +951,7 @@ Logging:
 | stderr of report commands | INFO, unfiltered, and quoted in the exception on failure |
 | `advisories` of an `env` report | WARN |
 | effective binary, its source and version | INFO, once per build (the S-302 marker) |
-| argv of every call | INFO, redacted by the library |
+| argv of every call | INFO, `GlobalOptions.toString() + " " + args.toString()` (L-14); never `Ocx.toString()` |
 
 The plugin classifies no stderr line, because plain-text output is not an interface.
 
@@ -1059,14 +1059,17 @@ Every name below was checked there: `Ocx.of`, `Ocx.discover`, `Ocx.handshake`, `
 `Ocx.withGlobals`, `Ocx.withEnv`, `Ocx.withoutEnv`, `EnvName`, `EnvPattern`, `PublicEnv.all()`,
 `PublicEnv.isSecret(String)`, the `<Words>Args` classes, `Raw.decode`, `Roots.LOCK_REPORT`, `Roots.ERROR_DOCUMENT`,
 `CancelToken`, `Ocx.withCancel`, `Limits` (grace 5 s), the exception family, `StderrHandler`,
-`Ocx.withStderrHandler`, `Contract.isMutating`, `Contract.isPassthrough` (section 6 there). `Roots.ENV_VARS` and
-`Roots.WARMED_PATHS` are not spelled out there; they follow its root-constant rule (line 810) for the roots
+`Ocx.withStderrHandler`, `Contract.isMutating`, `Contract.isPassthrough` (section 6 there), and from its amendment of
+2026-12-18 `Ocx.exec(ExecArgs, Stdio)`, `Ocx.packageExec(PackageExecArgs, Stdio)`, `Stdio`, `Streamed` and the
+refusal getters (C-128 to C-133 there). `Roots.ENV_VARS` and
+`Roots.WARMED_PATHS` are not spelled out there; they follow its root-constant rule (section 4 there) for the roots
 `EnvVars` and `WarmedPaths`. "Generated" means the `sdkgen` Java backend and its runtime templates (SDK-GEN-01);
 "hand-written" means the library layer designed after this one.
 
-- **L-1 Adopt-only discovery (hand-written over generated `Ocx.of(Path)` and `Ocx.discover()`).** Find a binary in
-  this order: an explicit path, `OCX_BINARY_PIN`, `PATH`, then a caller-given cache root; return the path and which
-  source won; no network, no hashing, no static mutable state; safe inside `ValueSource.obtain()` in a long-lived
+- **L-1 Adopt-only discovery (hand-written `Provision.discover`, ADR 0002, over generated `Ocx.of(Path)`).** Find a
+  binary in this order: an explicit path, `OCX_BINARY_PIN`, `PATH`, then a caller-given cache root; return the path
+  and which source won (`Found.getPath()`, `Found.getSource()`); the hand layer reads the pin and `PATH` through its
+  own allowlisted `ProvisionEnvironment`, so the generated `Ocx.discover()` needs no source getter; no network, no hashing, no static mutable state; safe inside `ValueSource.obtain()` in a long-lived
   daemon. Refuse `.cmd` and `.bat` (generated C-117).
 - **L-2 Explicit provision (hand-written).** Download the `ocx` distribution into a caller-given directory: https
   only; sha256 from the dist manifest (with `<64hex>.json` self-verification); `OCX_INSTALL_VERSION`, `_DIST_URL`,
@@ -1078,12 +1081,12 @@ Every name below was checked there: `Ocx.of`, `Ocx.discover`, `Ocx.handshake`, `
   Basic authentication for HTTPS tunnelling by default (`jdk.http.auth.tunneling.disabledSchemes=Basic`,
   [JDK 17 networking properties](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/doc-files/net-properties.html));
   the writer of L-2 confirms that against the page and names the property in the 407 hint.
-- **L-3 Handshake and refusal (generated `Ocx.handshake()`, `Handshake`).** Once per client lineage, refusing on a
-  contract difference before any command process, with `OcxContractMismatchException` (subject, expected, found
-  contract versions) and `OcxUnsupportedException` (found, minimum), as `design_generated_java_layer.md` lines
-  1236-1237 define them. The library keeps `MINIMUM_OCX = "0.6.4"` (line 1261) and refuses 0.6.8 by the contract
-  mismatch (lines 1296-1298), so no exception carries a required binary version; the plugin prints the data the
-  exceptions carry and never says "needs 0.7" (section 10). Correcting `MINIMUM_OCX` rides with ADR open question 1.
+- **L-3 Handshake and refusal (generated `Ocx.handshake()`, `Handshake`; ADR 0001 C-115, C-131).** Once per client
+  lineage, refusing on a contract difference before any command process, with `OcxContractMismatchException`
+  (`getSubject()`, `getExpected()`, `getFound()`) and `OcxUnsupportedException` (`getFound()`, `getMinimum()`).
+  `getMinimum()` is `0.7.0`; a 0.6.8 binary is refused by the `VersionData` contract mismatch in the handshake, so
+  no exception carries a required binary version. The plugin prints the data the exceptions carry and never says
+  "needs 0.7" (section 10).
 - **L-4 Global options (generated `GlobalOptions`, `Ocx.withGlobals`).** Typed `project`, `offline`, `logLevel`,
   `color`; `--format` owned by the library.
 - **L-5 Session over generated names (generated `EnvName`, `PublicEnv`; client `Ocx.withEnv`, `Ocx.withoutEnv`).**
@@ -1094,18 +1097,21 @@ Every name below was checked there: `Ocx.of`, `Ocx.discover`, `Ocx.handshake`, `
   one `--env=…` token), and argv after `--`; `PackageExecArgs` with `--clean`, `--lazy-mode`, the same `--env`,
   identifier and argv; `EnvArgs` (`--group`, `--pinned`); `PackageEnvArgs`;
   `LockArgs` (`--check`); `PullArgs` (`--group`, `--no-consent`).
-- **L-7 Streaming passthrough (generated runtime, amendment to ADR 0001; ADR open question 1).** For `exec` and
-  `package exec`: stdin from a caller `InputStream` or empty; stdout and stderr streamed to caller `OutputStream`s
-  without buffering the whole output and without the 64 MiB kill of `Limits.maxStdout`; the stdout head held while it
-  can still be an error document, at most 64 KiB; on exit, a result carrying the exit code and either "tool exited"
-  or the decoded `ErrorDocument` of that command with a matching `exit_code`; a recognised document is not
-  forwarded; never retried. Today `Ocx.exec(ExecArgs)` returns a buffered `Raw`, which only `capture` can use.
+- **L-7 Streaming passthrough (generated `Ocx.exec(ExecArgs, Stdio)`, `Ocx.packageExec(PackageExecArgs, Stdio)`,
+  `Stdio`, `Streamed`; ADR 0001 C-128 to C-130).** stdin from a caller `InputStream` through `Stdio.withStdin`, or
+  empty; stdout and stderr streamed to the caller `OutputStream`s of `new Stdio(stdout, stderr)` without the 64 MiB
+  kill of `Limits.maxStdout`; the stdout head held while it can still be an error document, at most 64 KiB. On exit
+  the call returns `Streamed` with the tool's exit code; an error document of that command with a matching
+  `exit_code` is not forwarded and throws `OcxFailedException` instead of riding in the result; never retried. The
+  buffered `Ocx.exec(ExecArgs)` still returns `Raw`, which `capture` uses.
 - **L-8 Typed decode of the Raw-mode commands (generated `Raw.decode`, `Roots`).** `Roots.ENV_VARS` for `env` and
   `package env`; `Roots.LOCK_REPORT` and `Roots.WARMED_PATHS` for logging; `Roots.ERROR_DOCUMENT` for L-7.
-  `lock --check` exit 88 with empty stdout returns as a `Raw` with exit 88, not as an exception.
+  `lock --check` exit 88 prints nothing on stdout (probe of the 0.7.0 canary), so `lock` throws
+  `OcxExitedException` with `getStatus()` 88, the Rust `call_raw` rule (ADR 0001 C-114); `ocxVerify` branches on
+  that status, and `lock_missing` arrives as `OcxFailedException`.
 - **L-9 Cancellation (generated `CancelToken`, `Ocx.withCancel`).** One token cancels every call made through
   clients that carry it, from any thread; thread interrupt runs the same ladder and restores the flag; tree kill per
-  generated C-120; for passthrough as well as buffered calls.
+  generated C-120; for stream calls as well as buffered calls (C-130).
 - **L-10 Error model (generated exception family).** `OcxFailedException` with exit code, category, detail slug
   (absent allowed, unknown preserved), command and `isRetryable()`; `OcxCancelledException`,
   `OcxTimedOutException`, `OcxSpawnException`, `OcxInvalidArgumentException`; all `Serializable` (generated C-122);
@@ -1115,9 +1121,12 @@ Every name below was checked there: `Ocx.of`, `Ocx.discover`, `Ocx.handshake`, `
   `Contract.isPassthrough` (SDK-RETRY-01); `lock` and `pull` included, as the generator classes them.
 - **L-12 Stderr hook (generated `StderrHandler`, `Ocx.withStderrHandler`).** Per-process stderr of buffered commands
   to a caller callback for the Gradle logger; for passthrough, stderr goes to the caller stream (L-7).
-- **L-13 Thread safety and side effects.** One client used from parallel tasks and worker threads; the library never
-  writes to `System.out` or `System.err` and never reads `System.in`.
-- **L-14 Redacted argv rendering.** A string form of a call's argv for INFO logs with secret values redacted.
+- **L-13 Thread safety and side effects (ADR 0001 C-133).** One client used from parallel tasks and worker threads;
+  the library never writes to `System.out` or `System.err` and never reads `System.in`.
+- **L-14 Redacted argv rendering (generated `GlobalOptions.toString()` plus `<Words>Args.toString()`; ADR 0001
+  C-132).** A string form of a call's argv for INFO logs, `globals + " " + args`: argv only, with no environment
+  value, a stdin secret as its bare flag, `--` before the tool arguments, which appear verbatim. `Ocx.toString()` is
+  never logged, because it shows `withEnv` values, and section 9 puts the task's `environment` values there.
 - **L-15 Packaging.** Zero runtime dependencies, `--release 17`, loadable from Gradle's plain plugin classpath with
   `module-info` present but not required; no `Optional` in signatures; `@NullMarked`.
 

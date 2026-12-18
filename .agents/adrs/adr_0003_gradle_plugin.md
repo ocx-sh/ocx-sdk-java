@@ -37,7 +37,7 @@ is compared by `equals`, and a `BuildServiceProvider` cannot drive one
 
 Gradle 9 removed `Project.exec`; the current release is 9.9.4, and 8.14.9 is the newest 8.x patch
 ([8.14.9 notes](https://docs.gradle.org/8.14.9/release-notes.html)). The library underneath is designed in
-`adr_0001_generated_java_layer.md`; its `Ocx.exec` returns a buffered `Raw`, which a streaming task cannot use.
+`adr_0001_generated_java_layer.md`; a streaming task uses its stream overload `Ocx.exec(ExecArgs, Stdio)` (C-128).
 
 ```mermaid
 flowchart TB
@@ -226,7 +226,7 @@ cancellation ladder; the author lens's `Exec`-parity names and the `capture` val
   names is an input; the docs require `ocx patch freeze` plus `OCX_PATCH_SNAPSHOT` for cacheable tool tasks; U2.
 - Another `ocx` release under the same contract versions may compose differently, and the binary is in no key.
   Mitigation: the plugin's own version keys through the task classloader; U2's fingerprint covers composition.
-- The library cannot stream passthrough output today. Mitigation: requirement L-7 and open question 1 gate R1.
+- The library's stream overload (ADR 0001 C-128 to C-130) is specified, not built. Mitigation: R1 lands it first.
 - Gradle may not interrupt a task thread on build cancellation, and `OcxService.close()` runs only after the
   blocked task ends, so it cannot help. Mitigation: the R1 spike decides; without an interrupt, a cancelled build
   can leave the tool running, named in C-322.
@@ -521,7 +521,7 @@ bound Corretto.
 
 ## Validation
 
-- [ ] R1: the library lands L-1 to L-15 of the design, the streaming passthrough of L-7 first (open question 1);
+- [ ] R1: the library lands L-1 to L-15 of the design, the stream overload of L-7 first (ADR 0001 C-128 to C-130);
   a Tooling API spike with a plain task and a sleeping child records whether Gradle interrupts the task thread on
   cancel, and that result fixes the branch C-322 asserts.
 - [ ] R2: the plugin module lands apply, extension and service: S-301 to S-304 green on 8.14.9 and 9.9.4.
@@ -534,7 +534,7 @@ bound Corretto.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: Where does the streaming passthrough that `OcxExec` needs live, given that ADR 0001's `Ocx.exec` returns a buffered `Raw` capped at 64 MiB?] Recommended: an amendment to ADR 0001 that adds caller streams and a held stdout head to the generated runtime template — spawn belongs to the generated layer (SDK-GEN-01), so a hand-written second spawn path would break the family contract. The same amendment settles L-3's refusal data and the 0.6.4 `MINIMUM_OCX`.
+- [NEEDS CLARIFICATION: Where does the streaming passthrough that `OcxExec` needs live, given that ADR 0001's `Ocx.exec` returns a buffered `Raw` capped at 64 MiB?] Recommended: an amendment to ADR 0001 that adds caller streams and a held stdout head to the generated runtime template — spawn belongs to the generated layer (SDK-GEN-01), so a hand-written second spawn path would break the family contract. Taken: ADR 0001's amendment of 2026-12-18 adds the stream overload (C-128 to C-130) and L-3's refusal getters (C-131); its `MINIMUM_OCX` was already `0.7.0`.
 - [NEEDS CLARIFICATION: Should this run file the additive asks U1 to U4 of the design in `ocx-sh/ocx`, chiefly `path` on `EnvVars.binaries[]` and a path-free composition fingerprint on `inspect --resolve`?] Recommended: yes, as issues only — the first gives custom tasks an executable path, the second gives per-tool keys and live patch coverage without plugin logic, and none blocks this release.
 
 ## Links
@@ -550,3 +550,4 @@ bound Corretto.
 |---|---|---|
 | 2026-12-18 | architect run | Initial draft, synthesised from the author, cache and delegate proposals |
 | 2026-12-18 | architect run | Design-review fixes: host key, sibling lock, `--clean` facts and `PATH` append, value equality and ambient-free value sources, cancellation limit, root-only lifecycle tasks, coverage contract; accepted |
+| 2026-12-18 | architect run | Aligned with ADR 0001's amendment: the stream overload and refusal getters close open question 1; the argv INFO line is `GlobalOptions` plus `Args` rendering, never `Ocx.toString()`; L-1 names ADR 0002's `Found.getSource()` |

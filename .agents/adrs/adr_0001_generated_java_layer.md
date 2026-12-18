@@ -3,13 +3,14 @@
 ## Metadata
 
 **Status:** Accepted
+Amended 2026-12-18: a stream overload for the seven passthrough commands (C-128 to C-130), refusal data on the handshake exceptions (C-131), a pinned argv log rendering (C-132) and the shared-client rule (C-133), for the Gradle plugin's library requirements (ADR 0003 design section 13)
 **Status note:** accepted by the planning run under the owner's goal of 2026-12-18; open questions proceed on their recommendations
 **Date:** 2026-12-18
 **Deciders:** the repository owner (ratified the mandate on 2026-12-18) and this run
 **Tier:** xhigh
 **Conventions:** deviates
 **Domain Tags:** api, integration
-**Related:** `[design](design_generated_java_layer.md)` · `[discussion](../discussions/java-sdk-bootstrap.md)` · `[plan_t1_foundation](../plans/plan_t1_foundation.md)`
+**Related:** `[design](design_generated_java_layer.md)` · `[discussion](../discussions/java-sdk-bootstrap.md)` · `[plan_t1_foundation](../plans/plan_t1_foundation.md)` · `[adr_0003](adr_0003_gradle_plugin.md)`
 **Supersedes:** none
 **Superseded By:** N/A
 
@@ -201,9 +202,8 @@ shapes, not its packaging; one package with o3's shapes is open question 3. o1 f
 - No additive contract change except H1 and H2 can break a caller's compile or link; a reflection guard and a
   caller corpus prove it, and both hazards are negative controls of the additive proof.
 - Java and Rust classify every command the same way, because both call one `policy::classify`.
-- Java reads JSON as Rust does except three divergences (design 5.2): duplicate keys refused, number lexemes of any
-  range kept (`serde_json` refuses out-of-range ones), lexemes over 1,000 characters refused. Numbers are written
-  back as their lexeme, so `1.50` stays `1.50` where `serde_json` writes `1.5`.
+- Java reads JSON as Rust does except three divergences (design 5.2): duplicate keys refused, out-of-range number
+  lexemes kept, lexemes over 1,000 characters refused; a number is written back as its lexeme (`1.50` stays).
 
 **Negative:**
 - About 410 generated files and a Java golden of the same size in `ocx`, reviewed byte for byte without a JDK.
@@ -219,9 +219,10 @@ shapes, not its packaging; one package with o3's shapes is open question 3. o1 f
 - Error Prone or NullAway turns red on generated code only after the canary lands. Mitigation: rollout step R2
   compiles the local generator build here under the full gate before the `ocx` pull request merges.
 - Pure-JDK tree kill misses a double-forked daemon. Mitigation: the bounded drain turns it into an error, never a
-  hang, and kills every descendant the last snapshot saw.
+  hang, and kills every descendant the last snapshot saw. A stream tool that leaves a process on its stdout fails
+  the same way after a zero exit; the `Stdio` Javadoc says so, and detaching was rejected (design 7.10).
 
-**Confirmation:** S-101 to S-136 pass in this repository's `check` and in `ocx_sdkgen_test`, and the first
+**Confirmation:** S-101 to S-146 pass in this repository's `check` and in `ocx_sdkgen_test`, and the first
 regeneration from the published canary is byte-identical to the committed tree.
 Reversibility: one-way. Package names, accessor names and the exception family are caller-visible on the first
 release; only a later major can move them.
@@ -256,10 +257,12 @@ release; only a later major can move them.
 | JAVA-CORE-01 | Spotless and Checkstyle exclude `ocx-sdk/src/generated/java`, JaCoCo skips `@Generated` code, each with one reason in `agentic/rules/java-library.md`; compiler gates stay on | lore conflict C-9 |
 | JAVA-API-09, JAVA-NULL-02 | every generated and hand package carries a `package-info.java` with `@NullMarked`; the module annotation stays, so the lore grep still counts 1 in `module-info.java` | a classpath caller does not see the module annotation |
 | JAVA-CONC-12 | `pb.environment()` is not cleared: absent names are removed and only changed pairs put | inherited values keep their original bytes |
-| JAVA-CONC-12 | `System.getenv()` has two readers, `ChildEnvironment` and the one hand provision class reading only `OCX_INSTALL_*`; the grep allowlist names both | SDK-PROV-01, SDK-SURF-01; no frozen public snapshot member |
+| JAVA-CONC-12 | `System.getenv()` has two readers, `ChildEnvironment` and the hand `sh.ocx.sdk.provision.ProvisionEnvironment`, which answers only its knob allowlist (ADR 0002: the pin, `PATH`, cache roots, proxies, `OCX_INSTALL_*`); the grep allowlist names both | SDK-PROV-01, SDK-SURF-01; no frozen public snapshot member |
 | Family parity | `about` and `patch freeze` get an `Args` class, which Rust lacks (`tests/golden/rust/commands.rs:6826,7648`) | the Rust leak is reported upstream |
 | `ocx` contract ADR | the row "Java (later), shaded, relocated JSON library" (`../ocx/.claude/artifacts/adr_ocx_interface_contract.md:439`) becomes "zero-dependency reader emitted as template" | the mandate's zero-dependency decision |
 | Simpler alternative | o2's single package is not taken; its shapes lose drivers 1 and 4, its packaging alone does not | one package with o3's shapes is open question 3 |
+| SDK-SPAWN-01 "bound output" | a stream call caps no byte count; it bounds what it holds, 64 KiB of stdout head plus one 8 KiB buffer for each of its three pumps | the caller's sink takes the output, as Gradle's `Exec` does; the buffered calls keep their caps |
+| Family parity | the seven passthrough commands get a stream overload the Rust SDK lacks; its error-document test also compares `exit_code`, where Rust's `own_error_document` compares `command` only (`../ocx/crates/ocx_sdkgen/templates/rust/runtime.rs:632-637`) | ADR 0003 C-312; the buffered passthrough keeps the Rust rule; both proposed upstream |
 
 ## Interface changes
 
@@ -283,7 +286,7 @@ $ ocx-sdkgen --lang java --out ocx-sdk/src/generated/java
 ::::interface-change[Public Java API of sh.ocx.sdk]{#ic-java-api surface=java-api kind=added compat=compatible option=o3}
 | Package | Holds |
 |---|---|
-| `sh.ocx.sdk` | `Ocx`, 78 `<Words>Args`, `GlobalOptions`, results, limits, the exception family, tables |
+| `sh.ocx.sdk` | `Ocx`, 78 `<Words>Args`, `GlobalOptions`, results (`Streamed` included), limits, `Stdio`, the exception family, tables |
 | `sh.ocx.sdk.types` | 280 contract types and the `Model` base |
 | `sh.ocx.sdk.json` | the `JsonValue` tree, `Json` parse and write, `JsonException` |
 
@@ -310,7 +313,7 @@ out.items.forEach { println(it.digest) }
 
 | Axis | Impact of this decision |
 |---|---|
-| Scalability | Tree decode holds a document of up to the 64 MiB stdout cap in memory, a few times its size as objects. |
+| Scalability | Tree decode holds a document of up to the 64 MiB stdout cap in memory, a few times its size as objects; a stream call holds at most 64 KiB plus three 8 KiB buffers. |
 | Availability | not affected |
 | Latency | One `version` handshake per client lineage; a 5 ms wait loop per call, as Rust. |
 | Security | No shell; secrets on stdin only and redacted in `toString`; refusal of inputs the JDK would alter; strict JSON. |
@@ -326,14 +329,14 @@ Each SDK family clause (`.claude/rules/ocx-sdk.md`) maps to the contracts that c
 | SDK-WRAP-01 | C-127 (reading heuristic, never blocks) |
 | SDK-GEN-01 | C-101 to C-103, and `task sdkgen:check` |
 | SDK-DEC-01 | C-106 to C-112 |
-| SDK-SPAWN-01 | C-116 to C-120, C-126 |
-| SDK-VER-01 | C-115 |
+| SDK-SPAWN-01 | C-116 to C-120, C-126, C-128 to C-130, C-133 |
+| SDK-VER-01 | C-115, C-131 |
 | SDK-SURF-01 | C-123 (the tables the hand session layer types over) |
 | SDK-PROV-01 | none here: the hand provision layer, under its own record |
-| SDK-ERR-01 | C-121, C-122 |
-| SDK-RETRY-01 | C-121 (`isRetryable()` from the wire) and C-123 (`isMutating`, `isPassthrough`) |
-| SDK-IDIOM-01 | C-101 (plumbing package-private) and the dependency gate |
-| SDK-API-01 | C-106 to C-109, C-113, C-124 |
+| SDK-ERR-01 | C-121, C-122, C-129, C-131 |
+| SDK-RETRY-01 | C-121 (`isRetryable()` from the wire), C-123 (`isMutating`, `isPassthrough`) and C-130 (a stream call is never retried) |
+| SDK-IDIOM-01 | C-101 (plumbing package-private), C-133 and the dependency gate |
+| SDK-API-01 | C-106 to C-109, C-113, C-124, C-128 |
 
 ### 1. Generation and layout
 
@@ -351,7 +354,8 @@ has no tab and no trailing whitespace, and lines 1 to 3 are the SPDX line, the c
 `tests/golden/rust`, and the recursive golden comparison passes for both languages.
 
 **C-104 One classification.** For each of the 78 commands, the Java return shape (report, outcome, empty, raw)
-equals the Rust one; both come from `policy::classify`, and the counts are 37, 10, 7 and 24 today.
+of its `Args` method equals the Rust one; both come from `policy::classify`, and the counts are 37, 10, 7 and 24
+today. The stream overload of C-128 is Java-only and changes no count.
 
 **C-105 Name safety.** No emitted identifier is a Java keyword or literal; no two emitted paths differ only by
 letter case; no public simple name occurs in two of the three packages; a type name in the frozen reserved set
@@ -396,10 +400,11 @@ required field throws `JsonException`; inside opaque JSON, `null` stays `JsonNul
 **C-113 Arguments.** Every command has one `<Words>Args` class. Its required arguments, never a switch, are the
 constructor parameters in contract order; each optional argument has one `withX` setter that returns a new
 instance and leaves the receiver unchanged. Each `Ocx` command method takes its `Args`; a no-argument overload
-exists exactly when the `Args` class has no required argument.
+exists exactly when the `Args` class has no required argument; a passthrough command also has the stream overload
+of C-128.
 
 **C-114 Results.** A report command returns its payload type, an outcome command `Outcome<T>`, an empty command
-`void`, every other command `Raw`. `Raw.decode(Roots.X)` and `Raw.toOutcome(Roots.X)` check the document's
+`void`, every other command `Raw`; a stream overload returns `Streamed`. `Raw.decode(Roots.X)` and `Raw.toOutcome(Roots.X)` check the document's
 `schema_version` first and throw `OcxContractMismatchException` on a difference.
 
 **C-115 Refuse before spawn.** The first command of a client lineage runs `ocx --format=json version` once. A
@@ -422,12 +427,13 @@ and pass unchanged, a Windows name with a leading `=` included.
 **C-118 Stdin.** Without a secret the child reads end of file at once. With a secret, its bytes reach stdin and
 never argv, the environment or any `toString()`.
 
-**C-119 Bounded output.** One byte beyond `maxStdout` or `maxStderr` kills the process tree and throws
-`OcxOutputTooLargeException` naming the stream and the limit.
+**C-119 Bounded output.** On a buffered call, one byte beyond `maxStdout` or `maxStderr` kills the process tree
+and throws `OcxOutputTooLargeException` naming the stream and the limit. A stream call has no output cap (C-128).
 
 **C-120 Cancel, timeout, interrupt.** `CancelToken.cancel()`, an interrupt of the calling thread and the deadline
 each end the call within `cancelGrace` plus 1 s, leave no descendant alive that existed at the snapshot, and throw
-`OcxCancelledException` or `OcxTimedOutException`; after an interrupt the thread's interrupt flag is set. During
+`OcxCancelledException` or `OcxTimedOutException`, on a buffered call and a stream call alike; after an
+interrupt the thread's interrupt flag is set. During
 the grace period the child's stdout and stderr stay open and drained. A grandchild that holds the pipe open after
 a normal exit yields `OcxSpawnException` within `max(cancelGrace, 1 s)`, and every descendant of the last
 snapshot taken while the child lived is killed.
@@ -469,6 +475,62 @@ more than one stdin secret. The first refusal wins, and a refused call spawns no
 and merges no `ocx` state; `EnvPattern.fill` inserts its segment verbatim. This is SDK-WRAP-01's reading
 heuristic: an advisory grep reports `MessageDigest` and `HexFormat` in `OUT`, and the check never blocks.
 
+### 7. Stream mode and caller support (amendment of 2026-12-18)
+
+**C-128 Stream overload.** Each command for which `Contract.isPassthrough` holds (seven today: `exec`,
+`launcher exec`, `launcher shim`, `package exec`, `package test`, `patch test`, `shell`) has, beside its `Args`
+method, exactly one overload taking its `Args` and a `Stdio` and returning `Streamed`; no other command has one.
+`Stdio` takes the caller's stdout and stderr `OutputStream`s as constructor parameters and an optional stdin
+`InputStream` through `withStdin`. The call runs the handshake and the version check of C-115 first. The child
+reads the caller's stdin to its end and then end of file, or end of file at once without one. Every byte the child
+writes to stderr, and every stdout byte except a withheld error document (C-129), reaches the caller's stream in
+order while the child runs, flushed after each chunk. No `maxStdout` or `maxStderr` applies, no `StderrHandler`
+runs for the child, and the SDK closes no caller stream. An `Args` holding a stdin secret together with a caller
+stdin is refused before spawn with `OcxInvalidArgumentException`. `Streamed.getExitCode()` is the child's exit
+and `getCommand()` the command words.
+
+**C-129 Held head.** A stream call holds stdout back while the bytes so far can be one whole error document, up to
+65,536 bytes: JSON whitespace, then a first non-whitespace byte `{`, then that object up to its closing brace, then
+JSON whitespace. The scan tracks string, escape and nesting state and needs no parser. The first byte that leaves
+this shape, such as any non-whitespace byte after the first object closes, or a byte beyond the bound, releases the
+held bytes and every later byte at once. When the child exits non-zero with stdout still held, the held bytes are
+decoded strictly as `Roots.ERROR_DOCUMENT`. When that succeeds, its `command` equals the call's command and its
+`exit_code` equals the exit, the call throws `OcxFailedException` carrying the document, and the bytes never reach
+the caller. When the call returns `Streamed`, the held bytes have reached the caller's stdout. One case stays held
+until exit, a further non-whitespace byte or the bound: a lone JSON object, finished or not, with only whitespace
+after it. A request-and-response tool whose first reply is such an object therefore stalls; `Stdio`'s Javadoc says
+so.
+
+**C-130 Stream lifetime.** Token, interrupt and deadline end a stream call as C-120 says, before and after the
+child exits, also while a caller stream blocks in `read` or `write`; the held head is then dropped. Only SDK pumps
+touch a caller stream. A caller stream that throws ends the call: the kill ladder runs and `OcxSpawnException`
+carries the caller's exception as its cause, while an `Error` is rethrown unchanged. After exit, time a pump spends
+in a caller `write` is back-pressure, bounded only by token, interrupt and deadline; time it waits in pipe reads
+counts against `max(cancelGrace, 1 s)`, past which the held-pipe path of C-120 throws `OcxSpawnException`, a zero
+exit included. Only the stdin pump closes the child's stdin. No caller `write` or caller stdin `read` starts after
+the call returns or throws; one in progress may finish later, and bytes it reads are discarded. A stdin pump blocked
+in `read` lives until that `read` returns, so the caller closes or ends a stdin that never reaches end of file. The
+SDK never retries a stream call, and `Contract.isPassthrough` holds for every command with a stream overload, so
+the hand retry layer excludes it.
+
+**C-131 Refusal data.** `OcxContractMismatchException` has `getSubject()`, display text in the Rust template's
+spelling that no code branches on, and `getExpected()` and `getFound()` as `int`, the found version 0 when the
+binary reports none. `OcxUnsupportedException` has `getFound()`, the `version` the binary printed or `unknown`, and
+`getMinimum()`, which is `0.7.0`. Each value survives the serialization round trip of C-122.
+
+**C-132 Log rendering.** `<Words>Args.toString()` is the token list `Argv.finish` would assemble, without its
+refusal check: command words, flags, positionals, then `--` and the operands when an operand exists.
+`GlobalOptions.toString()` is the global tokens. Tokens are joined by one space, and an empty token or one holding
+whitespace, `"` or `\` is written as a JSON string. A stdin secret shows as its bare flag only, because its bytes
+never enter argv (C-118). A refused value is absent, as `Argv` never stores one, and rendering never throws.
+Operands appear verbatim. A log line for a call is `GlobalOptions.toString() + " " + args.toString()`.
+`Ocx.toString()` is no log line: like Rust's `Debug`, it shows `withEnv` values verbatim and redacts only
+`withSecretEnv` values and secret public names (design 6.6). No SDK code parses a rendering.
+
+**C-133 Shared client.** One `Ocx` serves concurrent calls from any number of threads, each call with its own
+process, and every copy of a client lineage reports one `Handshake` once the first fetch is stored. No generated or
+template code reads `System.in` or writes `System.out` or `System.err`.
+
 ## Scenarios
 
 | ID | Given | When | Then | Contracts | Test |
@@ -490,7 +552,7 @@ heuristic: an advisory grep reports `MessageDigest` and `HexFormat` in `OUT`, an
 | S-115 | an object with a key twice | it is parsed | `JsonException` names the key | C-111 | `JsonReaderTest.duplicateKeyIsRefused` |
 | S-116 | a required field set to `null` | it is decoded | `JsonException`; on an optional, unset | C-112 | `JsonReaderTest.nullOnRequiredIsAnError` |
 | S-117 | a base `LockArgs` | `withPull(true)` is called on it | a new object; the base is unchanged | C-113 | `ArgsTest.settersReturnACopy` |
-| S-118 | every command | reflection reads `Ocx` | one `Args` method each; overload iff no required argument | C-113 | `ApiShapeTest.everyCommandTakesItsArgs` |
+| S-118 | every command | reflection reads `Ocx` | one `Args` method each; overload iff no required argument; a `(Args, Stdio)` overload returning `Streamed` iff passthrough | C-113, C-128 | `ApiShapeTest.everyCommandTakesItsArgs` |
 | S-119 | `synthetic_report_then_fail`, exit 88 | `toOutcome(Roots.UPDATE_REPORT)` runs | a failed outcome carrying the report | C-114 | `ConformanceTest.decodeCorpus` |
 | S-120 | `synthetic_schema_version_mismatch` | decoded by root and by `toOutcome` | both throw `OcxContractMismatchException` | C-114 | `ConformanceTest.decodeCorpus` |
 | S-121 | a fake child answering an old `version` | any command is called | refusal; only the handshake process ran | C-115 | `FakeChildTest.versionRefusalSpawnsOnlyTheHandshake` |
@@ -507,17 +569,27 @@ heuristic: an advisory grep reports `MessageDigest` and `HexFormat` in `OUT`, an
 | S-132 | the generated tree, and a Kotlin consumer with the jar on the classpath | `ocx exec -- task verify` compiles both | green with no generated-code suppression; `val d: ErrorDetail = body.detail` and `Secret.of(null)` do not compile; a safe call on a non-null getter fails `-Werror` | C-125 | `KotlinNullnessFixture.nullnessHoldsOnTheClasspath` |
 | S-133 | each argument kind of a fixture `Args` | `push` and `finish` run | the token order and forms of C-126; each refusal reason; the first refusal wins; nothing spawns | C-126 | `ArgvTest.grammarAndRefusals` |
 | S-134 | a Unix parent JVM holding a non-UTF-8 variable | a command runs on the `env` fake mode | the child reads the variable's original bytes | C-116 | `FakeChildTest.inheritedBytesReachTheChild` |
-| S-135 | the `daemon` fake mode | the child exits while its grandchild holds stdout | `OcxSpawnException` within `max(grace, 1 s)` plus slack; the grandchild is dead | C-120 | `FakeChildTest.heldPipeKillsTheSnapshot` |
+| S-135 | the `daemon` fake mode | the child exits 0 while its grandchild holds stdout, on a buffered and on a stream call | `OcxSpawnException` within `max(grace, 1 s)` plus slack; the grandchild is dead | C-120, C-130 | `FakeChildTest.heldPipeKillsTheSnapshot` |
 | S-136 | `OUT` | the advisory WRAP grep runs | `MessageDigest` and `HexFormat` absent; a hit is reported, never blocking | C-127 | `task lint:wrap` |
+| S-137 | the embedded contract | the Java backend emits `Ocx.java` | a stream overload for exactly the seven passthrough commands; `isPassthrough` holds for each | C-128, C-130 | `java_stream_overloads_exist_exactly_for_passthrough` |
+| S-138 | the `chunks` fake mode (ASCII `a` bytes, never held), `maxStdout` 1 KiB | `exec(args, stdio)` runs | the first chunk reaches the caller before the child exits; 4 MiB per stream arrive whole; no cap; the stderr handler runs only for `version` | C-128 | `FakeChildTest.streamForwardsWhileTheChildRuns` |
+| S-139 | the `stdin` fake mode | a stream call with a caller stdin, one without, one with a secret and a stdin | the caller bytes echo back; end of file at once; refused, no command process, at most the handshake ran | C-128 | `FakeChildTest.streamStdinReachesTheChild` |
+| S-140 | the `error-document` fake mode, and the `tool` fake mode as `json`, `ndjson` and `text` | exit equal to `exit_code`, exit unequal; a 70 KiB object with exit 3; two NDJSON lines, then a wait for a marker; plain text, then a wait for a marker | `OcxFailedException` and nothing forwarded; `Streamed` and every byte forwarded; the object forwarded whole; both lines and the text reach the caller before the process exits | C-129 | `FakeChildTest.streamHeadSeparatesOcxFromTool` |
+| S-141 | a caller stdout that blocks forever, before exit (`chunks`) and after exit (`tool json`, exit 0, so the pump blocks writing the released head); then a stdout that counts writes beside a stderr that throws | the token cancels, an interrupt, the deadline passes, or `write` throws | cancelled or timed out within grace plus 1 s, before and after exit; `OcxSpawnException` with the caller's cause; tree dead; no write starts after return | C-130 | `FakeChildTest.streamSurvivesABlockedOrFailingCallerStream`, `FakeChildTest.noCallerIoStartsAfterReturn` |
+| S-142 | the `version` fake mode with an old contract, then with no `contract` key | any command is called | subject, expected and found; found and `0.7.0`; equal after serialization | C-131 | `FakeChildTest.refusalsCarryTheirData` |
+| S-143 | a fixture `Args` per argument kind, one with an operand, one with a refused value | `toString()` runs | equals the `finish` token list joined, `--` before the operand, JSON-quoted where needed; a bare secret flag; the refused value absent; no exception | C-132 | `ArgvTest.renderingMatchesTheTokens` |
+| S-144 | every emitted file | its text is scanned | no `System.in`, `System.out` or `System.err` | C-133 | `java_templates_never_touch_the_standard_streams` |
+| S-145 | 16 threads sharing one `Ocx` over the `sleep` fake mode | each runs a buffered and a stream call | every call succeeds with its own exit; all see one `Handshake` | C-133 | `FakeChildTest.oneClientServesManyThreads` |
+| S-146 | byte sequences: whitespace then `{`, braces and `\"` inside strings, nested arrays, an object then a newline, an object then `{`, `[` first, 65,537 held bytes | the head scanner reads them one byte at a time | held, held, held, held, released at the second `{`, released at `[`, released at the bound | C-129 | `PumpTest.headScannerReleasesOnlyWhenTheShapeBreaks` |
 
 ## Validation
 
 - [ ] R1: in `../ocx`, the policy move lands first; `cargo test -p ocx_sdkgen` shows S-104 green with no golden change.
 - [ ] R2: a local generator build writes `ocx-sdk/src/generated/java`; `ocx exec -- task verify` here passes
-  S-108 to S-129 and S-132 to S-136 before the `ocx` pull request is marked ready. The same change replaces the
+  S-108 to S-129, S-132 to S-136, S-138 to S-143, S-145 and S-146 before the `ocx` pull request is marked ready. The same change replaces the
   single-export assertion of T1's `ModuleDescriptorTest` (plan C-013) with `ModuleExportsTest`.
-- [ ] R3: the `ocx` pull request `feat(sdkgen): generate the Java SDK from the contract` merges with S-101 to S-107
-  and S-130 green, `MINIMUM_OCX` raised to `0.7.0` in its own commit, and `TEST_TARGET_MAP.toml` raised.
+- [ ] R3: the `ocx` pull request `feat(sdkgen): generate the Java SDK from the contract` merges with S-101 to S-107,
+  S-130, S-137 and S-144 green, `MINIMUM_OCX` raised to `0.7.0` in its own commit, and `TEST_TARGET_MAP.toml` raised.
 - [ ] R4: the canary `ghcr.io/ocx-sh/ocx/sdkgen` that follows the merge is bound by digest in `ocx.toml`; `task sdkgen:check`
   regenerates byte-identically and joins `check` (SDK-GEN-01).
 - [ ] R5: `task sdkgen:corpus-check` byte-compares the vendored corpus with `SDKGEN_CORPUS` and writes `PROVENANCE`.
@@ -542,3 +614,5 @@ heuristic: an advisory grep reports `MessageDigest` and `HexFormat` in `OUT`, an
 |---|---|---|
 | 2026-12-18 | architect run | Initial draft, synthesised from the caller, generator and runtime proposals |
 | 2026-12-18 | architect run | Applied the design review: JSON divergences named, H2 in Risks, package-scoped `@NullMarked`, byte-faithful child environment, argv and WRAP contracts, `MINIMUM_OCX` 0.7.0; accepted |
+| 2026-12-18 | architect run | Amended for ADR 0003's library requirements L-1 to L-15: stream overload, held head and stream lifetime (C-128 to C-130), refusal data (C-131), log rendering (C-132), shared client (C-133); S-137 to S-145 |
+| 2026-12-18 | architect run | Amendment review fixes: only pumps touch caller streams, and the post-exit loop keeps the token, interrupt and deadline checks; post-exit caller writes are back-pressure, pipe-read time is bounded; per-pump write gate; head released after the first object; rendering through `Argv.tokens()`; log line without `Ocx.toString()`; stdin closed by its pump only; fixture modes pinned; S-146 |
