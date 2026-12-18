@@ -36,11 +36,6 @@ apiCompatExcludes {
     excludes.addAll("sh.ocx.gradle.internal.*", "sh.ocx.gradle.OcxService#internalState()")
 }
 
-// The Javadoc, in the site and in the published javadoc jar, leaves the internal package out: it is no API.
-tasks.javadoc {
-    exclude("sh/ocx/gradle/internal/**")
-}
-
 // The API data leaves the internal package out of its pages; its sources stay in the run so the symbols resolve.
 tasks.named<Javadoc>("apiData") {
     (options as StandardJavadocDocletOptions).addStringOption("-exclude-package", "sh.ocx.gradle.internal")

@@ -63,25 +63,29 @@ class ChainTest {
     @ParameterizedTest
     @ValueSource(strings = {KTS, GROOVY})
     void aLockEditForAnotherToolMissesEveryProjectLauncher(String fixture) {
-        FixtureProject project = CacheTest.prettyProject(fixture);
-        BuildResult stored = FunctionalSupport.build(project.dir(), "pretty", "prettyAdHoc", CACHE);
+        FixtureProject project = chainProject(fixture);
+        BuildResult stored =
+                FunctionalSupport.build(project.dir(), "chained", "prettyAdHoc", CACHE);
         FunctionalSupport.assertExecuted(stored, PRETTY);
         FunctionalSupport.assertExecuted(stored, AD_HOC);
+        FunctionalSupport.assertExecuted(stored, CHAINED);
         String lock = project.read("ocx.lock");
         String entry =
                 "\"darwin/arm64\" = \"sha256:5e4da091444fa604c41b9fb44b956fcdcc37a5f94b8a52c8240a8c3b0c1d7597\"";
         assertTrue(lock.contains(entry), "the fixture lock holds the task entry the edit changes");
         String edited = lock.replace(entry, entry.replace("5e4da091", "5e4da092"));
 
-        FixtureProject other = CacheTest.prettyProject(fixture);
+        FixtureProject other = chainProject(fixture);
         CacheTest.shareCache(project, other);
         other.write("ocx.lock", edited);
-        BuildResult miss = FunctionalSupport.build(other.dir(), "pretty", CACHE);
+        BuildResult miss = FunctionalSupport.build(other.dir(), "chained", CACHE);
         FunctionalSupport.assertExecuted(miss, PRETTY);
+        FunctionalSupport.assertExecuted(miss, CHAINED);
 
         project.write("ocx.lock", edited);
-        BuildResult rerun = FunctionalSupport.build(project.dir(), "pretty", "prettyAdHoc");
+        BuildResult rerun = FunctionalSupport.build(project.dir(), "chained", "prettyAdHoc");
         FunctionalSupport.assertExecuted(rerun, PRETTY);
+        FunctionalSupport.assertExecuted(rerun, CHAINED);
         FunctionalSupport.assertUpToDate(rerun, AD_HOC);
     }
 
