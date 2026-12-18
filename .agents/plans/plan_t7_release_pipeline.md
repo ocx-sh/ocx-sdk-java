@@ -273,12 +273,12 @@ The contract wave runs first. P1, P2, P3 and P5 are disjoint script and workflow
 
 | Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
 |----------|-------|----------------|------|------------|-------|--------|
-| P1 | Covers C-508, C-509, C-510, C-511, C-512, C-513, S-505, S-506, S-507, S-508, S-509, S-517 | `scripts/central_bundle.py`, `scripts/tests/test_central_bundle.py` | 1 | — | | pending |
-| P2 | Covers C-514, S-511, S-512, S-513 | `scripts/central_upload.py`, `scripts/tests/test_central_upload.py`, `scripts/tests/fake_portal.py` | 1 | — | | pending |
-| P3 | Covers C-515, C-516, S-502, S-516, S-519 | `scripts/version_gate.py`, `scripts/tests/test_version_gate.py`, `scripts/tests/test_release_hooks.py` | 1 | — | | pending |
-| P4 | Covers C-517, C-518, S-504, S-510, S-514, S-521, S-522 | `scripts/release_build.py`, `scripts/repro_check.py`, `scripts/tests/test_release_build.py`, `scripts/tests/test_repro_check.py` | 2 | P1 | hard | pending |
-| P5 | Covers C-519, C-520, S-501, S-503, S-515 | `.github/workflows/release.yml`, `RELEASING.md`, `scripts/tests/test_release_workflow.py` | 1 | — | | pending |
-| P6 | Covers C-501, C-502, C-503, C-504, C-505, C-506, C-507, C-521, C-522, C-523, C-524, C-525, S-501, S-504, S-518, S-520 | `taskfile.yml`, `taskfiles/release.taskfile.yml`, `taskfiles/docs.taskfile.yml`, `scripts/gate_proof.py`, `scripts/tests/test_gate_proof.py`, `scripts/tests/test_task_surface.py`, `scripts/tests/test_agents_md.py`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `agentic/rules/java-library.md`, `grimoire.lock`, `.claude/rules/java-library.md`, `.opencode/rules/java-library.md`, `.github/CODEOWNERS`, `scripts/tests/test_codeowners.py`, `.agents/plans/t7_release_evidence.md` | 3 | P1, P2, P3, P4, P5 | | pending |
+| P1 | Covers C-508, C-509, C-510, C-511, C-512, C-513, S-505, S-506, S-507, S-508, S-509, S-517 | `scripts/central_bundle.py`, `scripts/tests/test_central_bundle.py` | 1 | — | | merged |
+| P2 | Covers C-514, S-511, S-512, S-513 | `scripts/central_upload.py`, `scripts/tests/test_central_upload.py`, `scripts/tests/fake_portal.py` | 1 | — | | merged |
+| P3 | Covers C-515, C-516, S-502, S-516, S-519 | `scripts/version_gate.py`, `scripts/tests/test_version_gate.py`, `scripts/tests/test_release_hooks.py` | 1 | — | | merged |
+| P4 | Covers C-517, C-518, S-504, S-510, S-514, S-521, S-522 | `scripts/release_build.py`, `scripts/repro_check.py`, `scripts/tests/test_release_build.py`, `scripts/tests/test_repro_check.py` | 2 | P1 | hard | merged |
+| P5 | Covers C-519, C-520, S-501, S-503, S-515 | `.github/workflows/release.yml`, `RELEASING.md`, `scripts/tests/test_release_workflow.py` | 1 | — | | merged |
+| P6 | Covers C-501, C-502, C-503, C-504, C-505, C-506, C-507, C-521, C-522, C-523, C-524, C-525, S-501, S-504, S-518, S-520 | `taskfile.yml`, `taskfiles/release.taskfile.yml`, `taskfiles/docs.taskfile.yml`, `scripts/gate_proof.py`, `scripts/tests/test_gate_proof.py`, `scripts/tests/test_task_surface.py`, `scripts/tests/test_agents_md.py`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `agentic/rules/java-library.md`, `grimoire.lock`, `.claude/rules/java-library.md`, `.opencode/rules/java-library.md`, `.github/CODEOWNERS`, `scripts/tests/test_codeowners.py`, `.agents/plans/t7_release_evidence.md` | 3 | P1, P2, P3, P4, P5 | | merged |
 
 The contract wave builds C-501 to C-507 and C-525; P6 re-verifies them in its integration steps, which is why they sit in P6's Scope. `S-501` and `S-504` also appear in P6 because P6 runs the end-to-end dry run and the orchestrator dispatches the workflow.
 
