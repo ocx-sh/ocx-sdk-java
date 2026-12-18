@@ -57,6 +57,7 @@ tasks:
       - task: lint:err
       - task: plugin:matrix-check
       - task: plugin:check-publication
+      - task: release:check-bundle
 
   ci:test:
     desc: Tests (JUnit XML goes to target/reports/junit/)
@@ -87,5 +88,6 @@ tasks:
       - task: gradle:test-deep
       - task: test:integration
       - task: plugin:functional-deep
+      - task: release:dry-run
       # A tool of another group goes through `ocx exec -g <group>`; the deep job installs only default,test.
       - task: gates:prove
