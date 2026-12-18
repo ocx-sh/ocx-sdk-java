@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -124,8 +125,16 @@ class EnvironmentTest {
         FunctionalSupport.runner(project.dir(), daemon, List.of("shWithPath")).build();
         String childPath = project.read("build/sh-with-path.txt");
         assertTrue(
-                childPath.endsWith(DAEMON_PATH),
+                childPath.endsWith(File.pathSeparator + DAEMON_PATH),
                 "the child PATH '" + childPath + "' does not end with the daemon PATH");
+        String installPath =
+                childPath.substring(0, childPath.length() - DAEMON_PATH.length() - 1);
+        assertTrue(
+                installPath.startsWith(home.toRealPath().toString())
+                        && installPath.endsWith(File.separator + "bin"),
+                "the child PATH '"
+                        + childPath
+                        + "' does not put <install>/bin of the package before the daemon PATH");
 
         BuildResult refused =
                 FunctionalSupport.runner(project.dir(), daemon, List.of("pathThroughEnvironment"))
