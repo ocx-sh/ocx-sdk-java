@@ -1,6 +1,8 @@
 package sh.ocx.gradle.capture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -31,6 +33,8 @@ import sh.ocx.sdk.json.JsonValue;
 @Timeout(1800)
 class EnvironmentReportTest {
     private static final String NONE = "<none>";
+    private static final String STORED = "Configuration cache entry stored.";
+    private static final String REUSED = "Reusing configuration cache.";
     private static final String ROW = "ROW|";
     private static final String BINARIES = "BINARIES|";
 
@@ -38,22 +42,13 @@ class EnvironmentReportTest {
 
     @Test
     void rowsAreVerbatim() throws IOException {
-        FixtureProject project = FixtureProject.create("kts-basic");
-        String script = project.read("build.gradle.kts");
-        // Keep the header (the plugin, the extension and the launchers) and replace the tasks.
-        String header = script.substring(0, script.indexOf("tasks.register"));
-        project.write("build.gradle.kts", header + PRINT_ENV);
+        FixtureProject project = printEnvProject();
 
         // The report is wired into the task, so Gradle reads it at execution time.
         BuildResult built =
                 FunctionalSupport.build(project.dir(), "printEnv", "--configuration-cache");
 
-        List<String> printed = new ArrayList<>();
-        for (String line : (Iterable<String>) built.getOutput().lines()::iterator) {
-            if (line.startsWith(ROW) || line.startsWith(BINARIES)) {
-                printed.add(line.stripTrailing());
-            }
-        }
+        List<String> printed = printedRows(built);
         List<String> expected = oracle(project.dir());
         assertTrue(
                 expected.stream().filter(line -> line.startsWith(ROW)).count() >= 2,
@@ -74,6 +69,73 @@ class EnvironmentReportTest {
                 assertEquals(6, line.split("\\|", -1).length, line);
             }
         }
+    }
+
+    @Test
+    void anUnchangedReportKeepsTheEntryAndAChangedOneDropsIt() throws IOException {
+        FixtureProject project = printEnvProject();
+        // A report that the build reads at configuration time is stored in the entry, and Gradle
+        // compares it with a fresh one when it loads the entry.
+        project.write("build.gradle.kts", project.read("build.gradle.kts") + READ_AT_CONFIGURATION);
+
+        BuildResult first =
+                FunctionalSupport.build(project.dir(), "printEnv", "--configuration-cache");
+        assertTrue(first.getOutput().contains(STORED), first.getOutput());
+        assertTrue(first.getOutput().contains("FIXTURE_MARK=plugin-fixture"), first.getOutput());
+        List<String> rows = printedRows(first);
+        assertEquals(oracle(project.dir()), rows, first.getOutput());
+
+        BuildResult second =
+                FunctionalSupport.build(project.dir(), "printEnv", "--configuration-cache");
+        assertTrue(second.getOutput().contains(REUSED), second.getOutput());
+        assertFalse(second.getOutput().contains(CONFIGURED), second.getOutput());
+        assertEquals(rows, printedRows(second), second.getOutput());
+
+        // An edit of the [env] table of ocx.toml changes one row: the entry is dropped and the
+        // new row is the one the build reads.
+        String edited = project.read("ocx.toml").replace("plugin-fixture", "plugin-edited");
+        assertNotEquals(project.read("ocx.toml"), edited, "the edit changed nothing");
+        project.write("ocx.toml", edited);
+        BuildResult third =
+                FunctionalSupport.build(project.dir(), "printEnv", "--configuration-cache");
+        assertFalse(third.getOutput().contains(REUSED), third.getOutput());
+        assertTrue(third.getOutput().contains(STORED), third.getOutput());
+        assertTrue(third.getOutput().contains("FIXTURE_MARK=plugin-edited"), third.getOutput());
+        List<String> changed = printedRows(third);
+        assertEquals(oracle(project.dir()), changed, third.getOutput());
+
+        BuildResult fourth =
+                FunctionalSupport.build(project.dir(), "printEnv", "--configuration-cache");
+        assertTrue(fourth.getOutput().contains(REUSED), fourth.getOutput());
+        assertEquals(changed, printedRows(fourth), fourth.getOutput());
+    }
+
+    private static final String CONFIGURED = "CONFIGURED|";
+
+    private static final String READ_AT_CONFIGURATION =
+            """
+
+            val configured = report.get().entries.map { it.key + "=" + it.value }
+            println("CONFIGURED|" + configured)
+            """;
+
+    private static FixtureProject printEnvProject() {
+        FixtureProject project = FixtureProject.create("kts-basic");
+        String script = project.read("build.gradle.kts");
+        // Keep the header (the plugin, the extension and the launchers) and replace the tasks.
+        String header = script.substring(0, script.indexOf("tasks.register"));
+        project.write("build.gradle.kts", header + PRINT_ENV);
+        return project;
+    }
+
+    private static List<String> printedRows(BuildResult built) {
+        List<String> printed = new ArrayList<>();
+        for (String line : (Iterable<String>) built.getOutput().lines()::iterator) {
+            if (line.startsWith(ROW) || line.startsWith(BINARIES)) {
+                printed.add(line.stripTrailing());
+            }
+        }
+        return printed;
     }
 
     private static final String PRINT_ENV =
