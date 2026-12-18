@@ -321,6 +321,38 @@ class Errors(unittest.TestCase):
         tmp, root = tree(page=page.replace("is not on the PATH of the tool", "is gone"))
         self.assertIn("DOC-ERR-03: entry plugin:command_not_found", run(root)[1])
 
+    def test_a_malformed_marker_is_reported_per_form(self):
+        forms = [
+            '<!-- error: plugin:Guard  "x" -->',
+            "<!-- error: plugin:Guard 'x' -->",
+            '<!-- error: plugin:Guard "a\\"b" -->',
+            "<!-- error: other:Guard -->",
+            "<!-- error: plugin:Guard",
+        ]
+        for form in forms:
+            with self.subTest(form=form):
+                tmp, root = needle_tree(extra_page="\n" + form + "\n\nx\n")
+                self.assertIn("DOC-ERR-01: malformed error marker", run(root)[1])
+
+    def test_a_setup_call_binds_the_shared_prefix_and_every_argument(self):
+        src = (
+            "package sh.ocx.gradle.internal;\nclass Runner {\n"
+            "    static X setup(Throwable c, String d, String what, String hint) {\n"
+            '        return new X("Could not run " + d + ": " + what + ".\\n" + hint, c);\n'
+            "    }\n"
+            "    static X f() {\n"
+            '        return setup(null, d, "it is broken", "Check the path " + p + ", then retry.");\n'
+            "    }\n}\n")
+        page = '\n<!-- error: plugin:Runner "is broken" -->\n\nCould not run <d>: it is broken.\nCheck the path <p>, then retry.\n'
+        def build(text):
+            return tree(page=PAGE + "\n## Runner" + page, extra={"ocx-gradle-plugin/src/main/java/sh/ocx/gradle/internal/Runner.java": text})
+
+        tmp, root = build(src)
+        self.assertEqual(run(root), (0, ""))
+        for old, new in (("Check the path ", "Verify the path "), ("Could not run ", "Did not run ")):
+            tmp, root = build(src.replace(old, new))
+            self.assertIn("DOC-ERR-03", run(root)[1])
+
     def test_the_repository_sources_are_readable(self):
         known = doc_errors.maintained(doc_errors.ROOT)
         self.assertGreater(len(known), 20)
