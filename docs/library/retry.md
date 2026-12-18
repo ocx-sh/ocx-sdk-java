@@ -15,24 +15,14 @@ call](errors.md).
 
 `RetryPolicy.defaults()` retries a failed call up to three attempts in total,
 with a growing wait between attempts. The example wraps the same failing call
-and counts how often it ran.
+and counts how often it ran. Each fence starts at the counter. Above it, `ocx`
+is `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
+`Ocx.discover()`.
 
 ### Retry in Java
 
 ```java-run
 // doc: errors-retry-java
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-import sh.ocx.sdk.Ocx;
-import sh.ocx.sdk.OcxFailedException;
-import sh.ocx.sdk.PackageInstallArgs;
-import sh.ocx.sdk.PublicEnv;
-import sh.ocx.sdk.retry.RetryPolicy;
-import sh.ocx.sdk.session.Session;
-
-public class ErrorsRetry {
-    public static void main(String[] args) {
-        Ocx ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover());
         AtomicInteger runs = new AtomicInteger();
         try {
             RetryPolicy.defaults().call(() -> {
@@ -42,24 +32,12 @@ public class ErrorsRetry {
         } catch (OcxFailedException failure) {
             System.out.println("ran " + runs.get() + " time, retryable " + failure.isRetryable());
         }
-    }
-}
 ```
 
 ### Retry in Kotlin
 
 ```kotlin-run
 // doc: errors-retry-kotlin
-import java.util.concurrent.atomic.AtomicInteger
-import sh.ocx.sdk.Ocx
-import sh.ocx.sdk.OcxFailedException
-import sh.ocx.sdk.PackageInstallArgs
-import sh.ocx.sdk.PublicEnv
-import sh.ocx.sdk.retry.RetryPolicy
-import sh.ocx.sdk.session.Session
-
-fun main() {
-    val ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover())
     val runs = AtomicInteger()
     try {
         RetryPolicy.defaults().call {
@@ -69,22 +47,12 @@ fun main() {
     } catch (failure: OcxFailedException) {
         println("ran ${runs.get()} time, retryable ${failure.isRetryable}")
     }
-}
 ```
 
 ### Retry in Groovy
 
 ```groovy-run
 // doc: errors-retry-groovy
-import java.util.concurrent.atomic.AtomicInteger
-import sh.ocx.sdk.Ocx
-import sh.ocx.sdk.OcxFailedException
-import sh.ocx.sdk.PackageInstallArgs
-import sh.ocx.sdk.PublicEnv
-import sh.ocx.sdk.retry.RetryPolicy
-import sh.ocx.sdk.session.Session
-
-def ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, '1').applyTo(Ocx.discover())
 def runs = new AtomicInteger()
 try {
     RetryPolicy.defaults().call {

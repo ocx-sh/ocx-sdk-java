@@ -44,7 +44,7 @@ export default defineConfig({
         },
         {
           label: 'Plugin guides',
-          items: ['plugin/tools', 'plugin/exec-task', 'plugin/custom-task', 'plugin/configuration-time'],
+          items: ['plugin/tools', 'plugin/exec-task', 'plugin/custom-task', 'plugin/java-task', 'plugin/worker', 'plugin/configuration-time'],
         },
         { label: 'Integration', items: ['ci/reproducible-builds', 'ci/offline-and-mirrors'] },
         { label: 'Concepts', items: ['concepts/layers', 'concepts/plugin-cache'] },

@@ -1,5 +1,4 @@
 // doc: errors-call-groovy
-// doc-begin
 import sh.ocx.sdk.Ocx
 import sh.ocx.sdk.OcxFailedException
 import sh.ocx.sdk.PackageInstallArgs
@@ -8,6 +7,7 @@ import sh.ocx.sdk.session.Session
 import sh.ocx.sdk.types.ExitCode
 
 def ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, '1').applyTo(Ocx.discover())
+// doc-begin
 try {
     ocx.packageInstall(new PackageInstallArgs(['ocx.sh/no/such:1.0.0']))
 } catch (OcxFailedException failure) {

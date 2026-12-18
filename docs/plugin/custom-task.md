@@ -90,75 +90,15 @@ tasks.register('formatJson', FormatJson) {
 ```
 <!-- markdownlint-enable MD013 -->
 
-Java, for a task class in `build-logic` or a plugin:
-
-<!-- markdownlint-disable MD013 -->
-```java-run
-// doc: custom-task.java
-import sh.ocx.gradle.OcxLauncher;
-import sh.ocx.gradle.OcxService;
-
-@CacheableTask
-public abstract class FormatJson extends DefaultTask {
-    @Nested
-    public abstract Property<OcxLauncher> getTool();
-
-    @ServiceReference(OcxService.NAME)
-    public abstract Property<OcxService> getOcxService();
-
-    @InputFile
-    @PathSensitive(PathSensitivity.RELATIVE)
-    public abstract RegularFileProperty getSource();
-
-    @OutputFile
-    public abstract RegularFileProperty getTarget();
-
-    @TaskAction
-    void format() throws IOException {
-        try (OutputStream out = Files.newOutputStream(getTarget().get().getAsFile().toPath())) {
-            getOcxService()
-                    .get()
-                    .exec(
-                            getTool().get(),
-                            spec -> {
-                                spec.args("-S", ".", getSource().get().getAsFile().getPath());
-                                spec.setStandardOutput(out);
-                            });
-        }
-    }
-}
-```
-<!-- markdownlint-enable MD013 -->
+For the same task class in Java, as it sits in `build-logic` or a plugin, see
+[Write the tool task in Java](java-task.md).
 
 `OcxService.exec` throws `OcxToolException` when the tool exits with a non-zero
 value, and `OcxCommandException` when `ocx` itself fails. Set `ignoreExitValue`
 on the spec to tolerate a non-zero exit value.
 
-## Run the tool from a worker
-
-A worker runs the tool off the task thread. Pass the service and the launcher as
-worker parameters, and submit the action with `noIsolation()`. A worker with
-classpath or process isolation runs in another class loader or process. The
-service and launcher of the build do not reach it.
-
-```java-run
-// doc: worker.java
-public interface FormatParams extends WorkParameters {
-    Property<OcxService> getOcxService();
-    Property<OcxLauncher> getTool();
-    RegularFileProperty getSource();
-    RegularFileProperty getTarget();
-}
-// in the task action:
-workerExecutor.noIsolation().submit(FormatAction.class, p -> {
-    p.getOcxService().set(getOcxService()); p.getTool().set(getTool());
-    p.getSource().set(getSource()); p.getTarget().set(getTarget());
-});
-```
-
-The first part declares the parameters. The second part is the body of the task
-action. The worker action reads the two parameters and calls `exec`, as the task
-above does.
+To run the tool from a worker, see [Run a tool from a Gradle
+worker](worker.md).
 
 ## Cancel a build
 

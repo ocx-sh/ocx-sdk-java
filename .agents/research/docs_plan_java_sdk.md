@@ -334,7 +334,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/plugin/custom-task.md
+    action: write                 # docs/plugin/custom-task.md and docs/plugin/java-task.md and docs/plugin/worker.md (split 2026-12-18, D3)
   - id: UC-10
     task: "read a tool's output or environment while the build is configured"
     source: entry-point
@@ -471,7 +471,7 @@ README, which stays a `readme` page and routes to the landing page.
 | UC-06 stream and cancel | docs/library/stream-and-cancel.md | write |
 | UC-07 declare tools | docs/plugin/tools.md | write |
 | UC-08 cacheable tool task | docs/plugin/exec-task.md | write |
-| UC-09 custom task and worker | docs/plugin/custom-task.md | write |
+| UC-09 custom task and worker | docs/plugin/custom-task.md, docs/plugin/java-task.md, docs/plugin/worker.md | write |
 | UC-10 configuration time | docs/plugin/configuration-time.md | write |
 | UC-11 reproducible CI | docs/ci/reproducible-builds.md | write |
 | UC-12 proxy, mirror, offline | docs/ci/offline-and-mirrors.md | write |
@@ -503,6 +503,8 @@ Prose words come from `strip_prose.py`. Every page below `docs/` is new; the tre
 | docs/plugin/tools.md | 0 | how-to | nav label Plugin guides | everyday | UC-07 |
 | docs/plugin/exec-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-08 |
 | docs/plugin/custom-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
+| docs/plugin/java-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
+| docs/plugin/worker.md | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
 | docs/plugin/configuration-time.md | 0 | how-to | nav label Plugin guides | everyday | UC-10 |
 | docs/ci/reproducible-builds.md | 0 | how-to | nav label Integration | integration | UC-11 |
 | docs/ci/offline-and-mirrors.md | 0 | how-to | nav label Integration | integration | UC-12 |
@@ -553,6 +555,8 @@ ia_plan:
         - {path: docs/plugin/tools.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-07]}
         - {path: docs/plugin/exec-task.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-08]}
         - {path: docs/plugin/custom-task.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
+        - {path: docs/plugin/java-task.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
+        - {path: docs/plugin/worker.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
         - {path: docs/plugin/configuration-time.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-10]}
     - label: "Integration"
       tier: integration
@@ -579,7 +583,7 @@ ia_plan:
   deletes: []
 ```
 
-Nav depth is two levels (group, page), under the three-level cap. Ten of the 25 pages sit in the two guide
+Nav depth is two levels (group, page), under the three-level cap. Twelve of the 27 pages sit in the two guide
 groups, which is under the grouping floor per group. The first-steps group and the everyday groups are different
 top-level groups.
 

@@ -1,5 +1,4 @@
 // doc: errors-call-java
-// doc-begin
 import java.util.List;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.OcxFailedException;
@@ -11,6 +10,7 @@ import sh.ocx.sdk.types.ExitCode;
 public class ErrorsCall {
     public static void main(String[] args) {
         Ocx ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover());
+// doc-begin
         try {
             ocx.packageInstall(new PackageInstallArgs(List.of("ocx.sh/no/such:1.0.0")));
         } catch (OcxFailedException failure) {
@@ -25,6 +25,6 @@ public class ErrorsCall {
             String category = failure.getCategory().getValue();
             System.out.println("category " + category + ", retryable " + failure.isRetryable());
         }
+// doc-end
     }
 }
-// doc-end

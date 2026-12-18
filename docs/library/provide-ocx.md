@@ -116,33 +116,9 @@ try {
 }
 ```
 
-### Download in Kotlin
-
-```kotlin-no-run
-val cache = Path.of("build", "ocx-cache").toAbsolutePath()
-try {
-    val found = Provision.download(ProvisionOptions.defaults().withCacheDir(cache))
-    println(found.path)
-} catch (e: OcxProvisionException) {
-    if (e.kind == OcxProvisionException.Kind.CHECKSUM_MISMATCH) {
-        println("the archive is corrupt")
-    }
-}
-```
-
-### Download in Groovy
-
-```groovy-no-run
-def cache = Path.of('build', 'ocx-cache').toAbsolutePath()
-try {
-    def found = Provision.download(ProvisionOptions.defaults().withCacheDir(cache))
-    println found.path
-} catch (OcxProvisionException e) {
-    if (e.kind == OcxProvisionException.Kind.CHECKSUM_MISMATCH) {
-        println 'the archive is corrupt'
-    }
-}
-```
+Kotlin and Groovy call the same `Provision.download` and the same
+`ProvisionOptions` setters, and they read `found.path` and `e.kind` as
+properties.
 
 <!-- /doc-norun -->
 

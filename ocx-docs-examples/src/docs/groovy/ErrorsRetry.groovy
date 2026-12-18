@@ -1,5 +1,4 @@
 // doc: errors-retry-groovy
-// doc-begin
 import java.util.concurrent.atomic.AtomicInteger
 import sh.ocx.sdk.Ocx
 import sh.ocx.sdk.OcxFailedException
@@ -9,6 +8,7 @@ import sh.ocx.sdk.retry.RetryPolicy
 import sh.ocx.sdk.session.Session
 
 def ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, '1').applyTo(Ocx.discover())
+// doc-begin
 def runs = new AtomicInteger()
 try {
     RetryPolicy.defaults().call {

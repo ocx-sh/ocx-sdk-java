@@ -14,23 +14,14 @@ safe to repeat](retry.md).
 
 The example runs `packageInstall` for a package that cannot exist, with
 `OCX_OFFLINE` set. It catches the exception and branches on `getExitCode()`
-against the `ExitCode` constants.
+against the `ExitCode` constants. Each fence starts at the call. Above it,
+`ocx` is `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
+`Ocx.discover()`.
 
 ### Branch in Java
 
 ```java-run
 // doc: errors-call-java
-import java.util.List;
-import sh.ocx.sdk.Ocx;
-import sh.ocx.sdk.OcxFailedException;
-import sh.ocx.sdk.PackageInstallArgs;
-import sh.ocx.sdk.PublicEnv;
-import sh.ocx.sdk.session.Session;
-import sh.ocx.sdk.types.ExitCode;
-
-public class ErrorsCall {
-    public static void main(String[] args) {
-        Ocx ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover());
         try {
             ocx.packageInstall(new PackageInstallArgs(List.of("ocx.sh/no/such:1.0.0")));
         } catch (OcxFailedException failure) {
@@ -45,23 +36,12 @@ public class ErrorsCall {
             String category = failure.getCategory().getValue();
             System.out.println("category " + category + ", retryable " + failure.isRetryable());
         }
-    }
-}
 ```
 
 ### Branch in Kotlin
 
 ```kotlin-run
 // doc: errors-call-kotlin
-import sh.ocx.sdk.Ocx
-import sh.ocx.sdk.OcxFailedException
-import sh.ocx.sdk.PackageInstallArgs
-import sh.ocx.sdk.PublicEnv
-import sh.ocx.sdk.session.Session
-import sh.ocx.sdk.types.ExitCode
-
-fun main() {
-    val ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover())
     try {
         ocx.packageInstall(PackageInstallArgs(listOf("ocx.sh/no/such:1.0.0")))
     } catch (failure: OcxFailedException) {
@@ -75,21 +55,12 @@ fun main() {
         }
         println("category " + failure.category.value + ", retryable " + failure.isRetryable)
     }
-}
 ```
 
 ### Branch in Groovy
 
 ```groovy-run
 // doc: errors-call-groovy
-import sh.ocx.sdk.Ocx
-import sh.ocx.sdk.OcxFailedException
-import sh.ocx.sdk.PackageInstallArgs
-import sh.ocx.sdk.PublicEnv
-import sh.ocx.sdk.session.Session
-import sh.ocx.sdk.types.ExitCode
-
-def ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, '1').applyTo(Ocx.discover())
 try {
     ocx.packageInstall(new PackageInstallArgs(['ocx.sh/no/such:1.0.0']))
 } catch (OcxFailedException failure) {

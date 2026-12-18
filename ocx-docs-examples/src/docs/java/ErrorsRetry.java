@@ -1,5 +1,4 @@
 // doc: errors-retry-java
-// doc-begin
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import sh.ocx.sdk.Ocx;
@@ -12,6 +11,7 @@ import sh.ocx.sdk.session.Session;
 public class ErrorsRetry {
     public static void main(String[] args) {
         Ocx ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover());
+// doc-begin
         AtomicInteger runs = new AtomicInteger();
         try {
             RetryPolicy.defaults().call(() -> {
@@ -21,6 +21,6 @@ public class ErrorsRetry {
         } catch (OcxFailedException failure) {
             System.out.println("ran " + runs.get() + " time, retryable " + failure.isRetryable());
         }
+// doc-end
     }
 }
-// doc-end

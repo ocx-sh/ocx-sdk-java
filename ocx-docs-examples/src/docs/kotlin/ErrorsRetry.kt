@@ -1,5 +1,4 @@
 // doc: errors-retry-kotlin
-// doc-begin
 import java.util.concurrent.atomic.AtomicInteger
 import sh.ocx.sdk.Ocx
 import sh.ocx.sdk.OcxFailedException
@@ -10,6 +9,7 @@ import sh.ocx.sdk.session.Session
 
 fun main() {
     val ocx = Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").applyTo(Ocx.discover())
+// doc-begin
     val runs = AtomicInteger()
     try {
         RetryPolicy.defaults().call {
@@ -19,5 +19,5 @@ fun main() {
     } catch (failure: OcxFailedException) {
         println("ran ${runs.get()} time, retryable ${failure.isRetryable}")
     }
-}
 // doc-end
+}
