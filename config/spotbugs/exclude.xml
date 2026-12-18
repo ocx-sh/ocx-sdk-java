@@ -9,4 +9,35 @@
         <Method name="getCause"/>
         <Bug pattern="EI_EXPOSE_REP"/>
     </Match>
+    <!-- Reason: design 3.3 draws the full-jitter delay from ThreadLocalRandom. The value spreads retry wake-ups and
+         guards nothing; JAVA-SEC-07 binds tokens, keys and nonces, not jitter, so a SecureRandom adds cost and no
+         protection. -->
+    <Match>
+        <Class name="sh.ocx.sdk.retry.RetryPolicy"/>
+        <Bug pattern="PREDICTABLE_RANDOM"/>
+    </Match>
+    <!-- Reason: design 7.2 and 8.1 require the extracted ocx binary to be rwxr-xr-x. It must be executable; group and
+         others get no write bit, and the mode is set on that one file only. -->
+    <Match>
+        <Class name="sh.ocx.sdk.provision.TarGzMember"/>
+        <Bug pattern="OVERLY_PERMISSIVE_FILE_PERMISSION"/>
+    </Match>
+    <!-- Reason: design 6 and 8.1 seal the extracted ocx binary as rwxr-xr-x inside the owner-only staging directory.
+         The binary must be executable; group and others get no write bit, and the mode is set on that one file only. -->
+    <Match>
+        <Class name="sh.ocx.sdk.provision.Installer"/>
+        <Bug pattern="OVERLY_PERMISSIVE_FILE_PERMISSION"/>
+    </Match>
+    <!-- Reason: design 9.1 and 9.6 fold a URL scheme, a proxy host, a bypass-list entry or a hex digest name with
+         equalsIgnoreCase or toLowerCase(Locale.ROOT). The value is compared with an ASCII literal or with another
+         folded value and is never a security decision on a user-visible string; a normalization step would change the
+         match and not harden it. -->
+    <Match>
+        <Or>
+            <Class name="~sh\.ocx\.sdk\.provision\.ProxyChoice(\$.*)?"/>
+            <Class name="sh.ocx.sdk.provision.Transport"/>
+            <Class name="sh.ocx.sdk.provision.Manifest"/>
+        </Or>
+        <Bug pattern="IMPROPER_UNICODE"/>
+    </Match>
 </FindBugsFilter>
