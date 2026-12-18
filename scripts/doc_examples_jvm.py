@@ -10,7 +10,7 @@ Modes, each over the pages named on the command line (scoped: page to source onl
 
   --keys      DOC-EX-01 and DOC-EX-02: the keys the fences cite and the keys the example files and the plugin snippet
               index declare are one set. A plugin key is `<index key>.<language>`.
-  --verbatim  DOC-EX-07: a run fence equals its source (the lines between `// doc-begin` and `// doc-end` of an example
+  --verbatim  DOC-EX-07: a run fence, or a `-no-run` fence bound by its marker reason, equals its source (the lines between `// doc-begin` and `// doc-end` of an example
               file, or the whole snippet file), trailing whitespace and a final newline aside.
   --tests     every example key is a `DocExample.run("<key>"` literal under the example tests, and every index key is
               spliced by a fixture or read by a functional test.
@@ -184,10 +184,8 @@ def mode_keys(pages, all_fences, src, base, root, scoped) -> list[str]:
 
 def mode_verbatim(all_fences, src, root) -> list[str]:
     out = []
-    for f in all_fences:
-        if not (f.key and f.runs):
-            continue
-        path = src.examples.get(f.key) or src.snippets.get(f.key)
+    for key, f in cited(all_fences):  # a `-no-run` fence bound by its marker reason counts too
+        path = src.examples.get(key) or src.snippets.get(key)
         if path is None or not path.is_file():
             continue  # --keys names a key with no source
         shown = norm([b for n, b in enumerate(f.body) if n != f.key_at])
@@ -197,7 +195,7 @@ def mode_verbatim(all_fences, src, root) -> list[str]:
         n = next((i for i in range(max(len(shown), len(wanted))) if (shown[i] if i < len(shown) else None) != (wanted[i] if i < len(wanted) else None)), 0)
         got = shown[n] if n < len(shown) else "<end of fence>"
         want = wanted[n] if n < len(wanted) else "<end of source>"
-        out.append(f"{rel(root, f.page)}:{f.line}: DOC-EX-07: fence {f.key} differs from {rel(root, path)} at line {n + 1}: page '{got}' source '{want}'")
+        out.append(f"{rel(root, f.page)}:{f.line}: DOC-EX-07: fence {key} differs from {rel(root, path)} at line {n + 1}: page '{got}' source '{want}'")
     return out
 
 

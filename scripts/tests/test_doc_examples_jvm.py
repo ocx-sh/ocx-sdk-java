@@ -124,6 +124,16 @@ class Verbatim(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("fence apply.kotlin differs from ocx-gradle-plugin/src/functionalTest/snippets/kotlin/apply.kts", out)
 
+    def test_a_no_run_fence_bound_by_its_marker_reason_is_compared_too(self):
+        page = PAGE.split("```kotlin-run")[0] + "<!-- doc-norun: apply.kotlin: no test runs it -->\n```kotlin-no-run\nplugins { id(\"sh.ocx\") }\n```\n<!-- /doc-norun -->\n"
+        tmp, root = tree(page=page)
+        self.assertEqual(run(root, "--verbatim")[0], 0)
+        tmp, root = tree(page=page.replace('"sh.ocx"', '"sh.ocy"'))
+        code, out, _ = run(root, "--verbatim")
+        self.assertEqual(code, 1)
+        self.assertIn("fence apply.kotlin differs from", out)
+        self.assertIn("sh.ocy", out)
+
     def test_a_shorter_fence_is_reported_at_the_end(self):
         tmp, root = tree(page=PAGE.replace("class A {}\n", ""))
         code, out, _ = run(root, "--verbatim")
