@@ -1,0 +1,15 @@
+//@snippet apply
+
+// A tool whose stdout is the content of out.txt and whose stderr differs on every run.
+def capture = ocx.capture {
+    launcher = ocx.launcherFor('jq')
+    args = ['-n', '-r',
+            '--rawfile', 'out', layout.projectDirectory.file('out.txt').asFile.absolutePath,
+            '$out, (now | tostring | debug | empty)']
+}
+
+// The Gradle property capture.part chooses the part the build reads.
+def part = providers.gradleProperty('capture.part').orElse('stdout').get()
+def text = part == 'stderr' ? capture.standardError.asText : capture.standardOutput.asText
+version = text.map { it.trim() }.get()
+println "captured=$version"

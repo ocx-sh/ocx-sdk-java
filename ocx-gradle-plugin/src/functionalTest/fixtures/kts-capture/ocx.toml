@@ -1,0 +1,14 @@
+# The tools of the fixture build, pinned to the image-index digests of the repository ocx.lock so the build needs the
+# warm plugin store and no tag lookup. `jq` sits in two groups so the project mode of the snippets (group codegen)
+# and the default group both resolve; `task` is the second tool, in group extra.
+[tools]
+jq = "ocx.sh/jqlang/jq:1.8.2@sha256:c295300441831e002c0ba54df8e6126cdd4064c63be2464bdc6b68d0012beec6"
+
+[group.codegen.tools]
+jq = "ocx.sh/jqlang/jq:1.8.2@sha256:c295300441831e002c0ba54df8e6126cdd4064c63be2464bdc6b68d0012beec6"
+
+[group.extra.tools]
+task = "ocx.sh/go-task/task:3.53.1@sha256:732d0ca425495fd2c0a6ad19f20b34754005f3f257d00ab8977b8f14b8ad3001"
+
+[env]
+FIXTURE_MARK = "plugin-fixture"
