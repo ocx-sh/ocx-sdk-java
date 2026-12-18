@@ -21,28 +21,26 @@ The result has `standardOutput`, `standardError` and `result`. Each of the two
 streams has `asText` and `asBytes`.
 
 <!-- markdownlint-disable MD013 -->
-<!-- doc-norun: capture.kotlin: no fixture or test uses it yet -->
-```kotlin-no-run
-val protocVersion = ocx.capture {
-    launcher = ocx.launcherFor("protoc")
-    args("--version")
+```kotlin-run
+// doc: capture.kotlin
+val jqVersion = ocx.capture {
+    launcher = ocx.launcherFor("jq")
+    args = listOf("--version")
 }.standardOutput.asText.map { it.trim() }
 
-version = protocVersion.get()          // read at configuration: runs protoc on every build
+version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
-<!-- /doc-norun -->
 <!-- markdownlint-enable MD013 -->
 
-<!-- doc-norun: capture.groovy: no fixture or test uses it yet -->
-```groovy-no-run
-def protocVersion = ocx.capture {
-    launcher = ocx.launcherFor('protoc')
-    args '--version'
+```groovy-run
+// doc: capture.groovy
+def jqVersion = ocx.capture {
+    launcher = ocx.launcherFor('jq')
+    args = ['--version']
 }.standardOutput.asText.map { it.trim() }
 
-version = protocVersion.get()
+version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
-<!-- /doc-norun -->
 
 Each captured value is a fingerprinted provider. Gradle stores the value in the
 configuration cache entry, and each part has its own fingerprint. A change in a
@@ -65,25 +63,23 @@ standard error that the build reads makes a new entry when it differs.
 `OcxEnvironment`. The report has `entries`, `binaries` and `entrypoints`. An
 entry has `key`, `value`, `kind`, `separator` and `package`.
 
-<!-- doc-norun: environment.kotlin: no fixture or test uses it yet -->
-```kotlin-no-run
-val nodeEnv = ocx.environment(ocx.launcherFor("node"))
-tasks.register("printNodeBinaries") {
-    val names = nodeEnv.map { it.binaries }
+```kotlin-run
+// doc: environment.kotlin
+val jqEnv = ocx.environment(ocx.launcherFor("jq"))
+tasks.register("printBinaries") {
+    val names = jqEnv.map { it.binaries }
     doLast { println(names.get()) }    // wired, not read at configuration
 }
 ```
-<!-- /doc-norun -->
 
-<!-- doc-norun: environment.groovy: no fixture or test uses it yet -->
-```groovy-no-run
-def nodeEnv = ocx.environment(ocx.launcherFor('node'))
-tasks.register('printNodeBinaries') {
-    def names = nodeEnv.map { it.binaries }
-    doLast { println names.get() }
+```groovy-run
+// doc: environment.groovy
+def jqEnv = ocx.environment(ocx.launcherFor('jq'))
+tasks.register('printBinaries') {
+    def names = jqEnv.map { it.binaries }
+    doLast { println names.get() }     // wired, not read at configuration
 }
 ```
-<!-- /doc-norun -->
 
 The provider is wired, not read. Nothing runs when Gradle configures the build.
 The report is read when a task action calls `get()`.

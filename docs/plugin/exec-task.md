@@ -76,24 +76,22 @@ gives the same bytes on every host. `jq` run on JSON text is such a tool. A tool
 that prints its own platform, or a path, is not.
 
 <!-- markdownlint-disable MD013 -->
-<!-- doc-norun: host-independent.kotlin: no fixture splices it yet -->
-```kotlin-no-run
+```kotlin-run
+// doc: host-independent.kotlin
 val jq = ocx.launcherFor {
     bindings = listOf("jq")
     hostIndependent = true                // Linux entries then serve Windows: only when the bytes match
 }
 ```
-<!-- /doc-norun -->
 <!-- markdownlint-enable MD013 -->
 
-<!-- doc-norun: host-independent.groovy: no fixture splices it yet -->
-```groovy-no-run
+```groovy-run
+// doc: host-independent.groovy
 def jq = ocx.launcherFor {
     bindings = ['jq']
     hostIndependent = true
 }
 ```
-<!-- /doc-norun -->
 
 The extension has the same property. Set it once to apply to every launcher of
 the build. The default is `false`.

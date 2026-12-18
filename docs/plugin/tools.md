@@ -63,12 +63,13 @@ Two Gradle properties choose the binary. Put them in `gradle.properties` or pass
 them with `-P`.
 
 <!-- markdownlint-disable MD013 -->
-<!-- doc-norun: binary-properties.properties: no fixture splices it yet -->
-```properties-no-run
-sh.ocx.binary=/opt/ocx/bin/ocx   # optional; else OCX_BINARY_PIN, else PATH
-sh.ocx.download=true             # optional; allow ocxProvision and the service to download ocx
+```properties-run
+# doc: binary-properties.properties
+# Optional: the ocx binary to run; else OCX_BINARY_PIN, else PATH.
+sh.ocx.binary=/opt/ocx/bin/ocx
+# Optional: allow ocxProvision and the service to download ocx.
+sh.ocx.download=true
 ```
-<!-- /doc-norun -->
 <!-- markdownlint-enable MD013 -->
 
 The plugin adopts a binary in this order: `sh.ocx.binary`, then
@@ -85,33 +86,31 @@ passes to `ocx` unparsed. A value that is a provider is read when the launcher
 is read.
 
 <!-- markdownlint-disable MD013 -->
-<!-- doc-norun: session.kotlin: no fixture splices it yet -->
-```kotlin-no-run
+```kotlin-run
+// doc: session.kotlin
 import sh.ocx.sdk.PublicEnv
 
 ocx {
     session {
         put(PublicEnv.OCX_MIRRORS, providers.environmentVariable("CORP_OCX_MIRRORS"))
-        put(PublicEnv.OCX_PATCHES, "patches/ocx-patches.toml")
+        put(PublicEnv.OCX_PATCHES, """{"registry": "patches.example.com/rules"}""")
     }
 }
 ```
-<!-- /doc-norun -->
 <!-- markdownlint-enable MD013 -->
 
 <!-- markdownlint-disable MD013 -->
-<!-- doc-norun: session.groovy: no fixture splices it yet -->
-```groovy-no-run
+```groovy-run
+// doc: session.groovy
 import sh.ocx.sdk.PublicEnv
 
 ocx {
     session {
         put(PublicEnv.OCX_MIRRORS, providers.environmentVariable('CORP_OCX_MIRRORS'))
-        put(PublicEnv.OCX_PATCHES, 'patches/ocx-patches.toml')
+        put(PublicEnv.OCX_PATCHES, '{"registry": "patches.example.com/rules"}')
     }
 }
 ```
-<!-- /doc-norun -->
 <!-- markdownlint-enable MD013 -->
 
 The plugin refuses two kinds of name in the session and throws an error when you
