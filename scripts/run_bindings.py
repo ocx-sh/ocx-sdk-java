@@ -11,7 +11,8 @@ Each run resolves the binding's binary with `task test:binary` and starts
 For an accepted binding the binary's directory also leads PATH and OCX_BINARY_PIN names the binary:
 `ocx exec -- task ...` runs under an outer ocx that pins itself, and the SDK reads the pin before PATH.
 No registry is needed. Every run writes the same Gradle results directory, so it is emptied before a run and its
-JUnit files are collected into target/reports/junit/<binding>/ right after it, also after a failure; only the realBinaryTest files are collected.
+JUnit files are collected right after it, also after a failure, into target/reports/junit/ocx-sdk-realBinaryTest-<binding>.xml (flat: CI reads only target/reports/junit/*.xml);
+only the realBinaryTest files are collected.
 Exit 0 when every run passed, 1 otherwise, and 1 when the plan lacks an accept row or a refuse row (SDK-VER-01).
 """
 from __future__ import annotations
@@ -55,8 +56,9 @@ def collect_run(collect: Callable[[list[str]], int], root: Path, binding: str) -
     """Collect only the results of the run that just ended: a staged copy keeps the other test tasks' files out."""
     with tempfile.TemporaryDirectory() as stage:
         if (root / RESULTS).is_dir():
-            shutil.copytree(root / RESULTS, Path(stage) / RESULTS)
-        return collect([stage, str(root / "target" / "reports" / "junit" / binding)])
+            # The folder name becomes the task name in junit_collect, so each binding gets its own flat file.
+            shutil.copytree(root / RESULTS, Path(stage) / RESULTS.parent / f"{RESULTS.name}-{binding}")
+        return collect([stage, str(root / "target" / "reports" / "junit")])
 
 
 def main(
