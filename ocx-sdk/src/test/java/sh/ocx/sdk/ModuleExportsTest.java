@@ -82,6 +82,9 @@ class ModuleExportsTest {
             assertTrue(
                     Files.isRegularFile(info.resolve("package-info.java")),
                     name + " has no package-info.java");
+            assertTrue(
+                    Files.readString(info.resolve("package-info.java")).contains("NullMarked"),
+                    name + " package-info.java lacks @NullMarked");
         }
     }
 }
