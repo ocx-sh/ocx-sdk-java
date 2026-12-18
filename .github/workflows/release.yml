@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the tag check needs every tag
       - name: Setup
-        uses: ocx-sh/conventions/.github/actions/setup@438174bc35bbbf030cf15eb8663a3e5e90559f8c # v0.3.8
+        uses: ocx-sh/conventions/.github/actions/setup@9e298cb83d6a2044131c0b1c11622c6bd44933eb # v0
         with:
           groups: default,lint,test,docs # `task release:verify` runs the lint, test and docs jobs of verify-basic in one job
       - name: Check the version and the tag
