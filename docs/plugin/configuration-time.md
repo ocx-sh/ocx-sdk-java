@@ -17,6 +17,9 @@ depends on the output.
 `launcher` and the `args`. It also takes `executable`, `environment`,
 `passEnvironment` and `ignoreExitValue`.
 
+The tool runs in the project directory, wherever Gradle started, so a relative
+path in `args` resolves there.
+
 The result has `standardOutput`, `standardError` and `result`. Each of the two
 streams has `asText` and `asBytes`.
 

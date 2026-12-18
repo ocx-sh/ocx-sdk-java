@@ -162,6 +162,13 @@ part of the key, so the key stays relocatable. It is a serialized field, so the 
 `OcxServiceState.exec` seeds the spec's working directory from it. `DefaultExecSpec` has no default of its own: a
 spec without a working directory throws an `IllegalStateException` that names `workingDir`, and the daemon's
 `user.dir` is never used. `OcxExec` keeps its own convention, the project directory of the task.
+`ExecRunner.buffered`, which `ocx.capture` and `CaptureValueSource` use, runs the child in the same directory, so a
+relative file argument of a capture resolves against the project directory wherever Gradle started. The launcher is a
+parameter of the value source, so the directory is part of the parameters and of the configuration cache entry, which
+already holds absolute paths. The directory stays out of the build
+cache key and the task inputs. The other children are `ocx` calls that name the project file by an absolute
+`--project` and take no relative argument (`EnvironmentValueSource`, `OcxServiceState.environment`, the lifecycle
+tasks, the provision task), so the directory of the daemon does not reach them.
 
 `getHost()` is the raw `os.name` and `os.arch` through `providers.systemProperty`, with no mapping to an `ocx`
 platform (SDK-WRAP-01). The lock lists one digest per platform and the host runs its own leaf, so equal lock bytes

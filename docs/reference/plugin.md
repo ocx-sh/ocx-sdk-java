@@ -42,7 +42,8 @@ Methods:
 - `capture(Action)`: runs a tool at configuration time and returns an
   `OcxCapture`. The block is an `OcxCaptureSpec` with `launcher`
   (required), `executable`, `args`, `environment`, `passEnvironment` and
-  `ignoreExitValue`.
+  `ignoreExitValue`. The tool runs in the project directory, wherever Gradle
+  started.
 - `environment(Provider)`: reads the report of `ocx env --pinned` at
   configuration time. It returns a provider of an `OcxEnvironment`.
 - `session(Action)`: configures the session.
