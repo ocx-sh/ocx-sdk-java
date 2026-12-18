@@ -253,6 +253,12 @@ class DryRunTest(CheckCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.key_homes: list[Path] = []
+        # The real repro_check.py would copy this worktree and build it; the stage is tested with a stand-in.
+        self.fake_repro = self.tmp / "fake_repro.py"
+        self.fake_repro.write_text("import json, os, sys\nopen(os.environ['FAKE_LOG'] + '.repro', 'w').write(json.dumps(sys.argv[1:]))\nsys.exit(int(os.environ.get('FAKE_REPRO_EXIT', '0')))\n")
+        repro = mock.patch.object(rb, "REPRO_CHECK", self.fake_repro)
+        repro.start()
+        self.addCleanup(repro.stop)
 
     def fake_key(self, home: Path) -> tuple[str, str] | None:
         self.key_homes.append(home)
@@ -272,7 +278,7 @@ class DryRunTest(CheckCase):
                 "release dry run: pack ok",
                 "release dry run: check ok",
                 "release dry run: plugin portal ok",
-                "release dry run: reproducible skipped, pending P4.4",
+                "release dry run: reproducible ok",
                 PASSED,
             ],
         )
@@ -323,19 +329,18 @@ class DryRunTest(CheckCase):
         self.assertIn("release dry run FAILED at key", out)
         self.assertFalse(self.log.exists())
 
-    def test_the_reproducible_stage_runs_repro_check_against_staging_once_it_is_wired(self) -> None:
-        fake = self.tmp / "fake_repro.py"
-        fake.write_text("import json, os, sys\nopen(os.environ['FAKE_LOG'] + '.repro', 'w').write(json.dumps(sys.argv[1:]))\nsys.exit(int(os.environ.get('FAKE_REPRO_EXIT', '0')))\n")
-        with mock.patch.object(rb, "REPRO_PENDING", False), mock.patch.object(rb, "REPRO_CHECK", fake):
-            code, out = self.run_main("dry-run")
-            self.assertEqual(code, 0, out)
-            self.assertIn("release dry run: reproducible ok", out)
-            self.assertEqual(out.strip().splitlines()[-1], PASSED)
-            import json
+    def test_the_reproducible_stage_runs_repro_check_against_staging(self) -> None:
+        import json
 
-            args = json.loads(Path(f"{self.log}.repro").read_text())
-            self.assertEqual(args, ["--against", str(rb.staging_dir(self.root))])
-            code, out = self.run_main("dry-run", env={**self.env, "FAKE_REPRO_EXIT": "1"})
+        code, out = self.run_main("dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("release dry run: reproducible ok", out)
+        self.assertEqual(out.strip().splitlines()[-1], PASSED)
+        args = json.loads(Path(f"{self.log}.repro").read_text())
+        self.assertEqual(args, ["--against", str(rb.staging_dir(self.root))])
+
+    def test_a_failing_reproducible_stage_names_itself_and_never_passes(self) -> None:
+        code, out = self.run_main("dry-run", env={**self.env, "FAKE_REPRO_EXIT": "1"})
         self.assertEqual(code, 1)
         self.assertIn("release dry run FAILED at reproducible", out)
         self.assertNotIn("PASSED", out)

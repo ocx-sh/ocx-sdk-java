@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The release build drivers: unsigned check, signed bundle and the dry run (contract C-506; delivered by pipeline P4).
+"""The release build drivers: unsigned check, signed bundle and the dry run (contract C-506).
 
 Usage:
   release_build.py check
@@ -11,7 +11,6 @@ and no gpg (C-517). `bundle` reads the three signing properties from the environ
 checks it against the public half of the key. `dry-run` refuses when a signing, Central Portal or Plugin Portal secret is in the
 environment. It makes a throwaway key, runs it through `bundle`, checks the plugin Portal metadata and compares a second build
 with `repro_check.py` (C-517, C-518). It sets `OCX_RELEASE_DRY_RUN=1` for every child, uploads nothing and ends with a PASSED line.
-The reproducibility stage is skipped with one line until `repro_check.py` lands (`REPRO_PENDING`).
 `publishPlugins --validate-only` is not run: it needs `GRADLE_PUBLISH_KEY`, which the dry run refuses to hold.
 Exit status: 0 clean, 1 findings, 2 usage.
 """
@@ -36,7 +35,6 @@ SIGNING_KEY, SIGNING_KEY_ID, SIGNING_KEY_PASSWORD = (f"{SIGNING_PREFIX}InMemoryK
 # The variable families a dry run refuses to run beside: a signing key, a Central Portal login and a Plugin Portal key.
 SECRET_PREFIXES = (SIGNING_PREFIX, "CENTRAL_PORTAL_", "GRADLE_PUBLISH_")
 REPRO_CHECK = SCRIPTS / "repro_check.py"
-REPRO_PENDING = True  # P4.4 removes the flag when repro_check.py is implemented
 PORTAL_TASK = ":ocx-gradle-plugin:verifyPortalMetadata"
 PASSED = "release dry run PASSED: validated locally, nothing was uploaded, nothing is published"
 VERSION_LINE = re.compile(r"^version=(\S+)\s*$", re.MULTILINE)
@@ -210,9 +208,7 @@ def dry_run(root: Path, base: Mapping[str, str] = os.environ) -> int:
     env = {k: v for k, v in child_env(base, dry_run=True).items() if not k.startswith(SIGNING_PREFIX)}
     if stage("plugin portal", gradle_command([PORTAL_TASK], root), env, root) != 0:
         return 1
-    if REPRO_PENDING:
-        print("release dry run: reproducible skipped, pending P4.4", flush=True)
-    elif stage("reproducible", [sys.executable, str(REPRO_CHECK), "--against", str(staging_dir(root))], env, root) != 0:
+    if stage("reproducible", [sys.executable, str(REPRO_CHECK), "--against", str(staging_dir(root))], env, root) != 0:
         return 1
     print(PASSED, flush=True)
     return 0
