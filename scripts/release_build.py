@@ -6,7 +6,7 @@ Usage:
   release_build.py bundle
   release_build.py dry-run
 
-`check` publishes unsigned to the staging repository and runs `central_bundle.py check --allow-unsigned`; it needs no key
+`check` publishes unsigned to the staging repository, packs it into a scratch zip and runs `central_bundle.py check --allow-unsigned` on the zip; it needs no key
 and no gpg (C-517). `bundle` reads the three signing properties from the environment, publishes signed, packs the bundle and
 checks it against the public half of the key. `dry-run` refuses when a signing, Central Portal or Plugin Portal secret is in the
 environment. It makes a throwaway key, runs it through `bundle`, checks the plugin Portal metadata and compares a second build
@@ -97,8 +97,13 @@ def check(root: Path) -> int:
     env = {k: v for k, v in child_env(os.environ, dry_run=False).items() if not k.startswith(SIGNING_PREFIX)}
     status = stage("publish", gradle_command(["publishToStaging"], root), env, root)
     if status == 0:
-        validate = [sys.executable, str(SCRIPTS / "central_bundle.py"), "check", str(staging_dir(root)), "--version", version, "--allow-unsigned"]
-        status = stage("check", validate, env, root)
+        # Gradle writes maven-metadata.xml into staging and a bundle never holds it, so the check reads the packed zip.
+        script = str(SCRIPTS / "central_bundle.py")
+        with tempfile.TemporaryDirectory(prefix="release-check-") as scratch:
+            zip_path = Path(scratch) / f"ocx-sdk-{version}-central-bundle.zip"
+            pack = [sys.executable, script, "pack", str(staging_dir(root)), "--version", version, "--out", str(zip_path)]
+            validate = [sys.executable, script, "check", str(zip_path), "--version", version, "--allow-unsigned"]
+            status = stage("pack", pack, env, root) or stage("check", validate, env, root)
     return 0 if status == 0 else 1
 
 

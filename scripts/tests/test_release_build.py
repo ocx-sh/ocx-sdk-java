@@ -68,6 +68,11 @@ class CheckTest(CheckCase):
         self.assertIn("release dry run: check ok", out)
         self.assertEqual([c["args"] for c in self.calls()], [["publishToStaging"]])
 
+    def test_gradle_metadata_files_in_staging_do_not_fail_the_check(self) -> None:
+        (self.fixture / "sh" / "ocx" / "ocx-sdk" / "maven-metadata.xml").write_text("<metadata/>")
+        code, out = self.run_main("check")
+        self.assertEqual(code, 0, out)
+
     def test_missing_url_fails_with_the_finding_lines(self) -> None:
         cf.strip_pom_element(cf.file_path(self.fixture, "ocx-sdk", VERSION, ".pom"), "url")
         code, out = self.run_main("check")
