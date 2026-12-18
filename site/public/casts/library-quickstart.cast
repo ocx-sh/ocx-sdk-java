@@ -1,0 +1,7 @@
+{"version":3,"term":{"cols":110,"rows":24},"timestamp":1797607141,"idle_time_limit":2.0,"command":"bash \"$DOCS_RECORDING\"","env":{"SHELL":"/bin/bash"}}
+[0.007, "o", "$ ls\r\n"]
+[0.001, "o", "StartLibrary.java  ocx-sdk.jar"]
+[0.000, "o", "\r\n"]
+[0.000, "o", "$ java -cp ocx-sdk.jar StartLibrary.java\r\n"]
+[1.055, "o", "ocx 0.7.0-canary+20261217191837\r\n"]
+[0.013, "x", "0"]
