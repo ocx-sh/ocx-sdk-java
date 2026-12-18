@@ -60,9 +60,18 @@ The key is relocatable.
 
 ## The configuration cache
 
-The launcher holds declared state only. It records no ambient `OCX_*` variable
-when the build is configured. The ambient values enter at execution time, as
-inputs of the task.
+The launcher holds declared state only. The ambient `OCX_*` environment is read
+when Gradle fingerprints a task, not when the build is configured. A change of a
+result setting runs the task again and keeps the configuration cache entry. A
+change of a transport or secret variable keeps both.
+
+`OCX_PATCH_SNAPSHOT` is the one variable the plugin reads while it builds the
+task graph, and only when the session holds no value for it. A change of it
+configures the build again.
+
+An ambient `OCX_*` name that the SDK does not list enters the key as a SHA-256
+hash of its value, never as text. A session value that is not a secret is
+stored in the configuration cache entry, so a credential never belongs in one.
 
 Two features read a tool while the build is configured: `capture` and
 `environment`. Each one is a Gradle value source. Gradle compares the new result

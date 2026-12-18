@@ -81,7 +81,9 @@ setting.
 ```
 
 Remove the setting. Put a secret in the environment of the Gradle daemon,
-where `ocx` reads it. See [Session](../reference/plugin.md#session).
+where `ocx` reads it. A session value is stored in the configuration cache
+entry, which is one more reason to keep a credential out of it. See
+[Session](../reference/plugin.md#session).
 
 A name that is no variable of `ocx`. The plugin throws an
 `IllegalArgumentException`. The message reads:
@@ -91,9 +93,11 @@ session variable '<name>' is not a name of the ocx environment manifest
 ```
 
 A refused environment name. A task sets a name that starts with `OCX_`, or
-sets `PATH` with `environment`. The plugin throws an
-`IllegalArgumentException`. `<where>` is `environment` or `passEnvironment`.
-The messages read:
+sets `PATH` with `environment`, or uses a name that is empty or holds `=`, `:`
+or a NUL character. On Windows, names are compared without regard to case.
+
+The plugin throws an `IllegalArgumentException`. `<where>` is `environment` or
+`passEnvironment`. The messages read:
 
 ```text
 <where> name '<name>' is refused: ocx owns every OCX_ name. Set it through
@@ -106,8 +110,13 @@ every package directory. Use passEnvironment("PATH") to append the daemon PATH
 after the composed one.
 ```
 
+```text
+<where> name '<name>' is refused: a name must not be empty or hold '=', ':' or
+a NUL, because it changes the meaning of the --env token.
+```
+
 Set an `OCX_` variable through `ocx.session`. Use `passEnvironment("PATH")` to
-append the daemon `PATH`.
+append the daemon `PATH`. Rename a name that is empty or holds `=`, `:` or NUL.
 
 ## Error: the tool finished with a non-zero exit value {#tool-exit}
 

@@ -65,6 +65,10 @@ passes to `ocx` unparsed.
 The plugin refuses a secret name and a name it sets itself. Both raise an
 `InvalidUserDataException`.
 
+Session values reach every `ocx` call of the build: the tool runs, the
+captures and the lifecycle tasks `ocxLock`, `ocxPull` and `ocxVerify`. A
+session value that is not a secret is stored in the configuration cache entry.
+
 ## The task OcxExec {#ocxexec}
 
 `OcxExec` runs a tool that `ocx` composes. It is the counterpart of the
@@ -90,7 +94,9 @@ Properties:
 
 The task refuses a name that starts with `OCX_` in `environment` and in
 `passEnvironment`. It also refuses `PATH` in `environment`. Use
-`passEnvironment("PATH")` to append the daemon `PATH`.
+`passEnvironment("PATH")` to append the daemon `PATH`. Both refuse a name that
+is empty or holds `=`, `:` or a NUL character. On Windows, names are compared
+without regard to case.
 
 ## The service OcxService {#service}
 
@@ -110,7 +116,8 @@ custom task or a worker reaches it with `@ServiceReference(OcxService.NAME)`.
 
 ## Lifecycle tasks {#tasks}
 
-The plugin registers four tasks in the root project:
+The plugin registers four tasks in the root project. They are in the task group
+`ocx`:
 
 - `ocxVerify`: runs `ocx lock --check`. It fails when `ocx.lock` does not
   match `ocx.toml`. It is up to date while both files are unchanged. When the
@@ -119,11 +126,14 @@ The plugin registers four tasks in the root project:
   `ocx.lock`.
 - `ocxPull`: installs the locked tools into the `ocx` store, for the groups
   of the extension.
-- `ocxProvision`: downloads the `ocx` binary into the plugin cache when none
-  is found and `sh.ocx.download` is true.
+- `ocxProvision`: downloads the `ocx` binary into the plugin cache when
+  `sh.ocx.download` is true. A downloaded binary that fails the acceptance
+  check is reported as a download problem that names `sh.ocx.download`.
 
 Every `OcxExec` task runs after `ocxLock` and `ocxPull` when they are in the
-build.
+build. `ocxLock`, `ocxPull` and `ocxVerify` pass the session values to `ocx`.
+The plugin logs the stderr of the commands `lock`, `pull` and `lock --check` at
+INFO level, so `gradle --info` shows it.
 
 ## Gradle properties {#properties}
 
@@ -149,4 +159,6 @@ The plugin cache is `caches/sh.ocx` in the Gradle user home.
   `launcherFor` with no binding, a `capture` with no launcher, or a session
   name that is a secret.
 - `IllegalArgumentException`: a name in `environment` or
-  `passEnvironment` is refused, or `sh.ocx.binary` is not an absolute path.
+  `passEnvironment` is refused (an `OCX_` name, `PATH` in `environment`, or an
+  empty name or one with `=`, `:` or NUL), or `sh.ocx.binary` is not an
+  absolute path.

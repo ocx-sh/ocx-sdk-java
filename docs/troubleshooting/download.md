@@ -251,5 +251,15 @@ The ocx download failed. Install ocx and set sh.ocx.binary, or fix the network
 and run ./gradlew ocxProvision again.
 ```
 
+A downloaded binary can fail the acceptance check, for example on its
+version or contract. The plugin then names `sh.ocx.download` and not
+`sh.ocx.binary`. The message reads:
+
+```text
+Could not run ocx tool '<tool>' for task '<task>': the ocx binary from
+sh.ocx.download cannot be used.
+Check the path <path>, or unset sh.ocx.download to let ocx be found elsewhere.
+```
+
 You can also install `ocx` and set `sh.ocx.binary`. See
 [Gradle properties](../reference/plugin.md#properties).

@@ -75,8 +75,12 @@ sh.ocx.download=true
 The plugin adopts a binary in this order: `sh.ocx.binary`, then
 `OCX_BINARY_PIN`, then `PATH`, then the cache of the plugin. The value of
 `sh.ocx.binary` must be an absolute path. With `sh.ocx.download` set to `true`,
-the task `ocxProvision` and the build service may download `ocx` when none is
-found. Without it, the plugin never downloads.
+the task `ocxProvision` downloads `ocx` into the plugin cache. A tool task
+never downloads: when it finds no binary, it fails and names `ocxProvision`.
+Without `sh.ocx.download`, the plugin never downloads.
+
+If a downloaded binary fails the acceptance check, the error names
+`sh.ocx.download`.
 
 ## Set session values
 
@@ -121,10 +125,15 @@ call `put`:
 - A name the plugin owns: `OCX_BINARY_PIN`, `OCX_PROJECT` and `OCX_NO_PROJECT`.
   The plugin sets them from the launcher.
 
+Session values reach every `ocx` call of the build. That includes the lifecycle
+tasks `ocxLock`, `ocxPull` and `ocxVerify`. A session value that is not a
+secret is stored in the configuration cache entry, so never put a credential in
+one.
+
 ## Apply the plugin in a multi-project build
 
 Apply the plugin with its version in the root project only. A subproject applies
 it by id, with no version. A version in a subproject fails configuration with a
 message that names the `plugins` line of the root project. The lifecycle tasks
 `ocxVerify`, `ocxLock`, `ocxPull` and `ocxProvision` exist in the root project
-only.
+only. They are in the task group `ocx`, so `gradle tasks` lists them.

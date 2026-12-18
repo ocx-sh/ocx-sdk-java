@@ -32,6 +32,7 @@ version = jqVersion.get()              // read at configuration: runs jq on ever
 ```
 <!-- markdownlint-enable MD013 -->
 
+<!-- markdownlint-disable MD013 -->
 ```groovy-run
 // doc: capture.groovy
 def jqVersion = ocx.capture {
@@ -41,6 +42,7 @@ def jqVersion = ocx.capture {
 
 version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
+<!-- markdownlint-enable MD013 -->
 
 Each captured value is a fingerprinted provider. Gradle stores the value in the
 configuration cache entry, and each part has its own fingerprint. A change in a
@@ -96,3 +98,20 @@ build reports no configuration cache problem.
 A change of `OCX_AUTH_*_TOKEN` keeps both the entry and the up-to-date state of
 a task. A task restored from the build cache after `clean` does not print the
 token.
+
+The plugin reads the ambient `OCX_*` environment when Gradle fingerprints a
+task. What a change does depends on the class of the variable:
+
+- A result setting, such as `OCX_PATCHES`, runs the task again and keeps the
+  configuration cache entry.
+- A transport setting, such as `OCX_MIRRORS`, and a secret keep both the entry
+  and the up-to-date state.
+- `OCX_PATCH_SNAPSHOT` is the exception. The plugin reads it while Gradle builds
+  the task graph, and only when the session holds no value for it. A change of
+  it, to a file with other content, configures the build again and runs the task
+  again. The same content keeps both.
+- A variable that starts with `OCX_` and that the SDK does not list enters the
+  key as a SHA-256 hash of its value, never as text.
+
+A session value that is not a secret is stored in the configuration cache entry.
+A credential never belongs in one.

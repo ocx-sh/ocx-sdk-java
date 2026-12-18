@@ -41,7 +41,10 @@ After the task runs, `executionResult` holds the result.
 
 `environment` refuses `PATH` and every name that starts with `OCX_`. `ocx`
 composes `PATH`, and the session sets the `OCX_*` values. See [Declare the tools
-a build uses](tools.md).
+a build uses](tools.md). Both `environment` and `passEnvironment` also refuse a
+name that is empty or holds `=`, `:` or a NUL character. On Windows, names are
+compared without regard to case, so `environment` refuses `Path` and `ocx_home`
+as well.
 
 ## Pass files as inputs
 
@@ -111,3 +114,8 @@ what only changes how `ocx` fetches.
 
 A change to any of these keeps the cache entry. The digests in `ocx.lock` decide
 which tool runs.
+
+A change to a result setting is different. The plugin reads the ambient `OCX_*`
+variables when Gradle fingerprints the task, so a new value of `OCX_PATCHES`
+runs the task again. The configuration cache entry stays. See [Read a tool's
+output while the build is configured](configuration-time.md#use-the-configuration-cache).
