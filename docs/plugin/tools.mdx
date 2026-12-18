@@ -1,14 +1,16 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Declare the tools a build uses
 
 This page shows how to declare tools by project file or by one pinned package.
 
 The plugin needs Gradle 8.14.9 or later and Java 17 or later. If the build does
 not apply the plugin yet, start with [Run a pinned tool from a Gradle
-build](../start/plugin.mdx). If the plugin fails to apply, see [The plugin does
-not apply](../troubleshooting/plugin-setup.md).
+build](../start/plugin.mdx). It holds the snippet for `ocx.launcherFor`.
 
 ## Choose a mode
 
@@ -20,19 +22,82 @@ not apply](../troubleshooting/plugin-setup.md).
 Both calls return a provider of a launcher. The launcher is the tool handle you
 pass to a task. No process starts while Gradle configures the build.
 
-## Declare tools in the project file
+## Declare tools in the project file {#project-file}
 
-Project mode reads `ocx.toml` from the settings directory. The lock file
-`ocx.lock` is always its sibling. The plugin composes the bindings you name.
+Project mode reads `ocx.toml` from the settings directory, with `ocx.lock` as
+its sibling. The plugin never walks up the directory tree and always passes the
+file to `ocx` as `--project`, so the working directory never changes the file.
+The `ocx` command line differs: it reads the nearest `ocx.toml` above the
+current directory.
 
-The extension property `groups` picks the groups of `ocx.toml`. It is empty by
-default, which means the default group. Set `projectFile` to use another file.
+The extension property `groups` picks the groups of `ocx.toml`. A group is a
+table of `ocx.toml` such as `[group.codegen.tools]`. An unset value selects the
+top-level `[tools]`, and a named group does not add them.
 
 `ocx.launcherFor("jq")` returns a launcher for one binding. The block form takes
-`bindings` and its own `groups`. A call with no binding fails with an error.
+`bindings` and its own `groups`.
 
-The snippet to copy is on [Run a pinned tool from a Gradle
-build](../start/plugin.mdx).
+### Read another project file
+
+`ocx { projectFile = ... }` points a project at another file. A subproject reads
+its own file only when it sets `projectFile`.
+
+The examples read the file `tools/ocx.toml` below the project directory. It
+holds one entry, `task = "ocx.sh/go-task/task:3.53.1"`, in its `[tools]` table.
+
+The first fence points the project at that file, the second one launcher.
+
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
+
+```kotlin-run
+// doc: project-file.kotlin
+ocx {
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file("tools/ocx.toml")
+}
+val runner = ocx.launcherFor("task")
+```
+
+```kotlin-run
+// doc: launcher-project-file.kotlin
+val jq = ocx.launcherFor("jq")            // reads ocx.toml of the settings directory
+val runner = ocx.launcherFor {
+    bindings = listOf("task")
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file("tools/ocx.toml")
+}
+```
+
+</TabItem>
+<TabItem label="Groovy">
+
+```groovy-run
+// doc: project-file.groovy
+ocx {
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file('tools/ocx.toml')
+}
+def runner = ocx.launcherFor('task')
+```
+
+```groovy-run
+// doc: launcher-project-file.groovy
+def jq = ocx.launcherFor('jq')            // reads ocx.toml of the settings directory
+def runner = ocx.launcherFor {
+    bindings = ['task']
+    // ocx.lock must sit beside this file
+    projectFile = layout.projectDirectory.file('tools/ocx.toml')
+}
+```
+
+</TabItem>
+</Tabs>
+
+The lock file must be named `ocx.lock` and sit beside the project file. The
+plugin never writes a lock, so each extra file needs its own `ocx lock` run. The
+lifecycle tasks `ocxLock`, `ocxPull` and `ocxVerify` handle only the file of the
+root extension.
 
 ## Pin one package
 
@@ -42,11 +107,17 @@ shape of the identifier in the call, before the provider exists.
 Replace `<64 hex>` with the digest of the package. A launcher from
 `launcherForPackage` has no binding, so set `executable` on `OcxExec`.
 
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
+
 ```kotlin-run
 // doc: adhoc.kotlin
 val shellcheck = ocx.launcherForPackage(
     "ocx.sh/koalaman/shellcheck:0.10.0@sha256:<64 hex>")
 ```
+
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: adhoc.groovy
@@ -54,32 +125,19 @@ def shellcheck = ocx.launcherForPackage(
     'ocx.sh/koalaman/shellcheck:0.10.0@sha256:<64 hex>')
 ```
 
-Pin an image-index digest only for a tool that is the same on every platform. An
-image-index digest serves every platform, and the registry may reclaim it after
-a republish. For a build that runs on more than one OS, use project mode.
+</TabItem>
+</Tabs>
+
+Pin an image-index digest only for a tool that is the same on every platform,
+because the registry may reclaim it after a republish. A build that runs on more
+than one OS uses project mode.
 
 ## Set where the ocx binary comes from
 
-Two Gradle properties choose the binary. Put them in `gradle.properties` or pass
-them with `-P`.
-
-```properties-run
-# doc: binary-properties.properties
-# Optional: the ocx binary to run; else OCX_BINARY_PIN, else PATH.
-sh.ocx.binary=/opt/ocx/bin/ocx
-# Optional: allow the task ocxProvision to download ocx.
-sh.ocx.download=true
-```
-
-The plugin adopts a binary in this order: `sh.ocx.binary`, then
-`OCX_BINARY_PIN`, then `PATH`, then the cache of the plugin. The value of
-`sh.ocx.binary` must be an absolute path. With `sh.ocx.download` set to `true`,
-the task `ocxProvision` downloads `ocx` into the plugin cache. A tool task
-never downloads: when it finds no binary, it fails and names `ocxProvision`.
-Without `sh.ocx.download`, the plugin never downloads.
-
-If a downloaded binary fails the acceptance check, the error names
-`sh.ocx.download`.
+Two Gradle properties choose the binary: `sh.ocx.binary` names one to run, and
+`sh.ocx.download` lets the task `ocxProvision` download one. The reference shows
+the [properties](../reference/plugin.md#properties) and lists [every setting
+that finds or downloads `ocx`](../reference/plugin.md#provision).
 
 ## Set session values
 
@@ -87,6 +145,9 @@ Session values are `OCX_*` variables that every `ocx` call of the build carries.
 You set them by generated name, so a misspelled name does not compile. The value
 passes to `ocx` unparsed. A value that is a provider is read when the launcher
 is read.
+
+<Tabs syncKey="lang">
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: session.kotlin
@@ -100,6 +161,9 @@ ocx {
 }
 ```
 
+</TabItem>
+<TabItem label="Groovy">
+
 ```groovy-run
 // doc: session.groovy
 import sh.ocx.sdk.PublicEnv
@@ -112,6 +176,9 @@ ocx {
 }
 ```
 
+</TabItem>
+</Tabs>
+
 The plugin refuses two kinds of name in the session and throws an error when you
 call `put`:
 
@@ -120,10 +187,9 @@ call `put`:
 - A name the plugin owns: `OCX_BINARY_PIN`, `OCX_PROJECT` and `OCX_NO_PROJECT`.
   The plugin sets them from the launcher.
 
-Session values reach every `ocx` call of the build. That includes the lifecycle
-tasks `ocxLock`, `ocxPull` and `ocxVerify`. A session value that is not a
-secret is stored in the configuration cache entry, so never put a credential in
-one.
+Session values reach every `ocx` call of the build, also `ocxLock`, `ocxPull`
+and `ocxVerify`. A session value that is not a secret is stored in the
+configuration cache entry, so never put a credential in one.
 
 ## Apply the plugin in a multi-project build
 
@@ -132,4 +198,4 @@ it by id, with no version. When two copies of the plugin load from different
 classpaths, configuration fails with a message that names the `plugins` line of
 the root project. The lifecycle tasks
 `ocxVerify`, `ocxLock`, `ocxPull` and `ocxProvision` exist in the root project
-only. They are in the task group `ocx`, so `gradle tasks` lists them.
+only.
