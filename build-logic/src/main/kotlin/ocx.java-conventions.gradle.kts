@@ -47,6 +47,9 @@ java {
         languageVersion = JavaLanguageVersion.of(25)
         vendor = JvmVendorSpec.ADOPTIUM
     }
+    // `options.release` alone leaves the published `org.gradle.jvm.version` at the toolchain's 25, so a Java 17 daemon
+    // could not resolve the artifact. The target compatibility sets the attribute to the bytecode floor.
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 // The one home of -Werror (JAVA-LINT-07): enumerated keys only, never -Xlint:all, no `deprecation`.

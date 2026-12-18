@@ -6,8 +6,8 @@ plugins {
     id("ocx.java-conventions")
     id("ocx.coverage-floor")
     id("ocx.api-compat")
+    id("ocx.test-repo")
     alias(libs.plugins.spotbugs)
-    `maven-publish`
 }
 
 dependencies {
@@ -170,11 +170,5 @@ fun registerBinaryTier(
 registerBinaryTier("provisionTest", "provision", listOf("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_REFUSED_BINARY"))
 registerBinaryTier("integrationTest", "integration", listOf("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_EXPECT", "OCX_SDK_TEST_CORE"))
 
-// C-168: one publication of the Java component under sh.ocx:ocx-sdk. Everything else about publishing is T7's.
-publishing {
-    publications {
-        create<MavenPublication>("sdk") {
-            from(components["java"])
-        }
-    }
-}
+// C-168: one publication of the Java component under sh.ocx:ocx-sdk. The convention `ocx.test-repo` registers it as
+// `mavenJava` and adds the file repository the plugin's functional tests read. Everything else about publishing is T7's.

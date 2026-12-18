@@ -1,0 +1,5 @@
+def nodeEnv = ocx.environment(ocx.launcherFor('node'))
+tasks.register('printNodeBinaries') {
+    def names = nodeEnv.map { it.binaries }
+    doLast { println names.get() }
+}

@@ -1,0 +1,4 @@
+def jq = ocx.launcherFor {
+    bindings = ['jq']
+    hostIndependent = true
+}

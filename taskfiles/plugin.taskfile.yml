@@ -1,0 +1,44 @@
+version: '3'
+
+# The functional tests of the Gradle plugin run once per row of ocx-gradle-plugin/gradle-matrix.json.
+# scripts/plugin_run.py owns the loop, the JUnit collection and the docker policy.
+tasks:
+  matrix-check:
+    desc: Fail unless the Gradle matrix is sound (JDK maxima, floor, current is the wrapper, rows)
+    cmds:
+      - "{{.PYTHON}} scripts/plugin_matrix.py check"
+      - "{{.PYTHON}} scripts/plugin_fixtures.py check"
+
+  matrix-refresh:
+    desc: Rewrite gradle-matrix.json from the Gradle version service and the compatibility pages (needs network)
+    cmds:
+      - "{{.PYTHON}} scripts/plugin_matrix.py refresh"
+
+  dists:
+    desc: Download the Gradle zips of one OS and tier into build/gradle-dists, sha256 checked (OS=linux TIER=basic)
+    vars:
+      OS: '{{.OS_NAME | default "linux"}}'
+      TIER: '{{.TIER | default "basic"}}'
+    cmds:
+      - "{{.PYTHON}} scripts/plugin_matrix.py fetch --os {{.OS}} --tier {{.TIER}}"
+
+  warm:
+    desc: Pull the jq and task packages of the fixtures into the plugin store, by the digests of ocx.lock
+    cmds:
+      - "{{.PYTHON}} scripts/plugin_fixtures.py warm"
+
+  functional:
+    desc: Basic tier of the plugin functional tests, one Gradle run per row (extra args after --, e.g. --rows current)
+    cmds:
+      - "{{.PYTHON}} scripts/plugin_run.py --tier basic {{.CLI_ARGS}}"
+
+  functional-deep:
+    desc: Deep tier of the plugin functional tests for the host OS, one Gradle run per row
+    cmds:
+      - "{{.PYTHON}} scripts/plugin_run.py --tier deep {{.CLI_ARGS}}"
+
+  check-publication:
+    desc: Check the published plugin metadata (JDK, markers, dependencies) against the plugin repository build
+    cmds:
+      - defer: "{{.PYTHON}} scripts/junit_collect.py"
+      - "{{.PYTHON}} scripts/gradle_run.py --legs 25 :ocx-gradle-plugin:publishPluginToTestRepo :ocx-gradle-plugin:checkPublication"

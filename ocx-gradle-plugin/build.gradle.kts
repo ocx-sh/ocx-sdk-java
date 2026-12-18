@@ -1,10 +1,27 @@
 plugins {
     `java-gradle-plugin`
     id("ocx.java-conventions")
+    id("ocx.api-compat")
+    id("ocx.test-repo")
+    id("ocx.plugin-functional")
 }
 
 dependencies {
+    // The library is the plugin's one runtime dependency, published beside it at the same version (GRADLE-DEP-01).
+    api(project(":ocx-sdk"))
     compileOnly(libs.jspecify)
+}
+
+// The one project dependency the gate allows, named here and nowhere else. The gate's task class lives in a
+// precompiled script plugin, which a build script cannot name, so the input is reached through the task's property.
+tasks.named("verifyNoRuntimeDependencies") {
+    @Suppress("UNCHECKED_CAST")
+    (property("allowedProjects") as SetProperty<String>).add(":ocx-sdk")
+}
+
+// The comparison skips the internal package and the one member that names an internal type; neither is API.
+apiCompatExcludes {
+    excludes.addAll("sh.ocx.gradle.internal.*", "sh.ocx.gradle.OcxService#internalState()")
 }
 
 gradlePlugin {
@@ -26,6 +43,13 @@ tasks.validatePlugins {
 
 tasks.named("lint") {
     dependsOn(tasks.validatePlugins)
+}
+
+// The functional-test classes compile and their classpath resolves under `check`, so the dependency lock run
+// (`gradle:lock`, which runs `check`) sees both configurations. The tests themselves run through `plugin:functional`.
+tasks.named("check") {
+    dependsOn(tasks.named("functionalTestClasses"))
+    dependsOn(sourceSets["functionalTest"].runtimeClasspath)
 }
 
 tasks.jar {

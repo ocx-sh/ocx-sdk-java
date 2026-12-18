@@ -13,9 +13,20 @@ plugins {
 // C-169: the API-diff gate (SDK-API-01). `apiCompat` is bound to `check` either way, and which task it is gets decided
 // here at configuration time: a plain task that says out loud it compared nothing while no release exists, or the
 // japicmp comparison against the baseline release. No `onlyIf` and no ignored failure hides the gate.
+// The key is `<project name>.api-baseline` and the coordinate `<group>:<project name>`, so every module that applies the
+// convention names its own baseline. `excludes` lists what the comparison skips: a package pattern such as
+// `sh.ocx.gradle.internal.*`, or a member written `pkg.Type#member()`.
+abstract class ApiCompatExcludes {
+    abstract val excludes: ListProperty<String>
+}
+
+val apiCompatExcludes = extensions.create<ApiCompatExcludes>("apiCompatExcludes")
+val coordinate = "${project.group}:${project.name}"
+val baselineKey = "${project.name}.api-baseline"
+
 val baseline =
     providers
-        .gradleProperty("ocx-sdk.api-baseline")
+        .gradleProperty(baselineKey)
         .orElse("")
         .get()
         .trim()
@@ -66,21 +77,25 @@ val apiCompat =
     if (baseline.isEmpty()) {
         tasks.register("apiCompat") {
             group = "verification"
-            description = "Reports that no API comparison ran: no release of sh.ocx:ocx-sdk exists yet."
+            description = "Reports that no API comparison ran: no release of $coordinate exists yet."
+            // Built here, so the action holds a plain string and no reference to the script object (C-011).
+            val skipLine = "API compat SKIPPED: no release of $coordinate exists yet ($baselineKey is empty)"
             doLast {
-                logger.lifecycle("API compat SKIPPED: no release of sh.ocx:ocx-sdk exists yet (ocx-sdk.api-baseline is empty)")
+                logger.lifecycle(skipLine)
             }
         }
     } else {
         // A detached configuration keeps the baseline out of every project configuration, so it never reaches a lock file.
         val baselineJar =
-            configurations.detachedConfiguration(dependencies.create("sh.ocx:ocx-sdk:$baseline")).apply {
+            configurations.detachedConfiguration(dependencies.create("$coordinate:$baseline")).apply {
                 isTransitive = false
             }
         tasks
             .register<JapicmpTask>("apiCompat") {
-                description = "Fails when the jar breaks the API of sh.ocx:ocx-sdk:$baseline."
+                description = "Fails when the jar breaks the API of $coordinate:$baseline."
                 configureCompatibility()
+                packageExcludes.addAll(apiCompatExcludes.excludes.map { list -> list.filter { '#' !in it } })
+                methodExcludes.addAll(apiCompatExcludes.excludes.map { list -> list.filter { '#' in it } })
                 oldArchives.from(baselineJar)
                 newArchives.from(tasks.named("jar"))
             }.apply { printReportOnFailure() }
@@ -206,24 +221,34 @@ val caseTasks =
         listOfNotNull(whole, binaryOnly)
     }
 
-val japicmpSelfTest =
-    tasks.register("japicmpSelfTest") {
-        group = "verification"
-        description = "Proves the japicmp flags on fixture jar pairs: additions pass, removals and changes fail."
-        dependsOn(caseTasks)
-        val count = fixtureCases.size
-        doLast {
-            // A floor, so an emptied fixture directory cannot pass.
-            check(count >= 5) { "japicmpSelfTest found $count fixture pairs; at least 5 are required" }
-            logger.lifecycle("API self-test: $count cases")
+// The fixtures sit in the module that owns them, which is the library; a module without the directory shares the flags
+// through configureCompatibility() and registers no self-test of its own.
+val hasFixtures = fixtureRoot.asFile.isDirectory
+
+if (hasFixtures) {
+    val japicmpSelfTest =
+        tasks.register("japicmpSelfTest") {
+            group = "verification"
+            description = "Proves the japicmp flags on fixture jar pairs: additions pass, removals and changes fail."
+            dependsOn(caseTasks)
+            val count = fixtureCases.size
+            doLast {
+                // A floor, so an emptied fixture directory cannot pass.
+                check(count >= 5) { "japicmpSelfTest found $count fixture pairs; at least 5 are required" }
+                logger.lifecycle("API self-test: $count cases")
+            }
         }
+
+    tasks.named("check") {
+        dependsOn(japicmpSelfTest)
     }
 
-tasks.named("check") {
-    dependsOn(japicmpSelfTest)
+    tasks.matching { it.name == "lint" }.configureEach {
+        dependsOn(japicmpSelfTest)
+    }
 }
 
 // `lint` is registered by the Java convention plugin, which may be applied before or after this one.
 tasks.matching { it.name == "lint" }.configureEach {
-    dependsOn(apiCompat, japicmpSelfTest)
+    dependsOn(apiCompat)
 }

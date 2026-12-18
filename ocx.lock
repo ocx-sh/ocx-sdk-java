@@ -1,9 +1,9 @@
 [metadata]
 lock_version = 4
 declaration_hash_version = 1
-declaration_hash = "sha256:59a69de362639ffc229fdf9332bd0254ce2870c931c23e9999259fe95512b085"
+declaration_hash = "sha256:e6f022c62464ea46a9d7d913d71484c7f5861d440f1bb714f9d09723319bc92e"
 generated_by = "ocx 0.6.8"
-generated_at = "2026-12-18T04:55:22Z"
+generated_at = "2026-12-18T09:32:09Z"
 
 [[tool]]
 name = "task"
@@ -161,6 +161,19 @@ declared = "ocx.sh/amazon/corretto:21.0.13"
 "windows/amd64" = "sha256:1de362d13104211e7623b0a64061976011dd3669bd5a3a8c2c2a25f437b04152"
 
 [[tool]]
+name = "jq"
+group = "test"
+repository = "ocx.sh/jqlang/jq"
+declared = "ocx.sh/jqlang/jq:1.8.2"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:f750c91d28769d12298ba9a4c10340152fcbdd48c48102bf275c21d736cc72a2"
+"darwin/arm64" = "sha256:c5cf10597aacad9b7925f937c966ec72145ea6a40f7f7ef4cac11f90c43130b1"
+"linux/amd64" = "sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae"
+"linux/arm64" = "sha256:81b771e5c4e9b70cfeb19c825ca2b00a5078c238e7d3175eee9d772cedda006b"
+"windows/amd64" = "sha256:bab93861d95a25d33163cc9499cb17bb109028d6537ca55b8427af21c1fdc989"
+
+[[tool]]
 name = "ocx"
 group = "test"
 repository = "ocx.sh/ocx/cli"
@@ -187,6 +200,20 @@ declared = "ocx.sh/ocx/cli:0.6.8_20261115222333"
 "linux/arm64" = "sha256:058f110b4e3abdf503efa94168b601b662d981d5131e08a31b93c9c90fd2e96a"
 "windows/amd64" = "sha256:59dfb86e7e8e504a0eadad2a450910ac61d2ab92074c4bd12e9782983f54583c"
 "windows/arm64" = "sha256:e02631668c2f14683900fd5a8cb6e144ce28a95a96833c78c826671252a4c50c"
+
+[[tool]]
+name = "temurin-11"
+group = "test"
+repository = "ocx.sh/adoptium/temurin"
+declared = "ocx.sh/adoptium/temurin:11.0.33"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:21fe9dfe87f5cd08b0e8edf8210cfb101ab787b447d053726dbdf581fb339353"
+"darwin/arm64" = "sha256:3f9007a7ffc320c5c9acfd27bfa9abd1cd33b4ab536b7193e8f39ce97b84e9b3"
+"linux/amd64+libc.glibc" = "sha256:cc8d350b747a6eab9d034e598c056ddb996ee5a9caf06ce2355c1aed16bc06ef"
+"linux/amd64+libc.musl" = "sha256:3fddbfee936914fd44b1a227b98e123929b7fd1c4d44120c4ec1604cdb14625e"
+"linux/arm64+libc.glibc" = "sha256:101cf3714e87e35109601ecd8f6c883c0ac35391660c26e2506713c2cbd9d4d0"
+"windows/amd64" = "sha256:dcd0a6c5e69c99f3d1f2086e714c666d8bd82ed159a13b869905b0b592434b3a"
 
 [[tool]]
 name = "temurin-17"
