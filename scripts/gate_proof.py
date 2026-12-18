@@ -19,9 +19,36 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SDK = "ocx-sdk/src/main/java/sh/ocx/sdk/Placeholder.java"
+# The proof owns its probe: a public class of the hand-written source set of :ocx-sdk, in a package module-info exports.
+# It holds no executable line, so the clean tree passes every gate and the coverage floor sees only a planted method.
+SDK = "ocx-sdk/src/main/java/sh/ocx/sdk/GateProbe.java"
+PROBE = """package sh.ocx.sdk;
+
+/** A class of the gate proof; it holds the lines each case plants. */
+public final class GateProbe {
+    private GateProbe() {}
+}
+"""
+CTOR = "    private GateProbe() {}\n"
+# The floor is a ratio over the whole bundle, so the planted method must outweigh every covered line of the SDK:
+# 2000 two-line branches against some 1600 counted lines today.
+# shortcut: sized for the current bundle, raise UNCOVERED_STATEMENTS when the covered code passes ~15000 lines.
+UNCOVERED_STATEMENTS = 2000
 PLUGIN_DIR = "ocx-gradle-plugin/src/main/java/sh/ocx/gradle"
-RETURN = '        return "ocx-sdk";'
+GENERATED = "ocx-sdk/src/generated/java/sh/ocx/sdk/Generated.java"
+CORPUS_FILE = "ocx-sdk/src/test/resources/conformance/captured_about/expect.json"
+
+
+def uncovered_method() -> str:
+    """A package-private method of `UNCOVERED_STATEMENTS` branches that no test calls."""
+    body = "        if (flag) {\n            count++;\n        }\n" * UNCOVERED_STATEMENTS
+    return f"\n    static int pick(boolean flag) {{\n        int count = 0;\n{body}        return count;\n    }}\n"
+
+
+def name_method(ret: str, javadoc: bool = True) -> str:
+    """The constructor line plus a method of the probe whose body returns `ret`."""
+    doc = "\n    /**\n     * Returns the probe name.\n     *\n     * @return the name\n     */\n" if javadoc else "\n"
+    return f"{CTOR}{doc}    public static String name() {{\n        return {ret};\n    }}\n"
 
 
 @dataclass(frozen=True)
@@ -58,7 +85,7 @@ def plant(case: Case, tree: Path) -> None:
         (tree / case.flip).write_bytes(bytes(data))
 
 
-def run_case(case: Case, root: Path, files: list[str], scratch: Path, env: dict[str, str]) -> str:
+def run_case(case: Case, root: Path, files: list[str], scratch: Path, env: dict[str, str], base: tuple[tuple[str, str], ...] = ()) -> str:
     """The empty string when the case is caught, otherwise the reason it is not."""
     tree = scratch / "tree"
     shutil.rmtree(tree, ignore_errors=True)
@@ -66,6 +93,7 @@ def run_case(case: Case, root: Path, files: list[str], scratch: Path, env: dict[
         (tree / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(root / path, tree / path)
     try:
+        plant(Case(case.name, case.cmd, case.marker, adds=base), tree)
         plant(case, tree)
     except PlantError as err:
         return f"plant did not apply: {err}"
@@ -77,13 +105,14 @@ def run_case(case: Case, root: Path, files: list[str], scratch: Path, env: dict[
     return ""
 
 
-def run(cases: list[Case], root: Path = ROOT) -> int:
+def run(cases: list[Case], root: Path = ROOT, base: tuple[tuple[str, str], ...] = ()) -> int:
+    """`base` holds the files every scratch tree gets before the case plants its violation."""
     files = tracked(root)
     failed = 0
-    with tempfile.TemporaryDirectory(prefix="gate-proof-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="gate-proof-", ignore_cleanup_errors=True) as tmp:  # a Gradle daemon may still write
         env = {**os.environ, "GRADLE_USER_HOME": str(Path(tmp) / "gradle-home")}
         for case in cases:
-            reason = run_case(case, root, files, Path(tmp), env)
+            reason = run_case(case, root, files, Path(tmp), env, base)
             print(f"caught  {case.name}" if not reason else f"MISSED  {case.name}: caught nothing it expected ({reason})", flush=True)
             failed += bool(reason)
     print(f"gate_proof: {len(cases) - failed} of {len(cases)} cases caught")
@@ -107,7 +136,12 @@ def gradle(*args: str) -> list[str]:
 
 def gate_tasks(cases: list[Case]) -> set[str]:
     """The Gradle task names the cases run, so a new case cannot name a task `lint` and `check` do not reach."""
-    return {a for c in cases if c.cmd[:len(GRADLE)] == GRADLE for a in c.cmd[len(GRADLE):] if not a.startswith("-")}
+    tasks: set[str] = set()
+    for c in cases:
+        if c.cmd[:len(GRADLE)] == GRADLE:
+            args = c.cmd[len(GRADLE):]
+            tasks |= {a for i, a in enumerate(args) if not a.startswith("-") and (i == 0 or args[i - 1] != "--tests")}
+    return tasks
 
 
 def wiring_gaps(cases: list[Case], lint: set[str], check: set[str]) -> list[str]:
@@ -144,18 +178,15 @@ CASES = [
          subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.List;\n"),)),
     Case("checkstyle violation", gradle(":ocx-sdk:checkstyleMain"), "AvoidStarImport",
          subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.*;\n"),)),
-    Case("null return", gradle("compileJava"), "NullAway", subs=((SDK, RETURN, "        return null;"),)),
+    Case("null return", gradle("compileJava"), "NullAway", subs=((SDK, CTOR, name_method("null")),)),
     Case("StringCaseLocaleUsage", gradle("compileJava"), "StringCaseLocaleUsage",
-         subs=((SDK, RETURN, '        return "OCX-SDK".toLowerCase();'),)),
+         subs=((SDK, CTOR, name_method('"OCX-SDK".toLowerCase()')),)),
     Case("removal-lint call", gradle("compileJava"), "removal",
-         subs=((SDK, RETURN, '        return new Integer(1).toString();'),)),
+         subs=((SDK, CTOR, name_method("new Integer(1).toString()")),)),
     Case("runtime dependency", gradle("verifyNoRuntimeDependencies"), "A runtime dependency is forbidden",
          subs=(("ocx-sdk/build.gradle.kts", "dependencies {\n", 'dependencies {\n    implementation(project(":ocx-gradle-plugin"))\n'),)),
     Case("uncovered branch", gradle("test", "jacocoTestCoverageVerification"), "Rule violated",
-         subs=((SDK, "    private Placeholder() {}\n",
-                "    private Placeholder() {}\n\n    /**\n     * Picks a number.\n     *\n     * @param flag the switch\n"
-                "     * @return one or two\n     */\n    static int pick(boolean flag) {\n        if (flag) {\n"
-                "            return 1;\n        }\n        return 2;\n    }\n"),)),
+         subs=((SDK, CTOR, CTOR + uncovered_method()),)),
     Case("edited lock line", gradle("compileJava"), "not part of the dependency lock state",
          subs=(("ocx-sdk/gradle.lockfile", "com.github.kevinstern:software-and-algorithms:1.0=annotationProcessor,testAnnotationProcessor\n", ""),)),
     Case("edited checksum", gradle("compileJava"), "failed verification: com.diffplug.spotless.gradle.plugin-8.12.0.pom",
@@ -184,15 +215,22 @@ public abstract class BadTask extends DefaultTask {
 }
 """),)),
     Case("tab character", gradle(":ocx-sdk:checkstyleMain"), "tab character",
-         subs=((SDK, "    private Placeholder() {}", "\tprivate Placeholder() {}"),)),
+         subs=((SDK, "    private GateProbe() {}", "\tprivate GateProbe() {}"),)),
     Case("missing javadoc", gradle(":ocx-sdk:checkstyleMain"), "Missing a Javadoc comment",
-         subs=((SDK, "    /**\n     * Returns the SDK name.\n     *\n     * @return the constant {@code \"ocx-sdk\"}\n     */\n", ""),)),
+         subs=((SDK, CTOR, name_method('"ocx-sdk"', javadoc=False)),)),
     Case("spotless unused import", gradle(":spotlessCheck"), "had format violations",
          subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.List;\n"),)),
+    Case("compileOnlyApi dependency", gradle("verifyNoRuntimeDependencies"), "compileOnlyApi:org.example:other:1.0",
+         subs=(("ocx-sdk/build.gradle.kts", "dependencies {\n", 'dependencies {\n    compileOnlyApi("org.example:other:1.0")\n'),)),
+    Case("dropped export", gradle(":ocx-sdk:test", "--tests", "sh.ocx.sdk.ModuleExportsTest"), "exportsEveryGeneratedPackage() FAILED",
+         subs=(("ocx-sdk/src/main/java/module-info.java", "    exports sh.ocx.sdk.json;\n", ""),)),
+    Case("hand-edited generated file", [sys.executable, "scripts/sdkgen_check.py", "check"], "differs: ocx-sdk/src/generated/java/sh/ocx/sdk/Generated.java",
+         subs=((GENERATED, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\n// edited by hand\n"),)),
+    Case("changed corpus byte", [sys.executable, "scripts/corpus_check.py"], "sha256 differs from PROVENANCE", flip=CORPUS_FILE),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),
 ]
 
 
 if __name__ == "__main__":
-    sys.exit(run_wiring(CASES) | run(CASES))
+    sys.exit(run_wiring(CASES) | run(CASES, base=((SDK, PROBE),)))

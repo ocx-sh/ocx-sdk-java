@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -41,7 +42,7 @@ class Environment(unittest.TestCase):
 
     def test_an_accepted_binding_leads_path_and_pins_the_binary(self):
         env = run_bindings.environment({"PATH": "/usr/bin"}, "/b/ocx", "accept", "0.7.0")
-        self.assertEqual(env["PATH"], os.pathsep.join(["/b", "/usr/bin"]))
+        self.assertEqual(env["PATH"], os.pathsep.join([str(Path("/b/ocx").parent), "/usr/bin"]))
         self.assertEqual(env["OCX_BINARY_PIN"], "/b/ocx")
 
 
@@ -80,17 +81,67 @@ class Main(unittest.TestCase):
         )
         self.assertEqual([c["env"]["OCX_BINARY_PIN"] for c in calls], ["/store/ocx/ocx", None])
 
-    def test_the_junit_files_are_collected_once_at_the_end(self):
-        collected: list = []
-        self.run_main(self.root(), collected)
-        self.assertEqual(len(collected), 1)
+    def test_the_junit_files_of_each_run_are_collected_into_a_directory_of_the_binding(self):
+        root, collected = self.root(), []
+        (root / run_bindings.RESULTS).mkdir(parents=True)
+        (root / "ocx-sdk" / "build" / "test-results" / "test").mkdir()
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=lambda argv: collected.append(argv[1]) or 0)
+        junit = root / "target" / "reports" / "junit"
+        self.assertEqual(collected, [str(junit / "ocx"), str(junit / "ocx-previous")])
 
-    def test_a_failing_run_exits_1_and_still_collects(self):
+    def test_each_run_is_collected_before_the_next_run_starts_and_from_an_emptied_results_directory(self):
+        root = self.root()
+        results = root / run_bindings.RESULTS
+        events = []
+
+        def collect(argv):
+            staged = Path(argv[0]) / run_bindings.RESULTS
+            events.append(("collect", Path(argv[1]).name, sorted(p.name for p in staged.glob("*"))))
+            return 0
+
+        def gradle_writes_the_results(*args, **kwargs):
+            events.append(("run", sorted(p.name for p in results.glob("*"))))
+            results.mkdir(parents=True, exist_ok=True)
+            (results / f"TEST-{len(events)}.xml").write_text("<testsuite/>")
+            (results.parent / "test").mkdir(exist_ok=True)
+            (results.parent / "test" / "TEST-other.xml").write_text("<testsuite/>")
+            return subprocess.CompletedProcess([], 0)
+
+        results.mkdir(parents=True)
+        (results / "TEST-stale.xml").write_text("<testsuite/>")
+        with mock.patch.object(run_bindings.subprocess, "run", gradle_writes_the_results), contextlib.redirect_stdout(io.StringIO()):
+            run_bindings.main([], root, binary_for=lambda task, binding: f"/store/{binding}/ocx", collect=collect)
+        self.assertEqual(
+            events,
+            [("run", []), ("collect", "ocx", ["TEST-1.xml"]), ("run", []), ("collect", "ocx-previous", ["TEST-3.xml"])],
+        )
+
+    def test_a_failing_run_exits_1_and_still_collects_every_binding(self):
         root, collected = self.root(), []
         code, _ = self.run_main(root, collected, exit_code="3")
         self.assertEqual(code, 1)
         self.assertEqual(len(self.calls(root)), 2)
+        self.assertEqual(len(collected), 2)
+
+    def test_a_run_that_is_interrupted_is_still_collected(self):
+        root, collected = self.root(), []
+        with mock.patch.object(run_bindings.subprocess, "run", side_effect=KeyboardInterrupt), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(KeyboardInterrupt):
+                run_bindings.main([], root, binary_for=lambda *_: "/x", collect=lambda argv: collected.append(argv) or 0)
         self.assertEqual(len(collected), 1)
+
+    def test_a_plan_without_a_refuse_row_or_an_accept_row_runs_nothing_and_exits_1(self):
+        for side, tag in (("refuse", "0.7.0_1"), ("accept", "0.6.0_1")):
+            with self.subTest(missing=side):
+                root = self.root(f'[group.test.tools]\nocx = "ocx.sh/ocx/cli:{tag}"\nocx-previous = "ocx.sh/ocx/cli:{tag}"\n')
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    code = run_bindings.main([], root, binary_for=lambda *_: "/x", collect=lambda argv: 0)
+                self.assertEqual(code, 1)
+                self.assertEqual(len(err.getvalue().splitlines()), 1)
+                self.assertIn(f"no {side} row", err.getvalue())
+                self.assertFalse((root / "scripts" / "calls.jsonl").exists())
 
     def test_no_ocx_cli_binding_exits_1_with_one_line(self):
         root, err = self.root('[group.test.tools]\ntemurin-25 = "ocx.sh/adoptium/temurin:25.0.5"\n'), io.StringIO()

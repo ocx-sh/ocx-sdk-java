@@ -115,7 +115,7 @@ class SdkgenCheck(unittest.TestCase):
         with mock.patch.object(sdkgen_check, "index_digests", return_value={PLATFORM}):
             sdkgen_check.generate(OCI, Path("/out"), {}, runner, LOCK)
         self.assertEqual(calls[-1][:4], ["ocx", "package", "exec", OCI])
-        self.assertEqual(calls[-1][4:], ["--", "ocx-sdkgen", "--lang", "java", "--out", "/out"])
+        self.assertEqual(calls[-1][4:], ["--", "ocx-sdkgen", "--lang", "java", "--out", str(Path("/out"))])
         with mock.patch.object(sdkgen_check, "index_digests", return_value={DIGEST}):
             with self.assertRaisesRegex(sdkgen_check.CheckError, "ocx.lock"):
                 sdkgen_check.generate(OCI, Path("/out"), {}, runner, LOCK)

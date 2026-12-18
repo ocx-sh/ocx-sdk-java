@@ -2,11 +2,15 @@
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from scripts import publish_check
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import publish_check  # noqa: E402
 
 JSPECIFY = ("org.jspecify", "jspecify")
 GUAVA = ("com.google.guava", "guava")
@@ -104,6 +108,42 @@ class PublishCheck(unittest.TestCase):
         code, err = self.run_check()
         self.assertEqual(code, 1)
         self.assertIn("ocx-sdk", err)
+
+
+class Main(unittest.TestCase):
+    """C-168: the publish goes to a temporary Maven repository, never to ~/.m2, and that repository is removed."""
+
+    def run_main(self, publish, exit_code=0):
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen["cmd"] = cmd
+            seen["repo"] = Path(next(a for a in cmd if a.startswith("-Dmaven.repo.local=")).split("=", 1)[1])
+            if publish:
+                publish(seen["repo"])
+            return subprocess.CompletedProcess(cmd, exit_code)
+
+        with mock.patch.object(publish_check.subprocess, "run", fake_run), contextlib.redirect_stderr(io.StringIO()):
+            seen["code"] = publish_check.main([])
+        return seen
+
+    def good_repo(self, repo: Path):
+        directory = repo / "sh" / "ocx" / "ocx-sdk" / "0.1.0"
+        directory.mkdir(parents=True)
+        (directory / "ocx-sdk-0.1.0.pom").write_text(pom([(JSPECIFY, "compile")]))
+        (directory / "ocx-sdk-0.1.0.module").write_text(module([JSPECIFY], []))
+
+    def test_the_publish_names_a_temporary_repository_and_removes_it_afterwards(self):
+        seen = self.run_main(self.good_repo)
+        self.assertEqual(seen["code"], 0)
+        self.assertIn(":ocx-sdk:publishToMavenLocal", seen["cmd"])
+        self.assertNotEqual(seen["repo"], Path.home() / ".m2" / "repository")
+        self.assertFalse(seen["repo"].exists())
+
+    def test_a_failing_publish_fails_and_still_removes_the_repository(self):
+        seen = self.run_main(None, exit_code=3)
+        self.assertEqual(seen["code"], 1)
+        self.assertFalse(seen["repo"].exists())
 
 
 if __name__ == "__main__":

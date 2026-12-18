@@ -22,6 +22,16 @@ NO_BINDING = """\
 [group.test.tools]
 temurin-25 = "ocx.sh/adoptium/temurin:25.0.5"
 """
+ONLY_ACCEPT = """\
+[group.test.tools]
+ocx = "ocx.sh/ocx/cli:0.7.0-canary_20261217191837"
+ocx-previous = "ocx.sh/ocx/cli:0.7.0_20261115222333"
+"""
+ONLY_REFUSE = """\
+[group.test.tools]
+ocx = "ocx.sh/ocx/cli:0.6.9_20261217191837"
+ocx-previous = "ocx.sh/ocx/cli:0.6.8_20261115222333"
+"""
 
 
 class BindingPlan(unittest.TestCase):
@@ -67,6 +77,16 @@ class BindingPlan(unittest.TestCase):
             self.assertEqual(binding_plan.main([], self.root_with(NO_BINDING)), 1)
         self.assertEqual(len(err.getvalue().splitlines()), 1)
         self.assertIn("ocx.sh/ocx/cli", err.getvalue())
+
+    def test_a_plan_without_a_refuse_row_or_without_an_accept_row_exits_1_naming_it(self):
+        for toml, side in ((ONLY_ACCEPT, "refuse"), (ONLY_REFUSE, "accept")):
+            with self.subTest(side=side):
+                err, out = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+                    self.assertEqual(binding_plan.main([], self.root_with(toml)), 1)
+                self.assertEqual(len(err.getvalue().splitlines()), 1)
+                self.assertIn(f"no {side} row", err.getvalue())
+                self.assertEqual(out.getvalue(), "")
 
 
 if __name__ == "__main__":
