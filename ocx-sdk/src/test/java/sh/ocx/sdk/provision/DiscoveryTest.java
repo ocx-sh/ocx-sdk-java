@@ -165,8 +165,9 @@ class DiscoveryTest {
     void batchFileIsRefusedBeforeSpawn() throws IOException {
         // a copy of the accepted binary under a batch name: only the name rule can refuse it
         // one directory per name: macOS file systems fold case, so ocx.cmd and OCX.CMD are one file
+        int index = 0;
         for (String name : List.of("ocx.cmd", "ocx.bat", "OCX.CMD")) {
-            Path batch = Files.createDirectories(temp.resolve("batch-" + name)).resolve(name);
+            Path batch = Files.createDirectories(temp.resolve("batch-" + index++)).resolve(name);
             Files.copy(Binaries.accept(), batch);
             assertTrue(batch.toFile().setExecutable(true));
             OcxProvisionException failure = refusal(options(env(batch.toString(), null)));
