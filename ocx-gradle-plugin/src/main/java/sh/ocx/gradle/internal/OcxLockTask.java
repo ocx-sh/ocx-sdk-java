@@ -2,6 +2,7 @@ package sh.ocx.gradle.internal;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.Internal;
@@ -25,6 +26,15 @@ public abstract class OcxLockTask extends DefaultTask {
     public abstract RegularFileProperty getProjectFile();
 
     /**
+     * The session values by variable name, the same values a tool run carries. A secret and an owned name never
+     * appear.
+     *
+     * @return the property
+     */
+    @Internal
+    public abstract MapProperty<String, String> getSession();
+
+    /**
      * The shared service.
      *
      * @return the property
@@ -36,6 +46,9 @@ public abstract class OcxLockTask extends DefaultTask {
     /** Runs the command. */
     @TaskAction
     public void lock() {
-        getOcxService().get().internalState().lock(getProjectFile().get().getAsFile());
+        getOcxService()
+                .get()
+                .internalState()
+                .lock(getProjectFile().get().getAsFile(), getSession().get());
     }
 }

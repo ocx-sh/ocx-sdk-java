@@ -10,6 +10,7 @@ import java.util.concurrent.Callable;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.InputFiles;
@@ -76,6 +77,15 @@ public abstract class OcxVerifyTask extends DefaultTask {
     public abstract RegularFileProperty getProjectFile();
 
     /**
+     * The session values by variable name, the same values a tool run carries. A secret and an owned name never
+     * appear.
+     *
+     * @return the property
+     */
+    @Internal
+    public abstract MapProperty<String, String> getSession();
+
+    /**
      * The shared service.
      *
      * @return the property
@@ -87,7 +97,10 @@ public abstract class OcxVerifyTask extends DefaultTask {
     /** Runs the check. */
     @TaskAction
     public void verify() {
-        getOcxService().get().internalState().lockCheck(getProjectFile().get().getAsFile());
+        getOcxService()
+                .get()
+                .internalState()
+                .lockCheck(getProjectFile().get().getAsFile(), getSession().get());
         Path marker = getMarker().get().getAsFile().toPath();
         try {
             Files.createDirectories(marker.getParent());

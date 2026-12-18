@@ -13,6 +13,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.ObjectStreamClass;
 import java.io.ObjectStreamField;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,9 +26,12 @@ import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.testfixtures.ProjectBuilder;
+import org.gradle.work.NormalizeLineEndings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.OcxLauncher;
@@ -232,6 +236,18 @@ class LauncherKeyTest {
                 built.launcher().settingsFrom(System.getenv()), built.launcher().getSettings());
     }
 
+    /** On Windows a mixed-case name is the same variable, so it enters the key; elsewhere it is another variable. */
+    @Test
+    void anAmbientNameIsFoldedOnlyWhereTheSystemFoldsIt() throws Exception {
+        Map<String, String> ambient =
+                Map.of("ocx_patches", "x", "Ocx_Config", "y", "OCX_JOBS", "2");
+        Built built = launcher(temp.resolve("a"), ambient, Map.of(), false);
+        assertEquals(
+                Map.of("OCX_PATCHES", "x", "OCX_CONFIG", "y"),
+                built.launcher().settingsFrom(ambient, true));
+        assertEquals(Map.of(), built.launcher().settingsFrom(ambient, false));
+    }
+
     /** No ambient value is part of the stored launcher: its serialized fields are the declared state. */
     @Test
     void theSerializedLauncherHoldsDeclaredStateOnly() throws Exception {
@@ -271,6 +287,28 @@ class LauncherKeyTest {
         assertEquals(one, back);
         assertEquals(one.hashCode(), back.hashCode());
         assertNotEquals(one, build(temp.resolve("a"), Map.of("OCX_PATCHES", "y"), false));
+    }
+
+    /** Gradle reads the annotations of the implementation, so they must agree with the interface. */
+    @Test
+    void theImplementationCarriesTheAnnotationsOfTheInterface() throws Exception {
+        List<Class<? extends Annotation>> kinds =
+                List.of(
+                        Input.class,
+                        InputFiles.class,
+                        Internal.class,
+                        Optional.class,
+                        PathSensitive.class,
+                        NormalizeLineEndings.class);
+        for (Method declared : OcxLauncher.class.getDeclaredMethods()) {
+            Method impl = LauncherImpl.class.getMethod(declared.getName());
+            for (Class<? extends Annotation> kind : kinds) {
+                assertEquals(
+                        declared.getAnnotation(kind),
+                        impl.getAnnotation(kind),
+                        declared.getName() + " @" + kind.getSimpleName());
+            }
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -28,6 +29,8 @@ import sh.ocx.gradle.OcxLauncher;
 public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     private static final long serialVersionUID = 2L;
     private static final String PREFIX = "OCX_";
+    private static final boolean WINDOWS =
+            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     private final String mode;
     private final List<String> bindings;
@@ -103,7 +106,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public List<File> getPatchSnapshot() {
-        return patchSnapshotFrom(System.getenv());
+        return patchSnapshotFrom(System.getenv(), WINDOWS);
     }
 
     @Override
@@ -115,7 +118,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Input
     public Map<String, String> getSettings() {
-        return settingsFrom(System.getenv());
+        return settingsFrom(System.getenv(), WINDOWS);
     }
 
     @Override
@@ -127,7 +130,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Internal
     public Map<String, String> getTransportSettings() {
-        return select(System.getenv(), SettingClasses.Kind.TRANSPORT);
+        return select(System.getenv(), SettingClasses.Kind.TRANSPORT, WINDOWS);
     }
 
     @Override
@@ -155,7 +158,18 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
      * @return the settings, sorted by name
      */
     Map<String, String> settingsFrom(Map<String, String> ambient) {
-        return select(ambient, SettingClasses.Kind.RESULT);
+        return settingsFrom(ambient, WINDOWS);
+    }
+
+    /**
+     * The result-class values of an environment with the session values laid over it.
+     *
+     * @param ambient the environment
+     * @param windows whether the environment folds the case of a name, as on Windows
+     * @return the settings, sorted by name
+     */
+    Map<String, String> settingsFrom(Map<String, String> ambient, boolean windows) {
+        return select(ambient, SettingClasses.Kind.RESULT, windows);
     }
 
     /**
@@ -165,8 +179,19 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
      * @return the file, or empty when the name is unset or empty
      */
     List<File> patchSnapshotFrom(Map<String, String> ambient) {
+        return patchSnapshotFrom(ambient, WINDOWS);
+    }
+
+    /**
+     * The file {@code OCX_PATCH_SNAPSHOT} names in an environment with the session values laid over it.
+     *
+     * @param ambient the environment
+     * @param windows whether the environment folds the case of a name, as on Windows
+     * @return the file, or empty when the name is unset or empty
+     */
+    List<File> patchSnapshotFrom(Map<String, String> ambient, boolean windows) {
         List<File> files = new ArrayList<>();
-        select(ambient, SettingClasses.Kind.RESULT_FILE)
+        select(ambient, SettingClasses.Kind.RESULT_FILE, windows)
                 .values()
                 .forEach(value -> {
                     if (!value.isEmpty()) {
@@ -176,11 +201,13 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
         return List.copyOf(files);
     }
 
-    private Map<String, String> select(Map<String, String> ambient, SettingClasses.Kind kind) {
+    private Map<String, String> select(
+            Map<String, String> ambient, SettingClasses.Kind kind, boolean windows) {
         Map<String, String> merged = new TreeMap<>();
         ambient.forEach((name, value) -> {
-            if (name.startsWith(PREFIX)) {
-                merged.put(name, value);
+            String folded = SettingClasses.foldCase(name, windows);
+            if (folded.startsWith(PREFIX)) {
+                merged.put(folded, value);
             }
         });
         merged.putAll(sessionValues);

@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
@@ -49,6 +50,14 @@ class LifecycleTasksTest {
                 OcxVerifyTask.class.getAnnotation(UntrackedTask.class) == null,
                 "ocxVerify is tracked");
         assertNotNull(OcxVerifyTask.class.getAnnotation(DisableCachingByDefault.class));
+    }
+
+    @Test
+    void theSessionOfEachCommandTaskIsNotAnInput() throws Exception {
+        for (Class<?> type : List.of(OcxLockTask.class, OcxPullTask.class, OcxVerifyTask.class)) {
+            Method session = type.getMethod("getSession");
+            assertNotNull(session.getAnnotation(Internal.class), type.getSimpleName());
+        }
     }
 
     @Test

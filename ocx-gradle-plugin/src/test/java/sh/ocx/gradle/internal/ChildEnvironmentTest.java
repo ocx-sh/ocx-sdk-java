@@ -93,6 +93,24 @@ class ChildEnvironmentTest {
     }
 
     @Test
+    void theLifecycleCommandsApplyTheSessionValuesAsAToolRunDoes() {
+        Map<String, String> session = new LinkedHashMap<>();
+        session.put("OCX_HOME", "/ci/store");
+        session.put("OCX_MIRRORS", "https://mirror.example");
+        session.put("OCX_AUTH_GHCR_IO_TOKEN", "s3cret-token");
+        session.put("OCX_BINARY_PIN", "/tmp/elsewhere");
+
+        String lifecycle = ExecRunner.withSession(client, session).toString();
+
+        assertTrue(lifecycle.contains("OCX_HOME=/ci/store"), lifecycle);
+        assertTrue(lifecycle.contains("OCX_MIRRORS=https://mirror.example"), lifecycle);
+        assertFalse(lifecycle.contains("s3cret"), lifecycle);
+        assertFalse(lifecycle.contains("/tmp/elsewhere"), lifecycle);
+        String tool = child(session, Map.of()).toString();
+        assertTrue(tool.contains("OCX_HOME=/ci/store"), tool);
+    }
+
+    @Test
     void aSessionNameOutsideTheManifestIsRefused() {
         IllegalArgumentException refused =
                 assertThrows(

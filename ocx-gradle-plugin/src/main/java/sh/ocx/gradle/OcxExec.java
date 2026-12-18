@@ -113,7 +113,9 @@ public abstract class OcxExec extends DefaultTask {
     public abstract ListProperty<CommandLineArgumentProvider> getArgumentProviders();
 
     /**
-     * The variables of the child, tracked as inputs.
+     * The variables of the child, tracked as inputs. The values are part of the up-to-date and build cache key and
+     * are stored in the configuration cache entry, so a credential belongs in {@link #getPassEnvironment()} and not
+     * here.
      *
      * @return the property
      */
@@ -121,9 +123,11 @@ public abstract class OcxExec extends DefaultTask {
     public abstract MapProperty<String, String> getEnvironment();
 
     /**
-     * Sets one variable of the child.
+     * Sets one variable of the child. The value is tracked and stored in the configuration cache entry; pass a
+     * credential with {@link #passEnvironment(String...)} instead.
      *
-     * @param name the name; a name that starts with {@code OCX_} and {@code PATH} are refused
+     * @param name the name; an empty name, a name with {@code =}, {@code :} or a NUL, a name that starts with
+     *     {@code OCX_} and {@code PATH} are refused
      * @param value the value
      * @return this task
      */
@@ -142,9 +146,10 @@ public abstract class OcxExec extends DefaultTask {
     public abstract SetProperty<String> getPassEnvironment();
 
     /**
-     * Adds names of daemon variables the child inherits.
+     * Adds names of daemon variables the child inherits. The values are not tracked.
      *
-     * @param names the names
+     * @param names the names; an empty name, a name with {@code =}, {@code :} or a NUL and a name that starts with
+     *     {@code OCX_} are refused
      * @return this task
      */
     public OcxExec passEnvironment(String... names) {

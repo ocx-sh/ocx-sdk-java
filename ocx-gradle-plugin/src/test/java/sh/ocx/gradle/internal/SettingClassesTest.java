@@ -134,4 +134,16 @@ class SettingClassesTest {
                 + (TRANSPORT.contains(name) ? 1 : 0)
                 + (RESULT.contains(name) ? 1 : 0);
     }
+
+    @Test
+    void aCaseInsensitiveSystemFoldsAnAmbientNameToUpperCase() {
+        assertEquals("OCX_PATCHES", SettingClasses.foldCase("ocx_patches", true));
+        assertEquals("OCX_CONFIG", SettingClasses.foldCase("Ocx_Config", true));
+    }
+
+    @Test
+    void aCaseSensitiveSystemKeepsTheNameAsItIs() {
+        assertEquals("ocx_patches", SettingClasses.foldCase("ocx_patches", false));
+        assertEquals("Ocx_Config", SettingClasses.foldCase("Ocx_Config", false));
+    }
 }

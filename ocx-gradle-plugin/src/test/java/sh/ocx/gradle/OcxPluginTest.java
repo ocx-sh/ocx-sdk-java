@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -19,7 +21,11 @@ import org.gradle.api.services.BuildServiceParameters;
 import org.gradle.api.services.BuildServiceRegistration;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
+import sh.ocx.gradle.internal.OcxLockTask;
+import sh.ocx.gradle.internal.OcxPullTask;
+import sh.ocx.gradle.internal.OcxVerifyTask;
 import sh.ocx.gradle.internal.ServiceRegistration;
+import sh.ocx.sdk.PublicEnv;
 
 class OcxPluginTest {
     private static final Set<String> LIFECYCLE =
@@ -84,6 +90,61 @@ class OcxPluginTest {
         assertTrue(
                 root.getTasks().getNames().stream()
                         .noneMatch(name -> name.startsWith("ocx") && !LIFECYCLE.contains(name)));
+    }
+
+    private static Map<String, String> sessionOf(Task task) {
+        if (task instanceof OcxLockTask lock) {
+            return lock.getSession().get();
+        }
+        if (task instanceof OcxPullTask pull) {
+            return pull.getSession().get();
+        }
+        return ((OcxVerifyTask) task).getSession().get();
+    }
+
+    @Test
+    void theFourLifecycleTasksShareOneGroupSoTasksListsThem() {
+        Project root = ProjectBuilder.builder().build();
+
+        root.getPluginManager().apply("sh.ocx");
+
+        for (String name : LIFECYCLE) {
+            Task task = root.getTasks().getByName(name);
+            assertEquals("ocx", task.getGroup(), name);
+            assertFalse(String.valueOf(task.getDescription()).isBlank(), name);
+        }
+    }
+
+    @Test
+    void theProvisionDescriptionDoesNotPromiseToAdoptAnExistingBinary() {
+        Project root = ProjectBuilder.builder().build();
+
+        root.getPluginManager().apply("sh.ocx");
+
+        String description =
+                String.valueOf(root.getTasks().getByName("ocxProvision").getDescription());
+        assertTrue(description.contains("sh.ocx.download"), description);
+        assertFalse(description.contains("when none is found"), description);
+    }
+
+    @Test
+    void theLockPullAndVerifyTasksCarryTheSessionValuesOfTheExtension() {
+        Project root = ProjectBuilder.builder().build();
+        root.getPluginManager().apply("sh.ocx");
+        OcxExtension ocx = root.getExtensions().getByType(OcxExtension.class);
+        ocx.session(session -> {
+            session.put(PublicEnv.OCX_HOME, "/ci/store");
+            session.put(PublicEnv.OCX_MIRRORS, root.provider(() -> "https://mirror.example"));
+        });
+
+        for (String name : List.of("ocxLock", "ocxPull", "ocxVerify")) {
+            Task task = root.getTasks().getByName(name);
+            Map<String, String> values = sessionOf(task);
+            assertEquals(
+                    Map.of("OCX_HOME", "/ci/store", "OCX_MIRRORS", "https://mirror.example"),
+                    values,
+                    name);
+        }
     }
 
     @Test

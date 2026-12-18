@@ -102,6 +102,18 @@ public final class SettingClasses {
         return Kind.RESULT;
     }
 
+    /**
+     * Folds the case of an ambient variable name where the operating system does: on Windows the name is upper-cased,
+     * elsewhere it stays as it is.
+     *
+     * @param name the variable name
+     * @param caseInsensitive whether the operating system treats names without regard to case
+     * @return the canonical name
+     */
+    static String foldCase(String name, boolean caseInsensitive) {
+        return caseInsensitive ? name.toUpperCase(Locale.ROOT) : name;
+    }
+
     // A pattern holds one {segment}: the name must carry the head and the tail around at least one
     // character.
     private static boolean matchesPattern(String pattern, String name) {
