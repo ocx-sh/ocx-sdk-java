@@ -227,6 +227,22 @@ class PluginCases(unittest.TestCase):
             self.assertIn("without 'no such marker'", gate_proof.run_case(wrong, gate_proof.ROOT, files, Path(tmp), env))
 
 
+class PinAndGeneratorCases(unittest.TestCase):
+    """C-516 and the `generator:` compare: each case is caught on a copy of the tree and passes unplanted."""
+
+    NAMES = ["stale version pin in a page", "drifted generator line"]
+
+    def test_each_case_is_caught_and_its_command_passes_unplanted(self):
+        files = gate_proof.tracked(gate_proof.ROOT)
+        for name in self.NAMES:
+            c = next(c for c in gate_proof.CASES if c.name == name)
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                env = dict(os.environ)
+                self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), env), "")
+                clean = gate_proof.Case("clean", c.cmd, c.marker)
+                self.assertEqual(gate_proof.run_case(clean, gate_proof.ROOT, files, Path(tmp), env), "the command exited 0")
+
+
 class ReleaseCases(unittest.TestCase):
     """C-523: a version mismatch and a POM without its project url, each caught by its gate."""
 

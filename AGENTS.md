@@ -36,7 +36,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `secrets`: scans the history with gitleaks.
 - `baseline:check`: fails on a hand-edited template file or a broken baseline contract.
 - `release:prepare`: prepares a release; never tags or pushes.
-- `release:bump-files`: writes `VERSION` into `gradle.properties` for `release:prepare`.
+- `release:bump-files`: writes `VERSION` into `gradle.properties` and every version pin site listed in `scripts/version_gate.py`, for `release:prepare`.
 - `release:validate`: checks the CHANGELOG heading and the API baselines for `VERSION`.
 - `release:check-tag`: checks `VERSION` against `gradle.properties` and the tag; `DRY_RUN=true` turns an absent tag into a notice.
 - `release:check-bundle`: publishes unsigned to the staging repository and checks the bundle; needs no key and no gpg.
@@ -53,7 +53,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `gradle:test-deep`: `testDeep` on all five JDK legs (the opt-in `temurin-11` leg is not one of them).
 - `scripts:test`: unit tests of the gate scripts in `scripts/tests/`.
 - `scripts:records`: fails unless the tested `ocx` version and generator records agree.
-- `scripts:structure`: fails on a layout rule a file read proves, such as the `gradle.properties` keys and one `-Werror` home.
+- `scripts:structure`: fails on a layout rule a file read proves, such as the `gradle.properties` keys, one `-Werror` home and every version pin site against `version=` (C-516).
 - `sdkgen:generate`: regenerates `ocx-sdk/src/generated/java` from the generator the `ocx-sdk.sdkgen` record names.
 - `sdkgen:check`: regenerates into an empty directory and fails on any difference from the committed generated tree.
 - `sdkgen:corpus-check`: compares the vendored corpus and contract documents with their `PROVENANCE` and the generator corpus.
@@ -65,7 +65,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `lint:err`: fails on a `getMessage()` or `getLocalizedMessage()` call in the hand-written main sources (SDK-ERR-01).
 - `test:integration`: runs `:ocx-sdk:realBinaryTest` and `integrationTest` once per `ocx.sh/ocx/cli` binding of the `test` group, and `provisionTest` and `consumerTest` of `ocx-sdk-consumers` once, on the accepted binding only; no registry is needed. These tiers are not attached to Gradle `check`, because only this task resolves the binding binaries.
 - `test:binary`: prints the absolute path of a binding's binary (`task test:binary BINDING=ocx`).
-- `gates:prove`: plants one violation per gate in a scratch copy and fails unless each is caught, among them a second runtime dependency of `:ocx-gradle-plugin` and a matrix row above a JDK maximum (Linux only).
+- `gates:prove`: plants one violation per case in a scratch copy and fails unless each is caught. The cases cover many gates of `task verify`, not all of them, among them a second runtime dependency of `:ocx-gradle-plugin` and a matrix row above a JDK maximum (Linux only).
 - `test:windows`: the scripts tests on the Windows host from WSL, staged under `OCX_WINTEST_DIR`; skips when it is unset.
 - `plugin:matrix-check`: fails unless `ocx-gradle-plugin/gradle-matrix.json` is sound (JDK maxima, the floor, the current Gradle is the wrapper, the rows) and the fixture locks agree with `ocx.lock`; reads no network.
 - `plugin:matrix-refresh`: rewrites `gradle-matrix.json` from the Gradle version service and the compatibility pages; needs the network.

@@ -319,6 +319,12 @@ public abstract class BadTask extends DefaultTask {
     Case("version mismatch", [sys.executable, "scripts/version_gate.py", "validate", "--version", "0.1.0"],
          "gradle.properties: version=0.0.1 differs from the requested version 0.1.0",
          subs=(("gradle.properties", "version=0.1.0", "version=0.0.1"),)),
+    # The plugin page pins 0.0.9 while gradle.properties says 0.1.0 (C-516). The check lists files through git, and a scratch tree has none.
+    Case("stale version pin in a page", ["sh", "-c", f"git init -q && {sys.executable} scripts/structure_check.py"], "C-516 docs/start/plugin.mdx: pin 0.0.9 differs",
+         subs=(("docs/start/plugin.mdx", "The version `0.1.0` is the version", "The version `0.0.9` is the version"),)),
+    # The vendored contract names another generator than the record `ocx-sdk.sdkgen`.
+    Case("drifted generator line", [sys.executable, "scripts/corpus_check.py"], "differs from ocx-sdk.sdkgen",
+         subs=(("ocx-sdk/src/test/resources/contract/PROVENANCE", "generator: ghcr.io/ocx-sh/ocx/sdkgen:0.7.0", "generator: ghcr.io/ocx-sh/ocx/sdkgen:0.6.9"),)),
     # One Gradle run through release_build.py; only the project scope of the POM check prints `project: missing url`.
     Case("POM without project url", [sys.executable, "scripts/release_build.py", "check"], "project: missing url",
          subs=(("build-logic/src/main/kotlin/ocx.publishing.gradle.kts", "url.set(projectUrl)", "// the project url is left out"),)),
