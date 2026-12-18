@@ -55,7 +55,7 @@ class LauncherKeyTest {
         }
 
         List<File> patchSnapshot() {
-            return launcher.patchSnapshotFrom(ambient);
+            return launcher.patchSnapshotFrom(ambient.get("OCX_PATCH_SNAPSHOT"));
         }
     }
 
@@ -234,6 +234,38 @@ class LauncherKeyTest {
         assertEquals(List.of(new File("/snap.json")), built.patchSnapshot());
         assertEquals(
                 built.launcher().settingsFrom(System.getenv()), built.launcher().getSettings());
+    }
+
+    /** The transport getter holds the session values of that class and reads no ambient value. */
+    @Test
+    void theTransportSettingsAreTheSessionValuesOnly() throws Exception {
+        Map<String, String> session =
+                Map.of("OCX_JOBS", "2", "OCX_PATCHES", "x", "OCX_AUTH_GHCR_IO_TYPE", "basic");
+        LauncherImpl none = build(temp.resolve("a"), Map.of(), false);
+        LauncherImpl some = build(temp.resolve("b"), session, false);
+
+        // the child inherits the ambient transport values, so none of them is here, whatever the
+        // JVM holds
+        assertEquals(Map.of(), none.getTransportSettings());
+        assertEquals(
+                Map.of("OCX_JOBS", "2", "OCX_AUTH_GHCR_IO_TYPE", "basic"),
+                some.getTransportSettings());
+    }
+
+    /** The patch snapshot is one name: the session value wins over the ambient one, and an empty value is no file. */
+    @Test
+    void thePatchSnapshotReadsOneNameAndTheSessionValueWins() throws Exception {
+        LauncherImpl none = build(temp.resolve("a"), Map.of(), false);
+        LauncherImpl session =
+                build(temp.resolve("b"), Map.of("OCX_PATCH_SNAPSHOT", "/session.json"), false);
+        LauncherImpl emptySession =
+                build(temp.resolve("c"), Map.of("OCX_PATCH_SNAPSHOT", ""), false);
+
+        assertEquals(List.of(), none.patchSnapshotFrom(null));
+        assertEquals(List.of(new File("/ambient.json")), none.patchSnapshotFrom("/ambient.json"));
+        assertEquals(
+                List.of(new File("/session.json")), session.patchSnapshotFrom("/ambient.json"));
+        assertEquals(List.of(), emptySession.patchSnapshotFrom("/ambient.json"));
     }
 
     /** On Windows a mixed-case name is the same variable, so it enters the key; elsewhere it is another variable. */

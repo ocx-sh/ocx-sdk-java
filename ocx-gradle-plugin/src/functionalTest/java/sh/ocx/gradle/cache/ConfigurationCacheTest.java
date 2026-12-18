@@ -19,6 +19,7 @@ import org.gradle.testkit.runner.BuildResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.support.FixtureProject;
 import sh.ocx.gradle.support.FunctionalSupport;
 
@@ -27,8 +28,10 @@ import sh.ocx.gradle.support.FunctionalSupport;
  * of an ambient {@code OCX_*} variable: both reuse the entry and rerun the task. A changed auth token reuses it too and
  * leaves the task up to date and cacheable, and its value is in neither cache directory nor in the log of an
  * {@code --info} run. The search of the directories runs on an unencrypted configuration cache entry, and it must find
- * a planted value and a string the entries hold. The rows tagged {@code configuration-cache} run the first case on
- * both build script languages.
+ * a planted value and a string the entries hold. A changed value of a variable that existed in the first run keeps the
+ * entry, and the value of an unrelated variable is in no file of the entry. A change of {@code OCX_PATCH_SNAPSHOT}, the
+ * one variable the plugin reads while the task graph is built, stores the entry again. The rows tagged
+ * {@code configuration-cache} run the first case on both build script languages.
  */
 @Tag("configuration-cache")
 @Timeout(1800)
@@ -37,6 +40,10 @@ class ConfigurationCacheTest {
     private static final String PRETTY = ":pretty";
     private static final String REUSED = "Reusing configuration cache.";
     private static final String PROBLEMS = "Configuration cache problems";
+    private static final String STORED = "Configuration cache entry stored.";
+    private static final String UNRELATED = "FIXTURE_MARKER";
+    private static final String MIRRORS = "OCX_MIRRORS";
+    private static final String SNAPSHOT = "OCX_PATCH_SNAPSHOT";
     private static final String TOKEN = "OCX_AUTH_PATCHES_INVALID_TOKEN";
     private static final String FIRST = "first-secret";
     private static final String SECOND = "second-secret";
@@ -188,6 +195,106 @@ class ConfigurationCacheTest {
         }
     }
 
+    /**
+     * A second run changes the value of three variables the first run already had: an unrelated one, a token and a
+     * transport one. The entry is reused and the task stays up to date. A third run changes a result-class value,
+     * which reuses the entry and runs the task again.
+     */
+    @Test
+    void changedValuesOfExistingVariablesKeepTheEntry() {
+        FixtureProject project = baseProject();
+        Map<String, String> before =
+                Map.of(
+                        UNRELATED,
+                        "unrelated-before",
+                        TOKEN,
+                        FIRST,
+                        MIRRORS,
+                        "{\"unused.invalid\": \"one.invalid\"}",
+                        "OCX_PATCHES",
+                        PATCHES);
+        Map<String, String> after =
+                Map.of(
+                        UNRELATED,
+                        "unrelated-after",
+                        TOKEN,
+                        SECOND,
+                        MIRRORS,
+                        "{\"unused.invalid\": \"two.invalid\"}",
+                        "OCX_PATCHES",
+                        PATCHES);
+        Map<String, String> patched =
+                Map.of(
+                        UNRELATED,
+                        "unrelated-after",
+                        TOKEN,
+                        SECOND,
+                        MIRRORS,
+                        "{\"unused.invalid\": \"two.invalid\"}",
+                        "OCX_PATCHES",
+                        "{\"registry\": \"other.invalid/rules\"}");
+
+        BuildResult first = run(project, before, "first");
+        BuildResult second = run(project, after, "second");
+        BuildResult third = run(project, patched, "third");
+
+        FunctionalSupport.assertExecuted(first, PRETTY);
+        assertReused(second, "second run, after three existing variables changed");
+        FunctionalSupport.assertUpToDate(second, PRETTY);
+        assertReused(third, "third run, after OCX_PATCHES changed");
+        FunctionalSupport.assertExecuted(third, PRETTY);
+    }
+
+    /** The value of a variable the plugin does not read is in no file of the configuration cache directory. */
+    @Test
+    void anUnrelatedVariableStaysOutOfTheConfigurationCache() throws IOException {
+        FixtureProject project = baseProject();
+        String marker = "unrelated-marker-7f3a91c2";
+
+        FunctionalSupport.build(
+                project.dir(),
+                Map.of(UNRELATED, marker),
+                "pretty",
+                "--configuration-cache",
+                PLAIN_ENTRY,
+                PLAIN_ENTRY_FLOOR);
+
+        Path entries = project.path(".gradle/configuration-cache");
+        assertFalse(
+                filesHolding(entries, "data.json").isEmpty(),
+                "the control: the search reads a string the entry holds");
+        assertSearchFindsPlantedValues(entries, marker);
+        assertEquals(
+                List.of(),
+                filesHolding(entries, withoutLastCharacter(marker)),
+                "files below " + entries + " hold the value of an unrelated variable");
+    }
+
+    /**
+     * A change of {@code OCX_PATCH_SNAPSHOT}, the one variable the plugin reads while the task graph is built,
+     * configures the build again and runs the task again. The same file with the same content keeps both.
+     */
+    @Test
+    void aChangedPatchSnapshotStoresTheEntryAgainAndRunsTheTask(@TempDir Path scratch)
+            throws IOException {
+        FixtureProject project = baseProject();
+        Path a = scratch.resolve("a.snapshot.json");
+        Path b = scratch.resolve("b.snapshot.json");
+        Files.writeString(a, "{\"version\":2,\"companions\":{},\"descriptors\":{}}\n");
+        Files.writeString(b, "{\"version\": 2, \"companions\": {}, \"descriptors\": {}}\n");
+
+        BuildResult first = run(project, Map.of(SNAPSHOT, a.toString()), "first");
+        BuildResult second = run(project, Map.of(SNAPSHOT, b.toString()), "second");
+        BuildResult third = run(project, Map.of(SNAPSHOT, b.toString()), "third");
+
+        FunctionalSupport.assertExecuted(first, PRETTY);
+        assertFalse(second.getOutput().contains(REUSED), second.getOutput());
+        assertTrue(second.getOutput().contains(STORED), second.getOutput());
+        FunctionalSupport.assertExecuted(second, PRETTY);
+        assertReused(third, "third run, the same file with the same content");
+        FunctionalSupport.assertUpToDate(third, PRETTY);
+    }
+
     /** The {@code kts-basic} fixture with the {@code base} plugin, which brings {@code clean}. */
     private static FixtureProject baseProject() {
         FixtureProject project = FixtureProject.create("kts-basic");
@@ -199,16 +306,21 @@ class ConfigurationCacheTest {
 
     /** Plants the token in a plain and a gzip file below the directory and expects the search to find both. */
     private static void assertSearchFindsPlantedValues(Path directory) throws IOException {
+        assertSearchFindsPlantedValues(directory, FIRST);
+    }
+
+    private static void assertSearchFindsPlantedValues(Path directory, String value)
+            throws IOException {
         Path plain = directory.resolve("planted.bin");
         Path packed = directory.resolve("planted.gz");
-        Files.writeString(plain, "xx" + FIRST + "yy", StandardCharsets.UTF_8);
+        Files.writeString(plain, "xx" + value + "yy", StandardCharsets.UTF_8);
         try (GZIPOutputStream out = new GZIPOutputStream(Files.newOutputStream(packed))) {
-            out.write(("xx" + FIRST + "yy").getBytes(StandardCharsets.UTF_8));
+            out.write(("xx" + value + "yy").getBytes(StandardCharsets.UTF_8));
         }
         try {
             assertEquals(
                     List.of(plain, packed),
-                    filesHolding(directory, withoutLastCharacter(FIRST)),
+                    filesHolding(directory, withoutLastCharacter(value)),
                     "the search must find a planted value below " + directory);
         } finally {
             Files.delete(plain);

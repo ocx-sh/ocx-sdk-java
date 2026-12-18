@@ -18,17 +18,21 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.work.NormalizeLineEndings;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxLauncher;
+import sh.ocx.sdk.PublicEnv;
 
 /**
  * The immutable, serializable value behind {@link OcxLauncher}. It holds declared state only: no ambient {@code OCX_*}
  * value is a field, so the value is safe to read while the build is configured and to store in the configuration
- * cache. The ambient part of the key ({@link #getSettings()}, {@link #getPatchSnapshot()}) is read from the process
- * environment each time Gradle calls the getter, which is when it fingerprints the task. Two launchers are equal when
- * all their declared content is equal.
+ * cache. The ambient part of the key is read from the process environment each time Gradle calls the getter.
+ * {@link #getSettings()} reads the whole environment, and Gradle calls it when it fingerprints a task.
+ * {@link #getPatchSnapshot()} reads one name, because Gradle also calls it while it builds the task graph, and a read
+ * of the whole environment there would store every variable in the configuration cache. {@link
+ * #getTransportSettings()} reads no environment. Two launchers are equal when all their declared content is equal.
  */
 public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     private static final long serialVersionUID = 2L;
     private static final String PREFIX = "OCX_";
+    private static final String PATCH_SNAPSHOT = PublicEnv.OCX_PATCH_SNAPSHOT.getName();
     private static final boolean WINDOWS =
             System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
@@ -106,7 +110,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public List<File> getPatchSnapshot() {
-        return patchSnapshotFrom(System.getenv(), WINDOWS);
+        return patchSnapshotFrom(System.getenv(PATCH_SNAPSHOT));
     }
 
     @Override
@@ -130,7 +134,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Internal
     public Map<String, String> getTransportSettings() {
-        return select(System.getenv(), SettingClasses.Kind.TRANSPORT, WINDOWS);
+        return select(Map.of(), SettingClasses.Kind.TRANSPORT, WINDOWS);
     }
 
     @Override
@@ -173,32 +177,14 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     }
 
     /**
-     * The file {@code OCX_PATCH_SNAPSHOT} names in an environment with the session values laid over it.
+     * The file {@code OCX_PATCH_SNAPSHOT} names, with the session value laid over the ambient one.
      *
-     * @param ambient the environment
+     * @param ambient the ambient value of {@code OCX_PATCH_SNAPSHOT}, or null when it is unset
      * @return the file, or empty when the name is unset or empty
      */
-    List<File> patchSnapshotFrom(Map<String, String> ambient) {
-        return patchSnapshotFrom(ambient, WINDOWS);
-    }
-
-    /**
-     * The file {@code OCX_PATCH_SNAPSHOT} names in an environment with the session values laid over it.
-     *
-     * @param ambient the environment
-     * @param windows whether the environment folds the case of a name, as on Windows
-     * @return the file, or empty when the name is unset or empty
-     */
-    List<File> patchSnapshotFrom(Map<String, String> ambient, boolean windows) {
-        List<File> files = new ArrayList<>();
-        select(ambient, SettingClasses.Kind.RESULT_FILE, windows)
-                .values()
-                .forEach(value -> {
-                    if (!value.isEmpty()) {
-                        files.add(new File(value));
-                    }
-                });
-        return List.copyOf(files);
+    List<File> patchSnapshotFrom(@Nullable String ambient) {
+        String value = sessionValues.getOrDefault(PATCH_SNAPSHOT, ambient);
+        return value == null || value.isEmpty() ? List.of() : List.of(new File(value));
     }
 
     private Map<String, String> select(

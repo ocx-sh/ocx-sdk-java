@@ -73,6 +73,19 @@ class ApiShapeTest {
                     "sh/ocx/gradle/internal/LauncherImpl.java",
                     "sh/ocx/gradle/internal/OcxServiceState.java");
 
+    /**
+     * The files that may read the whole environment with {@code System.getenv()}, and how many such calls each may hold.
+     * A whole-map read in the launcher records every variable as a configuration input, so the launcher holds one, the
+     * getter of the settings, which Gradle calls when it fingerprints a task. The service state reads the daemon PATH.
+     */
+    private static final Map<String, Integer> WHOLE_ENVIRONMENT_READS =
+            Map.of(
+                    "sh/ocx/gradle/internal/LauncherImpl.java", 1,
+                    "sh/ocx/gradle/internal/OcxServiceState.java", 1);
+
+    private static final Pattern WHOLE_ENVIRONMENT_CALL =
+            Pattern.compile("\\bSystem\\s*\\.\\s*getenv\\s*\\(\\s*\\)");
+
     private static final Pattern MESSAGE_CALL =
             Pattern.compile("\\b(?:getMessage|getLocalizedMessage)\\s*\\(");
     private static final Pattern ENVIRONMENT_CALL =
@@ -433,6 +446,34 @@ class ApiShapeTest {
                 violations.toString());
     }
 
+    @Test
+    void theEnvironmentRuleNamesASecondWholeMapReadInTheLauncherButNotAReadByName(
+            @TempDir Path root) throws IOException {
+        write(
+                root,
+                "sh/ocx/gradle/internal/LauncherImpl.java",
+                "class L { Object a = System.getenv(); String b = System.getenv(\"OCX_X\"); }");
+        write(
+                root,
+                "sh/ocx/gradle/internal/CaptureValueSource.java",
+                "class C { String p = System.getenv(\"PATH\"); }");
+        write(
+                root,
+                "sh/ocx/gradle/internal/OcxServiceState.java",
+                "class S { Object a = System.getenv(); }");
+        assertEquals(List.of(), spawnAndEnvironmentViolations(root));
+
+        write(
+                root,
+                "sh/ocx/gradle/internal/LauncherImpl.java",
+                "class L { Object a = System.getenv(); Object b = System . getenv ( ); }");
+        List<String> violations = spawnAndEnvironmentViolations(root);
+
+        assertEquals(1, violations.size(), violations.toString());
+        assertTrue(violations.get(0).contains("LauncherImpl.java"), violations.toString());
+        assertTrue(violations.get(0).contains("whole environment"), violations.toString());
+    }
+
     private static void write(Path root, String name, String text) throws IOException {
         Path file = root.resolve(name);
         Files.createDirectories(file.getParent());
@@ -699,6 +740,18 @@ class ApiShapeTest {
                     found.add(name + ":" + lines.get(0) + " reads System.getenv");
                 }
             }
+            List<Integer> whole = hitLines(file, WHOLE_ENVIRONMENT_CALL);
+            int allowedWhole = WHOLE_ENVIRONMENT_READS.getOrDefault(name, 0);
+            if (whole.size() > allowedWhole) {
+                found.add(
+                        name
+                                + ":"
+                                + whole.get(allowedWhole)
+                                + " reads the whole environment "
+                                + whole.size()
+                                + " time(s), the rule allows "
+                                + allowedWhole);
+            }
         }
         // An entry that no longer reads the environment is dropped, so the list cannot go stale.
         for (String allowed : ENVIRONMENT_READS) {
@@ -721,7 +774,7 @@ class ApiShapeTest {
         return root.relativize(file).toString().replace('\\', '/');
     }
 
-    /** The 1-based lines of a pattern in a file, with comments and literals blanked and line numbers kept. */
+    /** The 1-based lines of a pattern in a file, with comments and literal contents blanked and line numbers kept. */
     private static List<Integer> hitLines(Path file, Pattern pattern) {
         String text;
         try {
@@ -734,7 +787,16 @@ class ApiShapeTest {
         int last = 0;
         while (literal.find()) {
             blanked.append(text, last, literal.start());
-            blanked.append(literal.group().replaceAll("[^\\n]", " "));
+            String group = literal.group();
+            String blank = group.replaceAll("[^\\n]", " ");
+            // a literal keeps its quotes, so that getenv("X") differs from getenv()
+            boolean quoted = group.charAt(0) == '"' || group.charAt(0) == '\'';
+            blanked.append(
+                    quoted
+                            ? group.charAt(0)
+                                    + blank.substring(1, blank.length() - 1)
+                                    + group.charAt(group.length() - 1)
+                            : blank);
             last = literal.end();
         }
         blanked.append(text, last, text.length());
