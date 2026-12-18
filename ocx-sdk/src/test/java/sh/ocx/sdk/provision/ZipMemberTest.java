@@ -27,6 +27,8 @@ class ZipMemberTest {
     private static final Set<String> NAMES =
             Set.of("ocx.exe", "ocx-x86_64-pc-windows-msvc/ocx.exe");
 
+    private static final long SMALL_MEMBER_CAP = 16 * 1024;
+
     @TempDir Path dir;
 
     private Path out() {
@@ -53,7 +55,7 @@ class ZipMemberTest {
         OcxProvisionException e =
                 assertThrows(
                         OcxProvisionException.class,
-                        () -> ZipMember.extract(archive, out(), NAMES));
+                        () -> ZipMember.extract(archive, out(), NAMES, SMALL_MEMBER_CAP));
         assertEquals(kind, e.getKind());
         assertFalse(Files.exists(out()), "no partial output is left");
     }
@@ -158,17 +160,15 @@ class ZipMemberTest {
     }
 
     @Test
+    void theSizeCapIsTheDesignValue() {
+        assertEquals(512L << 20, ZipMember.MEMBER_CAP);
+    }
+
+    @Test
     void capsEndTheRead() throws IOException {
         Path archive = dir.resolve("big.zip");
         Files.createDirectories(out().getParent());
-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
-            zip.putNextEntry(new ZipEntry("ocx.exe"));
-            byte[] zeros = new byte[1 << 20];
-            for (int i = 0; i < 513; i++) {
-                zip.write(zeros);
-            }
-            zip.closeEntry();
-        }
+        Archives.writeZipOfZeros(archive, "ocx.exe", SMALL_MEMBER_CAP + 1);
         assertRefused(OcxProvisionException.Kind.TOO_LARGE, archive);
 
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
@@ -205,16 +205,16 @@ class ZipMemberTest {
     void aMemberOfExactlyTheMemberCapIsAccepted() throws IOException {
         Path archive = dir.resolve("big.zip");
         Files.createDirectories(out().getParent());
-        Archives.writeZipOfZeros(archive, "ocx.exe", 512L << 20);
-        ZipMember.extract(archive, out(), NAMES);
-        assertEquals(512L << 20, Files.size(out()));
+        Archives.writeZipOfZeros(archive, "ocx.exe", SMALL_MEMBER_CAP);
+        ZipMember.extract(archive, out(), NAMES, SMALL_MEMBER_CAP);
+        assertEquals(SMALL_MEMBER_CAP, Files.size(out()));
     }
 
     @Test
     void theCapHoldsWhateverSizeTheEntryDeclares() throws IOException {
         Path archive = dir.resolve("big.zip");
         Files.createDirectories(out().getParent());
-        Archives.writeZipOfZeros(archive, "ocx.exe", 513L << 20);
+        Archives.writeZipOfZeros(archive, "ocx.exe", SMALL_MEMBER_CAP + 1);
         byte[] honest = Files.readAllBytes(archive);
         for (long declared : new long[] {0, 1024}) {
             Files.write(archive, Archives.zipWithDeclaredSize(honest, declared));

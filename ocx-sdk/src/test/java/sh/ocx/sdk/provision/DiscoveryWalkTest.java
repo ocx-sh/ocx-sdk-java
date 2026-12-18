@@ -216,7 +216,7 @@ class DiscoveryWalkTest {
     @Test
     void aCacheThatChangesDuringTheWalkIsNotTriedAgain() throws IOException {
         Path root = cacheRoot();
-        cacheEntry(root, "0.6.9");
+        Path older = cacheEntry(root, "0.6.9");
         Path newest = cacheEntry(root, "0.7.0");
         OcxProvisionException failure =
                 assertThrows(
@@ -226,13 +226,18 @@ class DiscoveryWalkTest {
                                         linux(null, null, null, root), loosening(root, false)));
         assertEquals(OcxProvisionException.Kind.NOT_FOUND, failure.getKind());
         assertEquals(List.of(newest), tried, "the second entry is never run");
-        assertEquals(1, failure.getRejected().size());
+        assertEquals(2, failure.getRejected().size());
+        Rejection stopped = failure.getRejected().get(1);
+        assertEquals(older, stopped.getPath());
+        assertTrue(
+                stopped.getReason().contains("the cache changed while it was in use"),
+                stopped.getReason());
     }
 
     @Test
     void aCacheEntryIsNotReturnedWhenTheCacheChangedWhileItRan() throws IOException {
         Path root = cacheRoot();
-        cacheEntry(root, "0.7.0");
+        Path entry = cacheEntry(root, "0.7.0");
         OcxProvisionException failure =
                 assertThrows(
                         OcxProvisionException.class,
@@ -240,6 +245,12 @@ class DiscoveryWalkTest {
                                 Discovery.discover(
                                         linux(null, null, null, root), loosening(root, true)));
         assertEquals(OcxProvisionException.Kind.NOT_FOUND, failure.getKind());
+        assertEquals(1, failure.getRejected().size());
+        Rejection stopped = failure.getRejected().get(0);
+        assertEquals(entry, stopped.getPath());
+        assertTrue(
+                stopped.getReason().contains("the cache changed while it was in use"),
+                stopped.getReason());
     }
 
     @Test

@@ -290,7 +290,14 @@ public final class TestPki {
         }
     }
 
-    private static void keytool(Path directory, String... arguments) {
+    /**
+     * Runs the JDK's {@code keytool} with a bounded wait. The output goes to {@code keytool.out} in the given
+     * directory, so a hung child never blocks a pipe read, and the child is killed at the end.
+     *
+     * @param directory a directory the caller owns, for the output file
+     * @param arguments the arguments of {@code keytool}
+     */
+    public static void keytool(Path directory, String... arguments) {
         String executable =
                 System.getProperty("os.name").startsWith("Windows") ? "keytool.exe" : "keytool";
         List<String> command = new java.util.ArrayList<>();

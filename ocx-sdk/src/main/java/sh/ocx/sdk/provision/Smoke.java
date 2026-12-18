@@ -134,7 +134,9 @@ class Smoke {
                     + mismatch.getExpected();
         }
         if (e instanceof OcxTimedOutException timedOut) {
-            return "did not answer the handshake within " + timedOut.getTimeout();
+            return "did not answer the handshake within "
+                    + timedOut.getTimeout().toMillis()
+                    + " ms";
         }
         return e.getClass().getSimpleName();
     }

@@ -26,9 +26,10 @@ class DisplayUrlTest {
         cases.put("https://u:p@host", "https://host");
         cases.put("http://u:p@host/x", "http://host/x");
         cases.put("https://a:b@c@host/x", "https://host/x");
-        cases.put("https://host/p@th?x=y@z", "https://host/p@th");
         cases.put("https://user:pw@[::1]:8443/x", "https://[::1]:8443/x");
-        cases.put("https://user:pw@host\\@evil/x", "https://host\\@evil/x");
+        cases.put("https://host:8443/a/b", "https://host:8443/a/b");
+        cases.put("https://[::1]/x", "https://[::1]/x");
+        cases.put("https://[::1]:8443/a/b?q=1", "https://[::1]:8443/a/b");
         assertTrue(cases.size() >= 12, "the table holds at least 12 cases");
         for (Map.Entry<String, String> entry : cases.entrySet()) {
             String shown = DisplayUrl.of(entry.getKey());
@@ -54,6 +55,29 @@ class DisplayUrlTest {
                 String shown = DisplayUrl.of(input);
                 assertFalse(shown.contains("pre"), input + " -> " + shown);
                 assertFalse(shown.contains("hunter2"), input + " -> " + shown);
+            }
+        }
+    }
+
+    @Test
+    void anAtSignAfterTheAuthorityShowsTheUrlAsUnreadable() {
+        String[] inputs = {
+            "https://DOMAIN\\user:secret@host/x",
+            "https://user/x:secret@host",
+            "https://tok/en@host/x",
+            "https://host:8443/p@th",
+            "https://host/p@th",
+            "https://host/p@th?x=y@z",
+            "https://user:secret?x@host/",
+            "https://user:secret#x@host/",
+            "https://user:pw@host\\@evil/x",
+            "https://user:pw@host/a@b",
+        };
+        for (String input : inputs) {
+            String shown = DisplayUrl.of(input);
+            assertEquals("<unreadable URL>", shown, input);
+            for (String part : new String[] {"secret", "user", "tok", "DOMAIN", "pw", "host"}) {
+                assertFalse(shown.contains(part), input + " -> " + shown);
             }
         }
     }

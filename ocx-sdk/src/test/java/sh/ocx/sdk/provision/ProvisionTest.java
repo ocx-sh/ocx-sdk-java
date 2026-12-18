@@ -197,8 +197,13 @@ class ProvisionTest {
             Path record = entry(cache).resolve("source.json");
             Files.setLastModifiedTime(record, FileTime.fromMillis(0));
             assertEquals(1, server.requestCount(ARCHIVE));
+            Files.setLastModifiedTime(first.getPath(), FileTime.fromMillis(0));
             Found forced = Provision.download(options(server).withForce(true));
             assertEquals(first.getPath(), forced.getPath());
+            assertNotEquals(
+                    0L,
+                    Files.getLastModifiedTime(forced.getPath()).toMillis(),
+                    "the binary was written again");
             assertEquals(2, server.requestCount(ARCHIVE), "force fetches the archive again");
             assertNotEquals(
                     0L,

@@ -54,12 +54,15 @@ final class Discovery {
         }
         CacheWalk walk = cacheCandidates(resolved);
         for (Path candidate : walk.paths()) {
-            if (!stillTrusted(walk.cache())) {
+            if (!stillTrusted(walk.cache(), candidate, rejected)) {
                 break;
             }
             Found found = tryOne(candidate, requirement, Source.CACHE, smoke, rejected);
-            if (found != null && stillTrusted(walk.cache())) {
-                return found;
+            if (found != null) {
+                if (stillTrusted(walk.cache(), candidate, rejected)) {
+                    return found;
+                }
+                break;
             }
         }
         throw OcxProvisionException.notFound(rejected);
@@ -142,8 +145,12 @@ final class Discovery {
     /** The cache entries newest first, with the cache that holds them to check it again before each one is used. */
     private record CacheWalk(@Nullable Cache cache, List<Path> paths) {}
 
-    /** Checks the cache again right before a binary below it runs or is returned; a changed cache ends the walk. */
-    private static boolean stillTrusted(@Nullable Cache cache) {
+    /**
+     * Checks the cache again right before a binary below it runs or is returned. A changed cache ends the walk, and the
+     * candidate it stops is recorded as rejected.
+     */
+    private static boolean stillTrusted(
+            @Nullable Cache cache, Path candidate, List<Rejection> rejected) {
         if (cache == null) {
             return false;
         }
@@ -151,6 +158,11 @@ final class Discovery {
             cache.recheck();
             return true;
         } catch (OcxProvisionException changed) {
+            rejected.add(
+                    new Rejection(
+                            candidate,
+                            "the cache changed while it was in use: " + changed.detail(),
+                            null));
             return false;
         }
     }
