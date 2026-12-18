@@ -5,16 +5,23 @@ Usage: python3 scripts/doc_errors.py check [--root DIR]
 
 A troubleshooting entry opens with the marker `<!-- error: <module>:<Symbol> -->`, where module is `sdk` or `plugin` and
 Symbol is an enum constant of `OcxProvisionException.Kind`, an exception class or a hint key (a detail slug of the hint
-table). The entry runs to the next marker or the next `## ` heading. The check fails when
+table). A message with no symbol of its own has the marker `<!-- error: <module>:<Class> "<needle>" -->`: the string
+expression of `<Class>.java` that holds the needle inside a literal. The entry runs to the next marker, or the next `## `
+heading; markers with only blank lines between them share the text that follows. The check fails when
 
-  * a marker names a symbol that its module's sources do not hold (DOC-ERR-01),
+  * a marker names a symbol that its module's sources do not hold, or a needle that no string literal of the class holds
+    (DOC-ERR-01),
   * a symbol of the maintained list has no entry (DOC-ERR-02): every `Kind` constant, every `Ocx*Exception` class of
     `ocx-sdk/src` and `ocx-gradle-plugin/src/main`, every slug of the hint table,
-  * an entry does not quote, in order, each fixed run of the message literals of its symbol (DOC-ERR-03).
+  * an entry does not quote each fixed run of the message literals of its symbol (DOC-ERR-03), in order, except where
+    the message has branches: the exited-status message and a hint built by a helper method quote every literal, in any
+    order.
 
 The literals come from a bounded text scan, not a parser: the string literals of the message expression joined over `+`,
-split at `%s`, `%d`, `{}`, `{0}` and `<name>` placeholders and at every operand that is not a literal. A message that is
-only placeholders needs no quote. Prints `path:line: RULE: message`; exit 0 clean, 1 findings, 2 usage or missing input.
+split at `%s`, `%d`, `{}`, `{0}` and `<name>` placeholders and at every operand that is not a literal. A kind holds the
+literals of its detail and of its arm of `action()`; an exception class holds the literals of its own `super(` call, or
+of the `return` of the `describe` method it calls. A message that is only placeholders needs no quote. Prints
+`path:line: RULE: message`; exit 0 clean, 1 findings, 2 usage or missing input.
 """
 from __future__ import annotations
 
@@ -23,7 +30,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MARKER = re.compile(r"<!--\s*error:\s*(sdk|plugin):([\w.]+)\s*-->")
+MARKER = re.compile(r'<!--\s*error:\s*(sdk|plugin):([\w.]+(?: "[^"]+")?)\s*-->')
+CAPS = re.compile(r"\b[A-Z][A-Z0-9_]+\b")
+CALL = re.compile(r"\b([a-z]\w*)\s*\(")
 PLACEHOLDER = re.compile(r"%[sd]|\{\d*\}|<[\w-]+>")
 STRING = re.compile(r'"((?:\\.|[^"\\\n])*)"')
 KIND_FILE = "ocx-sdk/src/main/java/sh/ocx/sdk/provision/OcxProvisionException.java"
@@ -39,8 +48,12 @@ def unescape(s: str) -> str:
     return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), s)
 
 
-def split_args(text: str, start: int) -> str:
-    """The text from `start` to the next top-level comma, semicolon or unmatched closing bracket."""
+class Unordered(list):
+    """Runs of a message with branches: each must appear in the entry, in any order."""
+
+
+def split_args(text: str, start: int, stops: str = ",;") -> str:
+    """The text from `start` to the next top-level stop character or unmatched closing bracket."""
     depth, i = 0, start
     while i < len(text):
         ch = text[i]
@@ -54,10 +67,31 @@ def split_args(text: str, start: int) -> str:
             if depth == 0:
                 break
             depth -= 1
-        elif ch in ",;" and depth == 0:
+        elif ch in stops and depth == 0:
             break
         i += 1
     return text[start:i]
+
+
+def expr_start(text: str, pos: int) -> int:
+    """The start of the expression that holds `pos`: after the nearest unmatched opening bracket, top-level `,;=?:` or `->`."""
+    inside = {k: m.start() for m in STRING.finditer(text) for k in range(m.start(), m.end())}
+    depth, i = 0, pos
+    while i > 0:
+        i -= 1
+        if i in inside:
+            i = inside[i]
+            continue
+        ch = text[i]
+        if ch in ")]}":
+            depth += 1
+        elif ch in "([{":
+            if depth == 0:
+                return i + 1
+            depth -= 1
+        elif depth == 0 and (ch in ",;=?:" or (ch == ">" and text[i - 1 : i] == "-")):
+            return i + 1
+    return 0
 
 
 def runs_of(expr: str) -> list[str]:
@@ -102,20 +136,69 @@ def kind_constants(text: str) -> list[str]:
     return re.findall(r"^\s{8}([A-Z][A-Z0-9_]*)\s*[,;]?\s*$", body.group(1), re.M) if body else []
 
 
+def method_body(text: str, name: str) -> str:
+    """The text of the method `name`, from its parenthesis to the next line that closes a four-space member."""
+    m = re.search(r"\bstatic\s+(?:@\w+\s+)?[\w<>.]+\s+" + re.escape(name) + r"\s*\([^;{]*\{", text)
+    end = text.find("\n    }", m.end()) if m else -1
+    return text[m.end() : end] if m and end > 0 else ""
+
+
 def kind_runs(text: str, kind: str) -> list[str]:
+    """The detail of the factory of a kind, then its arm of the `action()` switch."""
     runs = []
     for m in re.finditer(r"Kind\." + re.escape(kind) + r"\s*,", text):
-        runs += runs_of(split_args(text, m.end()))
+        found = runs_of(split_args(text, m.end()))
+        if not found:  # the detail is a StringBuilder: its first literal is the fixed start
+            sb = text.rfind("new StringBuilder(", 0, m.start())
+            if sb >= 0 and "static OcxProvisionException" not in text[sb : m.start()]:
+                found = runs_of(split_args(text, sb + len("new StringBuilder(")))
+        runs += found
+    arm = re.search(r"case\s+" + re.escape(kind) + r"\s*->", method_body(text, "action"))
+    if arm:
+        body = method_body(text, "action")
+        runs += runs_of(split_args(body, arm.end()))
     return runs
 
 
+def describe_runs(text: str, expr: str) -> list[str]:
+    """The runs of `describe(...)` named by a `super(` argument: its `return` expression, else every literal of it."""
+    body = method_body(text, "describe")
+    ret = re.search(r"\breturn\s+(?=\")", body)
+    if ret:
+        return runs_of(split_args(body, ret.end()))
+    return Unordered(r for lit in STRING.findall(body) for r in runs_of('"' + lit + '"'))
+
+
 def class_runs(files: list[Path], name: str) -> list[str]:
+    """The message literals of the `super(` call of the class itself; else those of its first `new` call site."""
+    for path in (p for p in files if p.stem == name):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"\bsuper\s*\(", text)
+        if m:
+            expr = split_args(text, m.end())
+            runs = describe_runs(text, expr) if expr.lstrip().startswith("describe(") else runs_of(expr)
+            if runs:
+                return runs
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
         m = re.search(r"new\s+" + re.escape(name) + r"\s*\(", text)
         if m:
             return runs_of(split_args(text, m.end()))
     return []
+
+
+def message_runs(files: list[Path], cls: str, needle: str) -> list[str] | None:
+    """The runs of the string expression of `cls` that holds `needle` inside a literal, or None when none does."""
+    for path in (p for p in files if p.stem == cls):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        spans = [m.span() for m in STRING.finditer(text)]
+        at = text.find(needle)
+        while at >= 0:
+            if any(a <= at < b for a, b in spans):
+                start = expr_start(text, at)
+                return runs_of(split_args(text, start, ",;?:").strip().removeprefix("return "))
+            at = text.find(needle, at + 1)
+    return None
 
 
 def hint_slugs(text: str) -> dict[str, str]:
@@ -134,9 +217,27 @@ def hint_slugs(text: str) -> dict[str, str]:
 def hint_runs(text: str, slug: str) -> list[str]:
     ref = hint_slugs(text).get(slug, "")
     if re.fullmatch(r"[A-Z][A-Z0-9_]*", ref):
-        m = re.search(r"String\s+" + ref + r"\s*=", text)
-        return runs_of(split_args(text, m.end())) if m else []
-    return runs_of(ref)
+        return constant_runs(text, ref)
+    if not CALL.search(ref):
+        return runs_of(ref)
+    return Unordered(helper_runs(text, ref, set()))
+
+
+def constant_runs(text: str, name: str) -> list[str]:
+    m = re.search(r"String\s+" + name + r"\s*=", text)
+    return runs_of(split_args(text, m.end())) if m else []
+
+
+def helper_runs(text: str, code: str, seen: set[str]) -> list[str]:
+    """Every run of the literals, the constants and the helper methods that a hint expression names."""
+    runs = [r for lit in STRING.findall(code) for r in runs_of('"' + lit + '"')]
+    for const in CAPS.findall(STRING.sub('""', code)):
+        runs += constant_runs(text, const)
+    for helper in CALL.findall(STRING.sub('""', code)):
+        if helper not in seen and method_body(text, helper):
+            seen.add(helper)
+            runs += helper_runs(text, method_body(text, helper), seen)
+    return runs
 
 
 def maintained(root: Path) -> dict[tuple[str, str], str]:
@@ -159,6 +260,9 @@ def maintained(root: Path) -> dict[tuple[str, str], str]:
 
 def runs_for(root: Path, module: str, symbol: str, known: dict) -> list[str] | None:
     """The fixed runs of a symbol, or None when the module's sources do not hold it."""
+    needle = re.fullmatch(r'(\w+) "(.+)"', symbol)
+    if needle:
+        return message_runs(java_files(root, module), needle.group(1), needle.group(2))
     kind = known.get((module, symbol))
     if kind == "kind":
         return kind_runs((root / KIND_FILE).read_text(encoding="utf-8"), symbol)
@@ -174,7 +278,8 @@ def entries(page: Path) -> list[tuple[int, str, str, str]]:
     marks = [(n, m) for n, line in enumerate(lines) if (m := MARKER.search(line))]
     out = []
     for n, m in marks:
-        end = next((k for k in range(n + 1, len(lines)) if lines[k].startswith("## ") or MARKER.search(lines[k])), len(lines))
+        end = next((k for k in range(n + 1, len(lines)) if lines[k].startswith("## ") or (MARKER.search(lines[k]) and any(
+            x.strip() and not MARKER.search(x) for x in lines[n + 1 : k]))), len(lines))
         out.append((n + 1, m.group(1), m.group(2), re.sub(r"\s+", " ", " ".join(lines[n + 1 : end]))))
     return out
 
@@ -194,9 +299,10 @@ def check(root: Path) -> list[str]:
             pos = 0
             for run in runs:
                 want = re.sub(r"\s+", " ", run)
-                at = text.find(want, pos)
+                at = text.find(want, 0 if isinstance(runs, Unordered) else pos)
                 if at < 0:
-                    findings.append(f"{rel}:{line}: DOC-ERR-03: entry {module}:{symbol} does not quote, in order, '{want}'")
+                    how = "" if isinstance(runs, Unordered) else ", in order,"
+                    findings.append(f"{rel}:{line}: DOC-ERR-03: entry {module}:{symbol} does not quote{how} '{want}'")
                     break
                 pos = at + len(want)
     for (module, symbol), kind in sorted(known.items()):

@@ -96,7 +96,9 @@ moment of the call. On Windows it looks names up without regard to letter case.
 - `OCX_INSTALL_MIRROR_URL`: the URL of a mirror.
 - `OCX_INSTALL_CA_BUNDLE`: a CA bundle for the download.
 - `OCX_INSTALL_FORCE`: whether to download again.
-- `OCX_EXTRA_CA_CERTS`: more CA certificates for the download.
+- `OCX_EXTRA_CA_CERTS`: not a trust source of the download. After a download
+  that trusted a CA bundle, the client passes the bundle to the `ocx` child under
+  this name, unless you set it.
 
 The list also holds `PATH`, `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA`,
 `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, and the lower case spellings of the
