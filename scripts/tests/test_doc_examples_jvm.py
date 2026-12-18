@@ -157,6 +157,15 @@ class Tests(unittest.TestCase):
         tmp, root = tree(markers="", extra_pages={"ocx-gradle-plugin/src/functionalTest/java/SnippetKeysTest.java": 'class SnippetKeysTest { SnippetLibrary l; String k = "apply"; }\n'})
         self.assertEqual(run(root, "--tests")[0], 1)
 
+    def test_a_no_run_fence_of_an_unused_index_key_is_the_recorded_exception(self):
+        # DOC-EX-06: no fixture or test runs the key, and the only fence that cites it is marked `-no-run`.
+        page = PAGE.split("```kotlin-run")[0] + "<!-- doc-norun: apply.kotlin: no test runs it -->\n```kotlin-no-run\nplugins { id(\"sh.ocx\") }\n```\n<!-- /doc-norun -->\n"
+        tmp, root = tree(page=page, markers="")
+        self.assertEqual(run(root, "--tests")[:2], (0, ""))
+        self.assertEqual(run(root, "--tests", "docs/start/lib.md")[:2], (0, ""))
+        tmp, root = tree(markers="")
+        self.assertEqual(run(root, "--tests")[0], 1)
+
     def test_scoped_mode_checks_only_the_cited_keys(self):
         tmp, root = tree(page=PAGE.split("```kotlin-run")[0], markers="")
         self.assertEqual(run(root, "--tests", "docs/start/lib.md")[0], 0)
