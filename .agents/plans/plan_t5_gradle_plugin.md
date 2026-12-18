@@ -2,12 +2,13 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   executing
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
 - Next:    /hex-execute .agents/plans/plan_t5_gradle_plugin.md
 - Program: .agents/plans/program_java_sdk_bootstrap.md · Track: T5
+- Feature-branch: hex/plan-t5-gradle-plugin
 
 ---
 
