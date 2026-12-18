@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Change how ocx runs for one client {#session}
 
 This page shows how to set an offline switch, a home directory or a credential
@@ -16,7 +19,8 @@ Build the session, then apply it to a client with `applyTo`. The example sets
 needs no network. It reads the credential from the system property
 `docs.token`, which the test sets to a fixed fake string.
 
-### Session in Java
+<Tabs syncKey="lang">
+<TabItem label="Java">
 
 ```java-run
 // doc: session-config-java
@@ -37,7 +41,8 @@ public class SessionConfig {
 }
 ```
 
-### Session in Kotlin
+</TabItem>
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: session-config-kotlin
@@ -57,7 +62,8 @@ fun main() {
 }
 ```
 
-### Session in Groovy
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: session-config-groovy
@@ -73,6 +79,9 @@ def ocx = session.applyTo(Ocx.discover())
 println session
 println "ocx ${ocx.about().version}"
 ```
+
+</TabItem>
+</Tabs>
 
 The output has the session and then the version, for example:
 

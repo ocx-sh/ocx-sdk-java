@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Branch on the exit code of a failed call {#errors}
 
 This page shows how to tell one failed call from another by its exit code.
@@ -23,7 +26,8 @@ The whole file, with its imports, is
 `ocx-docs-examples/src/docs/java/ErrorsCall.java` in this repository. The
 Kotlin and Groovy files sit beside it, in `kotlin/` and `groovy/`.
 
-### Branch in Java
+<Tabs syncKey="lang">
+<TabItem label="Java">
 
 ```java-run
 // doc: errors-call-java
@@ -43,7 +47,8 @@ try {
 }
 ```
 
-### Branch in Kotlin
+</TabItem>
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: errors-call-kotlin
@@ -62,7 +67,8 @@ try {
 }
 ```
 
-### Branch in Groovy
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: errors-call-groovy
@@ -80,6 +86,9 @@ try {
     println "category ${failure.category.value}, retryable ${failure.retryable}"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 The output is two lines:
 

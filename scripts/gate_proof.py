@@ -298,7 +298,7 @@ public abstract class BadTask extends DefaultTask {
     Case("claim twice in the installed theme", [sys.executable, "scripts/docs_bridge.py", "check"], "the claim appears 2 times",
          adds=((NAV, f'{{"claims": [{CLAIM}, {CLAIM}]}}\n'),)),
     Case("cast with a home path", [sys.executable, "scripts/docs_record.py", "check"], "holds the home path",
-         subs=(("site/public/casts/library-quickstart.cast", "$ ls\\r\\n", "$ ls /home/gate/probe\\r\\n"),)),
+         subs=(("site/public/casts/plugin-incremental.cast", '[3.700, "o", "$ gradle pretty', '[3.700, "o", "$ ls /home/gate/probe\\r\\n$ gradle pretty'),)),
     Case("docs:record in ci:docs", [sys.executable, "scripts/docs_record.py", "check"], "docs:record",
          subs=(("taskfile.yml", "      - task: docs:lighthouse\n", "      - task: docs:lighthouse\n      - task: docs:record\n"),)),
     # The generator test runs on the node of the docs group; a scratch tree has no install, and the test needs none.

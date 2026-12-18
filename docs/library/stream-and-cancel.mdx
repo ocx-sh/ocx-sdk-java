@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Bound the output of a call and cancel it {#stream}
 
 This page shows how to limit the output of a call and how to stop a call
@@ -17,7 +20,8 @@ The output of `ocx version` is longer, so the handshake of the new client
 throws `OcxOutputTooLargeException`. The second call has a token that is already
 cancelled. It throws `OcxCancelledException`.
 
-### Bound in Java
+<Tabs syncKey="lang">
+<TabItem label="Java">
 
 ```java-run
 // doc: stream-bound-java
@@ -48,7 +52,8 @@ public class StreamBound {
 }
 ```
 
-### Bound in Kotlin
+</TabItem>
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: stream-bound-kotlin
@@ -75,7 +80,8 @@ fun main() {
 }
 ```
 
-### Bound in Groovy
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: stream-bound-groovy
@@ -99,6 +105,9 @@ try {
     println 'stopped: cancelled before the call'
 }
 ```
+
+</TabItem>
+</Tabs>
 
 The output is two lines:
 

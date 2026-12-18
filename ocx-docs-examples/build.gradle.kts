@@ -94,6 +94,12 @@ val docsTest =
         }
         // The test JVM finds the binary the way a program does: through the pin variable.
         environment("OCX_BINARY_PIN", binary.get())
+        // A proxy variable of the host must not carry the loopback download of the mirror example elsewhere.
+        listOf("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy").forEach { environment(it, "") }
+        // The adopt example names no cache directory, so the SDK finds its default one: keep it below the build directory.
+        val cacheHome = layout.buildDirectory.dir("docs-cache").get().asFile.path
+        environment("XDG_CACHE_HOME", cacheHome)
+        environment("LOCALAPPDATA", cacheHome)
         docSets.forEach { (language, set) ->
             dependsOn(set.classesTaskName)
             systemProperty("ocx.docs.classes.$language", set.output.classesDirs.asPath)

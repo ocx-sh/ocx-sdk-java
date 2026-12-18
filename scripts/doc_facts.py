@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Facts and names of the reference pages (C-412).
+"""Facts, names and knobs of the pages (C-412, SDK-DOC-08).
 
 Usage: python3 scripts/doc_facts.py facts [--root DIR] [--require] [PAGE ...]
        python3 scripts/doc_facts.py names [--root DIR] PAGE_OR_DIR ...
+       python3 scripts/doc_facts.py knobs [--root DIR] [PAGE ...]
 
 `facts` compares the statements of the reference pages with their records. A statement is an inline code span that
 directly follows the marker `<!-- fact: <name> -->`, for example `<!-- fact: tested-ocx -->` then the span `0.7.0`. The
@@ -21,6 +22,17 @@ Without PAGE it reads docs/reference/*.md. `--require` also fails when a fact is
 (`OCX_BINARY_PIN`) or plugin task name (`ocxLock`) that no source, property file or task registration of the repository
 holds.
 
+`knobs` holds the provision page to the two vendored knob files under ocx-sdk/src/test/resources/knobs. Without PAGE it reads
+docs/library/provide-ocx.mdx. The section of the heading `{#options}` holds a table with a column `Variable`, and the section
+of the heading `{#ignored}` another one. The first section is the first table after the heading and before the next heading.
+The backticked names of the column `Variable` and the knob rows must be one set each:
+
+  options table   every row of class `honoured`, except a setter name that starts with `with_`
+  ignored table   every row of class `ignored`
+
+A name in a table whose row has another class, or no row, fails too. A row of class `session` or `named` belongs in neither
+table.
+
 Prints `path:line: RULE: message`. Exit 0 clean, 1 findings, 2 usage or missing input.
 """
 from __future__ import annotations
@@ -28,6 +40,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +51,9 @@ NAME = [
     re.compile(r"^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$"),
     re.compile(r"^ocx[A-Z]\w*$"),
 ]
+KNOB_FILES = ("ocx-sdk/src/test/resources/knobs/www-setup-knobs.toml", "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml")
+KNOB_PAGE = "docs/library/provide-ocx.mdx"
+HEADING = re.compile(r"^(#{1,6})\s+.*?(?:\{#([\w-]+)\})?\s*$")
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".kotlin", "docs", ".agents", "site", "target", ".claude", ".opencode", "__pycache__", "tests"}
 SUFFIXES = {".java", ".kt", ".kts", ".groovy", ".gradle", ".properties", ".toml", ".py", ".yml", ".yaml", ".json", ".mjs"}
 
@@ -109,6 +125,68 @@ def names(root: Path, pages: list[Path]) -> list[str]:
     return out
 
 
+def knob_classes(root: Path) -> dict[str, str]:
+    """Knob name -> class over both vendored files. A setter name (`with_force`) is no variable and is left out."""
+    out: dict[str, str] = {}
+    for rel in KNOB_FILES:
+        with (root / rel).open("rb") as handle:
+            for row in tomllib.load(handle)["knob"]:
+                if not row["name"].startswith("with_"):
+                    out[row["name"]] = row["class"]
+    return out
+
+
+def variable_column(lines: list[str], anchor: str) -> tuple[int, dict[str, int]] | None:
+    """The line of the heading `{#anchor}` and the backticked names of the column `Variable` of its table, by line."""
+    start = next((i for i, line in enumerate(lines) if (m := HEADING.match(line)) and m.group(2) == anchor), None)
+    if start is None:
+        return None
+    column, names, fenced = None, {}, False
+    for i in range(start + 1, len(lines)):
+        line = lines[i].strip()
+        if line.startswith(("```", "~~~")):
+            fenced = not fenced
+        if fenced:
+            continue
+        if HEADING.match(lines[i]):
+            break
+        if not line.startswith("|"):
+            if column is not None:
+                break
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if column is None:
+            if "Variable" not in cells:
+                return start, {}
+            column = cells.index("Variable")
+        elif not set("".join(cells)) <= set("-: "):
+            for name in SPAN.findall(cells[column] if column < len(cells) else ""):
+                names.setdefault(name, i + 1)
+    return (start, names) if column is not None else (start, {})
+
+
+def knobs(root: Path, pages: list[Path]) -> list[str]:
+    classes = knob_classes(root)
+    wanted = {"options": "honoured", "ignored": "ignored"}
+    out = []
+    for page in pages:
+        rel = page.relative_to(root).as_posix() if page.is_relative_to(root) else str(page)
+        lines = page.read_text(encoding="utf-8").splitlines()
+        for anchor, kind in wanted.items():
+            found = variable_column(lines, anchor)
+            if found is None or not found[1]:
+                out.append(f"{rel}:{(found or (0,))[0] + 1}: DOC-KNOB-01: no table with a column Variable after the heading {{#{anchor}}}")
+                continue
+            line, names = found
+            for name in sorted(n for n, c in classes.items() if c == kind and n not in names):
+                out.append(f"{rel}:{line + 1}: DOC-KNOB-02: knob '{name}' is {kind} and is missing from the {anchor} table")
+            for name, where in names.items():
+                if classes.get(name) != kind:
+                    why = f"its knob row has the class {classes[name]}" if name in classes else "no knob row names it"
+                    out.append(f"{rel}:{where}: DOC-KNOB-03: '{name}' is in the {anchor} table, but {why}")
+    return out
+
+
 def expand(root: Path, args: list[str]) -> list[Path] | None:
     pages = []
     for a in args:
@@ -124,8 +202,8 @@ def expand(root: Path, args: list[str]) -> list[Path] | None:
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("facts", "names"):
-        print("usage: doc_facts.py facts|names [--root DIR] [--require] PAGE ...", file=sys.stderr)
+    if not argv or argv[0] not in ("facts", "names", "knobs"):
+        print("usage: doc_facts.py facts|names|knobs [--root DIR] [--require] PAGE ...", file=sys.stderr)
         return 2
     mode, rest, root, require = argv[0], argv[1:], ROOT, False
     if "--require" in rest:
@@ -138,14 +216,15 @@ def main(argv: list[str]) -> int:
             return 2
         root = Path(rest[i + 1]).resolve()
         del rest[i : i + 2]
-    pages = expand(root, rest or (["docs/reference"] if mode == "facts" else []))
+    default = {"facts": ["docs/reference"], "knobs": [KNOB_PAGE]}.get(mode, [])
+    pages = expand(root, rest or default)
     if pages is None:
         return 2
     if mode == "names" and not pages:
         print("usage: doc_facts.py names PAGE_OR_DIR ...", file=sys.stderr)
         return 2
     try:
-        findings = facts(root, pages, require) if mode == "facts" else names(root, pages)
+        findings = {"facts": lambda: facts(root, pages, require), "names": lambda: names(root, pages), "knobs": lambda: knobs(root, pages)}[mode]()
     except (OSError, AttributeError, KeyError, ValueError) as e:
         print(f"missing input: a record could not be read: {e}", file=sys.stderr)
         return 2

@@ -1,6 +1,9 @@
 {/* doc_type: how-to */}
 {/* doc_tier: everyday */}
 
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
+
 # Retry a call that is safe to repeat {#retry}
 
 This page shows how to retry a failed call with `RetryPolicy`, and when the
@@ -24,7 +27,8 @@ The whole file, with its imports, is
 `ocx-docs-examples/src/docs/java/ErrorsRetry.java` in this repository. The
 Kotlin and Groovy files sit beside it, in `kotlin/` and `groovy/`.
 
-### Retry in Java
+<Tabs syncKey="lang">
+<TabItem label="Java">
 
 ```java-run
 // doc: errors-retry-java
@@ -39,7 +43,8 @@ try {
 }
 ```
 
-### Retry in Kotlin
+</TabItem>
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: errors-retry-kotlin
@@ -54,7 +59,8 @@ try {
 }
 ```
 
-### Retry in Groovy
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: errors-retry-groovy
@@ -68,6 +74,9 @@ try {
     println "ran ${runs.get()} time, retryable ${failure.retryable}"
 }
 ```
+
+</TabItem>
+</Tabs>
 
 The output is one line:
 

@@ -295,13 +295,6 @@ def ocx_binary(root: Path, environ: dict[str, str]) -> str:
     return path
 
 
-def sdk_jar(root: Path) -> Path:
-    jars = [j for j in sorted((root / "ocx-sdk" / "build" / "libs").glob("ocx-sdk-*.jar")) if not re.search(r"-(sources|javadoc)\.jar$", j.name)]
-    if not jars:
-        raise SystemExit("no ocx-sdk jar: run `python3 scripts/gradle_run.py --legs 25 :ocx-sdk:jar` first")
-    return jars[-1]
-
-
 def gradle_bin(root: Path, scratch: Path) -> Path:
     """Unpack the pinned Gradle distribution (`plugin:dists`) below scratch and return its bin directory."""
     version = json.loads((root / "ocx-gradle-plugin" / "gradle-matrix.json").read_text(encoding="utf-8"))["current"]
@@ -334,8 +327,6 @@ def recording_env(name: str, root: Path, scratch: Path, base: dict[str, str]) ->
         DOCS_SETUP_OCX_HOME=base.get("OCX_HOME") or str(Path(base.get("HOME", "~")).expanduser() / ".ocx"),
         DOCS_GRADLE_USER_HOME=base.get("GRADLE_USER_HOME") or str(Path(base.get("HOME", "~")).expanduser() / ".gradle"),
     )
-    if name == "library-quickstart":
-        env["DOCS_SDK_JAR"] = str(sdk_jar(root))
     if name == "plugin-incremental":
         path.append(str(gradle_bin(root, scratch)))
         env["OCX_HOME"] = str(load("plugin_fixtures").store_dir(root, base))

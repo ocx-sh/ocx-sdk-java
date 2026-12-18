@@ -1,7 +1,8 @@
 {/* doc_type: how-to */}
 {/* doc_tier: first-steps */}
 
-import Terminal from '@ocx-sh/theme/components/Terminal.astro'
+import Tabs from '@ocx-sh/theme/components/Tabs.astro'
+import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 
 # Print the version of ocx from a JVM program
 
@@ -27,7 +28,10 @@ The jar is `ocx-sdk/build/libs/ocx-sdk-0.1.0.jar`.
 
 ## Run it {#run}
 
-### Java
+Each program prints the version of the binary it finds.
+
+<Tabs syncKey="lang">
+<TabItem label="Java">
 
 ```java-run
 // doc: start-library-java
@@ -41,7 +45,8 @@ public class StartLibrary {
 }
 ```
 
-### Kotlin
+</TabItem>
+<TabItem label="Kotlin">
 
 ```kotlin-run
 // doc: start-library-kotlin
@@ -53,7 +58,8 @@ fun main() {
 }
 ```
 
-### Groovy
+</TabItem>
+<TabItem label="Groovy">
 
 ```groovy-run
 // doc: start-library-groovy
@@ -63,18 +69,17 @@ def ocx = Ocx.discover()
 println "ocx ${ocx.about().version}"
 ```
 
+</TabItem>
+</Tabs>
+
 Copy `ocx-sdk-0.1.0.jar` to the directory of your file and put it on the class path.
 Run the Java file with `java -cp ocx-sdk-0.1.0.jar StartLibrary.java`.
 Compile and run the Kotlin and Groovy files with your own tools and the same class path.
-Each program prints one line with the version of the binary:
+The output is one line:
 
 ```text
 ocx 0.7.0
 ```
-
-<Terminal src="/casts/library-quickstart.cast" title="Run the quickstart" />
-
-The recording ran a canary build of `ocx`, so its version line differs.
 
 ## Next steps
 

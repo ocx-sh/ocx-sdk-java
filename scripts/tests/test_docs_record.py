@@ -244,10 +244,10 @@ class Gifs(CheckCase):
 
 
 class RealScripts(unittest.TestCase):
-    def test_both_recording_scripts_name_a_key_of_the_example_set(self):
+    def test_the_recording_script_names_a_key_of_the_example_set(self):
         keys = docs_record.example_keys(REPO)
         names = sorted((REPO / "scripts/recordings").glob("*.sh"))
-        self.assertEqual([n.stem for n in names], ["library-quickstart", "plugin-incremental"])
+        self.assertEqual([n.stem for n in names], ["plugin-incremental"])
         for script in names:
             key, pending = docs_record.script_header(script)
             self.assertTrue(key and not pending, script)
@@ -330,18 +330,17 @@ class Environment(unittest.TestCase):
         scratch = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, scratch, True)
         with mock.patch.object(docs_record, "jdk_home", return_value="/jdk17"), \
-                mock.patch.object(docs_record, "ocx_binary", return_value="/bin/ocx"), \
-                mock.patch.object(docs_record, "sdk_jar", return_value=Path("/lib/ocx-sdk.jar")):
+                mock.patch.object(docs_record, "ocx_binary", return_value="/bin/ocx"):
             return t, scratch, docs_record.recording_env(name, t.root, scratch, base or {"PATH": "/usr/bin", "HOME": "/home/real", "PWD": "/x"})
 
     def test_home_prompt_term_and_java_are_fixed(self):
-        _, scratch, env = self.build("library-quickstart")
+        _, scratch, env = self.build("demo")
         self.assertEqual(Path(env["HOME"]), scratch / "home")
         self.assertEqual((env["PS1"], env["TERM"], env["JAVA_HOME"]), ("$ ", "xterm-256color", "/jdk17"))
         self.assertTrue(env["PATH"].startswith(str(Path("/jdk17") / "bin")))
         self.assertTrue(env["PATH"].endswith("/usr/bin"))
         self.assertNotIn("PWD", env)
-        self.assertEqual(env["DOCS_SDK_JAR"], str(Path("/lib/ocx-sdk.jar")))
+        self.assertNotIn("DOCS_SDK_JAR", env)
         self.assertNotIn("/home/real", [v for k, v in env.items() if k not in ("DOCS_GRADLE_USER_HOME",)])
 
     def test_an_ambient_pin_never_picks_the_binary(self):
