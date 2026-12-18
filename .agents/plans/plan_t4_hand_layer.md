@@ -2,7 +2,7 @@
 
 ## Status
 
-- State:   executing
+- State:   review
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
@@ -749,3 +749,17 @@ Versions are looked up in the step that uses them, with T1's rule (the newest re
 - Windows host decision (review finding on C-261): the owner's note lists cargo, uv, task, python and git on the host, not `ocx` or a JDK, and `scripts/wintest.sh` skips without them. P10.6 therefore records "not run" without failing T4, and S-230 plus the nv-1 Windows facts (`setAcl`, SID lookup, repeated `ZipFile` names) stay unproved until the `verify-deep` Windows leg runs. The orchestrator dispatches `verify-deep` against the pushed branch and reports the Windows leg (a verification dispatch, which the owner delegates); first-release readiness, owned by T7, requires that leg green. This is a decision, not a question.
 - Plan-time facts verified: `JAVA-LINT-10` admits SpotBugs when `find-sec-bugs` is wired and the module parses or extracts untrusted input; T1's `java-library.md` carries the "SpotBugs is deferred" row this plan replaces; `scripts/wintest.sh` runs only the scripts tests on the Windows host; the Rust knob fixture has 39 rows and the installer names the 12 knobs of `every_installer_knob_is_listed`.
 - Plan-time facts not verified: T3's tree is not on disk yet, so every generated name above comes from ADR 0001 and its design; whether SpotBugs runs on Temurin 25; whether the Windows host has `ocx`.
+
+## Review record
+
+Two review rounds ran on this track, the limit of the goal loop.
+
+- Round 1 read the whole track with nine seats and confirmed 54 findings, 28 of them functional and one a security finding. All are fixed.
+- Round 2 read only the fixes with three seats and confirmed 12 findings, with 2 more unclear. One was a security finding: a shown URL could still carry a password when the user name held a `/` or a backslash. 13 are fixed.
+- Handed to track T5: the module `ocx-gradle-plugin` has no buildscript lockfile, although it resolves the same convention plugins as `ocx-sdk`.
+- Integration gate on the final tree: `task verify` and `task ci:deep` exit 0, and `gates:prove` catches 26 of 26 planted violations.
+- Open from track T3: the generator finding on `ProcessTree.refresh()`. Its fix is merged upstream and waits for a published generator package.
+- Not run on this machine: every Windows and macOS branch. The `verify-deep` workflow covers them.
+- No longer measured: the 50 ms bound of the cancel in C-210, and the one-second bound of the refusal of a file that is not `ocx`. Their tests now wait for the event and read no clock.
+- Accepted limit: a URL with an `@` outside its authority is shown as unreadable in messages, also when it holds no secret.
+
