@@ -2,6 +2,6 @@ version: '3'
 
 tasks:
   check-metadata:
-    desc: Publish to a temporary Maven local repository and check the POM and the Gradle module metadata (stub until P5.4)
+    desc: Publish to a temporary Maven local repository and check the POM and the Gradle module metadata
     cmds:
       - "{{.PYTHON}} scripts/publish_check.py"
