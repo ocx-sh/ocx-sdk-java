@@ -389,6 +389,8 @@ def render(name: str, root: Path = ROOT) -> int:
     gif.parent.mkdir(parents=True, exist_ok=True)
     cmd = ["agg", "--theme", "github-dark", "--speed", "2", "--font-size", "14", "--fps-cap", "15", "--idle-time-limit", "2",
            "--last-frame-duration", "3", str(cast), str(gif)]
+    if font_dir := os.environ.get("DOCS_FONT_DIR"):
+        cmd[1:1] = ["--font-dir", font_dir]
     try:
         code = subprocess.run(cmd).returncode
     except FileNotFoundError:

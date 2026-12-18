@@ -408,6 +408,21 @@ class Render(unittest.TestCase):
         self.assertEqual((cmd[0], cmd[cmd.index("--theme") + 1], cmd[cmd.index("--speed") + 1]), ("agg", "github-dark", "2"))
         self.assertEqual(cmd[-1], str(t.root / "docs/assets/demo.gif"))
 
+    def test_a_font_directory_is_passed_only_when_named(self):
+        # agg ships no font and a bare host has none: DOCS_FONT_DIR names a directory of monospace fonts.
+        t = Tree()
+        self.addCleanup(t.close)
+        cmds = []
+        for env in ({}, {"DOCS_FONT_DIR": "/fonts"}):
+            with mock.patch.dict(docs_record.os.environ, env, clear=False), \
+                    mock.patch.object(docs_record.subprocess, "run", return_value=mock.Mock(returncode=0)) as run, \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(Path, "stat", return_value=mock.Mock(st_size=1)):
+                docs_record.render("demo", t.root)
+            cmds.append(run.call_args.args[0])
+        self.assertNotIn("--font-dir", cmds[0])
+        self.assertEqual(cmds[1][cmds[1].index("--font-dir") + 1], "/fonts")
+
     def test_a_missing_cast_is_a_usage_error(self):
         t = Tree()
         self.addCleanup(t.close)
