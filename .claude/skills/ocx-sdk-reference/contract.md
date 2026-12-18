@@ -1,6 +1,6 @@
 # The Contract
 
-Why each clause exists and how to verify it. Each section is named by its rule ID. The commands for Rust are in `gates.md`. The per-language state is in `languages.md`.
+Why each clause exists and how to verify it. Each section is named by its rule ID. The commands for each language are in `gates.md`. The per-language state is in `languages.md`.
 
 Contents: [SDK-WRAP-01](#sdk-wrap-01) · [SDK-GEN-01](#sdk-gen-01) · [SDK-DEC-01](#sdk-dec-01) · [SDK-SPAWN-01](#sdk-spawn-01) · [SDK-VER-01](#sdk-ver-01) · [SDK-SURF-01](#sdk-surf-01) · [SDK-PROV-01](#sdk-prov-01) · [SDK-ERR-01](#sdk-err-01) · [SDK-RETRY-01](#sdk-retry-01) · [SDK-IDIOM-01](#sdk-idiom-01) · [SDK-API-01](#sdk-api-01)
 
@@ -42,7 +42,7 @@ Rule: refuse before spawn when the contract version differs or the binary is bel
 
 Rationale: a mismatched binary decodes wrongly and fails late, with a confusing error. The handshake turns the failure into one early, named refusal.
 
-Verification: an integration run against a binary below the generated minimum, which must be refused. Rust: `task test:integration`. Python has a version floor only and Java is not built, see `languages.md`.
+Verification: an integration run against a binary below the generated minimum, which must be refused. Rust and Java: `task test:integration`. Python has a version floor only, see `languages.md`.
 
 ## SDK-SURF-01
 
@@ -90,4 +90,4 @@ Rule: keep the API stable. A contract change the `ocx` ledger calls additive is 
 
 Rationale: consumers pin the SDK, not the binary. If an additive contract change breaks the SDK's public types, every additive release becomes a major one. Constructors and setters let fields grow without a break.
 
-Verification: the API-diff gate against the last release. Rust: `task rust:semver`, and `task sdkgen:additive-proof` for the additive case. Python and Java: unverified: reading heuristic until a tool is chosen.
+Verification: the API-diff gate against the last release. Rust: `task rust:semver`, and `task sdkgen:additive-proof` for the additive case. Java: japicmp through `apiCompat`, which compares nothing until a release exists, and `task sdkgen:additive-proof`. Python: unverified: reading heuristic until a tool is chosen.

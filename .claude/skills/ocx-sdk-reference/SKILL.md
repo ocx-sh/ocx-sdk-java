@@ -15,7 +15,10 @@ Depth for the `ocx-sdk` rule, installed with it. The rule index says which file 
 | File | Holds |
 |---|---|
 | [contract.md](contract.md) | the rationale and the verification block of each clause, SDK-WRAP-01 to SDK-API-01 |
-| [languages.md](languages.md) | the Rust mapping of every clause to its task or test, and what the Python and Java SDKs lack |
+| [languages.md](languages.md) | the Rust and Java mapping of every clause to its task or test, and what the Python SDK lacks |
 | [gates.md](gates.md) | copy-ready commands for each check, grouped by language |
+| [docs.md](docs.md) | the documentation lessons for an SDK site, SDK-DOC-01 to SDK-DOC-09 |
 
 A command in these files is real only where the text says so. A check marked as created by a later plan step does not exist yet. Treat it as a gap, not as a pass.
+
+A lesson that holds for every SDK goes back into these files. The section "Keep this rule current" of the `ocx-sdk` rule says how.
