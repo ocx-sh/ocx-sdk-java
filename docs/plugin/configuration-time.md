@@ -107,9 +107,9 @@ task. What a change does depends on the class of the variable:
 - A transport setting, such as `OCX_MIRRORS`, and a secret keep both the entry
   and the up-to-date state.
 - `OCX_PATCH_SNAPSHOT` is the exception. The plugin reads it while Gradle builds
-  the task graph, and only when the session holds no value for it. A change of
-  it, to a file with other content, configures the build again and runs the task
-  again. The same content keeps both.
+  the task graph, and only when the session holds no value for it. Any change
+  of its value configures the build again. The task runs again only when the
+  content of the file differs. An unchanged value keeps both.
 - A variable that starts with `OCX_` and that the SDK does not list enters the
   key as a SHA-256 hash of its value, never as text.
 

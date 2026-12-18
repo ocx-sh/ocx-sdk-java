@@ -9,8 +9,8 @@ This page shows how to apply the sh.ocx plugin and run one pinned tool from a Gr
 
 You need:
 
-- A JDK 17 or later when you run Gradle 9. Gradle 8.14.9 is the lowest supported version.
-  The page [Supported versions](../reference/compatibility.md) lists the JDK each Gradle version allows.
+- A JDK 17 or later to run Gradle. Gradle 8.14.9 is the lowest supported version.
+  The page [Supported versions](../reference/compatibility.md) lists the highest JDK of each Gradle version.
 - ocx 0.7.0 or later. Check it with `ocx version`.
 - An `ocx.toml` with the tools, as the section "Declare a tool" shows.
 
@@ -23,11 +23,13 @@ Add the plugin to the `plugins` block of `build.gradle.kts` or `build.gradle`.
 The version `0.1.0` is the version of this build.
 
 No release exists yet, so the plugin is not on the Gradle Plugin Portal.
-Publish it to the test repository of this repository with the task `publishPluginToTestRepo` of the project `ocx-gradle-plugin`.
-The task writes `build/plugin-repo`.
-Add that directory as a `maven` repository in the `pluginManagement` block of `settings.gradle.kts`.
 
-In the Kotlin DSL the block reads `pluginManagement { repositories { maven { url = uri("<path to build/plugin-repo>") } } }`.
+Publish it to the test repository of this repository.
+Run this command in the repository root: `ocx exec -- task gradle:run -- :ocx-gradle-plugin:publishPluginToTestRepo`.
+It writes the plugin and `sh.ocx:ocx-sdk` to `<repository root>/build/plugin-repo`.
+
+Add that directory as a `maven` repository in the `pluginManagement` block of your `settings.gradle.kts` or `settings.gradle`.
+The block reads `pluginManagement { repositories { maven { url = uri("<repository root>/build/plugin-repo") } } }` in both DSLs.
 The snippets of this page belong in one `build.gradle.kts`, in the order shown.
 Move the `import` line of the last snippet to the top of the file.
 
@@ -51,7 +53,6 @@ The project file `ocx.toml` sits beside `settings.gradle.kts`.
 It lists `jq`, the JSON processor, in the default group and in the group `codegen`.
 It lists `node` and `pnpm` in the group `web`.
 The snippet below reads the group `codegen` for `jq` and the group `web` for the two others.
-The functional tests of the plugin pin the same `jq`.
 
 ```toml
 [tools]
@@ -161,7 +162,10 @@ The inputs have not changed, so Gradle skips the task:
 > Task :pretty UP-TO-DATE
 ```
 
-<Terminal src="/casts/plugin-incremental.cast" title="Run the task twice" />
+The recording runs the task, runs it again, deletes `build` and runs it a third time.
+The third run prints `FROM-CACHE`: with `--build-cache`, Gradle stored the output of the first run and restores it.
+
+<Terminal src="/casts/plugin-incremental.cast" title="Run the task, run it again, then restore it from the build cache" />
 
 ## Next steps
 
