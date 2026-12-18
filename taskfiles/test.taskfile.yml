@@ -44,6 +44,6 @@ tasks:
         scripts/wintest.sh {{.CLI_ARGS}}
 
   integration:
-    desc: Run :ocx-sdk:realBinaryTest once per ocx.sh/ocx/cli binding of [group.test.tools]; no registry is needed
+    desc: Run realBinaryTest and integrationTest per ocx.sh/ocx/cli binding of [group.test.tools], then provisionTest and consumerTest on the accepted binding; no registry is needed
     cmds:
       - "{{.PYTHON}} scripts/run_bindings.py --task '{{.TASK_EXE}}'"

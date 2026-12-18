@@ -14,6 +14,7 @@ For an accepted binding the binary's directory also leads PATH and OCX_BINARY_PI
 `ocx exec -- task ...` runs under an outer ocx that pins itself, and the SDK reads the pin before PATH.
 No registry is needed. Every run writes the same Gradle results directory, so it is emptied before a run and its
 JUnit files are collected right after it, also after a failure, as flat files target/reports/junit/<binding>-<module>-<task>.xml (CI reads no subdirectory); only the files of the run's own test tasks are collected.
+The results directories are removed after the collection, so a later root-wide junit_collect finds none of them again.
 Exit 0 when every run passed, 1 otherwise, and 1 when the plan lacks an accept row or a refuse row (SDK-VER-01).
 """
 from __future__ import annotations
@@ -78,6 +79,9 @@ def run_once(root: Path, env: dict, args: list[str], results: list[Path], collec
         code = subprocess.run([sys.executable, str(root / "scripts" / "gradle_run.py"), *args], cwd=root, env=env).returncode
     finally:
         collected = collect_run(collect, root, binding, results)
+        # Collected once: a later root-wide junit_collect must not find these files again.
+        for rel in results:
+            shutil.rmtree(root / rel, ignore_errors=True)
     return 1 if code or collected else 0
 
 
