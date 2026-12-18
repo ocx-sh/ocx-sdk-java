@@ -281,13 +281,17 @@ def jdk_home(root: Path) -> str:
 
 
 def ocx_binary(root: Path, environ: dict[str, str]) -> str:
-    """The `ocx` the recording drives: OCX_BINARY_PIN when set, else the `ocx` binding of the `test` group."""
-    if environ.get("OCX_BINARY_PIN"):
-        return environ["OCX_BINARY_PIN"]
+    """The `ocx` the recording drives: DOCS_OCX_BINARY when set, else the `ocx` binding of the `test` group.
+
+    An ambient OCX_BINARY_PIN is ignored: `ocx exec` sets it to the `ocx` of the default group, which is not the binary the
+    SDK is tested against.
+    """
+    if environ.get("DOCS_OCX_BINARY"):
+        return environ["DOCS_OCX_BINARY"]
     proc = subprocess.run(["task", "--dir", str(root), "test:binary", "BINDING=ocx"], capture_output=True, text=True)
     path = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
     if proc.returncode or not path:
-        raise SystemExit("no ocx binary: set OCX_BINARY_PIN or fix `task test:binary BINDING=ocx`: " + proc.stderr.strip()[-200:])
+        raise SystemExit("no ocx binary: set DOCS_OCX_BINARY or fix `task test:binary BINDING=ocx`: " + proc.stderr.strip()[-200:])
     return path
 
 

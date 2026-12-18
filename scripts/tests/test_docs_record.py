@@ -344,6 +344,12 @@ class Environment(unittest.TestCase):
         self.assertEqual(env["DOCS_SDK_JAR"], str(Path("/lib/ocx-sdk.jar")))
         self.assertNotIn("/home/real", [v for k, v in env.items() if k not in ("DOCS_GRADLE_USER_HOME",)])
 
+    def test_an_ambient_pin_never_picks_the_binary(self):
+        done = mock.Mock(returncode=0, stdout="/bindings/ocx\n", stderr="")
+        with mock.patch.object(docs_record.subprocess, "run", return_value=done):
+            self.assertEqual(docs_record.ocx_binary(Path("."), {"OCX_BINARY_PIN": "/default/ocx"}), "/bindings/ocx")
+            self.assertEqual(docs_record.ocx_binary(Path("."), {"DOCS_OCX_BINARY": "/chosen/ocx"}), "/chosen/ocx")
+
     def test_the_plugin_recording_gets_the_pinned_gradle_and_the_warm_store(self):
         t = Tree()
         self.addCleanup(t.close)
