@@ -12,8 +12,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -215,6 +217,143 @@ class TarGzMemberTest {
         Files.writeString(out(), "keep");
         assertThrows(OcxProvisionException.class, () -> TarGzMember.extract(archive, out(), NAMES));
         assertEquals("keep", Files.readString(out()));
+    }
+
+    @Test
+    void paxSizeIsRefused() throws IOException {
+        assertRefused(
+                OcxProvisionException.Kind.ARCHIVE,
+                Archives.tar()
+                        .pax(Map.of("size", "16"))
+                        .fileWithHeaderSize("ocx", 0, new byte[0])
+                        .tgz());
+    }
+
+    @Test
+    void gnuSparseSizeIsRefused() throws IOException {
+        assertRefused(
+                OcxProvisionException.Kind.ARCHIVE,
+                Archives.tar().pax(Map.of("GNU.sparse.size", "16")).file("ocx", DATA).tgz());
+    }
+
+    @Test
+    void paxPathRenamesAnEntryOntoOcx() throws IOException {
+        byte[] tgz = Archives.tar().pax(Map.of("path", "ocx")).file("decoy", DATA).tgz();
+        assertArrayEquals(DATA, Files.readAllBytes(run(tgz)));
+    }
+
+    @Test
+    void paxPathRenamesAnEntryAwayFromOcx() throws IOException {
+        assertRefused(
+                OcxProvisionException.Kind.ARCHIVE,
+                Archives.tar().pax(Map.of("path", "other")).file("ocx", DATA).tgz());
+    }
+
+    @Test
+    void paxAppliesToTheNextEntryOnly() throws IOException {
+        byte[] tgz =
+                Archives.tar()
+                        .pax(Map.of("path", "other"))
+                        .file("first", DATA)
+                        .file("ocx", DATA)
+                        .tgz();
+        assertArrayEquals(DATA, Files.readAllBytes(run(tgz)));
+    }
+
+    @Test
+    void gnuLongNameRenamesOntoAndAwayFromOcx() throws IOException {
+        assertArrayEquals(
+                DATA,
+                Files.readAllBytes(
+                        run(Archives.tar().gnuLongName("ocx").file("decoy", DATA).tgz())));
+        Files.delete(out());
+        assertRefused(
+                OcxProvisionException.Kind.ARCHIVE,
+                Archives.tar().gnuLongName("other").file("ocx", DATA).tgz());
+    }
+
+    @Test
+    void malformedPaxRecordLengthsAreRefused() throws IOException {
+        for (String payload :
+                List.of(
+                        "x5 path=ocx\n",
+                        "0 path=ocx\n",
+                        "99999999999999999999 path=ocx\n",
+                        "999 path=ocx\n",
+                        "13path=ocx\n",
+                        "11 path=ocx\n",
+                        "10 pathocx\n")) {
+            assertRefused(
+                    OcxProvisionException.Kind.ARCHIVE,
+                    Archives.tar().rawPax(payload).file("ocx", DATA).tgz());
+        }
+    }
+
+    @Test
+    void base256SizeIsRefused() throws IOException {
+        assertRefused(
+                OcxProvisionException.Kind.ARCHIVE,
+                Archives.tar().fileWithBase256Size("ocx", DATA).tgz());
+    }
+
+    @Test
+    void otherPaxKeysAreSkippedUnparsed() throws IOException {
+        Map<String, String> records = new LinkedHashMap<>();
+        records.put("mtime", "not-a-number");
+        records.put("atime", "1.5.5");
+        records.put("linkpath", "elsewhere");
+        records.put("uid", "x");
+        records.put("uname", "root");
+        records.put("charset", "BINARY");
+        byte[] tgz = Archives.tar().pax(records).file("ocx", DATA).tgz();
+        assertArrayEquals(DATA, Files.readAllBytes(run(tgz)));
+    }
+
+    @Test
+    void globalHeaderIsSkipped() throws IOException {
+        byte[] tar = Archives.tar().rawPax("20 comment=x\n").file("ocx", DATA).tarBytes();
+        tar[156] = 'g';
+        refreshChecksum(tar);
+        assertArrayEquals(DATA, Files.readAllBytes(run(Archives.gzip(tar))));
+    }
+
+    @Test
+    void paxBodyOverOneMiBIsTooLarge() throws IOException {
+        assertRefused(
+                OcxProvisionException.Kind.TOO_LARGE,
+                Archives.tar().rawPax("a".repeat((1 << 20) + 1)).file("ocx", DATA).tgz());
+    }
+
+    @Test
+    void gnuLongNameOver64KiBIsTooLarge() throws IOException {
+        assertRefused(
+                OcxProvisionException.Kind.TOO_LARGE,
+                Archives.tar().gnuLongName("a".repeat((64 << 10) + 1)).file("ocx", DATA).tgz());
+    }
+
+    @Test
+    void capsEndTheRead() throws IOException {
+        Path archive = dir.resolve("big.tar.gz");
+        Files.createDirectories(out().getParent());
+        Archives.writeTgzOfZeros(archive, "ocx", (512L << 20) + 1);
+        assertTooLarge(archive);
+        Archives.writeTgzOfZeros(archive, "other", 577L << 20);
+        assertTooLarge(archive);
+        Archives.TarBuilder many = Archives.tar();
+        for (int i = 0; i < 10_001; i++) {
+            many.file("f" + i, new byte[0]);
+        }
+        Files.write(archive, many.file("ocx", DATA).tgz());
+        assertTooLarge(archive);
+    }
+
+    private void assertTooLarge(Path archive) {
+        OcxProvisionException e =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () -> TarGzMember.extract(archive, out(), NAMES));
+        assertEquals(OcxProvisionException.Kind.TOO_LARGE, e.getKind());
+        assertFalse(Files.exists(out()), "no partial output is left");
     }
 
     private static void refreshChecksum(byte[] tar) {

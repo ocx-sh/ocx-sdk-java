@@ -7,11 +7,13 @@ import java.io.InputStream;
 /** An input stream that fails with {@code TOO_LARGE} when it would deliver more bytes than its cap (design 7). */
 final class CappedInput extends FilterInputStream {
     private final long cap;
+    private final String what;
     private long delivered;
 
-    CappedInput(InputStream in, long cap) {
+    CappedInput(InputStream in, long cap, String what) {
         super(in);
         this.cap = cap;
+        this.what = what;
     }
 
     @Override
@@ -35,7 +37,7 @@ final class CappedInput extends FilterInputStream {
     private void count(long n) {
         delivered += n;
         if (delivered > cap) {
-            throw OcxProvisionException.tooLarge("the decompressed data", cap, null);
+            throw OcxProvisionException.tooLarge(what, cap, null);
         }
     }
 }

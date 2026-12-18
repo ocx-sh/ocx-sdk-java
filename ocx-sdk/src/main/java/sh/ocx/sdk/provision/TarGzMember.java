@@ -14,6 +14,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipException;
+import org.jspecify.annotations.Nullable;
 
 /** The reader of the one {@code ocx} member of a {@code .tar.gz} archive (design 7.2). */
 final class TarGzMember {
@@ -21,6 +22,8 @@ final class TarGzMember {
     private static final long STREAM_CAP = 576L << 20;
     private static final long MEMBER_CAP = 512L << 20;
     private static final int MAX_ENTRIES = 10_000;
+    private static final int PAX_CAP = 1 << 20;
+    private static final int LONG_NAME_CAP = 64 << 10;
 
     private TarGzMember() {}
 
@@ -39,10 +42,12 @@ final class TarGzMember {
                     new CappedInput(
                             new GZIPInputStream(
                                     new BufferedInputStream(Files.newInputStream(archive))),
-                            STREAM_CAP)) {
+                            STREAM_CAP,
+                            "the decompressed archive")) {
                 byte[] buffer = new byte[1 << 16];
                 byte[] block = new byte[BLOCK];
                 boolean matched = false;
+                @Nullable String pendingName = null;
                 for (int entries = 0; ; entries++) {
                     readFully(in, block, BLOCK);
                     if (isZero(block)) {
@@ -55,19 +60,51 @@ final class TarGzMember {
                     long size = size(block);
                     String name = name(block);
                     char type = (char) (block[156] & 0xff);
+                    if (type == 'x' || type == 'g' || type == 'L' || type == 'K') {
+                        if (type == 'g') {
+                            skip(in, size, buffer);
+                        } else {
+                            byte[] body =
+                                    readBody(
+                                            in,
+                                            size,
+                                            type == 'x' ? PAX_CAP : LONG_NAME_CAP,
+                                            type == 'x' ? "a pax header" : "a long name");
+                            if (type == 'x') {
+                                String path = paxPath(body);
+                                pendingName = path != null ? path : pendingName;
+                            } else if (type == 'L') {
+                                pendingName = cString(body, 0, body.length);
+                            }
+                        }
+                        skip(in, (BLOCK - size % BLOCK) % BLOCK, buffer);
+                        continue;
+                    }
+                    if (pendingName != null) {
+                        name = pendingName;
+                        pendingName = null;
+                    }
                     if ((type == '0' || type == '\0') && accepted(name, acceptedNames)) {
                         if (matched) {
                             throw OcxProvisionException.archive(
                                     archive, "it holds more than one ocx file", null);
                         }
                         matched = true;
+                        if (size > MEMBER_CAP) {
+                            throw OcxProvisionException.tooLarge(
+                                    "the ocx member", MEMBER_CAP, null);
+                        }
                         try (OutputStream file =
                                 Files.newOutputStream(
                                         out,
                                         StandardOpenOption.CREATE_NEW,
                                         StandardOpenOption.WRITE)) {
                             created = true;
-                            copy(new CappedInput(in, MEMBER_CAP), file, size, buffer);
+                            copy(
+                                    new CappedInput(in, MEMBER_CAP, "the ocx member"),
+                                    file,
+                                    size,
+                                    buffer);
                         }
                     } else {
                         skip(in, size, buffer);
@@ -122,6 +159,57 @@ final class TarGzMember {
             }
             left -= n;
         }
+    }
+
+    private static byte[] readBody(InputStream in, long size, int cap, String what)
+            throws IOException {
+        if (size > cap) {
+            throw OcxProvisionException.tooLarge(what, cap, null);
+        }
+        byte[] body = new byte[(int) size];
+        readFully(in, body, body.length);
+        return body;
+    }
+
+    /**
+     * Reads the records {@code <len> <key>=<value>\n} by their declared length. Returns the {@code path} value, or
+     * null. A {@code size} or {@code GNU.sparse.*} key is refused; every other key is skipped unparsed.
+     */
+    private static @Nullable String paxPath(byte[] body) {
+        @Nullable String path = null;
+        int pos = 0;
+        while (pos < body.length) {
+            int i = pos;
+            long length = 0;
+            while (i < body.length && body[i] >= '0' && body[i] <= '9' && i - pos < 8) {
+                length = length * 10 + (body[i] - '0');
+                i++;
+            }
+            if (i == pos || i >= body.length || body[i] != ' ' || length == 0) {
+                throw OcxProvisionException.archive(null, "bad pax record length", null);
+            }
+            long end = pos + length;
+            if (end > body.length || end < i + 2 || body[(int) end - 1] != '\n') {
+                throw OcxProvisionException.archive(null, "bad pax record length", null);
+            }
+            int eq = i + 1;
+            while (eq < end - 1 && body[eq] != '=') {
+                eq++;
+            }
+            if (eq >= end - 1) {
+                throw OcxProvisionException.archive(null, "pax record has no key", null);
+            }
+            String key = new String(body, i + 1, eq - i - 1, StandardCharsets.UTF_8);
+            if (key.equals("size") || key.startsWith("GNU.sparse.")) {
+                throw OcxProvisionException.archive(
+                        null, "pax size records are not supported", null);
+            }
+            if (key.equals("path")) {
+                path = new String(body, eq + 1, (int) end - 1 - eq - 1, StandardCharsets.UTF_8);
+            }
+            pos = (int) end;
+        }
+        return path;
     }
 
     private static void copy(InputStream in, OutputStream file, long size, byte[] buffer)
