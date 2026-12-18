@@ -1,9 +1,9 @@
 [metadata]
 lock_version = 4
 declaration_hash_version = 1
-declaration_hash = "sha256:d341b8f407caaa815321f9cf93e55f2e51de494083b0bed3c4eaec09c074fc84"
+declaration_hash = "sha256:bf27acafd0146dcaad791e36db001d4d158b18f9c2351230af920b2eaeadb0d1"
 generated_by = "ocx 0.6.8"
-generated_at = "2026-12-18T14:09:34Z"
+generated_at = "2026-12-18T14:49:25Z"
 
 [[tool]]
 name = "task"
@@ -18,6 +18,46 @@ declared = "ocx.sh/go-task/task:3.53.1"
 "linux/arm64" = "sha256:f5440402699c1f53b2941aa6e26049747c56a10ba730ba9692ffeaea6f429454"
 "windows/amd64" = "sha256:ac4b71cb82926c9e282074ab218e75989efe243836c761a2f4974dd31d34d94c"
 "windows/arm64" = "sha256:4a29127f29db746ab7c1d3991e4b35caa61c0f6687cc4aa2914c6fbb63a7f527"
+
+[[tool]]
+name = "agg"
+group = "docs"
+repository = "ocx.sh/asciinema/agg"
+declared = "ocx.sh/asciinema/agg:1.9.0"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:e92d876c68972ed9f65d78649cd3e8083ce197d03e0b68abf95daa027331587c"
+"darwin/arm64" = "sha256:58166a716782129703a9509576bc20e453c3862e994b1d5516f02babdabae34f"
+"linux/amd64" = "sha256:86e2c22fdbe65647c0268ba7ef1c55a8bc871bb85dbbf9709018b9e614c9ffac"
+"linux/amd64+libc.glibc" = "sha256:6a5e813e9be93105d28a1446c31f7ce25a918a6d70cc87ca14be5b8a8cb8349b"
+"linux/arm64+libc.glibc" = "sha256:8c899d0459736f00e07fdbafea90e3762796f98e0b2201c205da621a05d306bc"
+"windows/amd64" = "sha256:7839e21648bd5aa25f75f8dfe41b0325228369169cd852f699dc9e94c7c40719"
+
+[[tool]]
+name = "asciinema"
+group = "docs"
+repository = "ocx.sh/asciinema/asciinema"
+declared = "ocx.sh/asciinema/asciinema:3.2.1"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:0e40b36e5d0af70be634fba7ca19f8c40dd04b2b3e6457dc3d77fc717a1eb28b"
+"darwin/arm64" = "sha256:044a90519ea59da626a7a7cea3735f050b9da0527c47b5f1d11ad224ec4e2c2f"
+"linux/amd64" = "sha256:4f7971ed2934cd23ab10dfecd49327d62c6f0604a1ae87a3c6c8b18c1647c3c7"
+"linux/amd64+libc.glibc" = "sha256:342a61c33be043d0888fa5d42c0a8900265c02c2cbcf6f757eaec9a0c2bac797"
+"linux/arm64+libc.glibc" = "sha256:682883a22b1634d0a338b54a01ec9b134162b8a0895dad7b492312eaaefc1b75"
+
+[[tool]]
+name = "lychee"
+group = "docs"
+repository = "ocx.sh/lychee/lychee"
+declared = "ocx.sh/lychee/lychee:0.24.2"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:69d2e005250872a67fc687cb88423baf25a496d5f2017aaacce7337d8dd4ef41"
+"darwin/arm64" = "sha256:5fc7b3640f5e5e5404b81baac2aa91acb87e5490a63c2ad79ce94906d4467a6e"
+"linux/amd64" = "sha256:fb090cfaa91ba0fcfbe963185add1c72a1a18a4cfcbe560d84bd003ab9ddbb81"
+"linux/arm64" = "sha256:9e78ff5b9e52cc69e8b8245e655663a462abc05c47d98c691e71d8ba1caa87fa"
+"windows/amd64" = "sha256:b0d8f87626a38fa2c58ff6f69671aa6090f7da791e4c3ae59158960eb809fc65"
 
 [[tool]]
 name = "node"

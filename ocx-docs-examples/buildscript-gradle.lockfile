@@ -1,0 +1,37 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+com.github.siom79.japicmp:japicmp:0.23.1=classpath
+com.google.code.gson:gson:2.11.0=classpath
+com.google.errorprone:error_prone_annotations:2.27.0=classpath
+com.sun.istack:istack-commons-runtime:3.0.8=classpath
+com.sun.xml.fastinfoset:FastInfoset:1.2.16=classpath
+jakarta.activation:jakarta.activation-api:1.2.1=classpath
+jakarta.xml.bind:jakarta.xml.bind-api:2.3.2=classpath
+me.champeau.gradle:japicmp-gradle-plugin:0.4.6=classpath
+net.ltgt.gradle:gradle-errorprone-plugin:5.2.0=classpath
+net.ltgt.gradle:gradle-nullaway-plugin:3.3.0=classpath
+org.glassfish.jaxb:jaxb-runtime:2.3.2=classpath
+org.glassfish.jaxb:txw2:2.3.2=classpath
+org.javassist:javassist:3.30.2-GA=classpath
+org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:2.5.0=classpath
+org.jetbrains.kotlin:fus-statistics-gradle-plugin:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-build-statistics:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-build-tools-api:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-compiler-runner:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-daemon-client:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-gradle-plugin-annotations:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-gradle-plugin-idea:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-klib-commonizer-api:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-native-utils:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-tooling-core:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-util-io:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-util-klib-metadata:2.5.0=classpath
+org.jetbrains.kotlin:kotlin-util-klib:2.5.0=classpath
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0=classpath
+org.jvnet.staxex:stax-ex:1.8.1=classpath
+empty=
