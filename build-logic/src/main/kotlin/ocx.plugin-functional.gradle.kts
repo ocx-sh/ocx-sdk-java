@@ -73,7 +73,14 @@ tasks.register<Test>("functionalTest") {
         }
     useJUnitPlatform {
         // java.util sets: the Kotlin empty-set singleton cannot reach the test worker (no Kotlin stdlib there).
-        setExcludeTags(if (deepTier) HashSet<String>() else HashSet(listOf("deep")))
+        // The floor tag needs a Java 11 daemon that only the floor row provides, so any other row leaves it out.
+        setExcludeTags(
+            when {
+                !deepTier -> HashSet(listOf("deep"))
+                onlyTag == "floor" -> HashSet<String>()
+                else -> HashSet(listOf("floor"))
+            },
+        )
         if (onlyTag != null) setIncludeTags(HashSet(listOf(onlyTag)))
     }
     forwardedProperties.forEach { name ->
