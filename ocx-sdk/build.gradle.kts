@@ -11,9 +11,6 @@ dependencies {
     // ADR 0001 recommends compileOnlyApi: Gradle callers compile against the annotations,
     // and neither the runtime classpath nor the POM runtime scope gains an entry (JAVA-API-15).
     compileOnlyApi(libs.jspecify)
-
-    // The Kotlin compiler runs in the nullness test (C-125), so a test sees what a Kotlin caller of the class path sees.
-    testImplementation(libs.kotlin.compiler.embeddable)
 }
 
 // The generated tree is the output of ocx-sdkgen, committed and compiled as a second source directory of `main`
@@ -67,8 +64,9 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform { excludeTags("real-binary") }
 }
 
-// The three values of one binding of scripts/run_bindings.py are declared inputs, so a run against another binary,
-// another expected version or another core version never counts as up to date. An unset variable is an empty value.
+// The three values of one binding of scripts/run_bindings.py are declared inputs, and the task is never up to date and
+// never cached: it runs against an external binary whose bytes Gradle does not track, so a rebuilt binary at the same
+// path and version must still run the suite. An unset variable is an empty value.
 val binaryEnvNames = listOf("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_EXPECT", "OCX_SDK_TEST_CORE")
 
 tasks.register<Test>("realBinaryTest") {
@@ -88,6 +86,8 @@ tasks.register<Test>("realBinaryTest") {
             vendor = JvmVendorSpec.ADOPTIUM
         }
     extensions.configure<JacocoTaskExtension> { isEnabled = false }
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
     binaryEnvNames.forEach { name ->
         val value = providers.environmentVariable(name).orElse("")
         inputs.property(name, value)

@@ -17,8 +17,8 @@ val baseline =
         .get()
         .trim()
 
-// Prints the text report of a comparison. It is the finalizer of the comparison task, so it runs when the comparison
-// fails, and japicmp's own failure message names only the two jars.
+// Prints the text report of a comparison that failed. It is the finalizer of the comparison task, so it runs when the
+// comparison fails, and japicmp's own failure message names only the two jars. A comparison that passed prints nothing.
 @UntrackedTask(because = "It only prints a file and has no output.")
 abstract class PrintApiReport : DefaultTask() {
     @get:Internal
@@ -27,8 +27,12 @@ abstract class PrintApiReport : DefaultTask() {
     @TaskAction
     fun print() {
         val file = report.get().asFile
-        if (file.isFile && file.length() > 0) {
-            logger.error("API changes (report: {}):\n{}", file, file.readText())
+        if (!file.isFile) return
+        val text = file.readText()
+        // japicmp marks a change in the fourth character of its status column: `!` binary-incompatible, `*` source-incompatible,
+        // a blank compatible. Both kinds fail the comparison, so a marked line means the report explains a failure.
+        if (Regex("(?m)^\\s*[-+*=]{3}[*!]").containsMatchIn(text)) {
+            logger.error("API changes (report: {}):\n{}", file, text)
         }
     }
 }
@@ -40,7 +44,6 @@ fun JapicmpTask.configureCompatibility() {
     txtOutputFile = layout.buildDirectory.file("reports/api-compat/$name.txt")
     onlyModified = true
     failOnModification = true
-    onlyBinaryIncompatibleModified = true
     failOnSourceIncompatibility = true
     ignoreMissingClasses = true
 }
