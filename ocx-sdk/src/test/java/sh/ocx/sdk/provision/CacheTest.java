@@ -24,6 +24,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -521,5 +522,336 @@ class CacheTest {
                 assertThrows(OcxProvisionException.class, () -> new Cache(v1).moveAside(stranger));
         assertEquals(OcxProvisionException.Kind.CACHE, e.getKind());
         assertTrue(Files.exists(stranger.resolve("ocx")), "nothing outside the cache is touched");
+    }
+
+    // ---- trust, Unix column of design 8.3 ----
+
+    private static final String NO_UNIX = "the trust rules read POSIX modes and uids";
+
+    private static Path parent(Path path) {
+        return java.util.Objects.requireNonNull(path.getParent());
+    }
+
+    private static long uidOf(Path path) throws IOException {
+        return ((Number) Files.getAttribute(path, "unix:uid", LinkOption.NOFOLLOW_LINKS))
+                .longValue();
+    }
+
+    private static String modeOf(Path path) throws IOException {
+        return PosixFilePermissions.toString(
+                Files.getPosixFilePermissions(path, LinkOption.NOFOLLOW_LINKS));
+    }
+
+    private static void chmod(Path path, String mode) throws IOException {
+        Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(mode));
+    }
+
+    /** Creates a directory and every missing parent owner-only, whatever the umask. */
+    private static Path owned(Path directory) throws IOException {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            owned(parent(directory));
+            Files.createDirectory(directory);
+            chmod(directory, "rwx------");
+        }
+        return directory;
+    }
+
+    private CallerIdentity me() throws IOException {
+        return CallerIdentity.unix(uidOf(temp));
+    }
+
+    private Path root(String name) throws IOException {
+        return owned(temp.resolve(name));
+    }
+
+    private static Path place(Path v1, String version, Targets targets) throws IOException {
+        Path entry = owned(v1.resolve(version).resolve(targets.cacheTarget()));
+        Files.writeString(entry.resolve(targets.binaryName()), "binary", StandardCharsets.UTF_8);
+        return entry;
+    }
+
+    private static Targets host() {
+        Targets targets = Cache.hostTargets();
+        Assumptions.assumeTrue(targets != null, "this platform has no release target");
+        return targets;
+    }
+
+    private static void assertCache(Path path, OcxProvisionException e) {
+        assertEquals(OcxProvisionException.Kind.CACHE, e.getKind());
+        assertEquals(path, e.getPath());
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void aTrustedCacheOpensForWriteThenForRead() throws IOException {
+        Path root = root("trusted");
+        Cache written = Cache.openForWrite(root, me());
+        assertNotNull(written);
+        assertNotNull(Cache.openForRead(root, me()), "a control: the cache just made is trusted");
+        written.recheck();
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void untrustedCacheIsSkippedByDiscover() throws IOException {
+        Path root = root("skipped");
+        Cache.openForWrite(root, me());
+        chmod(root.resolve("ocx-sdk"), "rwxrwx---");
+        assertNull(Cache.openForRead(root, me()));
+        chmod(root.resolve("ocx-sdk"), "rwx------");
+        assertNotNull(Cache.openForRead(root, me()), "a control: restored, it is trusted again");
+        chmod(root.resolve("ocx-sdk").resolve("v1"), "rwx----w-");
+        assertNull(Cache.openForRead(root, me()), "writable by others");
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void groupWritableDirectoryIsRefused() throws IOException {
+        Path root = root("refused");
+        Path ocxSdk = owned(root.resolve("ocx-sdk"));
+        chmod(ocxSdk, "rwxrwx---");
+        OcxProvisionException e =
+                assertThrows(OcxProvisionException.class, () -> Cache.openForWrite(root, me()));
+        assertCache(ocxSdk, e);
+        chmod(ocxSdk, "rwx----w-");
+        assertThrows(OcxProvisionException.class, () -> Cache.openForWrite(root, me()));
+        chmod(ocxSdk, "rwx------");
+        Path v1 = owned(ocxSdk.resolve("v1"));
+        chmod(v1, "rwxr-xrwx");
+        assertCache(
+                v1,
+                assertThrows(OcxProvisionException.class, () -> Cache.openForWrite(root, me())));
+        chmod(v1, "rwxr-xr-x");
+        assertNotNull(Cache.openForWrite(root, me()), "a control: 0755 is trusted");
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void aStickyWorldWritableRootIsAccepted() throws IOException {
+        Path root = root("sticky");
+        Files.setAttribute(root, "unix:mode", 01777);
+        assertNotNull(Cache.openForWrite(root, me()));
+        assertNotNull(Cache.openForRead(root, me()));
+        Files.setAttribute(root, "unix:mode", 0777);
+        assertNull(Cache.openForRead(root, me()), "world-writable with no sticky bit");
+        assertThrows(OcxProvisionException.class, () -> Cache.openForWrite(root, me()));
+        Files.setAttribute(root, "unix:mode", 0775);
+        assertNotNull(Cache.openForRead(root, me()), "group-writable but the caller's own");
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void aRootOwnedByAnotherNonRootUidIsRefused() throws IOException {
+        Assumptions.assumeTrue(
+                uidOf(temp) != 0, "as root the owner is uid 0, which a root accepts");
+        Path root = root("foreign");
+        Cache.openForWrite(root, me());
+        CallerIdentity other = CallerIdentity.unix(uidOf(temp) + 1);
+        assertNull(Cache.openForRead(root, other));
+        OcxProvisionException e =
+                assertThrows(OcxProvisionException.class, () -> Cache.openForWrite(root, other));
+        assertEquals(OcxProvisionException.Kind.CACHE, e.getKind());
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void aLinkAsOcxSdkIsRefused() throws IOException {
+        Path root = root("link");
+        Path real = owned(temp.resolve("real-ocx-sdk"));
+        owned(real.resolve("v1"));
+        Path link = root.resolve("ocx-sdk");
+        Files.createSymbolicLink(link, real);
+        assertNull(Cache.openForRead(root, me()));
+        assertCache(
+                link,
+                assertThrows(OcxProvisionException.class, () -> Cache.openForWrite(root, me())));
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void aRootThatIsALinkIsResolvedOnce() throws IOException {
+        Path real = root("real-root");
+        Path link = temp.resolve("root-link");
+        Files.createSymbolicLink(link, real);
+        Cache cache = Cache.openForWrite(link, me());
+        assertEquals(
+                real.toRealPath().resolve("ocx-sdk").resolve("v1").resolve("0.7.0").resolve("t"),
+                cache.entry("0.7.0", "t"));
+        assertNotNull(Cache.openForRead(link, me()));
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void aSwappedOcxSdkIsCaughtByRecheck() throws IOException {
+        Path root = root("swap");
+        Cache cache = Cache.openForWrite(root, me());
+        cache.recheck();
+        Path ocxSdk = root.resolve("ocx-sdk");
+        Files.move(ocxSdk, root.resolve("ocx-sdk.old"));
+        owned(ocxSdk.resolve("v1"));
+        OcxProvisionException e = assertThrows(OcxProvisionException.class, cache::recheck);
+        assertCache(ocxSdk, e);
+        Cache read = Cache.openForRead(root, me());
+        assertNotNull(read, "the swapped directory itself is trusted: only the key differs");
+        read.recheck();
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void recheckCatchesAModeChangeAfterTheOpen() throws IOException {
+        Path root = root("late");
+        Cache cache = Cache.openForWrite(root, me());
+        chmod(root.resolve("ocx-sdk").resolve("v1"), "rwxrwx---");
+        assertThrows(OcxProvisionException.class, cache::recheck);
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void createdDirectoriesAreOwnerOnlyAndOwnedByTheCaller() throws IOException {
+        Path root = root("created");
+        Cache.openForWrite(root, me());
+        for (Path created :
+                new Path[] {root.resolve("ocx-sdk"), root.resolve("ocx-sdk").resolve("v1")}) {
+            assertEquals("rwx------", modeOf(created), created.toString());
+            assertEquals(uidOf(temp), uidOf(created), created.toString());
+        }
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void anUnknownIdentityIsCacheForWriteAndNullForReadAndCreatesNothing() throws IOException {
+        Path root = temp.resolve("never-made");
+        assertNull(Cache.openForRead(root, CallerIdentity.unknown()));
+        OcxProvisionException e =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () -> Cache.openForWrite(root, CallerIdentity.unknown()));
+        assertEquals(OcxProvisionException.Kind.CACHE, e.getKind());
+        assertTrue(String.valueOf(e.getMessage()).contains("jdk.security.auth"), e.getMessage());
+        assertFalse(Files.exists(root), "nothing is created first");
+        Path existing = root("known-root");
+        assertNull(Cache.openForRead(existing, CallerIdentity.unknown()));
+        assertThrows(
+                OcxProvisionException.class,
+                () -> Cache.openForWrite(existing, CallerIdentity.unknown()));
+        assertFalse(Files.exists(existing.resolve("ocx-sdk")), "nothing is created first");
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void openForReadCreatesNothing() throws IOException {
+        Path root = root("read-only");
+        assertNull(Cache.openForRead(root, me()), "no ocx-sdk yet");
+        assertNull(Cache.openForRead(temp.resolve("absent-root"), me()));
+        assertFalse(Files.exists(root.resolve("ocx-sdk")));
+        assertFalse(Files.exists(temp.resolve("absent-root")));
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void newStagingIsOwnerOnlyAndRandom() throws IOException {
+        Cache cache = Cache.openForWrite(root("staging"), me());
+        Path first = cache.newStaging();
+        Path second = cache.newStaging();
+        assertNotEquals(first, second);
+        for (Path staging : new Path[] {first, second}) {
+            assertTrue(
+                    staging.getFileName().toString().matches("\\.tmp-[0-9a-f]{16}"),
+                    staging.toString());
+            assertEquals("rwx------", modeOf(staging));
+            assertEquals(uidOf(temp), uidOf(staging));
+            assertEquals(first.getParent(), staging.getParent());
+        }
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void stagingOwnedByAnUnacceptedIdentityIsCache() throws IOException {
+        Path v1 = owned(root("unaccepted").resolve("ocx-sdk").resolve("v1"));
+        Cache cache = new Cache(v1, CallerIdentity.unix(uidOf(temp) + 1), null);
+        OcxProvisionException e = assertThrows(OcxProvisionException.class, cache::newStaging);
+        assertEquals(OcxProvisionException.Kind.CACHE, e.getKind());
+        assertTrue(
+                String.valueOf(e.getMessage()).contains("identity could not be confirmed"),
+                e.getMessage());
+        assertEquals(0, children(v1).size(), "no directory is left");
+        assertThrows(OcxProvisionException.class, () -> cache.createVersionDir("0.7.0"));
+        assertEquals(0, children(v1).size(), "no version directory is left either");
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void versionDirectoryIsCreatedOwnerOnly() throws IOException {
+        Cache cache = Cache.openForWrite(root("versions"), me());
+        Path made = cache.createVersionDir("0.7.0");
+        assertEquals(cache.entry("0.7.0", ""), made);
+        assertEquals("rwx------", modeOf(made));
+        assertEquals(uidOf(temp), uidOf(made));
+        assertEquals(
+                made, cache.createVersionDir("0.7.0"), "idempotent when it exists and is trusted");
+        chmod(made, "rwxrwx---");
+        assertThrows(OcxProvisionException.class, () -> cache.createVersionDir("0.7.0"));
+        for (String bad : new String[] {"../x", ".tmp-x", "", "a/b"}) {
+            assertEquals(
+                    OcxProvisionException.Kind.CACHE,
+                    assertThrows(OcxProvisionException.class, () -> cache.createVersionDir(bad))
+                            .getKind(),
+                    "[" + bad + "]");
+        }
+        assertEquals(1, children(parent(made)).size(), "a refused version names no directory");
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void trustedVersionsListsNewestFirstAndSkipsUnusableOnes() throws IOException {
+        Targets targets = host();
+        Path v1 = owned(root("listing").resolve("ocx-sdk").resolve("v1"));
+        for (String version :
+                new String[] {"0.7.0", "0.7.1", "0.10.0", "0.7.0-canary", "0.7.0+b2"}) {
+            place(v1, version, targets);
+        }
+        place(v1, "latest", targets);
+        place(v1, ".tmp-0123456789abcdef", targets);
+        owned(v1.resolve("1.0.0").resolve(targets.cacheTarget()));
+        Path writable = place(v1, "2.0.0", targets);
+        chmod(parent(writable), "rwxrwx---");
+        Path linked = place(v1, "3.0.0", targets);
+        Files.delete(linked.resolve(targets.binaryName()));
+        Files.createSymbolicLink(
+                linked.resolve(targets.binaryName()),
+                v1.resolve("0.7.0").resolve(targets.cacheTarget()).resolve(targets.binaryName()));
+        Cache cache = Cache.openForRead(parent(parent(v1)), me());
+        assertNotNull(cache);
+        assertEquals(
+                java.util.List.of("0.10.0", "0.7.1", "0.7.0-canary", "0.7.0+b2", "0.7.0"),
+                cache.trustedVersions(targets));
+        assertEquals(
+                java.util.List.of(),
+                new Cache(v1, CallerIdentity.unknown(), null).trustedVersions(targets));
+        assertEquals(java.util.List.of(), cache.trustedVersions(null));
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = NO_UNIX)
+    void identityIgnoresUserNameProperty() throws Exception {
+        host();
+        for (String userName : new String[] {"?", "root"}) {
+            Path root = root("child-" + (userName.equals("?") ? "question" : userName));
+            ProcessBuilder builder =
+                    new ProcessBuilder(
+                            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                            "-Duser.name=" + userName,
+                            "-cp",
+                            System.getProperty("java.class.path"),
+                            CacheChildMain.class.getName(),
+                            root.toString());
+            builder.redirectErrorStream(true);
+            Process child = builder.start();
+            String out = new String(child.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(child.waitFor(120, java.util.concurrent.TimeUnit.SECONDS), out);
+            assertEquals(0, child.exitValue(), "[" + userName + "] " + out);
+            assertTrue(out.contains("OK 0.7.0"), "[" + userName + "] " + out);
+            assertEquals(uidOf(temp), uidOf(root.resolve("ocx-sdk")), "[" + userName + "]");
+        }
     }
 }

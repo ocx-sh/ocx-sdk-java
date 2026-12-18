@@ -2,6 +2,7 @@ package sh.ocx.sdk.provision;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -12,6 +13,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
@@ -26,6 +28,8 @@ final class Cache {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final Path versions;
+    private final CallerIdentity id;
+    private final @Nullable Trusted trusted;
 
     /**
      * Builds the cache over its version directory, with no check and no file system access.
@@ -33,7 +37,20 @@ final class Cache {
      * @param versions {@code <root>/ocx-sdk/v1}
      */
     Cache(Path versions) {
+        this(versions, CallerIdentity.current(), null);
+    }
+
+    /**
+     * Builds the cache over its version directory with a given identity, the seam of the owner cross-check.
+     *
+     * @param versions {@code <root>/ocx-sdk/v1}
+     * @param id the process identity
+     * @param trusted the record of {@code ocx-sdk}, or null when the cache was not opened through a check
+     */
+    Cache(Path versions, CallerIdentity id, @Nullable Trusted trusted) {
         this.versions = versions;
+        this.id = id;
+        this.trusted = trusted;
     }
 
     /**
@@ -55,8 +72,22 @@ final class Cache {
      * @return the cache, or null when the cache is untrusted or the identity unknown; it never throws for trust
      */
     static @Nullable Cache openForRead(Path root, CallerIdentity id) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        if (!id.isKnown()) {
+            return null;
+        }
+        try {
+            Path real = root.toRealPath();
+            Path ocxSdk = real.resolve("ocx-sdk");
+            Path v1 = ocxSdk.resolve("v1");
+            if (Trusted.problem(real, id, Trusted.Level.ROOT) != null
+                    || Trusted.problem(ocxSdk, id, Trusted.Level.OWNED) != null
+                    || Trusted.problem(v1, id, Trusted.Level.OWNED) != null) {
+                return null;
+            }
+            return new Cache(v1, id, Trusted.record(ocxSdk, id));
+        } catch (IOException | RuntimeException skipped) {
+            return null;
+        }
     }
 
     /**
@@ -68,8 +99,42 @@ final class Cache {
      * @throws OcxProvisionException kind {@code CACHE} for a refused directory or an unknown identity
      */
     static Cache openForWrite(Path root, CallerIdentity id) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        if (!id.isKnown()) {
+            throw OcxProvisionException.cache(
+                    "cannot determine the user this JVM runs as; run on a full JDK, or add module"
+                            + " jdk.security.auth",
+                    root,
+                    null);
+        }
+        try {
+            Files.createDirectories(root);
+            Path real = root.toRealPath();
+            refuse(Trusted.problem(real, id, Trusted.Level.ROOT), real);
+            Path ocxSdk = ownedChild(real.resolve("ocx-sdk"), id);
+            Path v1 = ownedChild(ocxSdk.resolve("v1"), id);
+            return new Cache(v1, id, Trusted.record(ocxSdk, id));
+        } catch (IOException e) {
+            throw OcxProvisionException.cache("cannot open the cache: " + e, root, e);
+        }
+    }
+
+    /** Creates an owner-only directory when absent, then applies the owned checks to it, a link included. */
+    private static Path ownedChild(Path directory, CallerIdentity id) throws IOException {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                refuse(Trusted.createOwned(directory, id), directory);
+            } catch (FileAlreadyExistsException lostRace) {
+                // another process created it first: the check below judges its result
+            }
+        }
+        refuse(Trusted.problem(directory, id, Trusted.Level.OWNED), directory);
+        return directory;
+    }
+
+    private static void refuse(@Nullable String problem, Path directory) {
+        if (problem != null) {
+            throw OcxProvisionException.cache("the directory " + problem, directory, null);
+        }
     }
 
     /**
@@ -103,13 +168,50 @@ final class Cache {
     }
 
     /**
+     * Returns the targets of the running host, as {@link Targets#host} does for default options.
+     *
+     * @return the targets, or null when the platform has none
+     */
+    static @Nullable Targets hostTargets() {
+        return Targets.of(
+                System.getProperty("os.name", ""),
+                System.getProperty("os.arch", ""),
+                path -> Files.exists(Path.of(path)));
+    }
+
+    /**
      * Lists the versions that hold a usable entry for the host target, newest first.
      *
      * @return the version directory names, sorted by core version descending, then by name descending
      */
     List<String> trustedVersions() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return trustedVersions(hostTargets());
+    }
+
+    /**
+     * Lists the versions that hold a usable entry for a target, newest first.
+     *
+     * @param targets the targets of the platform, or null when it has none
+     * @return the version directory names, sorted by core version descending, then by name descending
+     */
+    List<String> trustedVersions(@Nullable Targets targets) {
+        List<String> found = new ArrayList<>();
+        if (targets == null || !id.isKnown()) {
+            return found;
+        }
+        for (Path child : children(versions)) {
+            String name = nameOf(child);
+            Path target = child.resolve(targets.cacheTarget());
+            if (Versions.core(name) != null
+                    && Trusted.problem(child, id, Trusted.Level.OWNED) == null
+                    && Trusted.problem(target, id, Trusted.Level.OWNED) == null
+                    && Files.isRegularFile(
+                            target.resolve(targets.binaryName()), LinkOption.NOFOLLOW_LINKS)) {
+                found.add(name);
+            }
+        }
+        found.sort(Versions.newestFirst());
+        return found;
     }
 
     /**
@@ -140,8 +242,7 @@ final class Cache {
      *     identity does not accept
      */
     Path newStaging() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        return createOwned(versions.resolve(".tmp-" + token()));
     }
 
     /**
@@ -152,8 +253,33 @@ final class Cache {
      * @throws OcxProvisionException kind {@code CACHE}
      */
     Path createVersionDir(String version) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Path directory = entry(version, "");
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                return createOwned(directory);
+            } catch (OcxProvisionException lost) {
+                if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+                    throw lost;
+                }
+            }
+        }
+        refuse(Trusted.problem(directory, id, Trusted.Level.OWNED), directory);
+        return directory;
+    }
+
+    private Path createOwned(Path directory) {
+        try {
+            String problem = Trusted.createOwned(directory, id);
+            if (problem != null) {
+                throw OcxProvisionException.cache(
+                        "the process identity could not be confirmed: the new directory " + problem,
+                        directory,
+                        null);
+            }
+            return directory;
+        } catch (IOException e) {
+            throw OcxProvisionException.cache("cannot create the directory: " + e, directory, e);
+        }
     }
 
     /**
@@ -162,8 +288,13 @@ final class Cache {
      * @throws OcxProvisionException kind {@code CACHE} when the cache changed
      */
     void recheck() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Path ocxSdk = versions.getParent();
+        if (trusted != null) {
+            trusted.recheck();
+        } else if (ocxSdk != null) {
+            refuse(Trusted.problem(ocxSdk, id, Trusted.Level.OWNED), ocxSdk);
+        }
+        refuse(Trusted.problem(versions, id, Trusted.Level.OWNED), versions);
     }
 
     /** Removes {@code .tmp-*} and {@code .trash-*} children older than one hour; every error is ignored. */
