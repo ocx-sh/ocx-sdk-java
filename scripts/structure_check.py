@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail on a repository layout rule that only a file read can prove (C-011, C-015, C-018, C-033).
+"""Fail on a repository layout rule that only a file read can prove (C-011, C-015, C-018, C-021, C-033).
 
 Usage: python3 scripts/structure_check.py [root]
 
@@ -7,6 +7,7 @@ Rules, one line per violation, exit 1 when any line prints:
   C-011  no `org.gradle.*` key outside the root gradle.properties, no allprojects/subprojects block
   C-015  exactly one file under build-logic, the modules or the root build files sets -Werror, and none uses -Xlint:all
   C-018  every junit-platform.properties key starts with junit.jupiter. or junit.platform.
+  C-021  every build file of the root or of a module has a buildscript-gradle.lockfile beside it
   C-033  no `python3` or `gradlew` literal in a task file, except the PYTHON variable that owns the interpreter
 """
 from __future__ import annotations
@@ -74,6 +75,17 @@ def c018(root: Path, files: list[str]) -> list[str]:
     return found
 
 
+def c021(root: Path, files: list[str]) -> list[str]:
+    known = set(files)
+    found = []
+    for path in files:
+        if re.fullmatch(r"([^/]+/)?build\.gradle\.kts", path):
+            lock = path[: -len("build.gradle.kts")] + "buildscript-gradle.lockfile"
+            if lock not in known:
+                found.append(f"C-021 {path}: no {lock}; lock the buildscript classpath and run task gradle:lock")
+    return found
+
+
 def c033(root: Path, files: list[str]) -> list[str]:
     found = []
     for path in files:
@@ -87,7 +99,7 @@ def c033(root: Path, files: list[str]) -> list[str]:
 
 def check(root: Path = ROOT) -> list[str]:
     files = tracked(root)
-    return [*c011(root, files), *c015(root, files), *c018(root, files), *c033(root, files)]
+    return [*c011(root, files), *c015(root, files), *c018(root, files), *c021(root, files), *c033(root, files)]
 
 
 def main() -> int:
