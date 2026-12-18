@@ -1,7 +1,10 @@
 import me.champeau.gradle.japicmp.JapicmpTask
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.UntrackedTask
+import org.gradle.workers.WorkerExecutor
+import javax.inject.Inject
 
 plugins {
     `java-library`
@@ -37,7 +40,9 @@ abstract class PrintApiReport : DefaultTask() {
     }
 }
 
-// Both variants fail on a binary-incompatible and on a source-incompatible change, and let an addition pass.
+// Both variants fail on a binary-incompatible and on a source-incompatible change, and let an addition pass. This is the
+// one place the flags are set: apiCompat, proofCompare and every self-test case call it, so the self-test proves the
+// flags the real comparison runs with.
 fun JapicmpTask.configureCompatibility() {
     group = "verification"
     // The text report lists every incompatible class and member; the failure message names only the two jars.
@@ -100,3 +105,105 @@ val proofCompare =
         }
     }
 proofCompare.printReportOnFailure()
+
+// The flags are proved, not trusted. Each directory of src/japicmpFixtures is one pair of tiny source trees, old/ and
+// new/, plus an `expect` file that holds `pass` or `fail`. The pair is compiled with --release 17, packed into two jars
+// and compared by the plugin's own task class, configured by the same configureCompatibility() as the real comparison.
+// A case task passes only when the comparison ended the way `expect` says.
+//
+// JapicmpTask hands its work to a worker and returns, so a failed comparison surfaces after the action. The case task
+// subclasses it, runs the plugin's own exec(), then waits for the worker itself and reads the outcome as a verdict. A
+// mismatch fails the build and names the pair.
+@UntrackedTask(because = "It prints a verdict on every run and has no output to track.")
+abstract class JapicmpCase : JapicmpTask() {
+    @get:Input
+    abstract val caseName: Property<String>
+
+    @get:Input
+    abstract val expectation: Property<String>
+
+    @get:Inject
+    abstract val workers: WorkerExecutor
+
+    @TaskAction
+    override fun exec() {
+        val passed =
+            try {
+                super.exec()
+                workers.await()
+                true
+            } catch (e: Exception) {
+                false
+            }
+        val expectedPass = expectation.get() == "pass"
+        val verdict = if (passed) "pass" else "fail"
+        if (passed != expectedPass) {
+            throw GradleException(
+                "API self-test ${caseName.get()}: the comparison should ${expectation.get()} but it ended with $verdict. " +
+                    "The japicmp flags do not do what the gate relies on.",
+            )
+        }
+        logger.lifecycle("API self-test ${caseName.get()}: expected ${expectation.get()}, got $verdict: ok")
+    }
+}
+
+val fixtureRoot = layout.projectDirectory.dir("src/japicmpFixtures")
+val fixtureCases =
+    fixtureRoot.asFile
+        .listFiles { f -> f.isDirectory }
+        ?.map { it.name }
+        ?.sorted()
+        ?: emptyList()
+
+fun String.camel() = split('-').joinToString("") { it.replaceFirstChar { c -> c.uppercase() } }
+
+val caseTasks =
+    fixtureCases.map { case ->
+        val jars =
+            listOf("old", "new").associateWith { side ->
+                val compile =
+                    tasks.register<JavaCompile>("japicmpFixtureCompile${case.camel()}${side.camel()}") {
+                        source(fixtureRoot.dir("$case/$side").asFileTree.matching { include("**/*.java") })
+                        destinationDirectory = layout.buildDirectory.dir("japicmp-fixtures/$case/$side/classes")
+                        classpath = files()
+                        options.release = 17
+                        options.encoding = "UTF-8"
+                    }
+                tasks.register<Jar>("japicmpFixtureJar${case.camel()}${side.camel()}") {
+                    from(compile.flatMap { it.destinationDirectory })
+                    destinationDirectory = layout.buildDirectory.dir("japicmp-fixtures/$case/$side")
+                    archiveFileName = "$side.jar"
+                }
+            }
+        tasks.register<JapicmpCase>("japicmpCase${case.camel()}") {
+            description = "Compares the fixture pair $case and checks the verdict against its expect file."
+            configureCompatibility()
+            caseName = case
+            expectation = providers.fileContents(fixtureRoot.file("$case/expect")).asText.map { it.trim() }
+            oldArchives.from(jars.getValue("old").flatMap { it.archiveFile })
+            newArchives.from(jars.getValue("new").flatMap { it.archiveFile })
+            txtOutputFile = layout.buildDirectory.file("reports/api-compat/self-test-$case.txt")
+        }
+    }
+
+val japicmpSelfTest =
+    tasks.register("japicmpSelfTest") {
+        group = "verification"
+        description = "Proves the japicmp flags on fixture jar pairs: additions pass, removals and changes fail."
+        dependsOn(caseTasks)
+        val count = fixtureCases.size
+        doLast {
+            // A floor, so an emptied fixture directory cannot pass.
+            check(count >= 5) { "japicmpSelfTest found $count fixture pairs; at least 5 are required" }
+            logger.lifecycle("API self-test: $count cases")
+        }
+    }
+
+tasks.named("check") {
+    dependsOn(japicmpSelfTest)
+}
+
+// `lint` is registered by the Java convention plugin, which may be applied before or after this one.
+tasks.matching { it.name == "lint" }.configureEach {
+    dependsOn(apiCompat, japicmpSelfTest)
+}

@@ -1,9 +1,12 @@
+import com.github.spotbugs.snom.Confidence
+import com.github.spotbugs.snom.Effort
 import java.util.HashSet
 
 plugins {
     id("ocx.java-conventions")
     id("ocx.coverage-floor")
     id("ocx.api-compat")
+    alias(libs.plugins.spotbugs)
     `maven-publish`
 }
 
@@ -11,6 +14,31 @@ dependencies {
     // ADR 0001 recommends compileOnlyApi: Gradle callers compile against the annotations,
     // and neither the runtime classpath nor the POM runtime scope gains an entry (JAVA-API-15).
     compileOnlyApi(libs.jspecify)
+    // The nullness snapshot test reads the TYPE_USE annotations by reflection, so their classes must load at test run time.
+    testRuntimeOnly(libs.jspecify)
+    spotbugsPlugins(libs.find.sec.bugs)
+}
+
+// C-251, JAVA-LINT-10: SpotBugs with find-sec-bugs over the main source set, limited by the include filter to the three
+// hand packages. The generated tree is out of scope because `sdkgen:check` owns its bytes; the exclude filter lists every
+// accepted false positive with a reason. A finding fails the build. The plugin's extension has no
+// source-set property, so `runOnCheck` is off, which keeps the task for the test source set (`spotbugsTest`) out of
+// `check`; the main task is attached to `lint` and `check` below.
+spotbugs {
+    toolVersion = libs.versions.spotbugs.asProvider()
+    effort = Effort.MAX
+    reportLevel = Confidence.LOW
+    runOnCheck = false
+    includeFilter = rootProject.layout.projectDirectory.file("config/spotbugs/include.xml")
+    excludeFilter = rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml")
+}
+
+tasks.named("lint") {
+    dependsOn(tasks.named("spotbugsMain"))
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("spotbugsMain"))
 }
 
 // The generated tree is the output of ocx-sdkgen, committed and compiled as a second source directory of `main`
@@ -51,6 +79,9 @@ tasks.withType<Test>().configureEach {
 // C-165: the conformance corpus is a declared input of every test task. The caller's SDKGEN_CORPUS wins over the vendored
 // directory, so the tests read the corpus the generator ships when a developer points at it. A relative value resolves
 // against this project, which is the working directory of a test task.
+// The tags of the tiers that need a binary. `Bindings` in the test sources holds the same three strings.
+val binaryTags = listOf("real-binary", "provision", "integration")
+
 val corpusDir = providers.environmentVariable("SDKGEN_CORPUS").orElse("src/test/resources/conformance")
 
 tasks.withType<Test>().configureEach {
@@ -59,9 +90,12 @@ tasks.withType<Test>().configureEach {
         .dir(corpusDir.map { file(it) })
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("corpus")
-    // The tag split: the tests that need a real `ocx` binary run in `realBinaryTest` alone.
+    // The tag split: the tests that start a real `ocx` binary run in their own task and never in `test` or a JDK leg.
+    // TierWiringTest reads the two properties, so the list the build excludes is the list the tests expect.
     systemProperty("ocx.real-binary.included", "false")
-    useJUnitPlatform { excludeTags("real-binary") }
+    systemProperty("ocx.excluded.tags", binaryTags.joinToString(","))
+    systemProperty("ocx.included.tags", "")
+    useJUnitPlatform { excludeTags(*binaryTags.toTypedArray()) }
 }
 
 // The three values of one binding of scripts/run_bindings.py are declared inputs, and the task is never up to date and
@@ -75,6 +109,8 @@ tasks.register<Test>("realBinaryTest") {
     testClassesDirs = tasks.test.get().testClassesDirs
     classpath = tasks.test.get().classpath
     systemProperty("ocx.real-binary.included", "true")
+    systemProperty("ocx.included.tags", "real-binary")
+    systemProperty("ocx.excluded.tags", "")
     useJUnitPlatform {
         includeTags("real-binary")
         // A java.util set: the Kotlin empty-set singleton cannot reach the test worker (no Kotlin stdlib there).
@@ -94,6 +130,45 @@ tasks.register<Test>("realBinaryTest") {
         environment(name, value.get())
     }
 }
+
+// The two tiers of C-250 follow the same shape as `realBinaryTest`: one tag each, the variables of the tier as declared
+// inputs (an unset variable is an empty value, and the tier's tests fail with the message that names
+// `task test:integration`), and a task that is never up to date and never cached because it runs an external binary.
+fun registerBinaryTier(
+    name: String,
+    tag: String,
+    variables: List<String>,
+) {
+    tasks.register<Test>(name) {
+        group = "verification"
+        description = "Runs the tests tagged $tag against the binaries named by ${variables.joinToString(", ")}."
+        testClassesDirs = tasks.test.get().testClassesDirs
+        classpath = tasks.test.get().classpath
+        systemProperty("ocx.included.tags", tag)
+        systemProperty("ocx.excluded.tags", binaryTags.filter { it != tag }.joinToString(","))
+        useJUnitPlatform {
+            includeTags(tag)
+            // A java.util set: the Kotlin empty-set singleton cannot reach the test worker (no Kotlin stdlib there).
+            setExcludeTags(HashSet(binaryTags.filter { it != tag }))
+        }
+        javaLauncher =
+            javaToolchains.launcherFor {
+                languageVersion = JavaLanguageVersion.of(25)
+                vendor = JvmVendorSpec.ADOPTIUM
+            }
+        extensions.configure<JacocoTaskExtension> { isEnabled = false }
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+        variables.forEach { variable ->
+            val value = providers.environmentVariable(variable).orElse("")
+            inputs.property(variable, value)
+            environment(variable, value.get())
+        }
+    }
+}
+
+registerBinaryTier("provisionTest", "provision", listOf("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_REFUSED_BINARY"))
+registerBinaryTier("integrationTest", "integration", listOf("OCX_SDK_TEST_BINARY", "OCX_SDK_TEST_EXPECT", "OCX_SDK_TEST_CORE"))
 
 // C-168: one publication of the Java component under sh.ocx:ocx-sdk. Everything else about publishing is T7's.
 publishing {

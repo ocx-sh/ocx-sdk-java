@@ -1,0 +1,83 @@
+# The knobs only the Java SDK has, in the row format of www-setup-knobs.toml (design 10 of the hand-layer design):
+#   honoured  the hand layer reads it, so its name is in the hand sources (a variable, or a JVM property when the origin is jvm-property)
+#   ignored   accepted and changes nothing, so its name is nowhere in the hand sources
+#   named     provision neither reads nor sets it; its name appears in the hand sources only inside a message text
+# `ProvisionParityTest` rejects an entry without a class, an unknown field and a duplicate name.
+
+[[knob]]
+name = "NO_COLOR"
+origin = "www-setup-shared"
+class = "ignored"
+note = "Provision prints nothing; the child inherits it unchanged."
+
+[[knob]]
+name = "TMPDIR"
+origin = "www-setup-shared"
+class = "ignored"
+note = "Staging lives in the cache root, never in a temp directory."
+
+[[knob]]
+name = "SSL_CERT_FILE"
+origin = "www-setup-shared"
+class = "ignored"
+note = "The installer exports it for an ocx older than 0.7.0, which this SDK refuses."
+
+[[knob]]
+name = "https.proxyHost"
+origin = "jvm-property"
+class = "honoured"
+note = "Design 9.6 step 1, through ProxySelector.getDefault()."
+
+[[knob]]
+name = "https.proxyPort"
+origin = "jvm-property"
+class = "honoured"
+note = "As https.proxyHost."
+
+[[knob]]
+name = "http.nonProxyHosts"
+origin = "jvm-property"
+class = "honoured"
+note = "As https.proxyHost."
+
+[[knob]]
+name = "https.proxyUser"
+origin = "jvm-property"
+class = "honoured"
+note = "Gradle's documented name; becomes the proxy Authenticator."
+
+[[knob]]
+name = "https.proxyPassword"
+origin = "jvm-property"
+class = "honoured"
+note = "As https.proxyUser; never in a message or toString."
+
+[[knob]]
+name = "java.net.useSystemProxies"
+origin = "jvm-property"
+class = "honoured"
+note = "Design 9.6 step 3, through the JDK default selector."
+
+[[knob]]
+name = "jdk.http.auth.tunneling.disabledSchemes"
+origin = "jvm-property"
+class = "named"
+note = "Read by the JDK only; named in the PROXY_AUTH message, never read or set by the SDK."
+
+[[knob]]
+name = "user.name"
+origin = "jvm-property"
+class = "ignored"
+note = "Never the identity: a -D override or a passwd-less uid would change it; design 8.3 uses jdk.security.auth."
+
+[[knob]]
+name = "os.name"
+origin = "jvm-property"
+class = "honoured"
+note = "Design 6.1."
+
+[[knob]]
+name = "os.arch"
+origin = "jvm-property"
+class = "honoured"
+note = "Design 6.1."

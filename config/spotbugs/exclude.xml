@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every entry needs a Match and a comment that gives the reason and names the design section it rests on. An entry
+     without a reason fails review. SpotBugs findings that code can fix are fixed in code, never listed here. -->
+<FindBugsFilter>
+    <!-- Reason: design 4 specifies that Rejection.getCause returns the generated OcxException of the failed handshake. A
+         caller inspects that exception (JAVA-ERR-04), and no state of the SDK depends on it staying unmodified. -->
+    <Match>
+        <Class name="sh.ocx.sdk.provision.Rejection"/>
+        <Method name="getCause"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+</FindBugsFilter>

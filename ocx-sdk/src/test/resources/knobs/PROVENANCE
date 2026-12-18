@@ -1,0 +1,8 @@
+repository: git@github.com:ocx-sh/ocx-sdk-rust.git
+commit: b1e8ff079f7572ff10072e9365c8527c14db4c1f
+source: tests/fixtures/www-setup-knobs.toml
+vendored: www-setup-knobs.toml, byte for byte (39 rows)
+written here: jvm-knobs.toml, the 13 Java-only rows of design 10 of the hand-layer design; it has no upstream
+sha256:
+b4c672edebf88470ce4b0eec5bd2f9fd7b726f85a5247a02dbc67dd4214c85a5  www-setup-knobs.toml
+47bd836c96bd32a23fd9cbb97d1c62ef03c601d8feaf1edeaf0060b956557823  jvm-knobs.toml

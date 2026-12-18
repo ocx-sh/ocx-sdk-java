@@ -1,0 +1,57 @@
+# The public members of the hand packages, with their nullness, as the design writes them (sections 2 to 4, 13).
+# Every type is non-null by the package @NullMarked unless a line shows @Nullable.
+# A minor release may widen a parameter to @Nullable or narrow a return to non-null; change this file in the same commit.
+# Format: <class>#<[type parameters] name>(<parameter types>) : <return type>   (a constructor has no return type)
+sh.ocx.sdk.session.Session#empty() : sh.ocx.sdk.session.Session
+sh.ocx.sdk.session.Session#withVar(sh.ocx.sdk.EnvName, java.lang.String) : sh.ocx.sdk.session.Session
+sh.ocx.sdk.session.Session#withSecret(sh.ocx.sdk.EnvName, java.lang.String) : sh.ocx.sdk.session.Session
+sh.ocx.sdk.session.Session#applyTo(sh.ocx.sdk.Ocx) : sh.ocx.sdk.Ocx
+sh.ocx.sdk.session.Session#toString() : java.lang.String
+sh.ocx.sdk.retry.Sleeper#sleep(java.time.Duration) : void
+sh.ocx.sdk.retry.RetryPolicy#defaults() : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withAttempts(int) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withInitialDelay(java.time.Duration) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withMaxDelay(java.time.Duration) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withJitter(boolean) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withMutating(boolean) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withCancel(sh.ocx.sdk.CancelToken) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#withSleeper(sh.ocx.sdk.retry.Sleeper) : sh.ocx.sdk.retry.RetryPolicy
+sh.ocx.sdk.retry.RetryPolicy#getAttempts() : int
+sh.ocx.sdk.retry.RetryPolicy#getInitialDelay() : java.time.Duration
+sh.ocx.sdk.retry.RetryPolicy#getMaxDelay() : java.time.Duration
+sh.ocx.sdk.retry.RetryPolicy#isJitter() : boolean
+sh.ocx.sdk.retry.RetryPolicy#isMutating() : boolean
+sh.ocx.sdk.retry.RetryPolicy#shouldRetry(java.lang.Throwable) : boolean
+sh.ocx.sdk.retry.RetryPolicy#delay(int) : java.time.Duration
+sh.ocx.sdk.retry.RetryPolicy#<T extends @Nullable java.lang.Object> call(java.util.function.Supplier<T>) : T
+sh.ocx.sdk.retry.RetryPolicy#execute(java.lang.Runnable) : void
+sh.ocx.sdk.provision.Provision#testedOcx() : java.lang.String
+sh.ocx.sdk.provision.Provision#discover(sh.ocx.sdk.provision.ProvisionOptions) : sh.ocx.sdk.provision.Found
+sh.ocx.sdk.provision.Provision#download(sh.ocx.sdk.provision.ProvisionOptions) : sh.ocx.sdk.provision.Found
+sh.ocx.sdk.provision.Provision#ensure(sh.ocx.sdk.provision.ProvisionOptions) : sh.ocx.sdk.provision.Found
+sh.ocx.sdk.provision.ProvisionOptions#defaults() : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withBinary(java.nio.file.Path) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withVersion(java.lang.String) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withChannel(sh.ocx.sdk.provision.Channel) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withDistUrl(java.lang.String) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withMirrorUrl(java.lang.String) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withCaBundle(java.lang.String) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withMinVersion(java.lang.String) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withCacheDir(java.nio.file.Path) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withForce(boolean) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#withEnvironment(java.util.Map<java.lang.String, java.lang.String>) : sh.ocx.sdk.provision.ProvisionOptions
+sh.ocx.sdk.provision.ProvisionOptions#toString() : java.lang.String
+sh.ocx.sdk.provision.Found#getPath() : java.nio.file.Path
+sh.ocx.sdk.provision.Found#getVersion() : java.lang.String
+sh.ocx.sdk.provision.Found#getSource() : sh.ocx.sdk.provision.Source
+sh.ocx.sdk.provision.Found#toOcx() : sh.ocx.sdk.Ocx
+sh.ocx.sdk.provision.Found#toString() : java.lang.String
+sh.ocx.sdk.provision.Rejection#getPath() : java.nio.file.Path
+sh.ocx.sdk.provision.Rejection#getReason() : java.lang.String
+sh.ocx.sdk.provision.Rejection#getCause() : @Nullable sh.ocx.sdk.OcxException
+sh.ocx.sdk.provision.Rejection#toString() : java.lang.String
+sh.ocx.sdk.provision.OcxProvisionException#getKind() : sh.ocx.sdk.provision.OcxProvisionException$Kind
+sh.ocx.sdk.provision.OcxProvisionException#getPath() : @Nullable java.nio.file.Path
+sh.ocx.sdk.provision.OcxProvisionException#getUrl() : @Nullable java.lang.String
+sh.ocx.sdk.provision.OcxProvisionException#getStatus() : int
+sh.ocx.sdk.provision.OcxProvisionException#getRejected() : java.util.List<sh.ocx.sdk.provision.Rejection>
