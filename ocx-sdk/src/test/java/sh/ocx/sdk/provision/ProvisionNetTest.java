@@ -122,22 +122,31 @@ class ProvisionNetTest {
         }
     }
 
-    /** The placement seams a test passes when no step under test moves anything. */
+    /** The marker the placement seam throws: the download reached the move of step 15. */
+    private static final class ReachedPlacement extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        ReachedPlacement() {
+            super("the download reached the placement");
+        }
+    }
+
+    /** The placement seams a test passes when no step under test moves anything: the first move stops the run. */
     private static final Installer.Moves NO_MOVES =
             new Installer.Moves() {
                 @Override
                 public void atomicMove(Path source, Path target) {
-                    throw new AssertionError("no move is expected before step 15");
+                    throw new ReachedPlacement();
                 }
 
                 @Override
                 public void rename(Path from, Path to) {
-                    throw new AssertionError("no rename is expected before step 15");
+                    throw new AssertionError("no rename is expected before the move of step 15");
                 }
 
                 @Override
                 public void delete(Path path) {
-                    throw new AssertionError("no delete is expected before step 15");
+                    throw new AssertionError("no delete is expected before the move of step 15");
                 }
             };
 
@@ -237,13 +246,11 @@ class ProvisionNetTest {
     }
 
     /**
-     * A download that was not reused is staged and smoke-tested, and then reaches the placement, which a later step of the
-     * pipeline fills. This is the one place that knows the stub, so the next step replaces it.
+     * A download that was not reused is staged and smoke-tested, and then reaches the move of step 15, where the seam of
+     * {@code NO_MOVES} stops it. {@code InstallerPlaceTest} drives the placement itself.
      */
     private static void pastStep9(Installer installer) {
-        UnsupportedOperationException stub =
-                assertThrows(UnsupportedOperationException.class, installer::download);
-        assertEquals("not implemented: P8", stub.getMessage());
+        assertThrows(ReachedPlacement.class, installer::download);
     }
 
     /** The names of the staging directories the cache holds. */
@@ -825,13 +832,13 @@ class ProvisionNetTest {
     }
 
     @Test
-    void aForcedInstallLeavesTheEntryForThePlacement() throws IOException {
+    void aForcedInstallSkipsTheReuseAndMovesTheEntryAsideAtThePlacement() throws IOException {
         try (TlsServer server = TlsServer.start()) {
             server.body("/dist.json", manifestOf(server, "0.7.0")).body(ARCHIVE_PATH, ARCHIVE);
             Path entry = seed("0.7.0", ROW_DIGEST, BINARY);
             TestSmoke smoke = new TestSmoke(true);
             pastStep9(installer(options(server).withForce(true), smoke));
-            assertTrue(Files.exists(entry.resolve("source.json")));
+            assertFalse(Files.exists(entry), "the placement moved the old entry aside first");
             assertEquals(List.of(), smoke.cached());
         }
     }
