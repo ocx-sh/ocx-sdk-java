@@ -15,6 +15,21 @@ def named_tasks():
     return names
 
 
+# The first segment of every task namespace of taskfile.yml; a backticked `<namespace>:<name>` span names a task.
+NAMESPACES = "ci|lock|grim|gradle|scripts|test|docs|gates|sdkgen|lint|publish|plugin"
+
+# The tasks of the Gradle plugin (C-355).
+PLUGIN_TASKS = [
+    "plugin:dists", "plugin:warm", "plugin:matrix-check", "plugin:matrix-refresh",
+    "plugin:functional", "plugin:functional-deep", "plugin:check-publication",
+]
+
+
+def listed_tasks():
+    out = subprocess.run(["task", "--list-all", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return {line.split()[1].rstrip(":") for line in out.splitlines() if line.startswith("* ")}
+
+
 class AgentsMd(unittest.TestCase):
     def test_has_no_todo(self):
         self.assertNotIn("TODO", TEXT)
@@ -27,6 +42,17 @@ class AgentsMd(unittest.TestCase):
         out = subprocess.run(["task", "--list-all", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         listed = {line.split()[1].rstrip(":") for line in out.splitlines() if line.startswith("* ")}
         self.assertEqual(sorted(named_tasks() - listed), [])
+
+    @unittest.skipUnless(shutil.which("task"), "task is not installed")
+    def test_every_backticked_namespaced_span_is_a_task(self):
+        # Prose mentions count too: a renamed task leaves its old name in a sentence.
+        spans = set(re.findall(rf"`((?:{NAMESPACES}):[\w:-]+)`", TEXT))
+        self.assertGreater(len(spans), 20)
+        self.assertEqual(sorted(spans - listed_tasks()), [])
+
+    @unittest.skipUnless(shutil.which("task"), "task is not installed")
+    def test_every_plugin_task_exists(self):
+        self.assertEqual([n for n in PLUGIN_TASKS if n not in listed_tasks()], [])
 
     def test_names_the_hand_layer_tasks_and_packages(self):
         # C-258: each new root task is a bullet, each Gradle task is named in prose, never as a bullet lead.

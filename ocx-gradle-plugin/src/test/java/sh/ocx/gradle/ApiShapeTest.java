@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import groovy.lang.Closure;
 import java.io.IOException;
+import java.io.Serializable;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -21,16 +22,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.jar.JarFile;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.gradle.api.Action;
+import org.gradle.api.provider.ValueSource;
+import org.gradle.api.provider.ValueSourceParameters;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.internal.OcxServiceState;
 
 /**
@@ -43,6 +51,47 @@ class ApiShapeTest {
 
     /** The one public member allowed to name an internal type. */
     private static final String ALLOWED_INTERNAL_MEMBER = "sh.ocx.gradle.OcxService#internalState";
+
+    /** The main sources of this module; Gradle runs the tests with the module directory as the working directory. */
+    private static final Path MAIN_SOURCES = Path.of("src/main/java").toAbsolutePath();
+
+    /**
+     * The one file that reads the message of a wire error document. It shows the text to the reader and never decides on
+     * it (SDK-ERR-01), so the file may hold exactly this many calls.
+     */
+    private static final Map<String, Integer> MESSAGE_READS =
+            Map.of("sh/ocx/gradle/internal/ExecRunner.java", 1);
+
+    /**
+     * The files that read the process environment of the Gradle daemon (SDK-WRAP-01). The launcher reads it on every
+     * call so that Gradle sees a change when it fingerprints a task, the service state reads the daemon PATH, and the
+     * capture value source reads it inside {@code obtain()}, where the configuration cache does not record it.
+     */
+    private static final Set<String> ENVIRONMENT_READS =
+            Set.of(
+                    "sh/ocx/gradle/internal/CaptureValueSource.java",
+                    "sh/ocx/gradle/internal/LauncherImpl.java",
+                    "sh/ocx/gradle/internal/OcxServiceState.java");
+
+    private static final Pattern MESSAGE_CALL =
+            Pattern.compile("\\b(?:getMessage|getLocalizedMessage)\\s*\\(");
+    private static final Pattern ENVIRONMENT_CALL =
+            Pattern.compile("\\bSystem\\s*\\.\\s*getenv\\b");
+
+    /** The calls that would make the plugin spawn a process or run a command itself (SDK-SPAWN-01). */
+    private static final Map<String, Pattern> SPAWN_CALLS =
+            Map.of(
+                    "ProcessBuilder", Pattern.compile("\\bProcessBuilder\\b"),
+                    "Runtime.exec",
+                            Pattern.compile(
+                                    "\\bRuntime\\s*\\.\\s*getRuntime\\s*\\(\\s*\\)\\s*\\.\\s*exec\\b"),
+                    "ExecOperations", Pattern.compile("\\bExecOperations\\b"));
+
+    /** A text block, a string, a char, a line comment or a block comment, in one pass. */
+    private static final Pattern LITERAL_OR_COMMENT =
+            Pattern.compile(
+                    "\"\"\"(?:\\\\.|[^\\\\])*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'|//[^\\n]*|/\\*.*?\\*/",
+                    Pattern.DOTALL);
 
     /** Types of design section 2 that must be found, so an empty scan cannot pass. */
     private static final Set<String> EXPECTED_TYPES =
@@ -97,6 +146,34 @@ class ApiShapeTest {
         List<String> naming = membersNamingInternalTypes(publicSurface());
 
         assertEquals(List.of(ALLOWED_INTERNAL_MEMBER), naming, "one member names an internal type");
+    }
+
+    @Test
+    void everyValueSourceResultTypeOverridesEqualsAndHashCode() {
+        List<Class<?>> internal = internalClasses();
+        Set<String> found = new TreeSet<>();
+        for (Class<?> type : valueSourceResultTypes(internal)) {
+            found.add(type.getName().substring(INTERNAL_PACKAGE.length() + 1));
+        }
+
+        assertTrue(
+                found.containsAll(Set.of("CapturedBytes", "ExecResultValue", "EnvironmentValue")),
+                () -> "the scan is missing result types, found " + found);
+        assertEquals(List.of(), valueSourceResultViolations(internal));
+    }
+
+    @Test
+    void theMainSourcesNameNoMessageRead() {
+        assertTrue(mainSources(MAIN_SOURCES).size() > 20, "the scan found too few main sources");
+
+        assertEquals(List.of(), messageReadViolations(MAIN_SOURCES));
+    }
+
+    @Test
+    void theMainSourcesSpawnNothingAndReadTheEnvironmentOnlyWhereTheDesignSaysSo() {
+        assertTrue(mainSources(MAIN_SOURCES).size() > 20, "the scan found too few main sources");
+
+        assertEquals(List.of(), spawnAndEnvironmentViolations(MAIN_SOURCES));
     }
 
     // ---- negative controls: each rule can fail
@@ -242,6 +319,126 @@ class ApiShapeTest {
         assertTrue(violations.get(0).contains("BadShape"), violations.toString());
     }
 
+    /** The result of a value source that breaks the equality rule. */
+    public static final class BadResult implements Serializable {}
+
+    /** A serializable type that a value source with a loose result type may return, and that breaks the rule. */
+    public static final class BadLooseResult implements Serializable {}
+
+    /** A serializable type that keeps the rule. */
+    public static final class GoodResult implements Serializable {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof GoodResult;
+        }
+
+        @Override
+        public int hashCode() {
+            return 1;
+        }
+    }
+
+    /** A value source with a concrete result type. */
+    public abstract static class BadSource
+            implements ValueSource<BadResult, ValueSourceParameters.None> {}
+
+    /** A value source whose declared result type is an interface. */
+    public abstract static class LooseSource
+            implements ValueSource<Serializable, ValueSourceParameters.None> {}
+
+    @Test
+    void theEqualityRuleNamesAConcreteResultTypeWithoutEquals() {
+        List<String> violations =
+                valueSourceResultViolations(List.of(BadSource.class, BadResult.class));
+
+        assertEquals(2, violations.size(), violations.toString());
+        assertTrue(
+                violations.stream().allMatch(v -> v.contains("BadResult")), violations.toString());
+        assertTrue(violations.stream().anyMatch(v -> v.contains("equals")), violations.toString());
+        assertTrue(
+                violations.stream().anyMatch(v -> v.contains("hashCode")), violations.toString());
+    }
+
+    @Test
+    void theEqualityRuleNamesEveryImplementationOfAnInterfaceResultType() {
+        List<String> violations =
+                valueSourceResultViolations(
+                        List.of(LooseSource.class, BadLooseResult.class, GoodResult.class));
+
+        assertEquals(2, violations.size(), violations.toString());
+        assertTrue(
+                violations.stream().allMatch(v -> v.contains("BadLooseResult")),
+                violations.toString());
+        assertTrue(violations.stream().anyMatch(v -> v.contains("equals")), violations.toString());
+        assertTrue(
+                violations.stream().anyMatch(v -> v.contains("hashCode")), violations.toString());
+    }
+
+    @Test
+    void theMessageRuleNamesAReadOutsideTheAllowedFile(@TempDir Path root) throws IOException {
+        write(
+                root,
+                "sh/ocx/gradle/OcxService.java",
+                "class A { String m(Exception e) { return e.getMessage(); } }");
+        write(
+                root,
+                "sh/ocx/gradle/Quiet.java",
+                "// e.getMessage() in a comment\nclass B { String s = \"getMessage()\"; }");
+
+        List<String> violations = messageReadViolations(root);
+
+        assertEquals(1, violations.size(), violations.toString());
+        assertTrue(violations.get(0).contains("OcxService.java:1"), violations.toString());
+    }
+
+    @Test
+    void theMessageRuleNamesAnExtraReadInTheAllowedFile(@TempDir Path root) throws IOException {
+        write(
+                root,
+                "sh/ocx/gradle/internal/ExecRunner.java",
+                "class A { String m(Exception e) { return e.getMessage() + e.getLocalizedMessage(); } }");
+
+        List<String> violations = messageReadViolations(root);
+
+        assertEquals(1, violations.size(), violations.toString());
+        assertTrue(violations.get(0).contains("ExecRunner.java"), violations.toString());
+    }
+
+    @Test
+    void theSpawnRuleNamesEachSpawnPathAndAnEnvironmentReadOutsideTheAllowedFiles(
+            @TempDir Path root) throws IOException {
+        write(root, "sh/ocx/gradle/A.java", "class A { Object o = new ProcessBuilder(\"x\"); }");
+        write(
+                root,
+                "sh/ocx/gradle/B.java",
+                "class B { void r() { Runtime.getRuntime().exec(\"x\"); } }");
+        write(root, "sh/ocx/gradle/C.java", "class C { ExecOperations ops; }");
+        write(root, "sh/ocx/gradle/D.java", "class D { String v = System.getenv(\"X\"); }");
+        write(
+                root,
+                "sh/ocx/gradle/internal/LauncherImpl.java",
+                "class L { Object v = System.getenv(); }");
+
+        List<String> violations = spawnAndEnvironmentViolations(root);
+
+        assertEquals(4 + 2, violations.size(), violations.toString());
+        for (String name : List.of("A.java", "B.java", "C.java", "D.java")) {
+            assertTrue(violations.stream().anyMatch(v -> v.contains(name)), violations.toString());
+        }
+        assertTrue(
+                violations.stream().anyMatch(v -> v.contains("CaptureValueSource.java")),
+                violations.toString());
+        assertTrue(
+                violations.stream().anyMatch(v -> v.contains("OcxServiceState.java")),
+                violations.toString());
+    }
+
+    private static void write(Path root, String name, String text) throws IOException {
+        Path file = root.resolve(name);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, text);
+    }
+
     // ---- rules
     // ------------------------------------------------------------------------------------------------
 
@@ -374,6 +571,185 @@ class ApiShapeTest {
             }
         }
         return found;
+    }
+
+    private static List<String> valueSourceResultViolations(Collection<Class<?>> candidates) {
+        List<String> found = new ArrayList<>();
+        for (Class<?> type : valueSourceResultTypes(candidates)) {
+            if (!declares(type, "equals", Object.class)) {
+                found.add(
+                        type.getName()
+                                + " is returned by a value source and does not override equals");
+            }
+            if (!declares(type, "hashCode")) {
+                found.add(
+                        type.getName()
+                                + " is returned by a value source and does not override hashCode");
+            }
+        }
+        return found;
+    }
+
+    private static boolean declares(Class<?> type, String name, Class<?>... parameters) {
+        for (Method method : type.getDeclaredMethods()) {
+            if (method.getName().equals(name)
+                    && java.util.Arrays.equals(method.getParameterTypes(), parameters)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The types a value source returns: the type argument of each {@code ValueSource}, or, when that argument is an
+     * interface, every concrete candidate that implements it; and the classes nested in those types.
+     */
+    private static Set<Class<?>> valueSourceResultTypes(Collection<Class<?>> candidates) {
+        Set<Class<?>> results = new LinkedHashSet<>();
+        for (Class<?> source : candidates) {
+            if (source.isInterface() || !ValueSource.class.isAssignableFrom(source)) {
+                continue;
+            }
+            Class<?> declared = valueSourceResult(source);
+            if (declared == null || declared.equals(Object.class)) {
+                continue;
+            }
+            if (isConcrete(declared)) {
+                results.add(declared);
+                continue;
+            }
+            for (Class<?> candidate : candidates) {
+                if (isConcrete(candidate)
+                        && declared.isAssignableFrom(candidate)
+                        && !ValueSource.class.isAssignableFrom(candidate)) {
+                    results.add(candidate);
+                }
+            }
+        }
+        Set<Class<?>> withNested = new LinkedHashSet<>(results);
+        for (Class<?> result : results) {
+            for (Class<?> nested : result.getDeclaredClasses()) {
+                if (isConcrete(nested)) {
+                    withNested.add(nested);
+                }
+            }
+        }
+        return withNested;
+    }
+
+    private static boolean isConcrete(Class<?> type) {
+        return !type.isInterface()
+                && !type.isEnum()
+                && !type.isAnnotation()
+                && !Modifier.isAbstract(type.getModifiers());
+    }
+
+    /** The first type argument of the {@code ValueSource} that a class implements, or null when it is not a class. */
+    private static @Nullable Class<?> valueSourceResult(Class<?> source) {
+        for (Class<?> c = source; c != null; c = c.getSuperclass()) {
+            for (Type implemented : c.getGenericInterfaces()) {
+                if (implemented instanceof ParameterizedType parameterized
+                        && parameterized.getRawType().equals(ValueSource.class)) {
+                    Type argument = parameterized.getActualTypeArguments()[0];
+                    return argument instanceof Class<?> || argument instanceof ParameterizedType
+                            ? rawClass(argument)
+                            : null;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** SDK-ERR-01: a message is read in the allowed files only, and an allowed file holds exactly the allowed count. */
+    private static List<String> messageReadViolations(Path root) {
+        List<String> found = new ArrayList<>();
+        for (Path file : mainSources(root)) {
+            String name = relative(root, file);
+            List<Integer> lines = hitLines(file, MESSAGE_CALL);
+            int allowed = MESSAGE_READS.getOrDefault(name, 0);
+            if (lines.size() != allowed && (allowed > 0 || !lines.isEmpty())) {
+                found.add(
+                        name
+                                + ":"
+                                + (lines.isEmpty() ? 0 : lines.get(0))
+                                + " reads a message "
+                                + lines.size()
+                                + " time(s), the rule allows "
+                                + allowed);
+            }
+        }
+        return found;
+    }
+
+    /** SDK-WRAP-01 and SDK-SPAWN-01: no spawn, and a read of the environment only in the allowed files. */
+    private static List<String> spawnAndEnvironmentViolations(Path root) {
+        List<String> found = new ArrayList<>();
+        Set<String> readers = new TreeSet<>();
+        for (Path file : mainSources(root)) {
+            String name = relative(root, file);
+            for (Map.Entry<String, Pattern> call : SPAWN_CALLS.entrySet()) {
+                for (int line : hitLines(file, call.getValue())) {
+                    found.add(name + ":" + line + " uses " + call.getKey());
+                }
+            }
+            List<Integer> lines = hitLines(file, ENVIRONMENT_CALL);
+            if (!lines.isEmpty()) {
+                readers.add(name);
+                if (!ENVIRONMENT_READS.contains(name)) {
+                    found.add(name + ":" + lines.get(0) + " reads System.getenv");
+                }
+            }
+        }
+        // An entry that no longer reads the environment is dropped, so the list cannot go stale.
+        for (String allowed : ENVIRONMENT_READS) {
+            if (!readers.contains(allowed)) {
+                found.add(allowed + " is allowed to read System.getenv and does not");
+            }
+        }
+        return found;
+    }
+
+    private static List<Path> mainSources(Path root) {
+        try (Stream<Path> walk = Files.walk(root)) {
+            return walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String relative(Path root, Path file) {
+        return root.relativize(file).toString().replace('\\', '/');
+    }
+
+    /** The 1-based lines of a pattern in a file, with comments and literals blanked and line numbers kept. */
+    private static List<Integer> hitLines(Path file, Pattern pattern) {
+        String text;
+        try {
+            text = Files.readString(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        StringBuilder blanked = new StringBuilder();
+        Matcher literal = LITERAL_OR_COMMENT.matcher(text);
+        int last = 0;
+        while (literal.find()) {
+            blanked.append(text, last, literal.start());
+            blanked.append(literal.group().replaceAll("[^\\n]", " "));
+            last = literal.end();
+        }
+        blanked.append(text, last, text.length());
+        List<Integer> lines = new ArrayList<>();
+        Matcher hit = pattern.matcher(blanked);
+        while (hit.find()) {
+            int line = 1;
+            for (int i = 0; i < hit.start(); i++) {
+                if (blanked.charAt(i) == '\n') {
+                    line++;
+                }
+            }
+            lines.add(line);
+        }
+        return lines;
     }
 
     // ---- reflection helpers
@@ -537,8 +913,29 @@ class ApiShapeTest {
         return true;
     }
 
+    /** Every class of {@code sh.ocx.gradle.internal}, whatever its visibility, from the compiled output. */
+    private static List<Class<?>> internalClasses() {
+        List<Class<?>> types = new ArrayList<>();
+        for (String name : classNamesOfPackage(INTERNAL_PACKAGE)) {
+            try {
+                Class<?> type = Class.forName(name, false, ApiShapeTest.class.getClassLoader());
+                if (!type.isAnonymousClass() && !type.isSynthetic()) {
+                    types.add(type);
+                }
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(
+                        "The scan found " + name + " but cannot load it", e);
+            }
+        }
+        return types;
+    }
+
     private static List<String> classNamesOfPackage() {
-        String directory = PUBLIC_PACKAGE.replace('.', '/');
+        return classNamesOfPackage(PUBLIC_PACKAGE);
+    }
+
+    private static List<String> classNamesOfPackage(String packageName) {
+        String directory = packageName.replace('.', '/');
         Path location;
         try {
             location =
@@ -559,7 +956,7 @@ class ApiShapeTest {
                             .filter(n -> n.endsWith(".class") && !n.equals("package-info.class"))
                             .forEach(n ->
                                     names.add(
-                                            PUBLIC_PACKAGE
+                                            packageName
                                                     + "."
                                                     + n.substring(
                                                             0, n.length() - ".class".length())));

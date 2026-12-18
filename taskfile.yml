@@ -54,6 +54,8 @@ tasks:
       - task: sdkgen:additive-proof
       - task: lint:knobs
       - task: lint:err
+      - task: plugin:matrix-check
+      - task: plugin:check-publication
 
   ci:test:
     desc: Tests (JUnit XML goes to target/reports/junit/)
@@ -61,6 +63,7 @@ tasks:
       - mkdir -p target/reports/junit
       - task: test:basic
       - task: test:integration
+      - task: plugin:functional
 
   ci:build:
     desc: Assemble the artifacts
@@ -82,5 +85,6 @@ tasks:
       - defer: "{{.PYTHON}} scripts/junit_collect.py"
       - task: gradle:test-deep
       - task: test:integration
+      - task: plugin:functional-deep
       # A tool of another group goes through `ocx exec -g <group>`; the deep job installs only default,test.
       - task: gates:prove

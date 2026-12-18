@@ -115,6 +115,50 @@ class HandLayerCases(unittest.TestCase):
             self.assertIn("without 'no such marker'", gate_proof.run_case(wrong, gate_proof.ROOT, files, Path(tmp), dict(os.environ)))
 
 
+class PluginCases(unittest.TestCase):
+    """C-360: a second plugin dependency and a matrix row above a JDK maximum, each caught by its gate."""
+
+    DEP = "second plugin dependency"
+    ROW = "matrix row above a JDK maximum"
+
+    def case(self, name):
+        return next(c for c in gate_proof.CASES if c.name == name)
+
+    def test_the_dependency_case_runs_the_plugin_gate_and_names_the_dependency(self):
+        c = self.case(self.DEP)
+        self.assertEqual(c.cmd, gate_proof.gradle(":ocx-gradle-plugin:verifyNoRuntimeDependencies"))
+        self.assertEqual(c.marker, "implementation:project :ocx-sdk-consumers")
+        (path, _, new), = c.subs
+        self.assertEqual(path, "ocx-gradle-plugin/build.gradle.kts")
+        self.assertIn('implementation(project(":ocx-sdk-consumers"))', new)
+
+    def test_the_dependency_plant_lands_in_the_plugin_dependency_block(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            path = "ocx-gradle-plugin/build.gradle.kts"
+            (tree / path).parent.mkdir(parents=True)
+            shutil.copy2(gate_proof.ROOT / path, tree / path)
+            gate_proof.plant(self.case(self.DEP), tree)
+            lines = (tree / path).read_text().splitlines()
+            at = lines.index('    implementation(project(":ocx-sdk-consumers"))')
+            self.assertEqual(lines[at - 1], "dependencies {")
+            self.assertIn('    api(project(":ocx-sdk"))', lines)
+
+    def test_the_matrix_row_is_caught_and_the_clean_tree_passes(self):
+        """The positive control: the same command exits 0 on the unplanted tree, so the case can fail."""
+        c = self.case(self.ROW)
+        files = [p for p in gate_proof.tracked(gate_proof.ROOT) if p.startswith("scripts/") or p in (
+            "ocx-gradle-plugin/gradle-matrix.json", "gradle/wrapper/gradle-wrapper.properties")]
+        self.assertIn("ocx-gradle-plugin/gradle-matrix.json", files)
+        clean = gate_proof.Case("clean", c.cmd, c.marker)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), env), "")
+            self.assertEqual(gate_proof.run_case(clean, gate_proof.ROOT, files, Path(tmp), env), "the command exited 0")
+            wrong = gate_proof.Case(c.name, c.cmd, "no such marker", c.subs)
+            self.assertIn("without 'no such marker'", gate_proof.run_case(wrong, gate_proof.ROOT, files, Path(tmp), env))
+
+
 class Wiring(unittest.TestCase):
     CASES = [
         gate_proof.Case("a", gate_proof.gradle(":ocx-sdk:checkstyleMain"), "x"),
