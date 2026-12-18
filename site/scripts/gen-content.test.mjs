@@ -54,7 +54,7 @@ test('C-403 no output file keeps a key line or a declaration', () => {
 
 test('C-403 the title comes from the H1 without ticks and without the id', () => {
   const g = run();
-  assert.match(g.site('start/library.mdx'), /^---\ntitle: "Run the quickstart"\n/);
+  assert.match(g.site('start/library.mdx'), /^---\ntitle: "Run the quickstart"\n---/);
   assert.match(g.site('reference/library.md'), /^---\ntitle: "Reference names"\n---/);
   assert.ok(!g.site('index.md').includes('# Fixture landing'));
 });
@@ -86,12 +86,6 @@ test('C-403 a twin exists for every page and an mdx twin is plain Markdown', () 
   assert.ok(twin.startsWith('# Run the quickstart\n'));
   assert.ok(twin.includes('](../library/page.md)') && twin.includes('](../reference/library.md)'), twin);
   assert.ok(!twin.includes('// doc:'));
-});
-
-test('C-403 a page with a Terminal has no outline, any other page keeps it', () => {
-  const g = run();
-  assert.match(g.site('start/library.mdx'), /^---\ntitle: [^\n]*\ntableOfContents: false\n---\n/);
-  assert.ok(!g.site('library/page.md').includes('tableOfContents'));
 });
 
 test('C-403 llms.txt has a title, a summary line and sections of links', () => {
