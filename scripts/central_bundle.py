@@ -8,7 +8,7 @@ Usage:
 `check` reads a staging repository or a bundle zip and prints one `path: message` line per finding, sorted. It checks the
 file set (C-508), the POM rule (C-509), the checksums (C-510), the signatures (C-511) and the cross-checks of POM and
 module metadata (C-512). `pack` writes the reproducible bundle zip (C-513). Exit status: 0 clean, 1 findings, 2 usage.
-The file-set and checksum rules are in place; the other rules and `pack` print `not implemented: P1` until their
+The file-set, checksum and POM rules are in place; the other rules and `pack` print `not implemented: P1` until their
 step lands.
 
 Sources read on 2026-12-18:
@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -121,8 +122,90 @@ def check_checksums(root: Path) -> list[str]:
 
 
 def check_poms(root: Path, version: str) -> list[str]:
-    """Return the findings of the POM rule (C-509) and the cross-checks (C-512)."""
-    raise NotImplementedError(NOT_IMPLEMENTED)
+    """Return the findings of the POM rule (C-509) and the cross-checks (C-512).
+
+    Every finding is `<pom path>: <scope>: <message>`. The scope (`project`, `license`, `developer`, `scm`) keeps a
+    `url` of one scope from standing in for another. A directory with no POM is left to the file-set rule.
+    """
+    findings: list[str] = []
+    for group, artifact, directory in iter_coordinates(root, version):
+        pom = directory / f"{artifact}-{directory.name}.pom"
+        if directory.name != version or not pom.is_file():
+            continue
+        where = _rel(root, pom)
+        try:
+            project = ET.parse(pom).getroot()
+        except ET.ParseError as error:
+            findings.append(f"{where}: POM does not parse: {error}")
+            continue
+        findings.extend(f"{where}: {m}" for m in _pom_rule(project, group, artifact, version))
+        findings.extend(f"{where}: {m}" for m in _cross_checks(project, group, artifact, version, directory))
+    return findings
+
+
+def _text(node: ET.Element | None, name: str) -> str:
+    return (node.findtext(POM_NS + name) or "").strip() if node is not None else ""
+
+
+def _pom_rule(project: ET.Element, group: str, artifact: str, version: str) -> list[str]:
+    found = [f"project: missing {n}" for n in ("name", "description", "url") if not _text(project, n)]
+    for tag, want in (("groupId", group), ("artifactId", artifact), ("version", version)):
+        got = _text(project, tag)
+        if got != want:
+            found.append(f"project: {tag} {got or '(none)'} is not {want}")
+    licenses = project.findall(f"{POM_NS}licenses/{POM_NS}license")
+    if not licenses:
+        found.append("license: missing licenses")
+    for entry in licenses:
+        found.extend(f"license: missing {n}" for n in ("name", "url") if not _text(entry, n))
+    developers = project.findall(f"{POM_NS}developers/{POM_NS}developer")
+    if not developers:
+        found.append("developer: missing developers")
+    found.extend("developer: missing id or name" for d in developers if not (_text(d, "id") or _text(d, "name")))
+    scm = project.find(f"{POM_NS}scm")
+    if scm is None:
+        found.append("scm: missing scm")
+    else:
+        found.extend(f"scm: missing {n}" for n in ("connection", "developerConnection", "url") if not _text(scm, n))
+    return found
+
+
+def _pom_dependencies(project: ET.Element) -> set[str]:
+    return {
+        f"{_text(d, 'groupId')}:{_text(d, 'artifactId')}:{_text(d, 'version')}"
+        for d in project.findall(f"{POM_NS}dependencies/{POM_NS}dependency")
+    }
+
+
+def _module_dependencies(module: Path) -> set[str]:
+    found: set[str] = set()
+    for variant in json.loads(module.read_text()).get("variants", []):
+        if variant.get("name") in ("apiElements", "runtimeElements"):
+            for d in variant.get("dependencies", []):
+                spec = d.get("version") or {}
+                found.add(f"{d.get('group')}:{d.get('module')}:{spec.get('requires') or spec.get('strictly') or spec.get('prefers') or ''}")
+    return found
+
+
+def _cross_checks(project: ET.Element, group: str, artifact: str, version: str, directory: Path) -> list[str]:
+    found = []
+    declared = _pom_dependencies(project)
+    plugin, sdk = f"{group}:ocx-gradle-plugin:{version}", f"{group}:ocx-sdk:{version}"
+    if _text(project, "packaging") == "pom":
+        if declared != {plugin}:
+            found.append(f"marker: dependencies must be exactly {plugin}, not {sorted(declared) or 'none'}")
+        return found
+    if artifact == "ocx-gradle-plugin" and sdk not in declared:
+        found.append(f"plugin: missing dependency {sdk}")
+    module = directory / f"{artifact}-{version}.module"
+    if module.is_file():
+        try:
+            listed = _module_dependencies(module)
+        except (ValueError, AttributeError) as error:
+            return [*found, f"module: does not parse: {error}"]
+        found.extend(f"module: dependency {d} is in the POM and not in the .module" for d in sorted(declared - listed))
+        found.extend(f"module: dependency {d} is in the .module and not in the POM" for d in sorted(listed - declared))
+    return found
 
 
 def check_signatures(root: Path, public_key: Path | None) -> list[str]:
@@ -158,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         print(NOT_IMPLEMENTED, file=sys.stderr)
         return 1
     expected = args.expect or DEFAULT_EXPECTED
-    findings = sorted(check_file_set(args.target, args.version, expected) + check_checksums(args.target))
+    findings = sorted(check_file_set(args.target, args.version, expected) + check_checksums(args.target) + check_poms(args.target, args.version))
     for line in findings:
         print(line)
     return 1 if findings else 0

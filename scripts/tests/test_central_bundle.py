@@ -143,6 +143,129 @@ class ChecksumTest(TreeCase):
         self.assertEqual(len(cb.check_checksums(self.root)), 4)
 
 
+class PomTest(TreeCase):
+    def findings(self) -> list[str]:
+        return cb.check_poms(self.root, VERSION)
+
+    def strip(self, element: str, artifact: str = "ocx-sdk") -> list[str]:
+        cf.strip_pom_element(self.path(artifact, ".pom"), element)
+        return self.findings()
+
+    def test_clean_tree(self) -> None:
+        self.assertEqual(self.findings(), [])
+
+    def test_each_stripped_element_names_scope_and_element(self) -> None:
+        cases = {
+            "name": "project: missing name",
+            "description": "project: missing description",
+            "url": "project: missing url",
+            "licenses": "license: missing licenses",
+            "developers": "developer: missing developers",
+            "scm": "scm: missing scm",
+            "scm/connection": "scm: missing connection",
+            "scm/developerConnection": "scm: missing developerConnection",
+            "scm/url": "scm: missing url",
+        }
+        for element, message in cases.items():
+            with self.subTest(element=element):
+                self.setUp()
+                found = self.strip(element)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("ocx-sdk-1.2.3.pom", found[0])
+                self.assertTrue(found[0].endswith(message), found)
+
+    def test_scm_url_does_not_stand_in_for_project_url(self) -> None:
+        found = self.strip("url")
+        self.assertEqual(len(found), 1, found)
+        self.assertTrue(found[0].endswith("project: missing url"), found)
+        self.assertIsNotNone(cb.ET.parse(self.path("ocx-sdk", ".pom")).getroot().find(f"{cb.POM_NS}scm/{cb.POM_NS}url"))
+
+    def test_project_url_does_not_stand_in_for_scm_url(self) -> None:
+        found = self.strip("scm/url")
+        self.assertEqual([f.rsplit(": ", 2)[-2:] for f in found], [["scm", "missing url"]])
+
+    def test_license_without_url(self) -> None:
+        found = self.strip("licenses/license/url")
+        self.assertEqual(len(found), 1, found)
+        self.assertTrue(found[0].endswith("license: missing url"), found)
+
+    def test_developer_without_id_or_name(self) -> None:
+        cf.strip_pom_element(self.path("ocx-sdk", ".pom"), "developers/developer/id")
+        self.assertEqual(self.findings(), [])
+        found = self.strip("developers/developer/name")
+        self.assertEqual(len(found), 1, found)
+        self.assertTrue(found[0].endswith("developer: missing id or name"), found)
+
+    def test_blank_element_counts_as_missing(self) -> None:
+        pom = self.path("ocx-sdk", ".pom")
+        pom.write_text(pom.read_text().replace(cf.PROJECT_URL + "</url>", "  </url>", 1))
+        self.assertTrue(any(f.endswith("project: missing url") for f in self.findings()))
+
+    def test_coordinates_must_equal_the_path(self) -> None:
+        for tag, value in (("groupId", "sh.other"), ("artifactId", "other"), ("version", "9.9.9")):
+            with self.subTest(tag=tag):
+                self.setUp()
+                pom = self.path("ocx-sdk", ".pom")
+                text = pom.read_text()
+                head, tail = text.split(f"<{tag}>", 1)
+                pom.write_text(f"{head}<{tag}>{value}</{tag}>" + tail.split("</", 1)[1].split(">", 1)[1])
+                found = self.findings()
+                self.assertTrue(any(f"{tag} {value} is not" in f for f in found), found)
+
+    def test_unparsable_pom_is_named(self) -> None:
+        self.path("ocx-sdk", ".pom").write_text("<project")
+        found = self.findings()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("ocx-sdk-1.2.3.pom", found[0])
+
+    def edit(self, artifact: str, suffix: str, old: str, new: str) -> None:
+        target = self.path(artifact, suffix)
+        text = target.read_text()
+        self.assertIn(old, text)
+        target.write_text(text.replace(old, new))
+
+    def test_pom_dependency_missing_from_module(self) -> None:
+        self.edit("ocx-gradle-plugin", ".pom", "</dependencies>", "<dependency><groupId>x.y</groupId><artifactId>extra</artifactId><version>1</version></dependency></dependencies>")
+        found = self.findings()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("x.y:extra:1", found[0])
+        self.assertIn("ocx-gradle-plugin-1.2.3.pom", found[0])
+
+    def test_module_dependency_missing_from_pom(self) -> None:
+        self.edit("ocx-gradle-plugin", ".module", '"module": "ocx-sdk"', '"module": "ocx-other"')
+        found = self.findings()
+        self.assertEqual(len(found), 2, found)
+        self.assertTrue(any("sh.ocx:ocx-other:1.2.3" in f for f in found), found)
+        self.assertTrue(any("sh.ocx:ocx-sdk:1.2.3" in f for f in found), found)
+
+    def test_marker_with_second_dependency(self) -> None:
+        self.edit(cf.MARKER, ".pom", "</dependencies>", "<dependency><groupId>x.y</groupId><artifactId>extra</artifactId><version>1</version></dependency></dependencies>")
+        found = self.findings()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn(cf.MARKER, found[0])
+
+    def test_marker_not_depending_on_plugin(self) -> None:
+        self.edit(cf.MARKER, ".pom", "<artifactId>ocx-gradle-plugin</artifactId>", "<artifactId>ocx-sdk</artifactId>")
+        found = self.findings()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("sh.ocx:ocx-gradle-plugin:1.2.3", found[0])
+
+    def test_marker_without_dependencies(self) -> None:
+        cf.strip_pom_element(self.path(cf.MARKER, ".pom"), "dependencies")
+        found = self.findings()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("sh.ocx:ocx-gradle-plugin:1.2.3", found[0])
+
+    def test_plugin_without_sdk_dependency(self) -> None:
+        cf.strip_pom_element(self.path("ocx-gradle-plugin", ".pom"), "dependencies")
+        found = self.findings()
+        self.assertTrue(any("sh.ocx:ocx-sdk:1.2.3" in f and "ocx-gradle-plugin-1.2.3.pom" in f for f in found), found)
+
+    def test_missing_pom_is_left_to_the_file_set(self) -> None:
+        cf.drop(self.path("ocx-sdk", ".pom"))
+        self.assertEqual(self.findings(), [])
+
+
 class CommandTest(TreeCase):
     def run_check(self) -> tuple[int, str]:
         out = io.StringIO()
@@ -152,6 +275,12 @@ class CommandTest(TreeCase):
 
     def test_clean_prints_nothing(self) -> None:
         self.assertEqual(self.run_check(), (0, ""))
+
+    def test_pom_finding_reaches_the_command(self) -> None:
+        cf.strip_pom_element(self.path("ocx-sdk", ".pom"), "url")
+        code, text = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("project: missing url", text)
 
     def test_findings_sorted_and_exit_one(self) -> None:
         cf.drop(self.path("ocx-sdk", "-sources.jar"))
