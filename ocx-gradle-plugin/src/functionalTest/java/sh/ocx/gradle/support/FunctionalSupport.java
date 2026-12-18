@@ -119,7 +119,7 @@ public final class FunctionalSupport {
             Path project, Map<String, String> extraEnvironment, List<String> arguments) {
         String version = gradleVersion();
         URI dist = URI.create(property(DIST));
-        String zip = Paths.get(dist.getPath()).getFileName().toString();
+        String zip = dist.getPath().substring(dist.getPath().lastIndexOf('/') + 1);
         if (!zip.contains("gradle-" + version + "-")) {
             throw new IllegalStateException(
                     DIST

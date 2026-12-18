@@ -39,7 +39,9 @@ class SupportSmokeTest {
         BuildResult result = FunctionalSupport.build(project.dir(), "--version");
 
         assertTrue(
-                result.getOutput().contains("Gradle " + FunctionalSupport.gradleVersion() + "\n"),
+                result.getOutput()
+                        .replace("\r\n", "\n")
+                        .contains("Gradle " + FunctionalSupport.gradleVersion() + "\n"),
                 "the Gradle of the row is "
                         + FunctionalSupport.gradleVersion()
                         + ", the build printed: "
@@ -57,7 +59,7 @@ class SupportSmokeTest {
 
         String feature = Integer.toString(Runtime.version().feature());
         assertTrue(
-                result.getOutput().contains("jvm-feature=" + feature + "\n"),
+                result.getOutput().replace("\r\n", "\n").contains("jvm-feature=" + feature + "\n"),
                 "the build JVM is the test JVM, " + feature + ": " + result.getOutput());
     }
 }

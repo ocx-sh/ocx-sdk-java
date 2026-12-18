@@ -36,6 +36,14 @@ class LifecycleSessionBuildTest {
         return project;
     }
 
+    private static String listing(Path dir) {
+        try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+            return files.map(f -> f.getFileName().toString()).sorted().toList().toString();
+        } catch (java.io.IOException e) {
+            return e.toString();
+        }
+    }
+
     /**
      * The build runs offline against a warm ambient store, so a pull that succeeds read the ambient store, and a pull
      * that reads the cold store of the session fails.
@@ -47,7 +55,17 @@ class LifecycleSessionBuildTest {
         BuildResult failed = FunctionalSupport.buildAndFail(project.dir(), "ocxPull");
 
         assertTrue(failed.getOutput().contains("package_not_found"), failed.getOutput());
-        assertTrue(Files.isDirectory(project.dir().resolve(".session-store")), failed.getOutput());
+        // Linux only: on macOS and Windows ocx creates no store directory for a pull that fails
+        // offline (CI runs
+        // 50352183938 and 50357645224 listed none). package_not_found above proves the cold store
+        // was read.
+        if (System.getProperty("os.name", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .contains("linux")) {
+            assertTrue(
+                    Files.isDirectory(project.dir().resolve(".session-store")),
+                    () -> failed.getOutput() + "\nproject dir: " + listing(project.dir()));
+        }
     }
 
     /**

@@ -6,11 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** The names a tool run refuses and the Windows base set. */
 class EnvRulesTest {
+    private static final boolean WINDOWS =
+            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
+
     @Test
     void anOcxNameIsRefusedInEnvironmentAndInPassEnvironment() {
         IllegalArgumentException environment =
@@ -45,10 +49,21 @@ class EnvRulesTest {
     void ordinaryNamesPassBothChecks() {
         assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("HOME"));
         assertDoesNotThrow(() -> EnvRules.checkPassName("HOME"));
-        // The prefix test is case sensitive: a lower-case name is an ordinary name.
-        assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("ocx_home"));
         // Only the prefix counts, so a name that merely contains OCX_ is ordinary.
         assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("MY_OCX_HOME"));
+    }
+
+    @Test
+    void aLowerCaseOcxNameFollowsTheCaseRuleOfTheHost() {
+        if (WINDOWS) {
+            // Windows compares names without case, so ocx_home is the OCX_HOME ocx owns.
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> EnvRules.checkEnvironmentName("ocx_home"));
+        } else {
+            // Elsewhere the prefix test is case sensitive: a lower-case name is an ordinary name.
+            assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("ocx_home"));
+        }
     }
 
     @Test

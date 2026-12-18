@@ -55,8 +55,7 @@ class ExecArgvTest {
         }
 
         static FakeLauncher project(List<String> bindings, List<String> groups) {
-            return new FakeLauncher(
-                    "project", bindings, groups, null, new File("/p/ocx.toml"), Map.of());
+            return new FakeLauncher("project", bindings, groups, null, PROJECT_FILE, Map.of());
         }
 
         static FakeLauncher adHoc(String identifier) {
@@ -108,6 +107,14 @@ class ExecArgvTest {
         }
     }
 
+    private static final File PROJECT_FILE = new File("/p/ocx.toml");
+
+    /** The log token of the project file in the form the host gives it; the log quotes a token with a backslash. */
+    private static String projectToken() {
+        String token = "--project=" + PROJECT_FILE.toPath();
+        return token.indexOf('\\') >= 0 ? "\"" + token.replace("\\", "\\\\") + "\"" : token;
+    }
+
     private static final List<String> JQ_RUN = List.of(".", "x.json");
 
     private static ExecInputs inputs(Map<String, String> environment, Set<String> pass) {
@@ -147,7 +154,7 @@ class ExecArgvTest {
 
         assertTokens(
                 List.of(
-                        "--project=/p/ocx.toml",
+                        projectToken(),
                         "--log-level=warn",
                         "--color=never",
                         "exec",
@@ -175,7 +182,7 @@ class ExecArgvTest {
 
         assertTokens(
                 List.of(
-                        "--project=/p/ocx.toml",
+                        projectToken(),
                         "--log-level=warn",
                         "--color=never",
                         "exec",
@@ -205,7 +212,7 @@ class ExecArgvTest {
 
         assertTokens(
                 List.of(
-                        "--project=/p/ocx.toml",
+                        projectToken(),
                         "--log-level=warn",
                         "--color=never",
                         "exec",
@@ -255,7 +262,7 @@ class ExecArgvTest {
         String offline = render(launcher, inputs(Map.of(), Set.of()), true, false, null);
         String online = render(launcher, inputs(Map.of(), Set.of()), false, false, null);
 
-        assertTrue(offline.startsWith("--project=/p/ocx.toml --offline --log-level=warn"), offline);
+        assertTrue(offline.startsWith(projectToken() + " --offline --log-level=warn"), offline);
         assertFalse(online.contains("--offline"), online);
     }
 
@@ -274,7 +281,7 @@ class ExecArgvTest {
 
         assertTokens(
                 List.of(
-                        "--project=/p/ocx.toml",
+                        projectToken(),
                         "--log-level=warn",
                         "--color=never",
                         "exec",

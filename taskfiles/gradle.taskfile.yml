@@ -21,4 +21,4 @@ tasks:
   test-deep:
     desc: testDeep on all five JDK legs (the deep job installs default,test, so no ocx exec hop)
     cmds:
-      - "{{.PYTHON}} scripts/gradle_run.py --legs all testDeep"
+      - "{{.PYTHON}} scripts/gradle_run.py --legs all testDeep --continue"
