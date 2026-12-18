@@ -11,6 +11,7 @@ NAMES = [
     "verify", "ci:lint", "ci:test", "ci:build", "ci:docs", "ci:deep",
     "setup", "hooks:install", "lock:check", "grim:check", "secrets", "baseline:check", "release:prepare", "copier:update",
     "gradle:run", "gradle:format", "gradle:lock", "gradle:wrapper-check", "scripts:test", "scripts:records",
+    "gradle:test-deep", "test:windows", "docs:check", "gates:prove",
 ]
 
 

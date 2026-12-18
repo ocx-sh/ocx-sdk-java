@@ -77,19 +77,11 @@ def run_case(case: Case, root: Path, files: list[str], scratch: Path, env: dict[
     return ""
 
 
-def run(cases: list[Case], root: Path = ROOT, warmup: list[str] | None = None) -> int:
+def run(cases: list[Case], root: Path = ROOT) -> int:
     files = tracked(root)
     failed = 0
     with tempfile.TemporaryDirectory(prefix="gate-proof-") as tmp:
         env = {**os.environ, "GRADLE_USER_HOME": str(Path(tmp) / "gradle-home")}
-        if warmup:
-            # A cold home fails the first resolve on two guava-parent poms that the committed verification metadata
-            # lacks (a defect of gradle/verification-metadata.xml); one untouched run fills the home. Its result is
-            # not read: each case below reads its own.
-            for path in files:
-                (Path(tmp) / "warmup" / path).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(root / path, Path(tmp) / "warmup" / path)
-            subprocess.run(warmup, cwd=Path(tmp) / "warmup", env=env, capture_output=True)
         for case in cases:
             reason = run_case(case, root, files, Path(tmp), env)
             print(f"caught  {case.name}" if not reason else f"MISSED  {case.name}: caught nothing it expected ({reason})", flush=True)
@@ -99,8 +91,7 @@ def run(cases: list[Case], root: Path = ROOT, warmup: list[str] | None = None) -
 
 
 def gradle(*args: str) -> list[str]:
-    # Each tree is new, so the configuration cache never hits; storing it resolves Spotless's formatter against
-    # a cold shared home, where the committed verification metadata lacks two guava-parent poms.
+    # Each tree is new, so the configuration cache never hits; skip the cost of storing it.
     return [sys.executable, "scripts/gradle_run.py", "--legs", "25", "--no-configuration-cache", *args]
 
 
@@ -154,4 +145,4 @@ public abstract class BadTask extends DefaultTask {
 
 
 if __name__ == "__main__":
-    sys.exit(run(CASES, warmup=gradle("compileJava")))
+    sys.exit(run(CASES))
