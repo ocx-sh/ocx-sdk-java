@@ -29,9 +29,9 @@ class AdHocTest {
     @ParameterizedTest
     @ValueSource(strings = {"kts-basic", "groovy-basic"})
     void unpinnedIdentifierIsRefused(String fixture, @TempDir Path tmp) throws Exception {
-        // The recording ocx is a sh script, so a Windows run uses the real binary and cannot assert
-        // that no process
-        // started. The refusal and its message are asserted on every OS.
+        // The recording ocx is a sh script, so a Windows run uses the real binary.
+        // It cannot assert that no process started.
+        // The refusal and its message are asserted on every OS.
         boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         String real = FunctionalSupport.environment("OCX_SDK_TEST_BINARY");
         RecordingOcx recorder =

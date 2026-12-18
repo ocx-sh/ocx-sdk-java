@@ -131,6 +131,14 @@ class Check(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("missing [1]", err)
 
+    def test_a_line_without_a_linux_deep_row_is_named(self):
+        broken = copy.deepcopy(MATRIX)
+        broken["rows"]["linux"]["deep"] = [r for r in broken["rows"]["linux"]["deep"] if not r.startswith("9.3.1 ")]
+        code, _, err = self.check(broken)
+        self.assertEqual(code, 1)
+        self.assertIn("gradle 9.3.1 has no row in the linux deep tier", err)
+        self.assertEqual(err.count("has no row in the linux deep tier"), 1)
+
     def test_a_row_naming_an_unknown_line_or_a_bad_shape_is_named(self):
         for bad, needle in (("9.8.8 17", "not a line"), ("9.3.1", "is not '<gradle> <jdk>"), ("9.3.1 17 +12", "unknown marker")):
             broken = copy.deepcopy(MATRIX)

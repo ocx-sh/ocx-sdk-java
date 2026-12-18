@@ -104,6 +104,14 @@ class AgentsMd(unittest.TestCase):
             self.assertIn(f"`{name}", TEXT)
         self.assertIn("`release.yml`", TEXT)
 
+    def test_the_docs_check_line_names_every_root_page_of_the_taskfile(self):
+        taskfile = (ROOT / "taskfiles" / "docs.taskfile.yml").read_text(encoding="utf-8")
+        line = re.search(r"(?m)^\s+ALL_PAGES:\n\s+sh: (.*)$", taskfile).group(1)
+        root_pages = re.findall(r"\b([A-Z]+\.md)\b", line)
+        self.assertIn("RELEASING.md", root_pages)
+        bullet = re.search(r"(?m)^- `docs:check`: .*$", TEXT).group(0)
+        self.assertEqual([page for page in root_pages if f"`{page}`" not in bullet], [])
+
     def test_codeowners_assigns_the_lock_files(self):
         text = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
         for path in ("gradle.lockfile", "buildscript-gradle.lockfile", "gradle/verification-metadata.xml", "build-logic/"):

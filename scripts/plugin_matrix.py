@@ -164,6 +164,10 @@ def check(matrix: dict, wrapper_text: str) -> list[str]:
                         f"row {text!r} ({os_name} {tier}) pairs gradle {row.gradle} with JDK {row.jdk_feature}, "
                         f"above its highest JDK {entry['maxJdk']}"
                     )
+    deep = [parse_row(t) for t in rows.get("linux", {}).get("deep", []) if _parses(t)]
+    for version in by_version:
+        if not any(r.gradle == version for r in deep):
+            problems.append(f"gradle {version} has no row in the linux deep tier")
     basic = [parse_row(t) for t in rows.get("linux", {}).get("basic", []) if _parses(t)]
     for needed, label in ((floor, "the floor"), (current, "the current")):
         if needed and not any(r.gradle == needed and r.tag is None for r in basic):

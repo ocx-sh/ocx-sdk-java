@@ -43,8 +43,12 @@ public final class Session {
      * @param name the generated name of the variable
      * @param value the value, passed through unchanged
      * @return a new session that ends with the pair
+     * @throws NullPointerException when {@code name} or {@code value} is null; to remove a variable use
+     *     {@code Ocx.withoutEnv}
      */
     public Session withVar(EnvName name, String value) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(value, "value");
         return append(new Pair(name.getName(), value, false, name.isSecret()));
     }
 
@@ -54,8 +58,12 @@ public final class Session {
      * @param name the generated name of the variable
      * @param value the value, passed through unchanged
      * @return a new session that ends with the pair
+     * @throws NullPointerException when {@code name} or {@code value} is null; to remove a variable use
+     *     {@code Ocx.withoutEnv}
      */
     public Session withSecret(EnvName name, String value) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(value, "value");
         return append(new Pair(name.getName(), value, true, true));
     }
 
