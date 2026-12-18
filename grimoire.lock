@@ -3,9 +3,67 @@ agent = []
 [metadata]
 lock_version = 1
 declaration_hash_version = 1
-declaration_hash = "sha256:4aa22ee17390e5eaeadbbc8320b393026848044889676879355c8a5d7139da75"
+declaration_hash = "sha256:1dd60f9d303e8e3ff11ca13e5f01117acb61882d9af76da4eec67a586f154d86"
 generated_by = "grim 0.17.2"
-generated_at = "2026-12-17T22:45:35Z"
+generated_at = "2026-12-18T00:17:43Z"
+
+[[skill]]
+name = "ci-diagnose"
+pinned = "ghcr.io/ocx-sh/lore/ci-diagnose:latest@sha256:e9f9591c5f53d7cd90e7ce759fe27cff3c6cae6b7bea51c4e2c2de02494852a9"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "github-actions-quality-reference"
+id = "./github-actions-quality-reference:0"
+
+[[skill.requires]]
+kind = "skill"
+name = "gitlab-ci-quality-reference"
+id = "./gitlab-ci-quality-reference:0"
+
+[[skill]]
+name = "ci-review"
+pinned = "ghcr.io/ocx-sh/lore/ci-review:latest@sha256:a1fa7f79f9bdb30b4665b4f7d976f8d14bdc93c0dc74e711851c7c02333be713"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "github-actions-quality-reference"
+id = "./github-actions-quality-reference:0"
+
+[[skill.requires]]
+kind = "skill"
+name = "gitlab-ci-quality-reference"
+id = "./gitlab-ci-quality-reference:0"
+
+[[skill]]
+name = "cli-arguments"
+pinned = "ghcr.io/ocx-sh/lore/cli-arguments:latest@sha256:4d23befee0e41c011579f9edaad83cc4269ce75b8c39f6b4f244118841a7bfb4"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "cli-json-reference"
+id = "./cli-json-reference:0"
+
+[[skill]]
+name = "cli-json-reference"
+pinned = "ghcr.io/ocx-sh/lore/cli-json-reference:0@sha256:d81704fce27a696ddc95f2ee974d4ae2a42b7be83927cfb5c695ac891fa441df"
+
+[[skill]]
+name = "cli-json-review"
+pinned = "ghcr.io/ocx-sh/lore/cli-json-review:latest@sha256:dace7d10e8fb9ad5b0477216ba98404dad95e33e457aeca1dc72c6ba21623258"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "cli-json-reference"
+id = "./cli-json-reference:0"
 
 [[skill]]
 name = "code-docs-cleanup"
@@ -46,12 +104,64 @@ bundle = "ghcr.io/ocx-sh/lore/docs-essentials"
 bundle_tag = "latest"
 
 [[skill]]
+name = "github-action-author"
+pinned = "ghcr.io/ocx-sh/lore/github-action-author:latest@sha256:f232abe399797d53a98733b79577bbcf762e3b0b659f1bf90caacf300e40ee6e"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "github-actions-quality-reference"
+id = "./github-actions-quality-reference:0"
+
+[[skill]]
+name = "github-actions-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/github-actions-quality-reference:0@sha256:0d4852c07e90bea58a06198d85150185c3f052dc2e0feb2c83444b49811176cf"
+
+[[skill]]
+name = "gitlab-ci-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/gitlab-ci-quality-reference:0@sha256:2214ad014baadb170e23404f743ddb1a9fb1ecf59621d2bc1223b98a9931ffd3"
+
+[[skill]]
+name = "gitlab-component-author"
+pinned = "ghcr.io/ocx-sh/lore/gitlab-component-author:latest@sha256:60c1e6182334a1294ca12faa2f44181baeea8b37bc2885c3c4312cb9890660f6"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "gitlab-ci-quality-reference"
+id = "./gitlab-ci-quality-reference:0"
+
+[[skill]]
+name = "gitlab-function-author"
+pinned = "ghcr.io/ocx-sh/lore/gitlab-function-author:latest@sha256:d88a17121890344a08920d597d0232405fee4c42fa03443b887d83b81714048f"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "gitlab-ci-quality-reference"
+id = "./gitlab-ci-quality-reference:0"
+
+[[skill]]
 name = "gradle-build-reference"
 pinned = "ghcr.io/ocx-sh/lore/gradle-build-reference:0@sha256:a62ce59eb0784950a6dff165c19e1756b9f7eeb64f211955fa6f356c2bc5c7a3"
 
 [[skill]]
 name = "java-quality-reference"
 pinned = "ghcr.io/ocx-sh/lore/java-quality-reference:0@sha256:4daa593b2c32121820c32653e8f458516cd395ef451860e77b42ac2dfd220264"
+
+[[skill]]
+name = "json-documents"
+pinned = "ghcr.io/ocx-sh/lore/json-documents:latest@sha256:2c65dc37bafd294b4bfcfee4437b8afb091c703bc2ee72a181bd7be68986aefb"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "cli-json-reference"
+id = "./cli-json-reference:0"
 
 [[skill]]
 name = "jvm-dependency-triage"
@@ -76,6 +186,89 @@ pinned = "ghcr.io/ocx-sh/lore/maven-build-reference:0@sha256:c913d8158258eda8e73
 [[skill]]
 name = "ocx-sdk-reference"
 pinned = "ghcr.io/ocx-sh/lore/ocx-sdk-reference:0@sha256:68cc43e9071fa6f15ada14b666c4c0af97f3d7ecc4d3056bc07a5efa2bda2281"
+
+[[skill]]
+name = "ocx-theme-components"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme-components:latest@sha256:65af02d4eacc20ee319c95c346964e02213bd33f57debdc04988f9a2e3a9376e"
+bundle = "ghcr.io/ocx-sh/lore/ocx-theme"
+bundle_tag = "latest"
+
+[[skill]]
+name = "ocx-theme-deploy"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme-deploy:latest@sha256:eda14bc3d651f8a6f59d9bd1b5e35b84e3b50017054317b7bc603eba6a73a38a"
+bundle = "ghcr.io/ocx-sh/lore/ocx-theme"
+bundle_tag = "latest"
+
+[[skill]]
+name = "ocx-theme-icons"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme-icons:latest@sha256:d9009a425d88ae222033d8fd0493327aab9b4de94ff095bfe679ef267d3eb3bf"
+bundle = "ghcr.io/ocx-sh/lore/ocx-theme"
+bundle_tag = "latest"
+
+[[skill]]
+name = "ocx-theme-quality"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme-quality:latest@sha256:c25323977fbc206160dd94faf5404ca43d8029f796a9bce28aacf67625a214f2"
+bundle = "ghcr.io/ocx-sh/lore/ocx-theme"
+bundle_tag = "latest"
+
+[[skill]]
+name = "ocx-theme-setup"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme-setup:latest@sha256:261fd79908d1a9431564dd10677e28a5631e155dcff8c616d09cce26c2221d30"
+bundle = "ghcr.io/ocx-sh/lore/ocx-theme"
+bundle_tag = "latest"
+
+[[skill]]
+name = "ocx-theme-theming"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme-theming:latest@sha256:44776da749ddf1821aed8d0a5a4bdee9c64135886241c63df0aefcf663fd49fe"
+bundle = "ghcr.io/ocx-sh/lore/ocx-theme"
+bundle_tag = "latest"
+
+[[skill]]
+name = "ux-agent-interfaces"
+pinned = "ghcr.io/ocx-sh/lore/ux-agent-interfaces:latest@sha256:50678b0eab044aef1da52de87d257625f1cf51cc0fb5eb6d79834947198b773c"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "ux-quality-reference"
+id = "./ux-quality-reference:0"
+
+[[skill]]
+name = "ux-cli"
+pinned = "ghcr.io/ocx-sh/lore/ux-cli:latest@sha256:9875dcb7638c4c3fc3c98f3af1cf36db46948ef9ad70f9ce3a9d49b0a215296e"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "ux-quality-reference"
+id = "./ux-quality-reference:0"
+
+[[skill]]
+name = "ux-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/ux-quality-reference:0@sha256:cff4945f2eeb906aa06d17928bba677c888a5a5058162732deef0f5b77d53899"
+
+[[skill]]
+name = "ux-review"
+pinned = "ghcr.io/ocx-sh/lore/ux-review:latest@sha256:a9176d6af66a148b4d71918e4aa001f59335207db3633f6b0b738e51a652544b"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "ux-agent-interfaces"
+id = "./ux-agent-interfaces:0"
+
+[[skill.requires]]
+kind = "skill"
+name = "ux-cli"
+id = "./ux-cli:0"
+
+[[skill.requires]]
+kind = "skill"
+name = "ux-quality-reference"
+id = "./ux-quality-reference:0"
 
 [[rule]]
 name = "code-docs"
@@ -106,6 +299,28 @@ name = "docs-quality-reference"
 id = "./docs-quality-reference:0"
 
 [[rule]]
+name = "github-actions-quality"
+pinned = "ghcr.io/ocx-sh/lore/github-actions-quality:latest@sha256:4235bf6f0a52bd332292352dc4b897e4fe5b3e84b7176c8e8632fdb4ca1abc3f"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "github-actions-quality-reference"
+id = "./github-actions-quality-reference:0"
+
+[[rule]]
+name = "gitlab-ci-quality"
+pinned = "ghcr.io/ocx-sh/lore/gitlab-ci-quality:latest@sha256:5cc48b77b2a84097fffc1d1f6b8042176d879210f4f7517dced83016e05e4ade"
+bundle = "ghcr.io/ocx-sh/lore/ci-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "gitlab-ci-quality-reference"
+id = "./gitlab-ci-quality-reference:0"
+
+[[rule]]
 name = "gradle-build"
 pinned = "ghcr.io/ocx-sh/lore/gradle-build:latest@sha256:ec93f644b32dbbb12022f65770cfe98d27280d3823aa7ae5c2c4eb2670e3ba94"
 bundle = "ghcr.io/ocx-sh/lore/jvm-essentials"
@@ -115,6 +330,11 @@ bundle_tag = "latest"
 kind = "skill"
 name = "gradle-build-reference"
 id = "./gradle-build-reference:0"
+
+[[rule]]
+name = "java-library"
+path = "./agentic/rules/java-library.md"
+hash = "sha256:48ebc7f29d6822c273f475c1a91446058ef87a8c94ddaf217d2c9d77ece156e2"
 
 [[rule]]
 name = "java-quality"
@@ -159,6 +379,58 @@ bundle_tag = "latest"
 kind = "skill"
 name = "ocx-sdk-reference"
 id = "./ocx-sdk-reference:0"
+
+[[rule]]
+name = "ux-quality"
+pinned = "ghcr.io/ocx-sh/lore/ux-quality:latest@sha256:d3c00fd07a793605d84ee3470c0f74a243bf9b756b87d43ceb1ab8e490b67635"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "ux-quality-reference"
+id = "./ux-quality-reference:0"
+
+[[bundle]]
+name = "ci-essentials"
+repo = "ghcr.io/ocx-sh/lore/ci-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/ci-essentials@sha256:9a6fec7c3a8e10204427ac9eee4fb791c8663e356d4ddb82d472297cc9f3d853"
+
+[[bundle.member]]
+kind = "skill"
+name = "ci-diagnose"
+id = "ghcr.io/ocx-sh/lore/ci-diagnose:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ci-review"
+id = "ghcr.io/ocx-sh/lore/ci-review:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "github-action-author"
+id = "ghcr.io/ocx-sh/lore/github-action-author:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "gitlab-component-author"
+id = "ghcr.io/ocx-sh/lore/gitlab-component-author:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "gitlab-function-author"
+id = "ghcr.io/ocx-sh/lore/gitlab-function-author:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "github-actions-quality"
+id = "ghcr.io/ocx-sh/lore/github-actions-quality:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "gitlab-ci-quality"
+id = "ghcr.io/ocx-sh/lore/gitlab-ci-quality:latest"
 
 [[bundle]]
 name = "code-docs-essentials"
@@ -258,3 +530,80 @@ pinned = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials@sha256:358954a7e335dd1368669fce
 kind = "rule"
 name = "ocx-sdk"
 id = "ghcr.io/ocx-sh/lore/ocx-sdk:latest"
+
+[[bundle]]
+name = "ocx-theme"
+repo = "ghcr.io/ocx-sh/lore/ocx-theme"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/ocx-theme@sha256:fc5b41dd9d764a0569f7910303e6fecdd42f933b62f518eb6ac7c12e66ef5819"
+
+[[bundle.member]]
+kind = "skill"
+name = "ocx-theme-components"
+id = "ghcr.io/ocx-sh/lore/ocx-theme-components:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ocx-theme-deploy"
+id = "ghcr.io/ocx-sh/lore/ocx-theme-deploy:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ocx-theme-icons"
+id = "ghcr.io/ocx-sh/lore/ocx-theme-icons:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ocx-theme-quality"
+id = "ghcr.io/ocx-sh/lore/ocx-theme-quality:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ocx-theme-setup"
+id = "ghcr.io/ocx-sh/lore/ocx-theme-setup:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ocx-theme-theming"
+id = "ghcr.io/ocx-sh/lore/ocx-theme-theming:latest"
+
+[[bundle]]
+name = "ux-essentials"
+repo = "ghcr.io/ocx-sh/lore/ux-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/ux-essentials@sha256:21b71d074f6563e1e8ed62a5b4a1ff6973f4aa30c856135d0105e23f75ea186a"
+
+[[bundle.member]]
+kind = "skill"
+name = "cli-arguments"
+id = "ghcr.io/ocx-sh/lore/cli-arguments:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "cli-json-review"
+id = "ghcr.io/ocx-sh/lore/cli-json-review:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "json-documents"
+id = "ghcr.io/ocx-sh/lore/json-documents:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ux-agent-interfaces"
+id = "ghcr.io/ocx-sh/lore/ux-agent-interfaces:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ux-cli"
+id = "ghcr.io/ocx-sh/lore/ux-cli:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "ux-review"
+id = "ghcr.io/ocx-sh/lore/ux-review:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "ux-quality"
+id = "ghcr.io/ocx-sh/lore/ux-quality:latest"

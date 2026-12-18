@@ -1,0 +1,24 @@
+version: '3'
+
+tasks:
+  run:
+    desc: Run Gradle on the JDKs of ocx.toml (task gradle:run -- <gradle args>); --legs 25 by default
+    cmds:
+      - "{{.PYTHON}} scripts/gradle_run.py --legs 25 {{.CLI_ARGS}}"
+  format:
+    desc: Apply the formatter (spotlessApply)
+    cmds:
+      - task: run
+        vars: {CLI_ARGS: spotlessApply}
+  lock:
+    desc: Regenerate the lockfiles and verification-metadata.xml from one real run on all legs; review the diff by hand
+    cmds:
+      - "{{.PYTHON}} scripts/gradle_run.py --legs all check testDeep assemble javadoc --write-locks --write-verification-metadata sha256,pgp --export-keys"
+  wrapper-check:
+    desc: Fail unless the Gradle wrapper properties pin a checksum and the wrapper jar matches the table
+    cmds:
+      - "{{.PYTHON}} scripts/wrapper_check.py"
+  test-deep:
+    desc: testDeep on all five JDK legs (the deep job installs default,test, so no ocx exec hop)
+    cmds:
+      - "{{.PYTHON}} scripts/gradle_run.py --legs all testDeep"

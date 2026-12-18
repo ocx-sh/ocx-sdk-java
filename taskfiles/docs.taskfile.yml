@@ -1,0 +1,19 @@
+version: '3'
+
+vars:
+  CHECKS: .claude/skills/docs-quality-reference/checks
+  PAGES: README.md CHANGELOG.md
+
+tasks:
+  check:
+    desc: docs-quality scripts in rule order, then markdownlint, over README.md and CHANGELOG.md
+    cmds:
+      # DOC-TYPE-01: types and tiers; every later check reads the declaration.
+      - "{{.PYTHON}} {{.CHECKS}}/doc_declaration.py {{.PAGES}}"
+      # DOC-PLAIN-02: sentence length and readability.
+      - "{{.PYTHON}} {{.CHECKS}}/prose.py {{.PAGES}}"
+      # Per-type page contracts.
+      - "{{.PYTHON}} {{.CHECKS}}/page_type.py {{.PAGES}}"
+      # DOC-NAV-07: explicit anchors on cross-file link targets.
+      - "{{.PYTHON}} {{.CHECKS}}/links_raw.py {{.PAGES}}"
+      - ocx exec -g docs -- npx --yes markdownlint-cli2@0.24.2 --config {{.CHECKS}}/markdownlint.jsonc {{.PAGES}}

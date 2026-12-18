@@ -1,0 +1,18 @@
+version: '3'
+
+tasks:
+  basic:
+    desc: Unit tests on JDK 25 and 17 plus the coverage gate; JUnit XML is collected even when a test fails
+    cmds:
+      - defer: "{{.PYTHON}} scripts/junit_collect.py"
+      - "{{.PYTHON}} scripts/gradle_run.py --legs 25,17 testBasic jacocoTestCoverageVerification"
+
+  windows:
+    desc: Scripts tests on a Windows host from WSL, staged under OCX_WINTEST_DIR; prints one skip line and passes when it is unset
+    cmds:
+      - |
+        if [ -z "${OCX_WINTEST_DIR:-}" ]; then
+          echo "test:windows SKIPPED: OCX_WINTEST_DIR is not set, so nothing ran on Windows"
+          exit 0
+        fi
+        scripts/wintest.sh {{.CLI_ARGS}}

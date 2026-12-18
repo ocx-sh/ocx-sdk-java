@@ -9,10 +9,11 @@ plugins {
     id("ocx.dependency-gate")
 }
 
-// C-021: the default LENIENT mode keeps every build running while no lock state exists; P3.3 writes the lock files
-// and sets lockMode = LockMode.STRICT here and in build-logic/build.gradle.kts.
+// C-021: STRICT fails a configuration with no lock state, where the default LENIENT passes silently.
+// build-logic/build.gradle.kts sets the same mode for its own classpaths.
 dependencyLocking {
     lockAllConfigurations()
+    lockMode = LockMode.STRICT
 }
 
 // The convention plugin cannot use the generated `libs` accessor, so it reads the root catalog by name.

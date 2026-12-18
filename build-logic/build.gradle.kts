@@ -17,7 +17,8 @@ dependencies {
 }
 
 // The convention plugin cannot lock the build that holds it, so build-logic locks its own classpaths (C-021).
-// LENIENT until P3.3 writes the lock files and sets lockMode = LockMode.STRICT.
+// STRICT fails a configuration with no lock state, where the default LENIENT passes silently.
 dependencyLocking {
     lockAllConfigurations()
+    lockMode = LockMode.STRICT
 }

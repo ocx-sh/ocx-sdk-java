@@ -1,0 +1,11 @@
+version: '3'
+
+tasks:
+  prove:
+    desc: Plant one violation per gate in a scratch copy and fail unless each gate catches it (Linux only)
+    cmds:
+      - cmd: 'echo "gates:prove SKIPPED: the proof runs on Linux only"'
+        silent: true
+        platforms: [darwin, windows]
+      - cmd: "{{.PYTHON}} scripts/gate_proof.py"
+        platforms: [linux]
