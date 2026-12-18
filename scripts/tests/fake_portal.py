@@ -9,8 +9,10 @@ It checks what the real Portal checks: the bearer header equals base64 of `user:
 `bundle`, and the query holds `name` and a valid `publishingType`. A failed check answers 400 or 401 and is logged.
 
 Switches: `upload_status` (401, 403 or 5xx for every upload), `reset_upload` (close the socket with no answer) and
-`status_errors` (status codes answered by the first status calls). `states` is the scripted list of
-`(deploymentState, errors)` pairs; each status call takes the next one and the last one repeats. `requests` is the log.
+`status_errors` (status codes answered by the first status calls), and `redirect_upload_to` and `redirect_status_to`
+(a URL answered with a redirect of code `redirect_code`; a client that follows it sends a GET, which is logged too).
+`states` is the scripted list of `(deploymentState, errors)` pairs;
+each status call takes the next one and the last one repeats. `requests` is the log.
 """
 from __future__ import annotations
 
@@ -30,6 +32,9 @@ class FakePortal:
         self.upload_status = 201
         self.reset_upload = False
         self.status_errors: list[int] = []
+        self.redirect_upload_to: str | None = None
+        self.redirect_status_to: str | None = None
+        self.redirect_code = 302
         self.requests: list[dict] = []
         self._lock = threading.Lock()
         self._polls = 0
@@ -42,8 +47,10 @@ class FakePortal:
             def do_POST(self) -> None:
                 portal._handle(self)
 
+            do_GET = do_POST
+
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread = threading.Thread(target=self._server.serve_forever, args=(0.01,), daemon=True)
 
     @property
     def base_url(self) -> str:
@@ -66,6 +73,7 @@ class FakePortal:
         query = parse_qs(parts.query)
         body = h.rfile.read(int(h.headers.get("Content-Length") or 0))
         entry = {
+            "method": h.command,
             "path": parts.path,
             "query": query,
             "authorized": h.headers.get("Authorization") == f"Bearer {self.token}",
@@ -82,6 +90,8 @@ class FakePortal:
             self._send(h, 404, b"not found")
 
     def _upload(self, h: BaseHTTPRequestHandler, entry: dict) -> None:
+        if self.redirect_upload_to:
+            return self._redirect(h, self.redirect_upload_to)
         if self.reset_upload:
             h.close_connection = True
             h.connection.close()
@@ -100,6 +110,8 @@ class FakePortal:
     def _status(self, h: BaseHTTPRequestHandler, entry: dict) -> None:
         if entry["query"].get("id") != [DEPLOYMENT_ID]:
             return self._send(h, 400, b"unknown deployment")
+        if self.redirect_status_to:
+            return self._redirect(h, self.redirect_status_to)
         if self.status_errors:
             return self._send(h, self.status_errors.pop(0), b"server error")
         state, errors = self.states[min(self._polls, len(self.states) - 1)]
@@ -108,6 +120,12 @@ class FakePortal:
         if errors is not None:
             document["errors"] = errors
         self._send(h, 200, json.dumps(document).encode(), "application/json")
+
+    def _redirect(self, h: BaseHTTPRequestHandler, location: str) -> None:
+        h.send_response(self.redirect_code)
+        h.send_header("Location", location)
+        h.send_header("Content-Length", "0")
+        h.end_headers()
 
     @staticmethod
     def _send(h: BaseHTTPRequestHandler, code: int, body: bytes, content_type: str = "text/plain") -> None:

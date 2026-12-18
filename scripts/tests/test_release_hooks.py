@@ -3,6 +3,7 @@
 The fixture repository holds a copy of the release task file, a minimal taskfile.yml and the gate script. The test never
 runs `release:prepare`: it needs `gh` and a green deep tier.
 """
+import os
 import shutil
 import subprocess
 import tempfile
@@ -25,15 +26,22 @@ tasks:
     cmds:
       - 'true'
 """
-ENV = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "PATH": "/usr/bin:/bin:/usr/local/bin"}
+# The repository runs `task` through `ocx exec`, which puts it and python3 on PATH, so the child PATH holds the
+# directories where this process finds them and nothing else.
+TOOLS = {name: shutil.which(name) for name in ("task", "python3", "git")}
+ENV = {
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_SYSTEM": "/dev/null",
+    "PATH": os.pathsep.join(dict.fromkeys(str(Path(path).parent) for path in TOOLS.values() if path)),
+}
 
 
 def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+    return subprocess.run([TOOLS["git"], "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
                           check=True, capture_output=True, text=True, env=ENV).stdout
 
 
-@unittest.skipUnless(shutil.which("task"), "task is not installed")
+@unittest.skipUnless(all(TOOLS.values()), "task, python3 or git is not on PATH (the repository uses `ocx exec`)")
 class ReleaseHooks(unittest.TestCase):
     def fixture(self):
         tmp = tempfile.TemporaryDirectory()
@@ -52,7 +60,7 @@ class ReleaseHooks(unittest.TestCase):
         return root
 
     def task(self, root, name, version="9.9.9"):
-        return subprocess.run(["task", name, f"VERSION={version}"], cwd=root, capture_output=True,
+        return subprocess.run([TOOLS["task"], name, f"VERSION={version}"], cwd=root, capture_output=True,
                               text=True, env={**ENV, "NO_COLOR": "1"})
 
     def test_bump_files_changes_only_the_version_line(self):  # S-516
