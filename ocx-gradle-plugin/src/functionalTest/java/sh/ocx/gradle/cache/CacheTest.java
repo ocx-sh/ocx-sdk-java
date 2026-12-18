@@ -9,19 +9,25 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.support.FixtureProject;
 import sh.ocx.gradle.support.FunctionalSupport;
 
 /**
  * The up-to-date check and the build cache of an {@code OcxExec} task that runs {@code jq} from the guide snippets: a
  * second run is up to date, a run after {@code clean} comes from the cache, a copy of the project whose {@code ocx.lock}
- * has other line endings hits the same cache entry, and a task without {@code outputs.cacheIf} never does. The tool's
- * output is read from the files the task writes, and the verdicts are task outcomes.
+ * has other line endings hits the same cache entry, and a task without {@code outputs.cacheIf} never does. A copy at
+ * another path with a cold {@code OCX_HOME} hits it too, each edit of a declaration or a result setting reruns the task,
+ * and a change of a transport setting leaves it up to date. The tool's output is read from the files the task writes,
+ * and the verdicts are task outcomes.
  */
 @Timeout(1800)
 class CacheTest {
@@ -86,6 +92,143 @@ class CacheTest {
                 FunctionalSupport.outcomeOf(result, PRETTY),
                 "a task without outputs.cacheIf never loads an entry");
         FunctionalSupport.assertExecuted(result, PRETTY);
+    }
+
+    @Test
+    void relocatedCheckoutHitsCache(@TempDir Path coldHome) {
+        FixtureProject a = prettyProject();
+        FunctionalSupport.assertExecuted(
+                FunctionalSupport.build(a.dir(), "pretty", "--build-cache"), PRETTY);
+
+        FixtureProject b = prettyProject();
+        shareCache(a, b);
+        assertNotEquals(a.dir(), b.dir(), "the two copies live at different paths");
+
+        BuildResult result =
+                FunctionalSupport.build(
+                        b.dir(),
+                        Map.of("OCX_HOME", coldHome.toString()),
+                        "pretty",
+                        "--build-cache");
+
+        FunctionalSupport.assertFromCache(result, PRETTY);
+    }
+
+    @Test
+    void declarationEditsRerun(@TempDir Path scratch) {
+        FixtureProject project = prettyProject();
+        Path snapshot = scratch.resolve("patches.snapshot.json");
+        Map<String, String> environment = new LinkedHashMap<>();
+        FunctionalSupport.assertExecuted(FunctionalSupport.build(project.dir(), "pretty"), PRETTY);
+
+        Map<String, Runnable> edits = new LinkedHashMap<>();
+        edits.put(
+                "a comment line appended to ocx.lock",
+                () -> project.write("ocx.lock", project.read("ocx.lock") + "# edited\n"));
+        edits.put(
+                "the [env] entry of ocx.toml",
+                () ->
+                        project.write(
+                                "ocx.toml",
+                                replaceOnce(
+                                        project.read("ocx.toml"),
+                                        "FIXTURE_MARK = \"plugin-fixture\"",
+                                        "FIXTURE_MARK = \"plugin-edited\"")));
+        edits.put(
+                "the groups of the launcher",
+                () ->
+                        project.write(
+                                "build.gradle.kts",
+                                project.read("build.gradle.kts")
+                                        + "\nocx.groups.add(\"extra\")\n"));
+        edits.put(
+                "the bindings of the launcher",
+                () ->
+                        project.write(
+                                "build.gradle.kts",
+                                replaceOnce(
+                                        project.read("build.gradle.kts"),
+                                        "launcher = ocx.launcherFor(\"jq\")\n    args(\"-S\"",
+                                        "launcher = ocx.launcherFor(\"jq\", \"task\")\n"
+                                                + "    executable = \"jq\"\n    args(\"-S\"")));
+        edits.put(
+                "OCX_PATCHES through the session",
+                () ->
+                        project.write(
+                                "build.gradle.kts",
+                                project.read("build.gradle.kts")
+                                        + "\nocx.session { put(sh.ocx.sdk.PublicEnv.OCX_PATCHES, \"{\\\"registry\\\": \\\"patches.invalid/rules\\\"}\") }\n"));
+        edits.put(
+                "OCX_PATCH_SNAPSHOT names a file",
+                () -> {
+                    write(snapshot, "{\"version\":2,\"companions\":{},\"descriptors\":{}}\n");
+                    environment.put("OCX_PATCH_SNAPSHOT", snapshot.toString());
+                });
+        edits.put(
+                "the content of the snapshot file",
+                () ->
+                        write(
+                                snapshot,
+                                "{\"version\": 2, \"companions\": {}, \"descriptors\": {}}\n"));
+        edits.put(
+                "src/data.json",
+                () -> project.write("src/data.json", "{\"b\": 1, \"a\": 2, \"c\": 3}\n"));
+
+        for (Map.Entry<String, Runnable> edit : edits.entrySet()) {
+            edit.getValue().run();
+            BuildResult result = FunctionalSupport.build(project.dir(), environment, "pretty");
+            assertEquals(
+                    TaskOutcome.SUCCESS,
+                    FunctionalSupport.outcomeOf(result, PRETTY),
+                    "the task stayed up to date after this edit: " + edit.getKey());
+        }
+    }
+
+    @Test
+    void transportChangesStayUpToDate(@TempDir Path scratch) throws IOException {
+        FixtureProject project = prettyProject();
+        FunctionalSupport.assertExecuted(FunctionalSupport.build(project.dir(), "pretty"), PRETTY);
+        Path binary = Path.of(FunctionalSupport.environment("OCX_SDK_TEST_BINARY"));
+        Path copy = scratch.resolve("other").resolve(binary.getFileName());
+        Files.createDirectories(copy.getParent());
+        Files.copy(binary, copy, StandardCopyOption.COPY_ATTRIBUTES);
+
+        Map<String, BuildResult> results = new LinkedHashMap<>();
+        results.put(
+                "OCX_MIRRORS",
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of("OCX_MIRRORS", "mirror.invalid=mirror2.invalid"),
+                        "pretty"));
+        results.put(
+                "OCX_HOME",
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of("OCX_HOME", scratch.resolve("cold-home").toString()),
+                        "pretty"));
+        results.put(
+                "sh.ocx.binary",
+                FunctionalSupport.build(project.dir(), "pretty", "-Psh.ocx.binary=" + copy));
+
+        for (Map.Entry<String, BuildResult> change : results.entrySet()) {
+            assertEquals(
+                    TaskOutcome.UP_TO_DATE,
+                    FunctionalSupport.outcomeOf(change.getValue(), PRETTY),
+                    "the task reran after a change of this transport input: " + change.getKey());
+        }
+    }
+
+    private static String replaceOnce(String text, String old, String replacement) {
+        assertTrue(text.contains(old), "the text no longer holds the snippet: " + old);
+        return text.replace(old, replacement);
+    }
+
+    private static void write(Path file, String text) {
+        try {
+            Files.writeString(file, text);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** The {@code kts-basic} fixture with the {@code base} plugin, which brings {@code clean}. */
