@@ -8,9 +8,12 @@ Usage:
 
 `check` publishes unsigned to the staging repository and runs `central_bundle.py check --allow-unsigned`; it needs no key
 and no gpg (C-517). `bundle` reads the three signing properties from the environment, publishes signed, packs the bundle and
-checks it against the public half of the key. `dry-run` runs a throwaway key through `bundle`, verifies the signatures and compares a second build with
-`repro_check.py` (C-517, C-518). Exit status: 0 clean, 1 findings, 2 usage. `check` and `bundle` are
-implemented; `dry-run` prints `not implemented: P4` on stderr and exit 1 until its step lands.
+checks it against the public half of the key. `dry-run` refuses when a signing, Central Portal or Plugin Portal secret is in the
+environment. It makes a throwaway key, runs it through `bundle`, checks the plugin Portal metadata and compares a second build
+with `repro_check.py` (C-517, C-518). It sets `OCX_RELEASE_DRY_RUN=1` for every child, uploads nothing and ends with a PASSED line.
+The reproducibility stage is skipped with one line until `repro_check.py` lands (`REPRO_PENDING`).
+`publishPlugins --validate-only` is not run: it needs `GRADLE_PUBLISH_KEY`, which the dry run refuses to hold.
+Exit status: 0 clean, 1 findings, 2 usage.
 """
 from __future__ import annotations
 
@@ -24,13 +27,18 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-NOT_IMPLEMENTED = "not implemented: P4"
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
 DRY_RUN_MARKER = "OCX_RELEASE_DRY_RUN"
 SIGNING_PREFIX = "ORG_GRADLE_PROJECT_signing"
 # The names Gradle reads for the three signing properties; the key text is never printed.
 SIGNING_KEY, SIGNING_KEY_ID, SIGNING_KEY_PASSWORD = (f"{SIGNING_PREFIX}InMemoryKey{part}" for part in ("", "Id", "Password"))
+# The variable families a dry run refuses to run beside: a signing key, a Central Portal login and a Plugin Portal key.
+SECRET_PREFIXES = (SIGNING_PREFIX, "CENTRAL_PORTAL_", "GRADLE_PUBLISH_")
+REPRO_CHECK = SCRIPTS / "repro_check.py"
+REPRO_PENDING = True  # P4.4 removes the flag when repro_check.py is implemented
+PORTAL_TASK = ":ocx-gradle-plugin:verifyPortalMetadata"
+PASSED = "release dry run PASSED: validated locally, nothing was uploaded, nothing is published"
 VERSION_LINE = re.compile(r"^version=(\S+)\s*$", re.MULTILINE)
 
 
@@ -156,9 +164,58 @@ def bundle(root: Path, base: Mapping[str, str] = os.environ, dry_run: bool = Fal
     return 0 if status == 0 else 1
 
 
-def throwaway_key(home: Path) -> tuple[str, str]:
-    """Create a key in a temporary GNUPGHOME and return (armored secret key, key id)."""
-    raise NotImplementedError(NOT_IMPLEMENTED)
+def throwaway_key(home: Path) -> tuple[str, str] | None:
+    """Create an RSA signing key with an empty passphrase in the GNUPGHOME `home`.
+
+    Returns (armored secret key, short key id), or None after printing `FAILED at key`.
+    """
+    if not shutil.which("gpg"):
+        print("release dry run needs gpg on the path", file=sys.stderr, flush=True)
+        print("release dry run FAILED at key", flush=True)
+        return None
+    base = ["gpg", "--homedir", str(home), "--no-tty", "--batch", "--pinentry-mode", "loopback", "--passphrase", ""]
+    generate = [*base, "--quick-generate-key", "ocx dry run <dry-run@invalid>", "rsa3072", "sign", "never"]
+    if stage("key", generate, child_env(os.environ, dry_run=True)) != 0:
+        return None
+    secret = subprocess.run([*base, "--armor", "--export-secret-keys"], capture_output=True, check=False)
+    listing = subprocess.run([*base, "--list-secret-keys", "--with-colons"], capture_output=True, text=True, check=False)
+    fingerprints = [line.split(":")[9] for line in listing.stdout.splitlines() if line.startswith("fpr:")]
+    if secret.returncode != 0 or not secret.stdout.strip() or not fingerprints:
+        print("gpg exported no secret key", flush=True)
+        print("release dry run FAILED at key", flush=True)
+        return None
+    return secret.stdout.decode(), fingerprints[0][-8:]
+
+
+def dry_run(root: Path, base: Mapping[str, str] = os.environ) -> int:
+    """Run every stage of a release with a throwaway key and upload nothing; the stages stop at the first failure."""
+    for name in sorted(base):
+        if name.startswith(SECRET_PREFIXES):
+            print(f"release dry run refuses to run with {name} in the environment", file=sys.stderr)
+            return 1
+    # gpg-agent sockets live in the key home; /tmp keeps the path below the socket length limit.
+    home = Path(tempfile.mkdtemp(prefix="release-key-", dir="/tmp" if Path("/tmp").is_dir() else None))
+    try:
+        home.chmod(0o700)
+        made = throwaway_key(home)
+        if made is None:
+            return 1
+        secret, key_id = made
+        status = bundle(root, {**base, SIGNING_KEY: secret, SIGNING_KEY_ID: key_id, SIGNING_KEY_PASSWORD: ""}, dry_run=True)
+    finally:
+        subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True, check=False)
+        shutil.rmtree(home, ignore_errors=True)
+    if status != 0:
+        return 1
+    env = {k: v for k, v in child_env(base, dry_run=True).items() if not k.startswith(SIGNING_PREFIX)}
+    if stage("plugin portal", gradle_command([PORTAL_TASK], root), env, root) != 0:
+        return 1
+    if REPRO_PENDING:
+        print("release dry run: reproducible skipped, pending P4.4", flush=True)
+    elif stage("reproducible", [sys.executable, str(REPRO_CHECK), "--against", str(staging_dir(root))], env, root) != 0:
+        return 1
+    print(PASSED, flush=True)
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -176,8 +233,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         return check(root)
     if args.command == "bundle":
         return bundle(root)
-    print(NOT_IMPLEMENTED, file=sys.stderr)
-    return 1
+    return dry_run(root)
 
 
 if __name__ == "__main__":
