@@ -421,6 +421,16 @@ public final class ExecRunner {
         return session.applyTo(client);
     }
 
+    /**
+     * Whether the generated public environment manifest lists a name, a filled pattern name included.
+     *
+     * @param name the variable name
+     * @return true when this SDK knows the name
+     */
+    static boolean isListed(String name) {
+        return SessionNames.find(name) != null;
+    }
+
     private static boolean isOwned(String name) {
         return name.equals(OCX_PROJECT)
                 || name.equals(OCX_NO_PROJECT)
@@ -451,6 +461,17 @@ public final class ExecRunner {
         }
 
         static EnvName lookup(String name) {
+            EnvName known = find(name);
+            if (known != null) {
+                return known;
+            }
+            throw new IllegalArgumentException(
+                    "session variable '"
+                            + name
+                            + "' is not a name of the ocx environment manifest");
+        }
+
+        static @Nullable EnvName find(String name) {
             EnvName known = BY_NAME.get(name);
             if (known != null) {
                 return known;
@@ -471,10 +492,7 @@ public final class ExecRunner {
                             name.substring(head.length(), name.length() - tail.length()));
                 }
             }
-            throw new IllegalArgumentException(
-                    "session variable '"
-                            + name
-                            + "' is not a name of the ocx environment manifest");
+            return null;
         }
     }
 
@@ -496,6 +514,21 @@ public final class ExecRunner {
             boolean offline,
             @Nullable String source) {
         return classify(failure, display, taskPath, offline, source, HintTable.Subject.NONE);
+    }
+
+    /**
+     * Maps a failure of the download of {@code ocx}. A downloaded binary that fails acceptance is blamed on
+     * {@code sh.ocx.download}, the knob that chose it, never on a pin nobody set.
+     *
+     * @param failure what the library threw
+     * @param display the display name of the launcher
+     * @param taskPath the path of the task
+     * @param offline whether Gradle runs with {@code --offline}
+     * @return the exception to throw
+     */
+    public static RuntimeException classifyDownload(
+            RuntimeException failure, String display, String taskPath, boolean offline) {
+        return classify(failure, display, taskPath, offline, "sh.ocx.download");
     }
 
     /**

@@ -533,6 +533,31 @@ class ExecArgvTest {
     }
 
     @Test
+    void aDownloadedBinaryThatFailsAcceptanceIsBlamedOnTheDownloadSwitch() throws Exception {
+        java.lang.reflect.Method factory =
+                OcxProvisionException.class.getDeclaredMethod(
+                        "incompatible", Path.class, String.class, Throwable.class);
+        factory.setAccessible(true);
+        OcxProvisionException refused =
+                (OcxProvisionException)
+                        factory.invoke(null, Path.of("/cache/ocx"), "the acceptance failed", null);
+        assertEquals(OcxProvisionException.Kind.INCOMPATIBLE, refused.getKind());
+
+        String downloaded =
+                String.valueOf(
+                        ExecRunner.classifyDownload(refused, "jq", ":ocxProvision", false)
+                                .getMessage());
+        String pinned =
+                String.valueOf(ExecRunner.classify(refused, "jq", ":t", false, null).getMessage());
+
+        assertTrue(downloaded.contains("sh.ocx.download"), downloaded);
+        assertTrue(downloaded.contains("Check the path " + Path.of("/cache/ocx")), downloaded);
+        assertFalse(downloaded.contains("sh.ocx.binary"), downloaded);
+        assertFalse(downloaded.contains("OCX_BINARY_PIN"), downloaded);
+        assertTrue(pinned.contains("sh.ocx.binary or OCX_BINARY_PIN"), pinned);
+    }
+
+    @Test
     void aMissingBinaryFromDiscoveryIsNotADownloadFailure() {
         OcxProvisionException missing =
                 assertThrows(

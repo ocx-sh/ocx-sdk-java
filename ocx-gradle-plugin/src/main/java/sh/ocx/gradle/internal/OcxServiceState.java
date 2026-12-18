@@ -218,7 +218,7 @@ public final class OcxServiceState {
         if (offline()) {
             globals = globals.withOffline(true);
         }
-        Ocx child = warnOnStderr(ExecRunner.childClient(base, view, Map.of()).withCancel(token));
+        Ocx child = logStderr(ExecRunner.childClient(base, view, Map.of()).withCancel(token));
         Raw done;
         try {
             if ("package".equals(view.getMode())) {
@@ -255,12 +255,16 @@ public final class OcxServiceState {
         return EnvironmentCopy.of(done.decode(Roots.ENV_VARS));
     }
 
-    /** Logs what a successful command wrote to stderr at warn, so a warning of {@code ocx} is not lost. */
-    private Ocx warnOnStderr(Ocx client) {
+    /**
+     * Logs what a command wrote to stderr at info, unfiltered. The library calls the handler whenever stderr is not
+     * empty, before it looks at the exit code: so also for a failed attempt, and once per retry attempt. A failure
+     * quotes the same stderr in its exception.
+     */
+    private Ocx logStderr(Ocx client) {
         return client.withStderrHandler((command, stderr) -> {
             String text = new String(stderr, StandardCharsets.UTF_8).strip();
             if (!text.isEmpty()) {
-                logger.warn(text);
+                logger.info(text);
             }
         });
     }
@@ -354,7 +358,7 @@ public final class OcxServiceState {
         try {
             return Provision.download(options).getPath();
         } catch (RuntimeException failure) {
-            throw ExecRunner.classify(failure, DISPLAY, PROVISION_TASK, offline(), null);
+            throw ExecRunner.classifyDownload(failure, DISPLAY, PROVISION_TASK, offline());
         }
     }
 
@@ -381,7 +385,7 @@ public final class OcxServiceState {
                 globals = globals.withOffline(true);
             }
             Ocx child =
-                    warnOnStderr(
+                    logStderr(
                             ExecRunner.withSession(base, session)
                                     .withGlobals(globals)
                                     .withCancel(token)
