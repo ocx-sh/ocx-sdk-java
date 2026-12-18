@@ -225,9 +225,22 @@ final class Fetch {
         }
     }
 
+    // A URI the client cannot use, such as one without a host, gives null: the message of the
+    // exception quotes the URL with its secrets.
+    private static @Nullable HttpRequest request(URI uri, Deadlines deadlines) {
+        try {
+            return HttpRequest.newBuilder(uri).timeout(deadlines.header()).GET().build();
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
     private static HttpResponse<@Nullable Void> send(
             Transport transport, URI uri, Sink sink, Deadlines deadlines, long end) {
-        HttpRequest request = HttpRequest.newBuilder(uri).timeout(deadlines.header()).GET().build();
+        HttpRequest request = request(uri, deadlines);
+        if (request == null) {
+            throw OcxProvisionException.notHttps(uri.toString());
+        }
         var future =
                 transport
                         .client()

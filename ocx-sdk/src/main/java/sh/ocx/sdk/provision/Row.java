@@ -17,16 +17,24 @@ record Row(String version, String target, String url, String sha256, String tag,
      * Returns the URL to fetch the archive from.
      *
      * @param mirror the mirror base URL, or null for the row's own URL
-     * @return the row URL, or {@code <mirror without trailing />/<tag>/<filename>}
+     * @return the row URL, or the mirror without trailing {@code /}, then {@code /<tag>/<filename>}; a query or fragment
+     *     of the mirror stays at the end
      */
     String archiveUrl(@Nullable String mirror) {
         if (mirror == null) {
             return url;
         }
-        String base = mirror;
+        int tailStart = mirror.length();
+        for (int i = 0; i < mirror.length(); i++) {
+            if (mirror.charAt(i) == '?' || mirror.charAt(i) == '#') {
+                tailStart = i;
+                break;
+            }
+        }
+        String base = mirror.substring(0, tailStart);
         while (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
-        return base + "/" + tag + "/" + filename;
+        return base + "/" + tag + "/" + filename + mirror.substring(tailStart);
     }
 }

@@ -42,6 +42,30 @@ class DisplayUrlTest {
     }
 
     @Test
+    void noPartOfAPasswordSurvivesWhateverItHolds() {
+        for (String character : new String[] {"/", "?", "#", "@", ":", "\\"}) {
+            String password = "pre" + character + "hunter2";
+            String[] inputs = {
+                "https://user:" + password + "@host/x",
+                "https://user:" + password + "@host:8443/x?a=b#c",
+                "https://user:" + password + "@host",
+            };
+            for (String input : inputs) {
+                String shown = DisplayUrl.of(input);
+                assertFalse(shown.contains("pre"), input + " -> " + shown);
+                assertFalse(shown.contains("hunter2"), input + " -> " + shown);
+            }
+        }
+    }
+
+    @Test
+    void aPasswordOfDigitsBeforeASlashIsNotTakenForAPort() {
+        String shown = DisplayUrl.of("https://user:1234/hunter2@host/x");
+        assertFalse(shown.contains("1234"), shown);
+        assertFalse(shown.contains("hunter2"), shown);
+    }
+
+    @Test
     void neverEchoesWhatIsNoUrl() {
         String[] inputs = {
             "",

@@ -63,6 +63,16 @@ class FetchTest {
     }
 
     @Test
+    void anEntryUriTheClientCannotUseIsNotHttpsAndNotAnIllegalArgument() {
+        try (Transport transport = trusting()) {
+            OcxProvisionException e =
+                    failure(() -> Fetch.toBytes(transport, URI.create("https:///x"), 1024));
+            assertEquals(Kind.NOT_HTTPS, e.getKind());
+            assertEquals(null, e.getCause());
+        }
+    }
+
+    @Test
     void aBodyIsWrittenToAFileWithItsDigest() throws Exception {
         Path target = temp.resolve("ocx.download");
         try (TlsServer server = TlsServer.start().body("/a", BODY);
