@@ -54,5 +54,5 @@ The commit command of the wave takes one `-m`, so the commit body that CW.1 to C
 
 ## Runs that are not on record
 
-- windows: not run. macos: not run. This machine is Linux; the dispatched `verify-deep` covers both.
+- windows and macos: not run on this machine, which is Linux. The dispatched `verify-deep` covers both: [run 50381497470](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50381497470) on [`4a1e771`](https://github.com/ocx-sh/ocx-sdk-java/commit/4a1e771) is green on ubuntu, macos and windows.
 - `release.yml`: never dispatched, by decision of 2026-12-18. The owner makes the first dispatch with `dry_run` true.
