@@ -105,6 +105,24 @@ class Inventory(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("INV-00", out)
 
+    def test_a_sidebar_group_built_from_the_api_data_adds_no_slug(self):
+        config = CONFIG.replace(
+            "    { label: 'Home', link: '/' },",
+            "    { label: 'Home', link: '/' },\n    { label: 'API', items: apiSidebar() },",
+        )
+        self.assertIn("items: apiSidebar()", config)
+        self.assertEqual(Tree(config=config).run(), (0, ""))
+
+    def test_a_literal_api_link_inside_an_items_array_is_read_as_a_page(self):
+        config = CONFIG.replace(
+            "    { label: 'Home', link: '/' },",
+            "    { label: 'Home', link: '/' },\n    { label: 'API', items: [{ label: 'Library', link: '/api/library/' }] },",
+        )
+        code, out = Tree(config=config).run()
+        self.assertEqual(code, 1)
+        self.assertIn("page 'Library' is missing from: disk, plan", out)
+        self.assertIn("page '/api/library/' is missing from: disk, plan", out)
+
     def test_a_missing_input_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(docs_inventory.main(["check", "--root", tmp]), 2)

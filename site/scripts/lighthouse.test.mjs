@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
-import { BASE, BUDGET, CATEGORIES, SCRIPT_CAPS, assertMatrix, assertions, pages } from '../lighthouse.budgets.mjs';
+import { BASE, BUDGET, CATEGORIES, SCRIPT_CAPS, apiPages, assertMatrix, assertions, categoryAssertions, pages } from '../lighthouse.budgets.mjs';
+import { loadData } from '../api/data.mjs';
 import {
   ASSERT_MATRIX,
   BrowserLaunchError,
@@ -55,8 +56,34 @@ test('assertMatrix: a capped page gets its cap, any other page the default, and 
   assert.deepEqual(limits(`${BASE}start/plugin/`), [12 * 1024]);
   assert.deepEqual(limits(`${BASE}library/session/`), [BUDGET.scriptBytes]);
   assert.deepEqual(limits(`${BASE}`), [BUDGET.scriptBytes]);
-  assert.equal(assertMatrix(BUDGET, {}).length, 1);
+  assert.equal(assertMatrix(BUDGET, {}).length, 2, 'the catch-all and the API entry');
 });
+
+// The owner's rule: a generated API page has no HTML, script, weight or DOM budget, and still scores 1 in all four
+// categories. The two halves are pinned together so that neither can move alone.
+const matching = (path, matrix = assertMatrix()) =>
+  matrix.filter((e) => new RegExp(e.matchingUrlPattern).test(`http://127.0.0.1:4331${path}`));
+const BUDGETED = ['resource-summary:document:size', 'resource-summary:script:size', 'total-byte-weight', 'dom-size'];
+
+test('assertMatrix: an API page has the four categories at 1 and no budget, and no other page gets that', () => {
+  for (const path of [`${BASE}api/`, `${BASE}api/library/`, `${BASE}api/library/sh.ocx.sdk.retry/`, `${BASE}api/library/sh.ocx.sdk.retry/RetryPolicy/`, `${BASE}api/plugin/sh.ocx.gradle/OcxExec/`]) {
+    const hits = matching(path);
+    assert.equal(hits.length, 1, `${path}: exactly one entry applies`);
+    assert.deepEqual(Object.keys(hits[0].assertions).sort(), CATEGORIES.map((c) => `categories:${c}`).sort(), path);
+    for (const c of CATEGORIES) assert.deepEqual(hits[0].assertions[`categories:${c}`], ['error', { minScore: 1 }], path);
+    assert.deepEqual(hits[0].assertions, categoryAssertions());
+  }
+  const guides = [`${BASE}`, `${BASE}library/retry/`, `${BASE}start/library/`, `${BASE}start/plugin/`, `${BASE}reference/api/`, `${BASE}reference/library/`, `${BASE}troubleshooting/`];
+  for (const path of guides) {
+    const hits = matching(path);
+    assert.equal(hits.length, 1, `${path}: exactly one entry applies`);
+    for (const key of [...BUDGETED, ...CATEGORIES.map((c) => `categories:${c}`)]) assert.ok(key in hits[0].assertions, `${path} lacks ${key}`);
+  }
+  // A page cap is still a budget of a guide page, and the catch-all of an empty cap table keeps the API apart.
+  assert.equal(matching(`${BASE}api/library/`, assertMatrix(BUDGET, {})).length, 1);
+  assert.deepEqual(Object.keys(matching(`${BASE}library/retry/`, assertMatrix(BUDGET, {}))[0].assertions).length, 8);
+});
+
 
 test('browser launch failure: one line that names the install command', async () => {
   const quiet = console.error;
@@ -84,7 +111,7 @@ test('assertions: four categories at 1 plus every budget', () => {
   assert.deepEqual(ASSERT_MATRIX[0].assertions, a);
 });
 
-test('pages: every built HTML file but 404, frag/ and api/, under the base path, sorted', () => {
+test('pages: every built HTML file but 404, frag/ and the top-level api/, under the base path, sorted', () => {
   const dist = mkdtempSync(join(tmpdir(), 'lh-'));
   const built = [
     'index.html', '404.html', 'start/library/index.html', 'frag/x/index.html', 'pagefind/pagefind.js',
@@ -94,8 +121,9 @@ test('pages: every built HTML file but 404, frag/ and api/, under the base path,
     mkdirSync(join(dist, f, '..'), { recursive: true });
     writeFileSync(join(dist, f), '');
   }
-  // Only the top-level api/ directory is the Javadoc: a docs page of that name stays audited.
+  // Only the top-level api/ directory holds generated pages, which `apiPages` chooses from: a docs page of that name stays audited.
   assert.deepEqual(pages(dist), [`${BASE}`, `${BASE}reference/api/`, `${BASE}start/library/`]);
+  assert.deepEqual(pages(dist, BASE, [`${BASE}api/library/`, `${BASE}api/`]), [`${BASE}`, `${BASE}api/`, `${BASE}api/library/`, `${BASE}reference/api/`, `${BASE}start/library/`]);
   assert.equal(BASE, '/integrations/java/');
   assert.throws(() => pages(join(dist, 'nope')), /missing dist/);
 });
@@ -294,4 +322,116 @@ test('auditRuns: run 1 passing ends the loop; a clean retry pass judges the medi
   const r = await retries('fail', ['ok', 'ok']);
   assert.equal(r.runs.length, 3);
   assert.equal(judgedRun({ path: '/', ms: 0, ...r }), r.runs[2]);
+});
+
+// ---- the sample of API pages (design section 6) ----
+
+/** A data directory of minimal type files: `spec` maps a module to its types `{ id, kind?, enclosing?, extends? }`. */
+function synth(spec) {
+  const dir = mkdtempSync(join(tmpdir(), 'lh-api-'));
+  for (const [module, types] of Object.entries(spec)) {
+    mkdirSync(join(dir, module));
+    const packages = new Map();
+    for (const t of types) {
+      const pkg = (t.enclosing ?? t.id).slice(0, (t.enclosing ?? t.id).lastIndexOf('.'));
+      const name = t.id.slice(pkg.length + 1);
+      writeFileSync(join(dir, module, `${t.id}.json`), JSON.stringify({
+        schema: 1, module, package: pkg, id: t.id, name, kind: t.kind ?? 'CLASS',
+        ...(t.enclosing ? { enclosing: t.enclosing } : {}),
+        ...(t.extends ? { extends: [[{ t: t.extends, u: 'https://example.org/x' }]] } : {}),
+      }));
+      packages.set(pkg, [...(packages.get(pkg) ?? []), t.id]);
+    }
+    const listed = [...packages].sort().map(([name, ids]) => ({ name, types: ids.sort() }));
+    writeFileSync(join(dir, module, 'index.json'), JSON.stringify({ schema: 1, module, packages: listed }));
+  }
+  return dir;
+}
+
+const urlOfType = (data, id) => {
+  const t = data.types.get(id);
+  return `${BASE}api/${t.module}/${t.package}/${t.name}/`;
+};
+
+/** A dist holding the page of every URL of the data, each with the HTML size `sizes` gives (default 100 bytes). */
+function distOf(data, sizes = {}) {
+  const dist = mkdtempSync(join(tmpdir(), 'lh-dist-'));
+  const put = (url, size) => {
+    const file = join(dist, url.slice(BASE.length), 'index.html');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, 'x'.repeat(size));
+  };
+  put(`${BASE}api/`, 100);
+  for (const m of data.modules) {
+    put(`${BASE}api/${m.name}/`, 100);
+    for (const p of m.packages) {
+      put(`${BASE}api/${m.name}/${p.name}/`, 100);
+      for (const t of p.types) put(urlOfType(data, t.id), sizes[t.id] ?? 100);
+    }
+  }
+  return dist;
+}
+
+const lib = (id, extra = {}) => ({ id: `sh.x.${id}`, ...extra });
+const many = Array.from({ length: 130 }, (_, i) => lib(`one.T${String(i).padStart(3, '0')}`));
+const SPEC = {
+  library: [
+    ...many,
+    lib('two.Face', { kind: 'INTERFACE' }),
+    lib('two.Mode', { kind: 'ENUM' }),
+    lib('two.Rec', { kind: 'RECORD' }),
+    lib('two.Outer'),
+    lib('two.Outer.Inner', { enclosing: 'sh.x.two.Outer' }),
+    lib('two.BadThing', { extends: 'RuntimeException' }),
+  ],
+  plugin: [{ id: 'sh.y.gradle.Ext' }, { id: 'sh.y.gradle.Task' }, { id: 'sh.y.gradle.Spec', kind: 'INTERFACE' }],
+};
+const data = loadData(synth(SPEC));
+const sizes = { 'sh.x.one.T007': 900, 'sh.x.one.T071': 800, 'sh.x.two.Outer': 700, 'sh.x.one.T090': 600 };
+const dist = distOf(data, sizes);
+const sample = apiPages(data, dist, BASE);
+const has = (id) => sample.includes(urlOfType(data, id));
+
+test('the sample holds the landing, every module and every package page', () => {
+  for (const url of [`${BASE}api/`, `${BASE}api/library/`, `${BASE}api/plugin/`, `${BASE}api/library/sh.x.one/`, `${BASE}api/library/sh.x.two/`, `${BASE}api/plugin/sh.y.gradle/`]) {
+    assert.ok(sample.includes(url), url);
+  }
+});
+
+test('the sample holds every plugin type, the three largest pages, and nothing of the fourth', () => {
+  for (const id of ['sh.y.gradle.Ext', 'sh.y.gradle.Task', 'sh.y.gradle.Spec']) assert.ok(has(id), id);
+  for (const id of ['sh.x.one.T007', 'sh.x.one.T071', 'sh.x.two.Outer']) assert.ok(has(id), id);
+  assert.ok(!has('sh.x.one.T090'), 'the fourth largest is not sampled');
+});
+
+test('the sample holds one page per kind, one nested type and one exception', () => {
+  for (const id of ['sh.x.two.Face', 'sh.x.two.Mode', 'sh.x.two.Rec', 'sh.x.two.Outer.Inner', 'sh.x.two.BadThing']) assert.ok(has(id), id);
+  assert.ok(has('sh.x.one.T000'), 'the first class is the page of its kind');
+});
+
+test('the sample holds every 50th library type in sorted order and no other class page', () => {
+  const ids = [...data.modules.find((m) => m.name === 'library').packages.flatMap((p) => p.types.map((t) => t.id))].sort();
+  for (let i = 0; i < ids.length; i += 50) assert.ok(sample.includes(urlOfType(data, ids[i])), ids[i]);
+  assert.ok(!has('sh.x.one.T003') && !has('sh.x.one.T120'));
+  assert.deepEqual(sample, [...new Set(sample)].sort());
+});
+
+test('a page of a new kind enters the sample by itself', () => {
+  const without = { ...SPEC, library: SPEC.library.filter((t) => t.kind !== 'INTERFACE') };
+  const old = loadData(synth(without));
+  assert.ok(!apiPages(old, distOf(old), BASE).some((u) => u.endsWith('/Face/')));
+  assert.ok(sample.some((u) => u.endsWith('/Face/')));
+});
+
+test('LH_API=all audits every API page', () => {
+  const all = apiPages(data, dist, BASE, { all: true });
+  assert.equal(all.length, 1 + 2 + 3 + data.types.size);
+  assert.ok(all.length > sample.length);
+  for (const url of sample) assert.ok(all.includes(url), url);
+});
+
+test('an API page of the data that the build does not hold is named', () => {
+  const partial = distOf(data, sizes);
+  rmSync(join(partial, 'api/library/sh.x.one/T000'), { recursive: true });
+  assert.throws(() => apiPages(data, partial, BASE), /api\/library\/sh\.x\.one\/T000\/.*not in the build/);
 });
