@@ -90,6 +90,14 @@ class TaskSurface(unittest.TestCase):
             positions = [commands.index(task) for task in wanted]
             self.assertEqual(positions, sorted(positions), f"{name} runs {commands}")
 
+    def test_plugin_dists_takes_the_os_and_tier_from_the_command_line(self):
+        def command(*args):
+            return subprocess.run(
+                ["task", "--dry", "plugin:dists", *args, "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True
+            ).stderr
+        self.assertIn("--os macos --tier deep", command("OS=macos", "TIER=deep"))
+        self.assertIn("--os linux --tier basic", command())
+
     def test_ci_docs_summary_names_lighthouse(self):
         out = subprocess.run(["task", "--summary", "ci:docs", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         self.assertIn("lighthouse", out.lower())

@@ -762,7 +762,7 @@ The plugin reads no path from any report. `WarmedPaths` and `LocatedPaths` paths
 | `host` | `@Input` | the host runs its own platform leaf of the lock (C-304) |
 | `settings` | `@Input` | result-class `OCX_*` values change what the tool sees (section 7); read from the process environment and the session values when the task is fingerprinted, never stored |
 | `defaultExecutable`, `displayName` | `@Internal` | derived or cosmetic |
-| `transportSettings` | `@Internal` | change where bytes come from, never which bytes |
+| `transportSettings` | `@Internal` | ambient and session values of the transport class, secrets never; they change where bytes come from, never which bytes |
 | `projectFile` | `@Internal` | absolute path |
 
 ### 6.2 `OcxExec`

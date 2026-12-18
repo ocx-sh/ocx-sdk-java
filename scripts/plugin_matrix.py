@@ -209,6 +209,12 @@ def build_rows(floor: str, middle: list[str], current: str) -> dict:
 # ---- fetch ---------------------------------------------------------------------------------------------------
 
 Opener = Callable[[str], "object"]
+NETWORK_TIMEOUT = 60
+
+
+def urlopen_bounded(url: str) -> "object":
+    """`urlopen` with a socket timeout, so a stalled connection ends in an error and not in a hang."""
+    return urllib.request.urlopen(url, timeout=NETWORK_TIMEOUT)
 
 
 def dist_name(version: str) -> str:
@@ -223,7 +229,7 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
-def fetch_versions(matrix: dict, versions: list[str], dest: Path, opener: Opener = urllib.request.urlopen) -> list[Path]:
+def fetch_versions(matrix: dict, versions: list[str], dest: Path, opener: Opener = urlopen_bounded) -> list[Path]:
     """Make sure each version's zip is in `dest` with the pinned sha256; return the paths."""
     by_version = {entry["version"]: entry for entry in matrix["lines"]}
     dest.mkdir(parents=True, exist_ok=True)
@@ -238,6 +244,24 @@ def fetch_versions(matrix: dict, versions: list[str], dest: Path, opener: Opener
         else:
             _download(entry.get("url") or DIST_URL.format(version=version), entry["sha256"], version, target, opener)
             print(f"fetched gradle {version}")
+        paths.append(target)
+    return paths
+
+
+def verify_dists(matrix: dict, versions: list[str], dest: Path) -> list[Path]:
+    """The zips of `versions` that are already in `dest`; each must exist and match its pinned sha256. Downloads nothing."""
+    by_version = {entry["version"]: entry for entry in matrix["lines"]}
+    paths = []
+    for version in dict.fromkeys(versions):
+        entry = by_version.get(version)
+        if entry is None:
+            raise MatrixError(f"gradle {version} is not in the matrix")
+        target = dest / dist_name(version)
+        if not target.is_file():
+            raise MatrixError(f"{target} is missing; run without --no-fetch to download gradle {version}")
+        actual = sha256_of(target)
+        if actual != entry["sha256"]:
+            raise MatrixError(f"sha256 of {target} is {actual}, expected {entry['sha256']}")
         paths.append(target)
     return paths
 
@@ -306,7 +330,7 @@ def refresh(
     wrapper_path: Path = WRAPPER,
     versions_url: str = VERSIONS_URL,
     compat_url: str = COMPAT_URL,
-    opener: Opener = urllib.request.urlopen,
+    opener: Opener = urlopen_bounded,
 ) -> dict:
     """Rewrite the matrix from the version service and the compatibility pages. The current is the wrapper's version."""
     current = wrapper_version(wrapper_path.read_text(encoding="utf-8"))

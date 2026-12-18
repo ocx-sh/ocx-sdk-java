@@ -5,12 +5,13 @@ Usage: plugin_run.py --tier basic|deep [--os linux|macos|windows] [--rows floor|
                      [--jdk 17|21|25|26|corretto-21] [--tests <filter>]... [--shard i/n] [--no-registry] [--no-fetch]
 
 The rows come from `ocx-gradle-plugin/gradle-matrix.json` for the host OS and the tier. A row is `<gradle> <jdk> [+11]
-[tags=<tag>]`. For each row this script fetches the Gradle zip (sha256 checked), then runs
+[tags=<tag>]`. For each row this script fetches the Gradle zip (sha256 checked, also with --no-fetch), then runs
 `scripts/gradle_run.py --legs <jdk>[,11] :ocx-gradle-plugin:functionalTest` with the row as `-Pocx.plugin.*` properties.
 Rows run one after another, and a failed row does not stop the next one. The exit code is 1 when any row failed.
 
-The tests start with the `ocx` binding that the plan marks `accept` and with a local `registry:2` when docker answers.
-Without docker the registry tests are skipped with one line, except under `CI`, where a missing docker fails the run.
+The tests start with the `ocx` binding that the plan marks `accept` and with a local `registry:2` on Linux when docker answers.
+On macOS and Windows no registry starts and the registry tests are skipped with one line. On Linux without docker they
+are skipped with one line too, except under `CI`, where a missing docker fails the run.
 Every Gradle run empties the same results directory, so the JUnit files of a row are collected right after it into flat
 files `target/reports/junit/plugin-<os>-<tier>-<row>-<module>-<task>.xml`, which keep the names of matrix rows apart.
 """
@@ -36,6 +37,7 @@ import run_bindings  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = [Path("ocx-gradle-plugin") / "build" / "test-results" / "functionalTest"]
 DOCKER_SKIP = "registry tests skipped: docker not found"
+OS_SKIP = "registry tests skipped: the local registry runs on Linux only"
 
 
 class RunError(Exception):
@@ -147,6 +149,7 @@ def main(
     docker_up: Callable[[], bool] = plugin_fixtures.docker_available,
     registry: Callable[[], contextlib.AbstractContextManager] = plugin_fixtures.registry,
     fetch: Callable[[dict, list[str], Path], list[Path]] = plugin_matrix.fetch_versions,
+    verify: Callable[[dict, list[str], Path], list[Path]] = plugin_matrix.verify_dists,
     host: Callable[[], str] = host_os,
     warm: Callable[[Path, Path], object] = plugin_fixtures.warm,
 ) -> int:
@@ -170,6 +173,9 @@ def main(
         if not rows:
             raise RunError(f"shard {args.shard} holds none of the {len(selected)} selected rows")
         use_registry = not args.no_registry
+        if use_registry and os_name != "linux":
+            print(OS_SKIP, file=sys.stderr)
+            use_registry = False
         if use_registry and not docker_up():
             if environ.get("CI"):
                 raise RunError(f"docker is not running or not installed; install it from {plugin_fixtures.DOCKER_PAGE}")
@@ -177,7 +183,7 @@ def main(
             use_registry = False
         dists = root / "build" / "gradle-dists"
         if args.no_fetch:
-            paths = [dists / plugin_matrix.dist_name(row.gradle) for row in rows]
+            paths = verify(matrix, [row.gradle for row in rows], dists)
         else:
             paths = fetch(matrix, [row.gradle for row in rows], dists)
         by_version = {path.name: path for path in paths}
@@ -189,11 +195,15 @@ def main(
         return 1
     env = environment(environ, binary, previous, store)
     status = 0
-    with registry() if use_registry else contextlib.nullcontext({}) as extra:
-        env.update(extra)
-        for row in rows:
-            dist = by_version[plugin_matrix.dist_name(row.gradle)]
-            status = run_row(root, env, os_name, args.tier, row, dist, args.tests, collect) or status
+    try:
+        with registry() if use_registry else contextlib.nullcontext({}) as extra:
+            env.update(extra)
+            for row in rows:
+                dist = by_version[plugin_matrix.dist_name(row.gradle)]
+                status = run_row(root, env, os_name, args.tier, row, dist, args.tests, collect) or status
+    except plugin_fixtures.FixtureError as err:
+        print(f"plugin_run: {err}", file=sys.stderr)
+        return 1
     return status
 
 
