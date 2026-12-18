@@ -2,9 +2,14 @@ package sh.ocx.sdk.retry;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.sdk.CancelToken;
+import sh.ocx.sdk.Contract;
+import sh.ocx.sdk.OcxCancelledException;
+import sh.ocx.sdk.OcxException;
 
 /**
  * How often, and how long apart, a failed {@code ocx} call is retried. Immutable and thread-safe.
@@ -13,6 +18,7 @@ import sh.ocx.sdk.CancelToken;
  * full jitter, no retry of a mutating command, no cancel token, real waiting.
  */
 public final class RetryPolicy {
+    private static final long SLICE_MILLIS = 10;
     private static final RetryPolicy DEFAULTS =
             new RetryPolicy(
                     3, Duration.ofSeconds(1), Duration.ofSeconds(30), true, false, null, null);
@@ -186,7 +192,16 @@ public final class RetryPolicy {
      */
     public boolean shouldRetry(Throwable failure) {
         Objects.requireNonNull(failure, "failure");
-        throw new UnsupportedOperationException("not implemented: P2");
+        if (!(failure instanceof OcxException ocx) || !ocx.isRetryable()) {
+            return false;
+        }
+        String command = ocx.getCommand();
+        if (command == null
+                || !Contract.isKnownCommand(command)
+                || Contract.isPassthrough(command)) {
+            return false;
+        }
+        return mutating || !Contract.isMutating(command);
     }
 
     /**
@@ -196,10 +211,38 @@ public final class RetryPolicy {
      * @return the wait
      */
     public Duration delay(int retry) {
-        if (retry < 1) {
-            throw new UnsupportedOperationException("not implemented: P2");
+        long bound = boundNanos(retry);
+        if (!jitter || bound == 0) {
+            return Duration.ofNanos(bound);
         }
-        throw new UnsupportedOperationException("not implemented: P2 (" + retry + ")");
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        // + 1 would wrap at Long.MAX_VALUE; masking the sign bit is a uniform draw over [0,
+        // Long.MAX_VALUE].
+        return Duration.ofNanos(
+                bound == Long.MAX_VALUE
+                        ? random.nextLong() & Long.MAX_VALUE
+                        : random.nextLong(0, bound + 1));
+    }
+
+    private long boundNanos(int retry) {
+        long max = saturatedNanos(maxDelay);
+        long start = Math.min(saturatedNanos(initialDelay), max);
+        int shift = Math.max(retry, 1) - 1;
+        if (start == 0) {
+            return 0;
+        }
+        if (shift >= Long.SIZE - 1 || start > (Long.MAX_VALUE >> shift)) {
+            return max;
+        }
+        return Math.min(start << shift, max);
+    }
+
+    private static long saturatedNanos(Duration duration) {
+        try {
+            return duration.toNanos();
+        } catch (ArithmeticException tooLong) {
+            return Long.MAX_VALUE;
+        }
     }
 
     /**
@@ -213,7 +256,17 @@ public final class RetryPolicy {
      */
     public <T extends @Nullable Object> T call(Supplier<T> call) {
         Objects.requireNonNull(call, "call");
-        throw new UnsupportedOperationException("not implemented: P2");
+        int total = Math.max(1, attempts);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return call.get();
+            } catch (OcxException failure) {
+                if (attempt >= total || !shouldRetry(failure)) {
+                    throw failure;
+                }
+                pause(delay(attempt));
+            }
+        }
     }
 
     /**
@@ -223,6 +276,39 @@ public final class RetryPolicy {
      */
     public void execute(Runnable call) {
         Objects.requireNonNull(call, "call");
-        throw new UnsupportedOperationException("not implemented: P2");
+        call(() -> {
+            call.run();
+            return null;
+        });
+    }
+
+    private void pause(Duration wait) {
+        throwIfCancelled();
+        try {
+            if (sleeper != null) {
+                sleeper.sleep(wait);
+            } else {
+                long end = System.nanoTime() + saturatedNanos(wait);
+                long left = end - System.nanoTime();
+                while (left > 0 && !isCancelled()) {
+                    Thread.sleep(Math.min(TimeUnit.NANOSECONDS.toMillis(left) + 1, SLICE_MILLIS));
+                    left = end - System.nanoTime();
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw OcxCancelledException.of(e);
+        }
+        throwIfCancelled();
+    }
+
+    private boolean isCancelled() {
+        return cancel != null && cancel.isCancelled();
+    }
+
+    private void throwIfCancelled() {
+        if (isCancelled()) {
+            throw OcxCancelledException.of(null);
+        }
     }
 }
