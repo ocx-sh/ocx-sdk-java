@@ -11,4 +11,9 @@ site/.astro/
 site/a11y/node_modules/
 # Built from docs/ by `pnpm gen` on every site build.
 site/src/content/
+# Markdown twins and llms.txt that gen-content writes; the committed casts are .cast files.
+site/public/llms.txt
+site/public/**/*.md
+site/.lighthouseci/
+site/.tmp/
 __pycache__/

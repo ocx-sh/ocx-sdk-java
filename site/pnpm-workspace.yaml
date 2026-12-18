@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@ocx-sh/theme@0.8.0'
+patchedDependencies:
+  '@ocx-sh/theme@0.8.0': patches/@ocx-sh__theme.patch

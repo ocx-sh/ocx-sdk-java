@@ -66,3 +66,45 @@ tasks.jar {
         attributes("Automatic-Module-Name" to "sh.ocx.gradle")
     }
 }
+
+// C-405: writes one fixture project of the functional tests to a directory, for the recording of the plugin guide
+// (scripts/doc_project.py). `-Pocx.fixture=kts-basic -Pocx.out=<dir>`; the plugin is published to the test repository first.
+tasks.register<JavaExec>("materializeFixture") {
+    group = "documentation"
+    description = "Writes the fixture named by -Pocx.fixture to the directory named by -Pocx.out."
+    dependsOn("publishPluginToTestRepo")
+    classpath = sourceSets["functionalTest"].runtimeClasspath
+    mainClass = "sh.ocx.gradle.support.MaterializeFixture"
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(17)
+            vendor = JvmVendorSpec.ADOPTIUM
+        }
+    val fixtures =
+        layout.projectDirectory
+            .dir("src/functionalTest/fixtures")
+            .asFile.path
+    val snippets =
+        layout.projectDirectory
+            .dir("src/functionalTest/snippets")
+            .asFile.path
+    val repository =
+        rootProject.layout.buildDirectory
+            .dir("plugin-repo")
+            .get()
+            .asFile
+            .toURI()
+            .toString()
+    val testkit =
+        layout.buildDirectory
+            .dir("tk-materialize")
+            .get()
+            .asFile.path
+    systemProperty("ocx.fixtures.dir", fixtures)
+    systemProperty("ocx.snippets.dir", snippets)
+    systemProperty("ocx.test.repo", repository)
+    systemProperty("ocx.testkit.dir", testkit)
+    providers.gradleProperty("ocx.fixture").orNull?.let { systemProperty("ocx.fixture", it) }
+    providers.gradleProperty("ocx.out").orNull?.let { systemProperty("ocx.out", it) }
+    outputs.upToDateWhen { false }
+}

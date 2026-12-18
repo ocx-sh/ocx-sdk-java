@@ -1,0 +1,24 @@
+{
+  "name": "ocx-sdk-java-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen-content.mjs",
+    "dev": "pnpm gen && astro dev",
+    "build": "pnpm gen && astro build",
+    "check": "ocx-site check --dist dist",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.42.4",
+    "@ocx-sh/theme": "0.8.0",
+    "astro": "7.5.1"
+  },
+  "devDependencies": {
+    "@lhci/cli": "0.15.1",
+    "chrome-launcher": "1.2.1",
+    "lighthouse": "12.6.1",
+    "playwright-core": "^1.63.0"
+  }
+}

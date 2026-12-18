@@ -1,0 +1,12 @@
+diff --git a/src/nav.json b/src/nav.json
+index c8536cf47088a82100610e2983a644bf0450cb7a..27ea78c1b4c26996a2781f7461eb30ff26b8bedb 100644
+--- a/src/nav.json
++++ b/src/nav.json
+@@ -61,6 +61,7 @@
+     { "path": "/integrations/bazel/", "repo": "ocx-sh/rules_ocx", "search": true },
+     { "path": "/integrations/python/", "repo": "ocx-sh/ocx-sdk-python", "search": true },
+     { "path": "/integrations/rust/", "repo": "ocx-sh/ocx-sdk-rust", "search": true },
++    { "path": "/integrations/java/", "repo": "ocx-sh/ocx-sdk-java", "search": false },
+     { "path": "/integrations/cmake/", "repo": "ocx-sh/find_ocx", "search": true },
+     { "path": "/integrations/devcontainer/", "repo": "ocx-sh/devcontainer-features", "search": true },
+     { "path": "/apps/catalog/", "repo": "ocx-sh/catalog", "search": true },

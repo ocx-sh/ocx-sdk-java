@@ -36,6 +36,9 @@ temurin-11 = "ocx.sh/adoptium/temurin:11.0.33"
 [group.docs.tools]
 node = "ocx.sh/nodejs/node:24.21.0"
 pnpm = "ocx.sh/pnpm/pnpm:11.22.0"
+lychee = "ocx.sh/lychee/lychee:0.24.2"
+asciinema = "ocx.sh/asciinema/asciinema:3.2.1"
+agg = "ocx.sh/asciinema/agg:1.9.0"
 
 [group.release.tools]
 git-cliff = "ocx.sh/git-cliff/git-cliff:2.14.2"
