@@ -1,6 +1,157 @@
 {/* doc_type: how-to */}
 {/* doc_tier: first-steps */}
 
+import Terminal from '@ocx-sh/theme/components/Terminal.astro'
+
 # Run a pinned tool from a Gradle build
 
 This page shows how to apply the sh.ocx plugin and run one pinned tool from a Gradle task.
+
+You need:
+
+- A JDK 17 or later when you run Gradle 9. Gradle 8.14.9 is the lowest supported version.
+  The page [Supported versions](../reference/compatibility.md) lists the JDK each Gradle version allows.
+- ocx 0.7.0 or later. Check it with `ocx version`.
+- An `ocx.toml` with one tool, as the section "Declare a tool" shows.
+
+If Gradle or the JDK is too old, or the plugin does not apply, see [The plugin does not apply](../troubleshooting/plugin-setup.md).
+If ocx is refused as too old, see [The ocx binary is too old](../troubleshooting/ocx-version.md).
+
+## Apply the plugin
+
+Add the plugin to the `plugins` block of `build.gradle.kts` or `build.gradle`.
+The version `0.1.0` is the version of this build.
+
+No release exists yet, so the plugin is not on the Gradle Plugin Portal.
+Publish it to the test repository of this repository with the task `publishPluginToTestRepo` of the project `ocx-gradle-plugin`.
+The task writes `build/plugin-repo`.
+Add that directory as a `maven` repository in the `pluginManagement` block of `settings.gradle.kts`.
+
+### Kotlin DSL
+
+```kotlin-run
+// doc: apply.kotlin
+plugins { id("sh.ocx") version "0.1.0" }
+```
+
+### Groovy DSL
+
+```groovy-run
+// doc: apply.groovy
+plugins { id 'sh.ocx' version '0.1.0' }
+```
+
+## Declare a tool
+
+The project file `ocx.toml` sits beside `settings.gradle.kts`.
+It lists one tool, `jq`, the JSON processor, in the default group and in the group `codegen`.
+The snippet below reads the group `codegen`, so the tool sits in both.
+The functional tests of the plugin use the same file for this tool.
+
+```toml
+[tools]
+jq = "ocx.sh/jqlang/jq:1.8.2"
+
+[group.codegen.tools]
+jq = "ocx.sh/jqlang/jq:1.8.2"
+```
+
+The block `ocx` reads the project file.
+The call `ocx.launcherFor("jq")` returns a launcher for the tool `jq`.
+
+### Kotlin DSL
+
+```kotlin-run
+// doc: project-mode.kotlin
+ocx {
+    groups = listOf("codegen")            // default: ocx's default group
+    // projectFile defaults to the settings directory; ocx.lock is its sibling
+}
+val jq = ocx.launcherFor("jq")
+val web = ocx.launcherFor {
+    bindings = listOf("node", "pnpm")     // composed together, as `ocx exec node pnpm --`
+    groups = listOf("web")
+}
+```
+
+### Groovy DSL
+
+```groovy-run
+// doc: project-mode.groovy
+ocx {
+    groups = ['codegen']
+}
+def jq = ocx.launcherFor('jq')
+def web = ocx.launcherFor {
+    bindings = ['node', 'pnpm']
+    groups = ['web']
+}
+```
+
+## Run the tool in a task
+
+The task `pretty` runs `jq -S .` on `src/data.json` and writes `build/pretty.json`.
+Create `src/data.json` with this content: `{"b": 2, "a": [3, 1], "c": {"z": null, "y": true}}`.
+Run the task with `gradle pretty --build-cache`.
+
+### Kotlin DSL
+
+```kotlin-run
+// doc: exec-task.kotlin
+import sh.ocx.gradle.OcxExec
+
+tasks.register<OcxExec>("pretty") {
+    launcher = ocx.launcherFor("jq")
+    args("-S", ".")
+    standardInputFile = layout.projectDirectory.file("src/data.json")
+    standardOutputFile = layout.buildDirectory.file("pretty.json")
+    outputs.cacheIf { true }
+}
+```
+
+### Groovy DSL
+
+```groovy-run
+// doc: exec-task.groovy
+import sh.ocx.gradle.OcxExec
+
+tasks.register('pretty', OcxExec) {
+    launcher = ocx.launcherFor('jq')
+    args '-S', '.'
+    standardInputFile = layout.projectDirectory.file('src/data.json')
+    standardOutputFile = layout.buildDirectory.file('pretty.json')
+    outputs.cacheIf { true }
+}
+```
+
+The task writes the file `build/pretty.json`.
+The option `-S` sorts the keys:
+
+```text
+{
+  "a": [
+    3,
+    1
+  ],
+  "b": 2,
+  "c": {
+    "y": true,
+    "z": null
+  }
+}
+```
+
+Run the same command again.
+The inputs have not changed, so Gradle skips the task:
+
+```console
+> Task :pretty UP-TO-DATE
+```
+
+<Terminal src="/casts/plugin-incremental.cast" title="Run the task twice" />
+
+## Next steps
+
+- [Declare the tools a build uses](../plugin/tools.md)
+- [Run a tool as a cacheable build task](../plugin/exec-task.md)
+- [The plugin does not apply](../troubleshooting/plugin-setup.md)
