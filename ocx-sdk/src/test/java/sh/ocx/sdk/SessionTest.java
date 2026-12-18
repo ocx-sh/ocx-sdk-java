@@ -205,4 +205,41 @@ class SessionTest {
         Session secret = Session.empty().withSecret(PublicEnv.OCX_HOME, "nul\0inside");
         assertThrows(OcxInvalidArgumentException.class, () -> secret.applyTo(ocx));
     }
+
+    @Test
+    void secretNeverAppearsInToString() {
+        assertTrue(PublicEnv.OCX_ANNOUNCE_GIT_TOKEN.isSecret(), "the secret name is secret");
+        assertFalse(PublicEnv.OCX_HOME.isSecret(), "the ordinary name is not secret");
+        Session session =
+                Session.empty()
+                        .withSecret(PublicEnv.OCX_HOME, "hunter2-explicit")
+                        .withVar(PublicEnv.OCX_ANNOUNCE_GIT_TOKEN, "hunter2-named")
+                        .withVar(PublicEnv.OCX_CONFIG, "plain-value");
+        assertEquals(
+                "[OCX_HOME=<redacted>, OCX_ANNOUNCE_GIT_TOKEN=<redacted>, OCX_CONFIG=plain-value]",
+                session.toString());
+        String applied = session.applyTo(client("env")).toString();
+        assertFalse(applied.contains("hunter2"), "the applied client leaks: " + applied);
+        assertTrue(applied.contains("OCX_CONFIG=plain-value"), "the plain value shows: " + applied);
+        assertTrue(applied.contains("OCX_HOME=<redacted>"), "the mark shows: " + applied);
+    }
+
+    @Test
+    void oneSessionAppliesToTwoClients() {
+        Session session = Session.empty().withVar(PublicEnv.OCX_HOME, "shared");
+        String before = session.toString();
+        Ocx first = client("env");
+        Ocx second = client("env");
+        String firstBefore = first.toString();
+        String secondBefore = second.toString();
+        Ocx a = session.applyTo(first);
+        Ocx b = session.applyTo(second);
+        assertEquals(firstBefore, first.toString(), "the first client is unchanged");
+        assertEquals(secondBefore, second.toString(), "the second client is unchanged");
+        assertEquals(before, session.toString(), "the session is unchanged");
+        assertEquals(
+                "shared", new String(childEnvironment(a).get("OCX_HOME"), StandardCharsets.UTF_8));
+        assertEquals(
+                "shared", new String(childEnvironment(b).get("OCX_HOME"), StandardCharsets.UTF_8));
+    }
 }
