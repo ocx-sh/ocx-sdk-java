@@ -495,7 +495,7 @@ Every item the Rust backend emits (`GOLD/*.rs`), and where it goes.
 | hand `Serialize` / `Deserialize` impls | `public static T fromJson(JsonValue)` and `public JsonValue toJson()` per type | C-110 |
 | `wire.rs` sealed `Unknowns`, `unknown_pointers()` | `Model.unknownPointers()` (public, final) plus package-private `walk(Unknowns)` | sorted RFC 6901 pointers |
 | `wire.rs` `field`, `descend`, pointer escaping | `types/Unknowns.java` (package-private) | `~0`, `~1` |
-| `wire.rs` `payload<T>(tag, value)` | `types/Wire.java` `arm(tag, object, decoder)` | a bad payload names the tag |
+| `wire.rs` `payload<T>(tag, value)` | inlined in each emitted union's `fromJson` | a bad payload names the tag |
 | `wire.rs` `Secret` | `Secret.java` | `toString()` is `<redacted>` |
 | `wire.rs` `Presence`, `Hyphen`, `Invocation`, `Argv` | `Argv.java` (package-private, nested enums) | same refusal reasons |
 | `exit.rs` `ExitCode::is_success`, `category` | `ExitCode.isSuccess()`, `ExitCode.getCategory()` | inside the enum class |
@@ -785,6 +785,8 @@ public java.util.Map<String, sh.ocx.sdk.json.JsonValue> getIntegrations() { ... 
 
 The value is the parsed tree itself: number lexemes, member order and nested `null`s survive, and `toJson()` writes
 it back unchanged (D7). `walk` never descends into opaque values.
+A required opaque field refuses only an absent key: a JSON `null` there is a value (`Wire.requiredOpaque`),
+as the Rust SDK's `Value` field accepts it.
 
 ## 4. Identifier mangling
 
@@ -1453,7 +1455,7 @@ public abstract class OcxException extends RuntimeException {
 | `OcxBinaryNotFoundException` (`BinaryNotFound`) | the path or `PATH` searched | false |
 | `OcxSpawnException` (`Spawn`) | an `IOException` cause, the output-stayed-open reason, or in a stream call the caller stream's exception or the no-progress reason (C-130) | false |
 | `OcxFailedException` (`Ocx`) | `getDocument()`, `getExitCode()`, `getCategory()`, `@Nullable getDetail()`, `getCommand()`; `public static OcxFailedException of(ErrorDocument)` for callers' fakes | the document's `error.retryable` |
-| `OcxExitedException` (`Exited`) | `@Nullable Integer getStatus()` (null: a signal), `getStderr()` (a copy, at most 2,000 bytes cut on a character boundary), `getCommand()` | true when the status's `ExitCode.getCategory()` is `TEMP_FAIL`, from the generated table; Rust's retry rule `Exited { status: Some(75) }` |
+| `OcxExitedException` (`Exited`) | `@Nullable Integer getStatus()` (the JVM reports a signal as 128 plus its number; null only when the code does not fit an `int`), `getStderr()` (a copy, at most 2,000 bytes cut on a character boundary), `getCommand()` | true when the status's `ExitCode.getCategory()` is `TEMP_FAIL`, from the generated table; Rust's retry rule `Exited { status: Some(75) }` |
 | `OcxContractMismatchException` (`ContractMismatch`) | `getSubject()`, display text in the Rust spelling, such as ``command `exec` `` or ``report `VersionData` of command `version` `` (`TPL/runtime.rs:477,505-518`), never a branch key; `int getExpected()`; `int getFound()`, 0 when the binary reports none (C-131) | false |
 | `OcxUnsupportedException` (`Unsupported`) | `getFound()`, the `version` the binary printed or `unknown`; `getMinimum()`, which returns `Contract.MINIMUM_OCX` through a method, so nothing is inlined (C-109, C-131) | false |
 | `OcxInvalidArgumentException` (`InvalidArgument`) | arg, reason | false |
