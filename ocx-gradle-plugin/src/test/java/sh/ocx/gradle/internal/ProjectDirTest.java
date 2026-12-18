@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.gradle.api.Project;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Input;
@@ -88,16 +90,19 @@ class ProjectDirTest {
         Project project = ProjectBuilder.builder().withProjectDir(projectDir.toFile()).build();
         OcxExtension ocx = project.getExtensions().create("ocx", OcxExtension.class);
 
+        // Gradle resolves the project directory itself, so both sides go through the real path.
+        Path expected = projectDir.toRealPath();
+        assertEquals(expected, realProjectDir(ocx.launcherFor("jq").get()));
         assertEquals(
-                projectDir.toFile(),
-                ((OcxLauncherView) ocx.launcherFor("jq").get()).getProjectDir());
-        assertEquals(
-                projectDir.toFile(),
-                ((OcxLauncherView)
-                                ocx.launcherForPackage(
-                                                "ocx.sh/jqlang/jq:1.8.2@sha256:" + "0".repeat(64))
-                                        .get())
-                        .getProjectDir());
+                expected,
+                realProjectDir(
+                        ocx.launcherForPackage("ocx.sh/jqlang/jq:1.8.2@sha256:" + "0".repeat(64))
+                                .get()));
+    }
+
+    private static Path realProjectDir(OcxLauncher launcher) throws IOException {
+        File dir = ((OcxLauncherView) launcher).getProjectDir();
+        return Objects.requireNonNull(dir, "projectDir").toPath().toRealPath();
     }
 
     @Test

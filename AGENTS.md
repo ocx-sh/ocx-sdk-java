@@ -74,7 +74,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `plugin:functional`: basic tier of the plugin functional tests, one Gradle run per matrix row (`task plugin:functional -- --rows current`).
 - `plugin:functional-deep`: deep tier for the host OS, one Gradle run per row.
 - `plugin:check-publication`: publishes the plugin to a test repository and checks the JDK, the markers and the dependencies of the published metadata.
-- `docs:check`: the docs-quality scripts, the example binding `docs:examples`, `links_raw.py` and markdownlint with `config/markdownlint/docs.jsonc`, over `README.md`, `CHANGELOG.md` and the pages under `docs/`. `PAGES="docs/a.md docs/b.md"` narrows it to those pages.
+- `docs:check`: the docs-quality scripts, the example binding `docs:examples`, `links_raw.py` and markdownlint with `config/markdownlint/docs.jsonc`, over `README.md`, `RELEASING.md`, `CHANGELOG.md` and the pages under `docs/`. `PAGES="docs/a.md docs/b.md"` narrows it to those pages.
 - `docs:examples`: `doc_examples_jvm.py` in its four modes `--keys`, `--verbatim`, `--tests` and `--tags`. Narrowed with `PAGES`, it checks page to source only. Unnarrowed, it also fails on a source key no page cites.
 - `docs:sources`: `doc_errors.py check`, `doc_facts.py facts` over the reference pages, `doc_facts.py names` over `docs/`, `docs_record.py check` and the node tests of `site/`.
 - `docs:inventory`: fails unless the pages on disk, the sidebar slugs and the inventory table of the docs plan are one set.

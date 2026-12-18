@@ -9,7 +9,10 @@ prints it. A word in angle brackets stands for a value that changes.
 ## Error: no ocx binary was found {#not-found}
 
 This issue occurs when discovery finds no usable `ocx`. Discovery looks at
-`OCX_BINARY_PIN` and then at `PATH`. It never downloads a binary.
+four places in this order. They are the binary set with
+`ProvisionOptions.withBinary`, the path in `OCX_BINARY_PIN`, the first `ocx` on
+`PATH`, and an entry of the SDK cache that an earlier download wrote. It never
+downloads a binary.
 
 <!-- error: sdk:OcxBinaryNotFoundException -->
 

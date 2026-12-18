@@ -207,6 +207,38 @@ class SessionTest {
     }
 
     @Test
+    @SuppressWarnings("NullAway") // the call passes null on purpose
+    void withVarRefusesANullNameAndANullValue() {
+        Session session = Session.empty();
+        assertEquals(
+                "name",
+                assertThrows(NullPointerException.class, () -> session.withVar(null, "v"))
+                        .getMessage());
+        assertEquals(
+                "value",
+                assertThrows(
+                                NullPointerException.class,
+                                () -> session.withVar(PublicEnv.OCX_HOME, null))
+                        .getMessage());
+    }
+
+    @Test
+    @SuppressWarnings("NullAway") // the call passes null on purpose
+    void withSecretRefusesANullNameAndANullValue() {
+        Session session = Session.empty();
+        assertEquals(
+                "name",
+                assertThrows(NullPointerException.class, () -> session.withSecret(null, "v"))
+                        .getMessage());
+        assertEquals(
+                "value",
+                assertThrows(
+                                NullPointerException.class,
+                                () -> session.withSecret(PublicEnv.OCX_HOME, null))
+                        .getMessage());
+    }
+
+    @Test
     void secretNeverAppearsInToString() {
         assertTrue(PublicEnv.OCX_ANNOUNCE_GIT_TOKEN.isSecret(), "the secret name is secret");
         assertFalse(PublicEnv.OCX_HOME.isSecret(), "the ordinary name is not secret");

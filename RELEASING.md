@@ -224,6 +224,11 @@ pull request:
   states no version of the coordinates. Also the sentence that no external URL
   for the API exists.
 
+When a pinned text goes or changes, edit the matching row of `PIN_SITES` in
+`scripts/version_gate.py` in the same pull request. The rows are the
+`ocx-sdk-<version>.jar` row of `docs/start/library.mdx` and the "is the version
+of this build" row of `docs/start/plugin.mdx`.
+
 ## Controls over code that holds secrets {#controls}
 
 Code that runs in a publish job can read the secrets of its environment. Two
