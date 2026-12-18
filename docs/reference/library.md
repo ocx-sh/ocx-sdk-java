@@ -117,8 +117,9 @@ job.
 - A value the library was not generated for does not fail a decode. An unknown
   enum value or union variant is kept, and `unknownPointers()` reports it. An
   unknown property is ignored.
-- The library refuses to run when the contract version differs or the binary
-  is below the minimum that the generated code names.
+- The library refuses a binary whose `ocx version` answer carries no
+  contract, and a binary whose contract version differs from its own. It
+  compares no version number.
 
 ## API of single items {#api}
 

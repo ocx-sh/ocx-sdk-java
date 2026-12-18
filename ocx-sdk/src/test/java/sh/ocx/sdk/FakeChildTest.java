@@ -328,7 +328,10 @@ class FakeChildTest {
         }
     }
 
-    /** A client whose handshake has run, so a limit or a deadline derived from it applies to the command only. */
+    /**
+     * A client whose handshake has run before a limit is set. The handshake runs under the limits of the client that
+     * first needs it, so a test that caps the output below the 4 KiB version document warms the client first.
+     */
     private static Ocx warmed(Launcher launcher) {
         Ocx base = new Ocx(BINARY, launcher);
         base.handshake();
@@ -336,10 +339,30 @@ class FakeChildTest {
     }
 
     @Test
+    void theLimitsBindTheHandshakeOfAClientThatHasNotRunIt() {
+        // The 4 KiB version document does not fit a 1 KiB cap: a cold client fails on its
+        // handshake.
+        Keeping cold = new Keeping(TestLaunchers.fake("flood"));
+        OcxOutputTooLargeException tooLarge =
+                assertThrows(
+                        OcxOutputTooLargeException.class,
+                        new Ocx(BINARY, cold).withLimits(Limits.defaults().withMaxStdout(1024))
+                                ::env);
+        assertEquals("version", tooLarge.getCommand());
+        assertEquals("stdout", tooLarge.getStream());
+        assertEquals(1, cold.processes.size(), "only the handshake child ran");
+
+        // withLimits keeps the cached handshake of its origin, so a warmed client runs its command.
+        Ocx capped =
+                warmed(TestLaunchers.fakeWith("tool", "json", "200", "0"))
+                        .withLimits(Limits.defaults().withMaxStdout(1024));
+        assertEquals(
+                200, capped.callRaw("exec", List.of(), capped.argv("exec")).getStdout().length);
+    }
+
+    @Test
     void outputOverTheCapKillsTheTree() {
-        // The 4 KiB version document would pass a 1 KiB cap, so the handshake runs first; the
-        // derived client
-        // shares its cache.
+        // Warmed, so the 1 KiB cap applies to the command and not to the handshake.
         Keeping out = new Keeping(TestLaunchers.fake("flood"));
         Ocx over = warmed(out).withLimits(Limits.defaults().withMaxStdout(1024));
         OcxOutputTooLargeException stdout =
@@ -1092,8 +1115,7 @@ class FakeChildTest {
         Ocx base =
                 new Ocx(BINARY, TestLaunchers.fakeWith("chunks", marker.toString()))
                         .withStderrHandler((command, bytes) -> handled.add(command));
-        base.handshake(); // the 4 KiB version document would pass a 1 KiB cap; the derived
-        // client shares this cache
+        base.handshake(); // the handshake runs before the 1 KiB cap is set
         Ocx ocx = base.withLimits(Limits.defaults().withMaxStdout(1024));
         Collect stdout = new Collect();
         Collect stderr = new Collect();

@@ -77,8 +77,8 @@ So an additive change in `ocx` does not break a working caller.
 A schema or contract version is different. The two sides then disagree about the
 shape of the data, and a guess would produce wrong values without an error. The
 SDK refuses before it spawns the command when the contract version differs or
-the binary is below the generated minimum. It throws
-`OcxContractMismatchException` or `OcxUnsupportedException`.
+the `ocx version` answer carries no contract. It compares no version number. It
+throws `OcxContractMismatchException` or `OcxUnsupportedException`.
 
 The message names both versions. The fix is to update `ocx` or the SDK so that
 the two agree.

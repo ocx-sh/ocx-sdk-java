@@ -162,7 +162,8 @@ class ProvisionParityTest {
     /**
      * Reads the installer rows of the vendored knob file and holds each to what the SDK does with its name. A row the
      * table does not handle fails here, so a re-vendored file with a new installer knob stays red until the SDK
-     * decides on it. Only {@code lint:knobs} compares the file with the installer sources, and CI does not run it.
+     * decides on it. {@code ci:lint} runs {@code lint:knobs}. It always checks the vendored knob files against PROVENANCE, and it compares the
+     * file with the installer sources only where a www-setup checkout exists.
      */
     @Test
     void everyInstallerKnobIsHandledByTheTable() {
