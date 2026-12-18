@@ -31,11 +31,11 @@ rounds and stops at the first round with no functional finding.
 One line per track. A link is the evidence that the track is on `main` or merged.
 
 - T1: on `main`.
-- T2: merged in `ocx-sh/ocx` as [ocx-sh/ocx#867](https://github.com/ocx-sh/ocx/pull/867). A later fix of the process tree is merged as [ocx-sh/ocx#868](https://github.com/ocx-sh/ocx/pull/868); no generator package holds it yet.
-- T3: on `main` at [`e55d03b`](https://github.com/ocx-sh/ocx-sdk-java/commit/e55d03b), pinned to the generator package `0.7.0-canary_20261218042956`.
-- T4: on `main` at [`15dd6ec`](https://github.com/ocx-sh/ocx-sdk-java/commit/15dd6ec), after two review rounds. `verify-basic` is green in [run 50273211380](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50273211380). `verify-deep` is green on ubuntu and red on macOS and Windows in [run 50273350307](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50273350307); the repair runs on the branch `fix/deep-macos-windows`.
-- T5: in execution on the branch `hex/plan-t5-gradle-plugin`.
-- T6, T7: planned; they start when T5 is on `main`.
+- T2: merged in `ocx-sh/ocx` as [ocx-sh/ocx#867](https://github.com/ocx-sh/ocx/pull/867). Two later changes are merged and pinned: the process-tree snapshot fix [ocx-sh/ocx#868](https://github.com/ocx-sh/ocx/pull/868) and `Ocx.withWorkingDir` [ocx-sh/ocx#870](https://github.com/ocx-sh/ocx/pull/870). A third fix is open: on Windows the process tree can adopt processes the child did not start.
+- T3: on `main` at [`e55d03b`](https://github.com/ocx-sh/ocx-sdk-java/commit/e55d03b). The generator package is now `0.7.0-canary_20261218122635`, pinned in [`702e997`](https://github.com/ocx-sh/ocx-sdk-java/commit/702e997).
+- T4: on `main` at [`15dd6ec`](https://github.com/ocx-sh/ocx-sdk-java/commit/15dd6ec), after two review rounds. The deep-tier repairs for macOS and Windows are on `main` at [`1abbf33`](https://github.com/ocx-sh/ocx-sdk-java/commit/1abbf33): ubuntu and macOS are green in [run 50290391062](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50290391062), and Windows waits for the third generator fix.
+- T5: on `main` at [`ef9dc7a`](https://github.com/ocx-sh/ocx-sdk-java/commit/ef9dc7a). The fixes of its first review round follow as commits on `main`.
+- T6, T7: in execution on the branches `hex/plan-t6-docs-site` and `hex/plan-t7-release-pipeline`.
 - T8: merged are [ocx-sh/website#66](https://github.com/ocx-sh/website/pull/66), [ocx-sh/conventions#44](https://github.com/ocx-sh/conventions/pull/44), [ocx-sh/grimoire-lore#47](https://github.com/ocx-sh/grimoire-lore/pull/47) and the docs page [ocx-sh/ocx#869](https://github.com/ocx-sh/ocx/pull/869). The page gives the build-from-source command; it needs the published coordinate after the first release.
 - T9: not started.
 

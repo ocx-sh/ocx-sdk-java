@@ -2,12 +2,13 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   executing
 - Tier:    xhigh
 - Tier-grammar: 5
 - Updated: 2026-12-18
 - Next:    /hex-execute .agents/plans/plan_t6_docs_site.md
 - Program: .agents/plans/program_java_sdk_bootstrap.md · Track: T6
+- Feature-branch: hex/plan-t6-docs-site
 
 ---
 
