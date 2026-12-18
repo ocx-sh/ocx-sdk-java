@@ -39,12 +39,12 @@ final class TarGzMember {
         boolean created = false;
         boolean finished = false;
         try {
-            try (InputStream in =
-                    new CappedInput(
-                            new GZIPInputStream(
-                                    new BufferedInputStream(Files.newInputStream(archive))),
-                            STREAM_CAP,
-                            "the decompressed archive")) {
+            try (InputStream raw = Files.newInputStream(archive);
+                    InputStream in =
+                            new CappedInput(
+                                    new GZIPInputStream(new BufferedInputStream(raw)),
+                                    STREAM_CAP,
+                                    "the decompressed archive")) {
                 byte[] buffer = new byte[1 << 16];
                 byte[] block = new byte[BLOCK];
                 boolean matched = false;

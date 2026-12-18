@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -94,7 +95,14 @@ class ZipMemberTest {
     void parentAndRootNamesAreNeverMatched() throws IOException {
         assertRefused(
                 OcxProvisionException.Kind.ARCHIVE,
-                Archives.zip().file("../ocx.exe", DATA).file("/ocx.exe", DATA).build());
+                Archives.zip()
+                        .file("../ocx.exe", DATA)
+                        .file("/ocx.exe", DATA)
+                        .file("..\\ocx.exe", DATA)
+                        .file("ocx-x86_64-pc-windows-msvc\\ocx.exe", DATA)
+                        .file("C:\\ocx.exe", DATA)
+                        .file("C:ocx.exe", DATA)
+                        .build());
     }
 
     @Test
@@ -173,5 +181,53 @@ class ZipMemberTest {
             zip.closeEntry();
         }
         assertRefused(OcxProvisionException.Kind.TOO_LARGE, archive);
+    }
+
+    @Test
+    void exactlyTheEntryCapIsAccepted() throws IOException {
+        Archives.ZipBuilder many = Archives.zip();
+        for (int i = 0; i < 9_999; i++) {
+            many.file("f" + i, new byte[0]);
+        }
+        assertArrayEquals(DATA, Files.readAllBytes(run(many.file("ocx.exe", DATA).build())));
+    }
+
+    @Test
+    void oneEntryOverTheCapIsTooLarge() throws IOException {
+        Archives.ZipBuilder many = Archives.zip();
+        for (int i = 0; i < 10_000; i++) {
+            many.file("f" + i, new byte[0]);
+        }
+        assertRefused(OcxProvisionException.Kind.TOO_LARGE, many.file("ocx.exe", DATA).build());
+    }
+
+    @Test
+    void aMemberOfExactlyTheMemberCapIsAccepted() throws IOException {
+        Path archive = dir.resolve("big.zip");
+        Files.createDirectories(out().getParent());
+        Archives.writeZipOfZeros(archive, "ocx.exe", 512L << 20);
+        ZipMember.extract(archive, out(), NAMES);
+        assertEquals(512L << 20, Files.size(out()));
+    }
+
+    @Test
+    void theCapHoldsWhateverSizeTheEntryDeclares() throws IOException {
+        Path archive = dir.resolve("big.zip");
+        Files.createDirectories(out().getParent());
+        Archives.writeZipOfZeros(archive, "ocx.exe", 513L << 20);
+        byte[] honest = Files.readAllBytes(archive);
+        for (long declared : new long[] {0, 1024}) {
+            Files.write(archive, Archives.zipWithDeclaredSize(honest, declared));
+            assertRefused(OcxProvisionException.Kind.TOO_LARGE, archive);
+        }
+    }
+
+    @Test
+    void deflateDataCutInsideTheEntryIsArchive() throws IOException {
+        byte[] data = new byte[8192];
+        new Random(7).nextBytes(data);
+        byte[] zip = Archives.zip().file("ocx.exe", data).build();
+        assertRefused(
+                OcxProvisionException.Kind.ARCHIVE, Archives.zipWithHalfTheCompressedSize(zip));
     }
 }

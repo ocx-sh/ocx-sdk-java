@@ -1,5 +1,6 @@
 package sh.ocx.sdk.provision;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -61,8 +62,9 @@ final class ZipMember {
                 in.transferTo(file);
             }
             finished = true;
-        } catch (ZipException e) {
-            throw OcxProvisionException.archive(archive, "it is not a valid zip archive", e);
+        } catch (EOFException | ZipException e) {
+            throw OcxProvisionException.archive(
+                    archive, "it is truncated or not a valid zip archive", e);
         } catch (IOException e) {
             throw OcxProvisionException.io("the archive could not be extracted", archive, e);
         } finally {

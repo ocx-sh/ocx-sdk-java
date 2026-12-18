@@ -16,8 +16,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -27,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.sdk.provision.support.Archives;
 
 /** C-218, S-225: the tar.gz reader copies the one accepted regular member to one fixed path and nothing else. */
-@Timeout(60)
+@Timeout(120)
 class TarGzMemberTest {
     private static final byte[] DATA = "ocx member bytes".getBytes(StandardCharsets.UTF_8);
     private static final Set<String> NAMES = Set.of("ocx", "ocx-x86_64-unknown-linux-gnu/ocx");
@@ -105,7 +107,9 @@ class TarGzMemberTest {
     }
 
     @Test
-    @DisabledOnOs(OS.WINDOWS)
+    @DisabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "POSIX modes do not exist on Windows; verify-deep covers Windows")
     void extractedMemberIsExecutableOnUnix() throws IOException {
         Path file = run(Archives.tar().file("ocx", DATA).tgz());
         assertEquals(
@@ -113,7 +117,10 @@ class TarGzMemberTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS)
+    @EnabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason =
+                    "Windows only: it checks the file kind there; verify-deep covers Windows")
     void extractedMemberIsARegularFileOnWindows() throws IOException {
         assertTrue(Files.isRegularFile(run(Archives.tar().file("ocx", DATA).tgz())));
     }
@@ -164,7 +171,14 @@ class TarGzMemberTest {
     void parentAndRootNamesAreNeverMatched() throws IOException {
         assertRefused(
                 OcxProvisionException.Kind.ARCHIVE,
-                Archives.tar().file("../ocx", DATA).file("/ocx", DATA).tgz());
+                Archives.tar()
+                        .file("../ocx", DATA)
+                        .file("/ocx", DATA)
+                        .file("..\\ocx", DATA)
+                        .file("ocx-x86_64-unknown-linux-gnu\\ocx", DATA)
+                        .file("C:\\ocx", DATA)
+                        .file("C:ocx", DATA)
+                        .tgz());
     }
 
     @Test
@@ -177,6 +191,54 @@ class TarGzMemberTest {
     void truncatedMemberLeavesNoOutput() throws IOException {
         byte[] tar = Archives.tar().file("ocx", new byte[2000]).truncated(1200);
         assertRefused(OcxProvisionException.Kind.ARCHIVE, Archives.gzip(tar));
+    }
+
+    @Test
+    void gzipCutInsideTheDataIsRefused() throws IOException {
+        byte[] tgz = Archives.tar().file("ocx", pseudoRandom(20_000)).tgz();
+        assertRefused(OcxProvisionException.Kind.ARCHIVE, Arrays.copyOf(tgz, tgz.length / 2));
+    }
+
+    @Test
+    void gzipCutInsideItsHeaderIsRefused() throws IOException {
+        byte[] tgz = Archives.tar().file("ocx", DATA).tgz();
+        assertRefused(OcxProvisionException.Kind.ARCHIVE, Arrays.copyOf(tgz, 5));
+    }
+
+    @Test
+    void anEmptyFileIsRefused() throws IOException {
+        assertRefused(OcxProvisionException.Kind.ARCHIVE, new byte[0]);
+    }
+
+    @Test
+    void aRefusedArchiveIsNotLeftOpen() throws IOException {
+        Path archive = archive(Arrays.copyOf(Archives.tar().file("ocx", DATA).tgz(), 5));
+        Files.createDirectories(out().getParent());
+        assertThrows(OcxProvisionException.class, () -> TarGzMember.extract(archive, out(), NAMES));
+        Path fds = Path.of("/proc/self/fd");
+        if (Files.isDirectory(fds)) {
+            Path real = archive.toRealPath();
+            try (Stream<Path> open = Files.list(fds)) {
+                List<Path> links = open.map(TarGzMemberTest::linkOrNull).toList();
+                assertFalse(links.contains(real), "the archive handle is closed");
+            }
+        }
+        // Windows refuses to delete a file that is still open.
+        Files.delete(archive);
+    }
+
+    private static @Nullable Path linkOrNull(Path fd) {
+        try {
+            return Files.readSymbolicLink(fd);
+        } catch (IOException | UnsupportedOperationException e) {
+            return null;
+        }
+    }
+
+    private static byte[] pseudoRandom(int length) {
+        byte[] bytes = new byte[length];
+        new Random(7).nextBytes(bytes);
+        return bytes;
     }
 
     @Test
@@ -344,6 +406,75 @@ class TarGzMemberTest {
             many.file("f" + i, new byte[0]);
         }
         Files.write(archive, many.file("ocx", DATA).tgz());
+        assertTooLarge(archive);
+    }
+
+    @Test
+    void exactlyTheEntryCapIsAccepted() throws IOException {
+        Archives.TarBuilder many = Archives.tar();
+        for (int i = 0; i < 9_999; i++) {
+            many.file("f" + i, new byte[0]);
+        }
+        assertArrayEquals(DATA, Files.readAllBytes(run(many.file("ocx", DATA).tgz())));
+    }
+
+    @Test
+    void oneEntryOverTheCapIsTooLarge() throws IOException {
+        Archives.TarBuilder many = Archives.tar();
+        for (int i = 0; i < 10_000; i++) {
+            many.file("f" + i, new byte[0]);
+        }
+        assertRefused(OcxProvisionException.Kind.TOO_LARGE, many.file("ocx", DATA).tgz());
+    }
+
+    @Test
+    void aPaxBodyOfExactlyOneMiBIsAccepted() throws IOException {
+        String record = Archives.paxRecordForTest("comment", "a".repeat((1 << 20) - 17));
+        assertEquals(1 << 20, record.length(), "the record fills the cap exactly");
+        assertArrayEquals(
+                DATA,
+                Files.readAllBytes(run(Archives.tar().rawPax(record).file("ocx", DATA).tgz())));
+    }
+
+    @Test
+    void aGnuLongNameOfExactly64KiBIsAccepted() throws IOException {
+        // The body is the name and its NUL end; the name here is 65535 bytes.
+        byte[] tgz =
+                Archives.tar()
+                        .gnuLongName("a".repeat((64 << 10) - 1))
+                        .file("decoy", DATA)
+                        .file("ocx", DATA)
+                        .tgz();
+        assertArrayEquals(DATA, Files.readAllBytes(run(tgz)));
+    }
+
+    @Test
+    void aMemberOfExactlyTheMemberCapIsAccepted() throws IOException {
+        Path archive = dir.resolve("big.tar.gz");
+        Files.createDirectories(out().getParent());
+        Archives.writeTgzOfZeros(archive, "ocx", 512L << 20);
+        TarGzMember.extract(archive, out(), NAMES);
+        assertEquals(512L << 20, Files.size(out()));
+    }
+
+    @Test
+    void aStreamOfExactlyTheStreamCapIsAccepted() throws IOException {
+        // The reader consumes the headers, the skipped member, the ocx member and the first zero
+        // block.
+        long skipped = (576L << 20) - 4 * 512;
+        Path archive = dir.resolve("big.tar.gz");
+        Files.createDirectories(out().getParent());
+        Archives.writeTgzOfZerosThenFile(archive, "other", skipped, "ocx", DATA);
+        TarGzMember.extract(archive, out(), NAMES);
+        assertArrayEquals(DATA, Files.readAllBytes(out()));
+    }
+
+    @Test
+    void aStreamOneBlockOverTheStreamCapIsTooLarge() throws IOException {
+        long skipped = (576L << 20) - 4 * 512 + 512;
+        Path archive = dir.resolve("big.tar.gz");
+        Files.createDirectories(out().getParent());
+        Archives.writeTgzOfZerosThenFile(archive, "other", skipped, "ocx", DATA);
         assertTooLarge(archive);
     }
 
