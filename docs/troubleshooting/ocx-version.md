@@ -35,6 +35,10 @@ its path.
 The plugin wraps the same failure in an `OcxCommandException`. The message
 reads:
 
+<!-- error: plugin:ExecRunner "the ocx is too old" -->
+
+<!-- error: plugin:ExecRunner "ocx, or set sh.ocx.binary" -->
+
 ```text
 Could not run ocx tool '<tool>' for task '<task>': the ocx is too old.
 The ocx from <source> is <found>, older than <minimum>. Install a newer ocx,
@@ -65,6 +69,8 @@ Use the `ocx` release that the library supports, or update the library.
 
 <!-- error: sdk:INCOMPATIBLE -->
 
+<!-- error: sdk:Smoke "a batch file is never run" -->
+
 `Provision` throws an `OcxProvisionException` of the kind `INCOMPATIBLE` when
 a binary is refused after it ran. The reason names the contract, the version
 or the platform that does not fit. A batch file is never run, so its reason
@@ -91,6 +97,10 @@ Check the binary with `ocx version` and use a supported release.
 
 The plugin wraps a contract mismatch in an `OcxCommandException`. The message
 reads:
+
+<!-- error: plugin:ExecRunner "the ocx contract does not match" -->
+
+<!-- error: plugin:ExecRunner "this plugin needs v" -->
 
 ```text
 Could not run ocx tool '<tool>' for task '<task>': the ocx contract does not

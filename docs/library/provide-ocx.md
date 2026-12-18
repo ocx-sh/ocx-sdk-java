@@ -87,8 +87,9 @@ default branch in a `switch` over it, because a later release may add a value.
 ## Download a binary {#download}
 
 A download happens only when you call `Provision.ensure` and no binary is found,
-or when you call `Provision.download`. `Provision.discover` never opens a
-connection. The download:
+or when you call `Provision.download`. One exception: `ProvisionOptions.withForce(true)`
+or `OCX_INSTALL_FORCE` makes `ensure` skip the search and download.
+`Provision.discover` never opens a connection. The download:
 
 - uses https only. A URL or redirect that is not https fails with kind
   `NOT_HTTPS`.

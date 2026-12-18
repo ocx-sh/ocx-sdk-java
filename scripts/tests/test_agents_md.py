@@ -16,7 +16,7 @@ def named_tasks():
 
 
 # The first segment of every task namespace of taskfile.yml; a backticked `<namespace>:<name>` span names a task.
-NAMESPACES = "ci|lock|grim|gradle|scripts|test|docs|gates|sdkgen|lint|publish|plugin"
+NAMESPACES = "ci|lock|grim|gradle|scripts|test|docs|gates|sdkgen|lint|publish|plugin|release"
 
 # The tasks of the Gradle plugin (C-355).
 PLUGIN_TASKS = [
@@ -76,6 +76,20 @@ class AgentsMd(unittest.TestCase):
             self.assertNotIn(f"- `{gradle_task}`", TEXT)
         for package in ("sh.ocx.sdk.session", "sh.ocx.sdk.retry", "sh.ocx.sdk.provision"):
             self.assertIn(package, TEXT)
+
+    @unittest.skipUnless(shutil.which("task"), "task is not installed")
+    def test_every_release_task_is_a_bullet(self):
+        # C-524: each release: task is the lead span of a bullet.
+        release = {t for t in listed_tasks() if t.startswith("release:")}
+        self.assertGreater(len(release), 8)
+        self.assertEqual(sorted(release - named_tasks()), [])
+
+    def test_names_the_release_scripts_and_variables(self):
+        for script in ("central_upload.py", "release_build.py", "central_bundle.py", "version_gate.py", "repro_check.py"):
+            self.assertIn(f"`{script}`", TEXT)
+        for name in ("CENTRAL_PORTAL_USERNAME", "SIGNING_KEY", "GRADLE_PUBLISH_KEY", "OCX_RELEASE_DRY_RUN"):
+            self.assertIn(f"`{name}", TEXT)
+        self.assertIn("`release.yml`", TEXT)
 
     def test_codeowners_assigns_the_lock_files(self):
         text = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")

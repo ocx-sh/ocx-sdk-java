@@ -30,7 +30,7 @@
  */
 import { fork, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import Module, { createRequire } from 'node:module';
 import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -42,7 +42,8 @@ import { BASE, DIST, assertMatrix, pages } from '../lighthouse.budgets.mjs';
  *   expected: number, actual: number, values: number[], passed: boolean }} AssertionResult
  * @typedef {{ score?: number | undefined, fcp?: number | undefined, lcp?: number | undefined, tbt?: number | undefined,
  *   cls?: number | undefined, si?: number | undefined }} Metrics
- * @typedef {{ failures: string[], metrics?: Metrics }} Run one audit: its failed assertions (none = passed)
+ * @typedef {{ failures: string[], metrics?: Metrics, crash?: true }} Run one audit: its failed assertions (none = passed);
+ *   `crash` marks a run that left no report
  * @typedef {{ path: string, ms: number, runs: Run[], median?: number }} Result every audit of one URL,
  *   in order; `median` indexes the run that judges it once retries ran
  */
@@ -161,13 +162,66 @@ export function runMetrics(lhr) {
 }
 
 /**
- * The run that judges a URL: the median run once the retries ran (`median`), else the last run (the
- * only one, or the crash that ended the retries).
+ * The pages one run audits: every page, or those `--only` matches. An empty list is a failure, never a green run.
+ * @param {string[]} all
+ * @param {string | undefined} only
+ */
+export function requirePages(all, only, dist = DIST) {
+  const list = all.filter((path) => !only || new RegExp(only).test(path));
+  if (!list.length) throw new Error(`no page to audit under ${dist}${only ? ` (--only=${only})` : ''}`);
+  return list;
+}
+
+/**
+ * The reports of runs 1..count that a crash did not swallow; run k sits at index k - 1 of the judged runs.
+ * @param {string} dir
+ * @param {string} name
+ * @param {number} count
+ * @returns {{ lhr: object, index: number }[]}
+ */
+export function existingReports(dir, name, count) {
+  const have = [];
+  for (let k = 1; k <= count; k++) {
+    const file = join(dir, `${name}-${k}.report.json`);
+    if (existsSync(file)) have.push({ lhr: JSON.parse(readFileSync(file, 'utf8')), index: k - 1 });
+  }
+  return have;
+}
+
+/**
+ * The run that judges a URL: the first crashed run (a page with a crash among its runs is never green),
+ * else the median run once the retries ran (`median`), else the last run.
  * @param {Result} r
  * @returns {Run}
  */
 export function judgedRun(r) {
-  return r.runs[r.median ?? r.runs.length - 1] ?? { failures: ['no run'] };
+  return r.runs.find((x) => x.crash) ?? r.runs[r.median ?? r.runs.length - 1] ?? { failures: ['no run'] };
+}
+
+/**
+ * The runs `from`..`from + runs - 1` of one URL. A crash takes its slot (so run k stays at index k - 1)
+ * and the loop goes on. Run 1 passing ends it. Once retries ran (`from` > 1), `pick(last)` names the
+ * index of the median run among the runs that left a report.
+ * @param {{ once: (k: number) => Promise<Run>, runs: number, from: number, pick: (last: number) => number | undefined }} o
+ * @returns {Promise<{ runs: Run[], median?: number }>}
+ */
+export async function auditRuns({ once, runs, from, pick }) {
+  /** @type {Run[]} */
+  const done = [];
+  for (let i = 0; i < runs; i++) {
+    let run;
+    try {
+      run = await once(from + i);
+    } catch (err) {
+      done.push({ failures: [`lighthouse error: ${String(err)}`], crash: true });
+      continue;
+    }
+    done.push(run);
+    if (from + i === 1 && !run.failures.length) return { runs: done };
+  }
+  if (from === 1) return { runs: done };
+  const median = pick(from + runs - 1);
+  return median === undefined ? { runs: done } : { runs: done, median };
 }
 
 /** @param {Result} r */
@@ -287,7 +341,7 @@ async function main() {
     if (build.status !== 0) throw new Error('site build failed');
   }
   const only = args.find((a) => a.startsWith('--only='))?.slice(7);
-  const list = pages().filter((path) => !only || new RegExp(only).test(path));
+  const list = requirePages(pages(), only);
   if (args.includes('--list')) return console.log(list.join('\n'));
 
   const preset = 'mobile';
@@ -358,7 +412,7 @@ async function audit(todo, n, preset, chromePath, keep) {
   const runOn = (child, path, runs, from) =>
     new Promise((resolve) => {
       /** @type {(failure: string) => void} */
-      const fail = (failure) => resolve({ path, ms: 0, runs: [{ failures: [failure] }] });
+      const fail = (failure) => resolve({ path, ms: 0, runs: [{ failures: [failure], crash: true }] });
       if (!child.connected) return fail('lane is gone');
       const onExit = (/** @type {number | null} */ code) => {
         if (code === LAUNCH_EXIT) launchFailed = true;
@@ -495,35 +549,28 @@ async function lane() {
   process.on('message', (m) => {
     const { url, path, runs, from } = /** @type {{ url: string, path: string, runs: number, from: number }} */ (m);
     const t0 = Date.now();
-    /** @type {Run[]} */
-    const done = [];
-    /** @type {number | undefined} */
-    let median;
-    const audit = async () => {
-      for (let i = 0; i < runs; i++) {
-        const r = await once(url);
-        const failures = describe(judge(r.lhr));
-        done.push({ failures, metrics: runMetrics(/** @type {Parameters<typeof runMetrics>[0]} */ (r.lhr)) });
-        const name = join(REPORTS, `${slug(path)}-${from + i}.report`);
-        writeFileSync(`${name}.json`, JSON.stringify(r.lhr));
-        if (html) writeFileSync(`${name}.html`, String(r.report));
-        if (from + i === 1 && !failures.length) return;
-      }
-      if (from === 1) return;
-      // Retries: the median of every run so far; the first run sits in the report file the first lane wrote.
-      const lhrs = Array.from({ length: from + runs - 1 }, (_, k) =>
-        JSON.parse(readFileSync(join(REPORTS, `${slug(path)}-${k + 1}.report.json`), 'utf8')),
-      );
-      const [rep] = computeRepresentativeRuns([lhrs.map((l) => [l, l])]);
-      median = lhrs.indexOf(rep);
+    const once1 = async (/** @type {number} */ k) => {
+      const r = await once(url);
+      const failures = describe(judge(r.lhr));
+      const name = join(REPORTS, `${slug(path)}-${k}.report`);
+      writeFileSync(`${name}.json`, JSON.stringify(r.lhr));
+      if (html) writeFileSync(`${name}.html`, String(r.report));
+      return { failures, metrics: runMetrics(/** @type {Parameters<typeof runMetrics>[0]} */ (r.lhr)) };
     };
-    audit().then(
-      () => process.send?.({ path, ms: Date.now() - t0, runs: done, median }),
+    // Retries: the median of every run that left a report; run k sits at index k - 1 of the judged runs.
+    const pick = (/** @type {number} */ last) => {
+      const have = existingReports(REPORTS, slug(path), last);
+      if (!have.length) return undefined;
+      const [rep] = computeRepresentativeRuns([have.map((h) => [h.lhr, h.lhr])]);
+      return /** @type {number} */ (have.find((h) => h.lhr === rep)?.index);
+    };
+    auditRuns({ once: once1, runs, from, pick }).then(
+      (res) => process.send?.({ path, ms: Date.now() - t0, ...res }),
       (/** @type {unknown} */ err) =>
         process.send?.({
           path,
           ms: Date.now() - t0,
-          runs: [...done, { failures: [`lighthouse error: ${String(err)}`] }],
+          runs: [{ failures: [`lighthouse error: ${String(err)}`], crash: true }],
         }),
     );
   });

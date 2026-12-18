@@ -10,7 +10,8 @@ Gradle plugin runs the tools your build pins as cacheable tasks.
 ocx version
 ```
 
-You need a JDK 17 or later and ocx 0.7.0 or later, as `ocx version` shows.
+You need a JDK 17 or later and ocx 0.7.0, the version this SDK is tested with.
+Another ocx works while its contract version is the same: see [the contract entry](troubleshooting/ocx-version.md#contract).
 
 - [Print the version of ocx from a JVM program](start/library.mdx):
   the library quickstart.

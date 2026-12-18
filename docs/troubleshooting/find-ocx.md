@@ -45,6 +45,14 @@ binary, or call `Provision.download`.
 
 <!-- error: plugin:OcxCommandException -->
 
+<!-- error: plugin:OcxServiceState "No ocx found. Install ocx 0.7" -->
+
+<!-- error: plugin:ExecRunner "no ocx binary was found" -->
+
+<!-- error: plugin:CaptureValueSource "no ocx binary was found" -->
+
+<!-- error: plugin:EnvironmentValueSource "no ocx binary was found" -->
+
 The plugin throws an `OcxCommandException` when it finds no binary through
 `sh.ocx.binary`, `OCX_BINARY_PIN`, `PATH` or the plugin cache and downloading
 is off. `command` is null and `exitCode` is -1. The message reads:
@@ -54,6 +62,8 @@ Could not run ocx tool '<tool>' for task '<task>': no ocx binary was found.
 No ocx found. Install ocx 0.7, set sh.ocx.binary, or set sh.ocx.download=true.
 ```
 
+<!-- error: plugin:OcxServiceState "ocxProvision to download it" -->
+
 With `sh.ocx.download=true`, the second line reads:
 
 ```text
@@ -61,12 +71,17 @@ No ocx found. Run ./gradlew ocxProvision to download it, or install ocx and
 set sh.ocx.binary.
 ```
 
-With `--offline`, it reads:
+<!-- error: plugin:OcxServiceState "Gradle is offline and no ocx" -->
+
+With `--offline` and `sh.ocx.download=true`, it reads:
 
 ```text
 Gradle is offline and no ocx is installed. Run ./gradlew ocxProvision online
 once.
 ```
+
+One code path shows this text whenever Gradle is offline, whatever
+`sh.ocx.download` says.
 
 Install `ocx`, or set `sh.ocx.binary` to its absolute path. See
 [Gradle properties](../reference/plugin.md#properties).
@@ -78,6 +93,8 @@ is the one of `ProvisionOptions.withBinary`, of `Ocx.of` or of
 `OCX_BINARY_PIN`. Discovery does not look further when it is refused.
 
 <!-- error: sdk:PIN_REJECTED -->
+
+<!-- error: sdk:Discovery "OCX_BINARY_PIN must be an absolute path" -->
 
 `Provision.discover` throws an `OcxProvisionException` of the kind
 `PIN_REJECTED`. The reason can be that the value is not a path, that
@@ -93,6 +110,8 @@ Fix the value, or remove the setting so that discovery searches `PATH`.
 
 <!-- error: sdk:OcxInvalidArgumentException -->
 
+<!-- error: sdk:Ocx "the value is not a valid path" -->
+
 `OcxInvalidArgumentException` reports every argument the library refuses
 before it starts `ocx`. `getArg()` names the argument and `getReason()` says
 why. For a value of `OCX_BINARY_PIN` that is not a path, the message reads:
@@ -106,6 +125,8 @@ On Windows, `Ocx.of` also refuses a binary that is not a file named `*.exe`.
 Set the variable to the absolute path of a binary, or unset it.
 
 <!-- error: sdk:OcxSpawnException -->
+
+<!-- error: sdk:Ocx "the ocx binary is not a file" -->
 
 `Ocx.of(path)` throws `OcxSpawnException` when the path is no regular file.
 The same exception reports other reasons after the text `cannot run ocx:`, for

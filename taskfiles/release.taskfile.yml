@@ -1,0 +1,87 @@
+# The release tasks (C-507): `release:prepare` of the baseline calls bump-files and validate, and release.yml calls the
+# rest. Each body runs one script; the contract of every script is in its module docstring.
+# The names prepare, run, apply and gate belong to the baseline and are never defined here.
+version: '3'
+
+tasks:
+  bump-files:
+    desc: Write VERSION into gradle.properties for release:prepare (VERSION=x.y.z)
+    requires:
+      vars: [VERSION]
+    preconditions:
+      - sh: '[[ {{shellQuote .VERSION}} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+        msg: "release:bump-files: VERSION must be X.Y.Z"
+    cmds:
+      - "{{.PYTHON}} scripts/version_gate.py bump --version {{shellQuote .VERSION}}"
+  validate:
+    desc: Check the CHANGELOG heading and the API baselines for VERSION
+    requires:
+      vars: [VERSION]
+    preconditions:
+      - sh: '[[ {{shellQuote .VERSION}} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+        msg: "release:validate: VERSION must be X.Y.Z"
+    cmds:
+      - "{{.PYTHON}} scripts/version_gate.py validate --version {{shellQuote .VERSION}}"
+  check-tag:
+    desc: Check VERSION against gradle.properties and the tag (DRY_RUN=true makes an absent tag a notice; SHA=<sha> compares the tag commit)
+    requires:
+      vars: [VERSION]
+    preconditions:
+      - sh: '[[ {{shellQuote .VERSION}} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+        msg: "release:check-tag: VERSION must be X.Y.Z"
+      - sh: '{{if .SHA}}[[ {{shellQuote .SHA}} =~ ^[0-9a-f]{40}$ ]]{{else}}true{{end}}'
+        msg: "release:check-tag: SHA must be 40 lowercase hex digits"
+    vars:
+      DRY_FLAG: '{{if eq (default "" .DRY_RUN) "true"}} --dry-run{{end}}'
+      SHA_FLAG: '{{if .SHA}} --sha {{shellQuote .SHA}}{{end}}'
+    cmds:
+      - "{{.PYTHON}} scripts/version_gate.py tag --version {{shellQuote .VERSION}}{{.SHA_FLAG}}{{.DRY_FLAG}}"
+      - "{{.PYTHON}} scripts/version_gate.py validate --version {{shellQuote .VERSION}}{{.DRY_FLAG}}"
+  check-bundle:
+    desc: Publish unsigned to the staging repository and check the bundle; needs no key and no gpg
+    cmds:
+      - "{{.PYTHON}} scripts/release_build.py check"
+  dry-run:
+    desc: Sign with a throwaway key, check the bundle and compare a second build (Linux only)
+    cmds:
+      - cmd: 'echo "release:dry-run SKIPPED: the dry run needs gpg and runs on Linux only"'
+        silent: true
+        platforms: [darwin, windows]
+      - cmd: "{{.PYTHON}} scripts/release_build.py dry-run"
+        platforms: [linux]
+  verify:
+    desc: Gate for a release - the PR gate plus the signed dry run
+    cmds:
+      - task: :verify
+      - task: dry-run
+  bundle:
+    desc: Publish signed to the staging repository and pack the bundle; needs the three signingInMemoryKey variables
+    cmds:
+      - "{{.PYTHON}} scripts/release_build.py bundle"
+  publish-central:
+    desc: Upload the bundle to the Central Portal (VERSION, PUBLISHING_TYPE=USER_MANAGED|AUTOMATIC); release.yml only
+    requires:
+      vars: [VERSION]
+    vars:
+      PUBLISHING_TYPE: '{{default "USER_MANAGED" .PUBLISHING_TYPE}}'
+      POLL_TIMEOUT_SECONDS: 1800 # below the 45 minutes of the job publish-central in release.yml; a test compares both
+    preconditions:
+      - sh: '[[ {{shellQuote .VERSION}} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+        msg: "release:publish-central: VERSION must be X.Y.Z"
+      - sh: '[[ {{shellQuote .PUBLISHING_TYPE}} == USER_MANAGED || {{shellQuote .PUBLISHING_TYPE}} == AUTOMATIC ]]'
+        msg: "release:publish-central: PUBLISHING_TYPE must be USER_MANAGED or AUTOMATIC"
+      - sh: '[ -n "${CENTRAL_PORTAL_USERNAME:-}" ]'
+        msg: "release:publish-central: CENTRAL_PORTAL_USERNAME is not set"
+      - sh: '[ -n "${CENTRAL_PORTAL_PASSWORD:-}" ]'
+        msg: "release:publish-central: CENTRAL_PORTAL_PASSWORD is not set"
+    cmds:
+      - '{{.PYTHON}} scripts/central_upload.py upload --bundle {{printf "build/central-bundle/ocx-sdk-%s-central-bundle.zip" .VERSION | shellQuote}} --name {{printf "ocx-sdk-%s" .VERSION | shellQuote}} --publishing-type {{shellQuote .PUBLISHING_TYPE}} --timeout-seconds {{.POLL_TIMEOUT_SECONDS}}'
+  publish-plugin:
+    desc: Publish the plugin to the Gradle Plugin Portal; release.yml or the owner, after Central is live
+    preconditions:
+      - sh: '[ -n "${GRADLE_PUBLISH_KEY:-}" ]'
+        msg: "release:publish-plugin: GRADLE_PUBLISH_KEY is not set"
+      - sh: '[ -n "${GRADLE_PUBLISH_SECRET:-}" ]'
+        msg: "release:publish-plugin: GRADLE_PUBLISH_SECRET is not set"
+    cmds:
+      - "{{.PYTHON}} scripts/gradle_run.py --legs 25 :ocx-gradle-plugin:publishPlugins"

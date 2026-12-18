@@ -7,7 +7,9 @@ import Terminal from '@ocx-sh/theme/components/Terminal.astro'
 
 This page shows how to call ocx from Java, Kotlin or Groovy and print the version it reports.
 
-You need a JDK 17 or later and ocx 0.7.0 or later.
+You need a JDK 17 or later and `ocx` 0.7.0, the version this SDK is tested with.
+Another `ocx` works while its contract version is the same: see [the contract entry](../troubleshooting/ocx-version.md#contract).
+If a program below fails to find `ocx`, see [The ocx binary is not found](../troubleshooting/find-ocx.md).
 Check the ocx version first:
 
 ```console
@@ -15,7 +17,13 @@ ocx version
 ```
 
 The artifact `sh.ocx:ocx-sdk` is not on Maven Central until the first release.
-Until then, build it from this repository: see [the library reference](../reference/library.md).
+Until then, build it in a checkout of this repository:
+
+```console
+ocx exec -- task gradle:run -- :ocx-sdk:jar
+```
+
+The jar is `ocx-sdk/build/libs/ocx-sdk-0.1.0.jar`.
 
 ## Run it {#run}
 
@@ -55,7 +63,7 @@ def ocx = Ocx.discover()
 println "ocx ${ocx.about().version}"
 ```
 
-Put `ocx-sdk-0.1.0.jar` on the class path.
+Copy `ocx-sdk-0.1.0.jar` to the directory of your file and put it on the class path.
 Run the Java file with `java -cp ocx-sdk-0.1.0.jar StartLibrary.java`.
 Compile and run the Kotlin and Groovy files with your own tools and the same class path.
 Each program prints one line with the version of the binary:
@@ -65,6 +73,8 @@ ocx 0.7.0
 ```
 
 <Terminal src="/casts/library-quickstart.cast" title="Run the quickstart" />
+
+The recording ran a canary build of `ocx`, so its version line differs.
 
 ## Next steps
 

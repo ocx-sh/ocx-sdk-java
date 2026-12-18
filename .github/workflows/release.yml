@@ -1,0 +1,163 @@
+name: release
+
+# Releases the library sh.ocx:ocx-sdk to Maven Central and the plugin sh.ocx to the Gradle Plugin Portal.
+# Dispatch only, from main. The runbook is RELEASING.md.
+# The `version` input must equal `version=` in gradle.properties and the tag `v<version>` must point at the
+# dispatched commit; `verify` checks both before it runs the gate. A dry run (the default) runs `verify` only:
+# it uploads nothing and publishes nothing. A real run then starts the two publish jobs; each waits for the
+# reviewers of its environment, and `publish-plugin-portal` runs only when `publishing_type` is AUTOMATIC.
+# Residual gap: no step runs a publish job before the owner's first real run, so the upload steps and the
+# secrets are proved only by that run (nv-1).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, X.Y.Z, as in gradle.properties; the tag v<version> must point at this commit
+        required: true
+        type: string
+      dry_run:
+        description: Validate and rehearse the build, but upload and publish nothing
+        required: true
+        type: boolean
+        default: true
+      publishing_type:
+        description: Central Portal publishing type; AUTOMATIC also publishes the plugin
+        required: true
+        type: choice
+        options: [USER_MANAGED, AUTOMATIC]
+        default: USER_MANAGED
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Check the version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version input is not of the form X.Y.Z"; exit 1; }
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the tag check needs every tag
+      - name: Setup
+        uses: ocx-sh/conventions/.github/actions/setup@438174bc35bbbf030cf15eb8663a3e5e90559f8c # v0.3.8
+        with:
+          groups: default,lint,test,docs # `task release:verify` runs the lint, test and docs jobs of verify-basic in one job
+      - name: Check the version and the tag
+        env:
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          SHA: ${{ github.sha }}
+        run: task release:check-tag VERSION="$VERSION" SHA="$SHA" DRY_RUN="$DRY_RUN"
+      - name: Release gate
+        run: task release:verify
+      - name: Summary
+        env:
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "$DRY_RUN" = true ]; then
+            echo "release $VERSION - dry run: validated locally, nothing uploaded, not published" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "release $VERSION - verified; the publish jobs follow" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish-central:
+    name: Publish to Maven Central
+    needs: [verify]
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # the poll of `release:publish-central` ends after 1800 s (POLL_TIMEOUT_SECONDS), leaving 15 minutes for setup and the build
+    environment: maven-central
+    permissions:
+      contents: read
+    steps:
+      - name: Check the version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version input is not of the form X.Y.Z"; exit 1; }
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The setup action of ocx-sh/conventions has no input to turn the cache off. It only calls setup-ocx with
+      # `version` and `groups`, so a publish job calls setup-ocx itself with the same two and `cache: "false"`
+      # (GHA-CACHE-01). Keep `version` equal to the one in the setup action of the pinned conventions commit.
+      - name: Setup
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: 0.6.6
+          groups: default,test
+          cache: "false"
+      - name: Build and sign the bundle
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: task release:bundle
+      - name: Upload the bundle as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-bundle
+          path: build/central-bundle
+          if-no-files-found: error
+          retention-days: 7 # long enough to inspect a USER_MANAGED bundle before you drop or publish it
+      - name: Upload the bundle to the Central Portal
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISHING_TYPE: ${{ inputs.publishing_type }}
+          CENTRAL_PORTAL_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
+          CENTRAL_PORTAL_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
+        run: task release:publish-central VERSION="$VERSION" PUBLISHING_TYPE="$PUBLISHING_TYPE"
+
+  publish-plugin-portal:
+    name: Publish to the Gradle Plugin Portal
+    needs: [publish-central]
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run && inputs.publishing_type == 'AUTOMATIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: gradle-plugin-portal
+    permissions:
+      contents: read
+    steps:
+      - name: Check the version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version input is not of the form X.Y.Z"; exit 1; }
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The setup action of ocx-sh/conventions has no input to turn the cache off. It only calls setup-ocx with
+      # `version` and `groups`, so a publish job calls setup-ocx itself with the same two and `cache: "false"`
+      # (GHA-CACHE-01). Keep `version` equal to the one in the setup action of the pinned conventions commit.
+      - name: Setup
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: 0.6.6
+          groups: default,test
+          cache: "false"
+      - name: Publish the plugin
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        run: task release:publish-plugin

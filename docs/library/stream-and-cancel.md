@@ -110,12 +110,15 @@ stopped: cancelled before the call
 ## What each stop means {#rules}
 
 - `OcxOutputTooLargeException` names the stream (`getStream()`) and the limit
-  (`getLimit()`). `ocx` kills the process once the output passes the limit.
+  (`getLimit()`). The SDK kills the `ocx` process once the output passes the limit.
 - `withMaxStdout` and `withMaxStderr` cap a buffered call. A stream call has no
   output limit. It keeps the timeout and the cancel grace.
 - `withTimeout` ends a call that runs too long and throws
   `OcxTimedOutException`.
-- `CancelToken.cancel()` is safe to call twice and from any thread. A running
-  process gets an interrupt. It is killed when it outlasts `withCancelGrace`.
+- `CancelToken.cancel()` is safe to call twice and from any thread. A call ends
+  the `ocx` process and the processes it started. Where the platform has a
+  normal stop, the SDK asks them to stop first. It kills what is left when
+  `withCancelGrace` passes. On Windows there is no normal stop, so the SDK kills
+  them at once.
 - A cancelled call is never retried. See [Retry a call that is safe to
   repeat](retry.md).
