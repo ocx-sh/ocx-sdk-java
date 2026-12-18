@@ -35,7 +35,7 @@ import Module, { createRequire } from 'node:module';
 import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE, DIST, assertions, pages } from '../lighthouse.budgets.mjs';
+import { BASE, DIST, assertMatrix, pages } from '../lighthouse.budgets.mjs';
 
 /**
  * @typedef {{ auditId: string, auditProperty?: string, name: string, operator: string,
@@ -57,7 +57,7 @@ const GB = 1024 ** 3;
 const PROFILES = join(SITE, '.tmp/lhci-profiles');
 /** Report directory: under target/reports, which the CI docs job uploads. */
 export const REPORTS = join(SITE, '..', 'target', 'reports', 'lighthouse');
-export const ASSERT_MATRIX = [{ matchingUrlPattern: '.*', assertions: assertions() }];
+export const ASSERT_MATRIX = assertMatrix();
 
 /** Runs a failing URL gets in total; it is judged on the median of them. */
 export const RETRY_RUNS = 3;
