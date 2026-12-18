@@ -5,7 +5,7 @@ lock_version = 1
 declaration_hash_version = 1
 declaration_hash = "sha256:1dd60f9d303e8e3ff11ca13e5f01117acb61882d9af76da4eec67a586f154d86"
 generated_by = "grim 0.17.0"
-generated_at = "2026-12-18T15:21:06Z"
+generated_at = "2026-12-18T15:47:51Z"
 
 [[skill]]
 name = "ci-diagnose"
@@ -334,7 +334,7 @@ id = "./gradle-build-reference:0"
 [[rule]]
 name = "java-library"
 path = "./agentic/rules/java-library.md"
-hash = "sha256:f500502de758b3defab637c7de2bac4966e00c21862d8d1de76ea769ac3baca5"
+hash = "sha256:5890eeebf2218081021c608895cdf54d5b267f8bb81cb5914ab5ca854e884d5a"
 
 [[rule]]
 name = "java-quality"

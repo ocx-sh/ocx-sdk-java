@@ -18,7 +18,8 @@ tasks:
     desc: Download the Gradle zips of one OS and tier into build/gradle-dists, sha256 checked (OS=<host> TIER=basic)
     vars:
       # The default is the host (task's OS function, GOOS); an OS=<name> argument overrides it. The matrix says macos for darwin.
-      OS: '{{if .OS}}{{.OS}}{{else if eq OS "darwin"}}macos{{else}}{{OS}}{{end}}'
+      # Windows sets OS=Windows_NT in every shell: a value that is no matrix name counts as not given.
+      OS: '{{if has .OS (list "linux" "macos" "windows")}}{{.OS}}{{else if eq OS "darwin"}}macos{{else}}{{OS}}{{end}}'
       TIER: '{{.TIER | default "basic"}}'
     cmds:
       - "{{.PYTHON}} scripts/plugin_matrix.py fetch --os {{.OS}} --tier {{.TIER}}"

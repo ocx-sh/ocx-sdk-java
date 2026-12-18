@@ -345,7 +345,7 @@ import sh.ocx.gradle.OcxService;
 :::not-verified{#nv-1}
 - No plugin code exists yet; every example is a sketch until rollout step R2, and S-305 compiles the guide snippets verbatim.
 - Whether Gradle interrupts a task thread on build cancellation is undocumented; the R1 spike decides, S-322 pins it.
-- The mapped launcher provider keeps the configuration cache on 8.14.9 and 9.9.4 when an ambient `OCX_*` changes, because it reads no environment; S-312 proves it.
+- The mapped launcher provider keeps the configuration cache on 8.14.9 and 9.9.4 when an ambient `OCX_*` changes, because the launcher value holds no ambient variable (design 2.3 says which getter reads what); S-312 proves it.
 :::
 
 ## Non-Functional Requirements
@@ -551,3 +551,4 @@ bound Corretto.
 | 2026-12-18 | architect run | Initial draft, synthesised from the author, cache and delegate proposals |
 | 2026-12-18 | architect run | Design-review fixes: host key, sibling lock, `--clean` facts and `PATH` append, value equality and ambient-free value sources, cancellation limit, root-only lifecycle tasks, coverage contract; accepted |
 | 2026-12-18 | architect run | Aligned with ADR 0001's amendment: the stream overload and refusal getters close open question 1; the argv INFO line is `GlobalOptions` plus `Args` rendering, never `Ocx.toString()`; L-1 names ADR 0002's `Found.getSource()` |
+| 2026-12-18 | review fix | Amended the not-verified bullet on the launcher provider: the launcher value holds no ambient variable, and design 2.3 says which getter reads what |
