@@ -1,0 +1,28 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { frag, moduleUrl, typeUrl } from '../../../../../api/data.mjs';
+import { PAGE, describe, kindWord, moduleLabel, optionalData, packagePaths } from '../../../../../api/pages.mjs';
+import SummaryTable from '../../../../components/api/SummaryTable.astro';
+
+export function getStaticPaths() {
+  const data = optionalData();
+  return data ? packagePaths(data) : [];
+}
+const data = optionalData();
+const { module } = Astro.params;
+const { pkg } = Astro.props;
+---
+<StarlightPage frontmatter={{ ...PAGE, title: pkg.name, description: describe(pkg.doc, `The types of the package ${pkg.name}.`), tableOfContents: false }}>
+  <p class="api-kicker"><span class="k">Package</span> in <a href={moduleUrl(module, data)}>{moduleLabel(module)}</a></p>
+  {pkg.doc && <p class="api-summary" set:html={frag(pkg.doc.summary, data)} />}
+  {pkg.doc?.body && <div class="api-body" set:html={frag(pkg.doc.body, data)} />}
+  <SummaryTable columns={['Type', 'Kind', 'Summary']} label={`Types of ${pkg.name}`}>
+    {pkg.types.map((t) => (
+      <tr>
+        <td><code><a href={typeUrl(t.id, data)}>{t.name}</a></code></td>
+        <td data-label="Kind">{kindWord(t.kind)}</td>
+        <td data-label="Summary" set:html={t.doc ? frag(t.doc.summary, data) : ''} />
+      </tr>
+    ))}
+  </SummaryTable>
+</StarlightPage>

@@ -1,0 +1,32 @@
+---
+// The comment of a type or a member: summary, body, the deprecation notice and the labelled blocks beneath.
+import { frag } from '../../../api/data.mjs';
+import { docDetails, tokenParts } from '../../../api/pages.mjs';
+import Tokens from './Tokens.astro';
+const { doc, data, paramNames } = Astro.props;
+const details = docDetails(doc, { paramNames });
+---
+{doc?.summary && <p class="api-summary" set:html={frag(doc.summary, data)} />}
+{doc?.body && <div class="api-body" set:html={frag(doc.body, data)} />}
+{doc?.deprecated !== undefined && (
+  <aside class="starlight-aside starlight-aside--caution" aria-label="Deprecated">
+    <p class="starlight-aside__title" aria-hidden="true">Deprecated</p>
+    <div class="starlight-aside__content" set:html={frag(doc.deprecated, data)} />
+  </aside>
+)}
+{details.length > 0 && (
+  <dl class="api-notes">
+    {details.map((block) => (
+      <>
+        <dt>{block.label}</dt>
+        {block.items.map((item) => (
+          <dd>
+            {block.kind === 'named' && <code>{item.name}</code>}
+            {block.kind === 'typed' && <code><Tokens parts={tokenParts(item.type, data)} /></code>}
+            {item.html !== '' && <span class="api-note-text" set:html={frag(item.html, data)} />}
+          </dd>
+        ))}
+      </>
+    ))}
+  </dl>
+)}
