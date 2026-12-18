@@ -1,0 +1,48 @@
+"""Contract tests for scripts/version_records.py (C-008), over a temp tree built from fixtures."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import version_records
+
+FIXTURES = Path(__file__).parent / "fixtures" / "records"
+NAMES = ("gradle.properties", "ocx.toml", "README.md")
+
+
+class Records(unittest.TestCase):
+    def tree(self, **edits):
+        """Copy the fixtures; each edit is (old, new) applied to that file's text."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for name in NAMES:
+            text = (FIXTURES / name).read_text()
+            old, new = edits.get(name.replace(".", "_"), ("", ""))
+            (root / name).write_text(text.replace(old, new) if old else text)
+        return root
+
+    def test_all_agree(self):
+        self.assertEqual(version_records.check(self.tree()), ([], []))
+
+    def test_records_disagree_when_tested_ocx_differs(self):
+        problems, _ = version_records.check(self.tree(gradle_properties=("tested-ocx=0.7.0", "tested-ocx=0.7.1")))
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(any(p.startswith("ocx.toml ocx binding") for p in problems))
+        self.assertTrue(any(p.startswith("README.md") for p in problems))
+
+    def test_empty_sdkgen_is_loud_and_green(self):
+        root = self.tree()
+        props = (root / "gradle.properties").read_text().splitlines()
+        (root / "gradle.properties").write_text("\n".join(["ocx-sdk.sdkgen=", *props[1:]]) + "\n")
+        problems, notes = version_records.check(root)
+        self.assertEqual(problems, [])
+        self.assertIn("sdkgen not pinned yet", notes[0])
+
+    def test_missing_key_is_named(self):
+        root = self.tree(gradle_properties=("ocx-sdk.minimum-ocx=0.7.0\n", ""))
+        problems, _ = version_records.check(root)
+        self.assertEqual(problems, ["gradle.properties: missing key ocx-sdk.minimum-ocx"])
+
+
+if __name__ == "__main__":
+    unittest.main()

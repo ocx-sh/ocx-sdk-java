@@ -1,0 +1,3 @@
+[group.test.tools]
+ocx = "ocx.sh/ocx/cli:0.7.0-canary_20261217191837"
+ocx-previous = "ocx.sh/ocx/cli:0.6.8_20261115222333"
