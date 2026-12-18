@@ -1,0 +1,5 @@
+commit: b05ea61f1308dcdb3917485475306204a4a1137c
+source: crates/ocx_sdkgen/src/command_traits.rs (MUTATING)
+repo: https://github.com/ocx-sh/ocx
+extract: awk over the MUTATING block, one command path per line
+sha256: 68a5dc51319bdc00a5a4148acab4795c5b987e3ac9a2e9d636002b15a66d3bff  mutating.txt
