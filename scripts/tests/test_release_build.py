@@ -105,6 +105,8 @@ class CheckTest(CheckCase):
 KEY = "ORG_GRADLE_PROJECT_signingInMemoryKey"
 KEY_ID = "ORG_GRADLE_PROJECT_signingInMemoryKeyId"
 KEY_PASSWORD = "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword"
+# The signed call carries the key at configuration time, so it never uses the configuration cache.
+SIGNED_PUBLISH = ["publishToStaging", "--no-configuration-cache"]
 
 
 @unittest.skipUnless(cf.gpg_available(), "gpg is not installed")
@@ -136,7 +138,7 @@ class BundleTest(CheckCase):
         self.assertEqual(code, 0, out)
         for name in ("publish", "pack", "check"):
             self.assertIn(f"release dry run: {name} ok", out)
-        self.assertEqual([c["args"] for c in self.calls()], [["publishToStaging"]])
+        self.assertEqual([c["args"] for c in self.calls()], [SIGNED_PUBLISH])
         self.assertTrue((self.root / "build" / "central-bundle" / f"ocx-sdk-{VERSION}-central-bundle.zip").is_file())
         self.assertEqual(self.calls()[0]["env"][KEY], self.signing[KEY])
 
@@ -258,6 +260,7 @@ class DryRunTest(CheckCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.key_homes: list[Path] = []
+        self.passphrases: list[str] = []
         # The real repro_check.py would copy this worktree and build it; the stage is tested with a stand-in.
         self.fake_repro = self.tmp / "fake_repro.py"
         self.fake_repro.write_text("import json, os, sys\nopen(os.environ['FAKE_LOG'] + '.repro', 'w').write(json.dumps(sys.argv[1:]))\nsys.exit(int(os.environ.get('FAKE_REPRO_EXIT', '0')))\n")
@@ -265,8 +268,9 @@ class DryRunTest(CheckCase):
         repro.start()
         self.addCleanup(repro.stop)
 
-    def fake_key(self, home: Path) -> tuple[str, str] | None:
+    def fake_key(self, home: Path, passphrase: str) -> tuple[str, str] | None:
         self.key_homes.append(home)
+        self.passphrases.append(passphrase)
         print("release dry run: key ok", flush=True)
         return self.signer.secret_key(), "dry-run-test"
 
@@ -282,13 +286,14 @@ class DryRunTest(CheckCase):
                 "release dry run: keyring ok",
                 "release dry run: pack ok",
                 "release dry run: check ok",
+                "release dry run: configuration cache ok",
                 "release dry run: plugin portal ok",
                 "release dry run: reproducible ok",
                 PASSED,
             ],
         )
         self.assertEqual(out.strip().splitlines()[-1], PASSED)
-        self.assertEqual([c["args"] for c in self.calls()], [["publishToStaging"], [PORTAL]])
+        self.assertEqual([c["args"] for c in self.calls()], [SIGNED_PUBLISH, [PORTAL]])
 
     def test_every_child_carries_the_marker_and_the_portal_stage_no_signing_variable(self) -> None:
         self.assertEqual(self.run_main("dry-run")[0], 0)
@@ -298,10 +303,12 @@ class DryRunTest(CheckCase):
         self.assertTrue(publish["env"][KEY])
         self.assertFalse([k for k in portal["env"] if k.startswith("ORG_GRADLE_PROJECT_signing")])
 
-    def test_the_throwaway_key_has_an_empty_passphrase_and_never_reaches_the_output(self) -> None:
+    def test_the_throwaway_key_has_a_passphrase_and_never_reaches_the_output(self) -> None:
         code, out = self.run_main("dry-run")
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.calls()[0]["env"][KEY_PASSWORD], "")
+        self.assertEqual(self.calls()[0]["env"][KEY_PASSWORD], self.passphrases[0])
+        self.assertGreaterEqual(len(self.passphrases[0]), 16)
+        self.assertNotIn(self.passphrases[0], out)
         self.assertEqual(self.calls()[0]["env"][KEY_ID], "dry-run-test")
         self.assertNotIn("PRIVATE KEY BLOCK", out)
 
@@ -328,7 +335,7 @@ class DryRunTest(CheckCase):
         self.assertNotIn("PASSED", out)
 
     def test_a_failing_key_stage_runs_nothing(self) -> None:
-        with mock.patch.object(rb, "throwaway_key", side_effect=lambda home: print("release dry run FAILED at key") or None):
+        with mock.patch.object(rb, "throwaway_key", side_effect=lambda home, passphrase: print("release dry run FAILED at key") or None):
             code, out = self.run_main("dry-run")
         self.assertEqual(code, 1)
         self.assertIn("release dry run FAILED at key", out)
@@ -344,6 +351,39 @@ class DryRunTest(CheckCase):
         args = json.loads(Path(f"{self.log}.repro").read_text())
         self.assertEqual(args, ["--against", str(rb.staging_dir(self.root))])
 
+    def test_the_bundle_goes_beside_the_directory_the_upload_reads(self) -> None:
+        code, out = self.run_main("dry-run")
+        self.assertEqual(code, 0, out)
+        zip_name = f"ocx-sdk-{VERSION}-central-bundle.zip"
+        self.assertTrue((self.root / "build" / "central-bundle-dry-run" / zip_name).is_file())
+        self.assertEqual(list((self.root / "build" / "central-bundle").glob("*.zip")) if (self.root / "build" / "central-bundle").exists() else [], [])
+
+    def test_a_key_in_a_configuration_cache_fails_the_dry_run(self) -> None:
+        for leak in ("secret", "passphrase"):
+            with self.subTest(leak=leak):
+                cache = self.root / ".gradle" / "configuration-cache"
+                shutil.rmtree(cache, ignore_errors=True)
+                cache.mkdir(parents=True)
+                self.log.unlink(missing_ok=True)
+
+                def plant(*_args, **_kwargs):
+                    text = self.signer.secret_key() if leak == "secret" else self.passphrases[-1]
+                    (cache / "entry.bin").write_bytes(b"\x00" + text.encode() + b"\x00")
+                    return mock.DEFAULT
+
+                with mock.patch.object(rb, "bundle", wraps=rb.bundle, side_effect=plant):
+                    code, out = self.run_main("dry-run")
+                self.assertEqual(code, 1, out)
+                self.assertIn("release dry run FAILED at configuration cache", out)
+                self.assertNotIn("PASSED", out)
+                self.assertNotIn("plugin portal", out)
+
+    def test_a_cache_without_the_key_passes(self) -> None:
+        cache = self.root / ".gradle" / "configuration-cache"
+        cache.mkdir(parents=True)
+        (cache / "entry.bin").write_bytes(b"no key here")
+        self.assertEqual(self.run_main("dry-run")[0], 0)
+
     def test_a_failing_reproducible_stage_names_itself_and_never_passes(self) -> None:
         code, out = self.run_main("dry-run", env={**self.env, "FAKE_REPRO_EXIT": "1"})
         self.assertEqual(code, 1)
@@ -353,14 +393,14 @@ class DryRunTest(CheckCase):
 
 @unittest.skipUnless(cf.gpg_available(), "gpg is not installed")
 class ThrowawayKeyTest(unittest.TestCase):
-    def test_the_key_is_made_in_a_short_home_and_signs_without_a_passphrase(self) -> None:
+    def test_the_key_is_made_in_a_short_home_under_the_passphrase(self) -> None:
         home = Path(tempfile.mkdtemp(prefix="release-key-test-", dir="/tmp"))
         self.addCleanup(lambda: subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True, check=False))
         self.addCleanup(shutil.rmtree, home, ignore_errors=True)
         home.chmod(0o700)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            made = rb.throwaway_key(home)
+            made = rb.throwaway_key(home, "a-passphrase")
         self.assertIsNotNone(made)
         secret, key_id = made
         self.assertIn("BEGIN PGP PRIVATE KEY BLOCK", secret)
@@ -374,7 +414,7 @@ class ThrowawayKeyTest(unittest.TestCase):
     def test_a_missing_gpg_fails_the_key_stage(self) -> None:
         out = io.StringIO()
         with mock.patch.dict(os.environ, {"PATH": "/nonexistent"}), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            self.assertIsNone(rb.throwaway_key(Path(tempfile.gettempdir())))
+            self.assertIsNone(rb.throwaway_key(Path(tempfile.gettempdir()), "a-passphrase"))
         self.assertIn("needs gpg", out.getvalue())
         self.assertIn("release dry run FAILED at key", out.getvalue())
 

@@ -25,8 +25,11 @@ The commit command of the wave takes one `-m`, so the commit body that CW.1 to C
   `org.jetbrains:annotations:13.0`, and the parent POMs `org.apache:apache:21` and `org.apache.maven:maven-parent:33`.
   All sit on the buildscript classpath of `:ocx-gradle-plugin`; the default runtime build gains none
   (`verifyNoRuntimeDependencies` is green on all legs). Gradle wrote group-wide trust entries and a regex for
-  `org.apache`; they were replaced by trust entries for the exact coordinates above, and a second
-  `task gradle:lock` left no further diff.
+  `org.apache`; they were replaced. The trust entries this track added name exact group, name and version only:
+  key F3FF33E9 for `plugin-publish-plugin:2.2.1`, `gradle-kotlin-dsl-plugins:6.7.13` and `compatibility-plugin:1.1.0`;
+  key FA77DCFE for `org.apache:apache` 21 and 39 and `maven-parent:33`; key B02137D8 for `org.apache.maven:maven` and
+  `maven-model`, both 3.6.3. Each of the entries of B02137D8 was shown needed by removing it and seeing the build fail.
+  The other new entries are sha256 checksums of single artifacts.
 - C-501 red: deleting `url.set(projectUrl)` leaves the POM without the project `url` and `description` is followed
   directly by `licenses`. The three remaining `<url>` elements belong to license, developer and scm.
 - C-503 red: scoping `sign(...)` to a filtered set of publications left every deployed file without `.asc` (the set

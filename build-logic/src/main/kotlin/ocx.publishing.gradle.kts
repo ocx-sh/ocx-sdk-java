@@ -89,6 +89,9 @@ tasks.javadoc {
 
 // C-525: the compatibility gate runs before any sign, checksum or upload. The staging clean task of the root build
 // runs first, so the repository holds one run and nothing older.
+tasks.withType<Sign>().configureEach {
+    dependsOn(tasks.named("apiCompat"))
+}
 tasks.withType<PublishToMavenRepository>().configureEach {
     dependsOn(tasks.named("apiCompat"))
     mustRunAfter(rootProject.tasks.named("cleanCentralStaging"))

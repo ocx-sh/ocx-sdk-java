@@ -108,6 +108,11 @@ tasks.named("lint") {
     dependsOn(tasks.validatePlugins, verifyPortalMetadata)
 }
 
+// `publishPlugins` of the Plugin Portal plugin is no lint task, so it names the check itself.
+tasks.configureEach {
+    if (name == "publishPlugins") dependsOn(verifyPortalMetadata)
+}
+
 // The functional-test classes compile and their classpath resolves under `check`, so the dependency lock run
 // (`gradle:lock`, which runs `check`) sees both configurations. The tests themselves run through `plugin:functional`.
 tasks.named("check") {
