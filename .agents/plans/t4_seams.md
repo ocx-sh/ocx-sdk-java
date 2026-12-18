@@ -2,10 +2,8 @@
 
 Written by the contract wave of `plan_t4_hand_layer.md`. Every signature below exists in `ocx-sdk/src/main/java/sh/ocx/sdk/provision`
 and compiles under the full gate. A pipeline fills the bodies of its own types and keeps these signatures. A change to a
-signature is a change to this file in the same commit, and names every user. "Stub" means the body throws
-`UnsupportedOperationException("not implemented: <pipeline>")` through `Provision.notImplemented`, which the last
-pipeline (P10) deletes together with the one-line `String pipeline = "Pn";` that precedes each stub throw (the line keeps
-Error Prone's `DoNotCallSuggester` quiet without a suppression).
+signature is a change to this file in the same commit, and names every user. No stub remains: every body below is
+filled.
 
 The generated names the design assumed were read in T3's tree and all exist as the design writes them:
 `Handshake.getVersion()`, `Handshake.getContract()`, `ContractVersions.getErrors()` (`Long`), `getCommands()` and
@@ -29,7 +27,7 @@ The generated names the design assumed were read in T3's tree and all exist as t
 | `Row` | `record Row(String version, String target, String url, String sha256, String tag, String filename)` | P5, P8 |
 | `Provision` | `testedOcx()` returns `"0.7.0"`; `discover`, `download`, `ensure` are final and call `Discovery.discover`, `Installer.sweepIfTrusted` and `Installer.download` | P9 |
 
-## Stubs to fill
+## Filled by the pipelines
 
 ### P3 trust and cache (owner of `CallerIdentity`, `Trusted`, `WindowsTrust`, `Cache`, `SourceRecord`)
 
@@ -84,12 +82,12 @@ The generated names the design assumed were read in T3's tree and all exist as t
 | Signature | Meaning |
 |---|---|
 | `Installer(Resolved, Smoke, Installer.Moves, Installer.Waits)` | the constructor `Provision` calls with the real seams |
+| `Installer(Resolved, Smoke, Installer.Moves, Installer.Waits, CallerIdentity, Fetch.Waits, Fetch.Deadlines)` | the constructor of a test: the process identity, the waits of the transport retry and its deadlines are seams |
 | `Installer.Moves` | `static real()`, `atomicMove(Path source, Path target)`, `rename(Path from, Path to)`, `delete(Path)`, each `throws IOException` |
 | `Installer.Waits` | `static real()`, `sleep(Duration) throws InterruptedException` |
 | `sweepIfTrusted()` | design 6 step 5 before discovery in `ensure`; every error is ignored |
 | `download() : Found` | design 6 steps 1 to 17 |
 
-## Findings for P10
+## Spotbugs
 
-- Delete `Provision.notImplemented` and every `String pipeline = "Pn";` line when the last stub is filled.
 - `config/spotbugs/exclude.xml` holds one entry from the wave: `Rejection.getCause` (`EI_EXPOSE_REP`), with its reason.

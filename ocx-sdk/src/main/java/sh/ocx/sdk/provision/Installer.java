@@ -417,7 +417,10 @@ final class Installer {
             Cache cache, Path staging, Path entry, Row row, Targets targets, boolean force) {
         cache.createVersionDir(row.version());
         if (force && Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
-            if (targets.windows()) {
+            // the in-place replace writes into the entry, so it needs the trust check that makes
+            // the entry safe to enter
+            if (targets.windows()
+                    && Trusted.problem(entry, identity, Trusted.Level.OWNED) == null) {
                 replaceInPlace(staging, entry, targets);
                 return null;
             }

@@ -37,6 +37,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -65,6 +66,12 @@ class ProvisionNetTest {
     private final List<Duration> waited = new CopyOnWriteArrayList<>();
 
     @TempDir Path temp;
+
+    /** The cache root is resolved to its real path, so the paths the SDK returns compare equal to the test's. */
+    @BeforeEach
+    void realTemp() throws IOException {
+        temp = temp.toRealPath();
+    }
 
     /** What the acceptance of a downloaded binary found in the staging directory. */
     private record StagedView(
