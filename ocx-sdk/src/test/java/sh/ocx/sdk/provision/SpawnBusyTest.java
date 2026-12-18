@@ -24,13 +24,13 @@ import sh.ocx.sdk.provision.support.Binaries;
 
 /** C-212, S-262: the acceptance retries a binary that is busy and gives up on one that never starts. */
 @Tag("provision")
-@EnabledOnOs(
-        value = OS.LINUX,
-        disabledReason =
-                "a busy executable is refused only on Linux; verify-deep covers the other systems")
 @Timeout(value = 60, unit = TimeUnit.SECONDS)
 class SpawnBusyTest {
     @Test
+    @EnabledOnOs(
+            value = OS.LINUX,
+            disabledReason =
+                    "a busy executable is refused only on Linux; verify-deep covers the other systems")
     void acceptanceRetriesABusyBinary() throws Exception {
         Path binary = Binaries.accept();
         CountDownLatch held = new CountDownLatch(1);
@@ -68,6 +68,9 @@ class SpawnBusyTest {
     }
 
     @Test
+    @EnabledOnOs(
+            value = {OS.LINUX, OS.MAC},
+            disabledReason = "the retry of a refused start is Unix only; Windows has none")
     void garbageIsRefusedAfterFiveAttemptsAndFourWaits() {
         Path binary = Binaries.garbage();
         AtomicInteger waits = new AtomicInteger();

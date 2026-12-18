@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The reader of the one {@code ocx.exe} member of a {@code .zip} archive (design 7.3). */
 final class ZipMember {
-    private static final long MEMBER_CAP = 512L << 20;
+    static final long MEMBER_CAP = 512L << 20;
     private static final int MAX_ENTRIES = 10_000;
 
     private ZipMember() {}
@@ -30,6 +30,19 @@ final class ZipMember {
      * @throws OcxProvisionException kinds {@code ARCHIVE} and {@code TOO_LARGE}
      */
     static void extract(Path archive, Path out, Set<String> acceptedNames) {
+        extract(archive, out, acceptedNames, MEMBER_CAP);
+    }
+
+    /**
+     * Like {@link #extract(Path, Path, Set)} with the size cap given.
+     *
+     * @param archive the archive file
+     * @param out the file to create with {@code CREATE_NEW}; nothing is left behind on failure
+     * @param acceptedNames the member names that count
+     * @param memberCap the most bytes the accepted member may hold
+     * @throws OcxProvisionException kinds {@code ARCHIVE} and {@code TOO_LARGE}
+     */
+    static void extract(Path archive, Path out, Set<String> acceptedNames, long memberCap) {
         boolean created = false;
         boolean finished = false;
         try (ZipFile zip = new ZipFile(archive.toFile())) {
@@ -54,7 +67,7 @@ final class ZipMember {
             }
             try (InputStream in =
                             new CappedInput(
-                                    zip.getInputStream(match), MEMBER_CAP, "the ocx member");
+                                    zip.getInputStream(match), memberCap, "the ocx member");
                     OutputStream file =
                             Files.newOutputStream(
                                     out, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {

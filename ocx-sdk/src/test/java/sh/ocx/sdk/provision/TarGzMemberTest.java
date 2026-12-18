@@ -34,6 +34,9 @@ class TarGzMemberTest {
     private static final byte[] DATA = "ocx member bytes".getBytes(StandardCharsets.UTF_8);
     private static final Set<String> NAMES = Set.of("ocx", "ocx-x86_64-unknown-linux-gnu/ocx");
 
+    private static final long SMALL_MEMBER_CAP = 16 * 1024;
+    private static final long SMALL_STREAM_CAP = 64 * 1024;
+
     @TempDir Path dir;
 
     private Path archive(byte[] tgz) throws IOException {
@@ -394,12 +397,18 @@ class TarGzMemberTest {
     }
 
     @Test
+    void theSizeCapsAreTheDesignValues() {
+        assertEquals(512L << 20, TarGzMember.MEMBER_CAP);
+        assertEquals(576L << 20, TarGzMember.STREAM_CAP);
+    }
+
+    @Test
     void capsEndTheRead() throws IOException {
         Path archive = dir.resolve("big.tar.gz");
         Files.createDirectories(out().getParent());
-        Archives.writeTgzOfZeros(archive, "ocx", (512L << 20) + 1);
+        Archives.writeTgzOfZeros(archive, "ocx", SMALL_MEMBER_CAP + 1);
         assertTooLarge(archive);
-        Archives.writeTgzOfZeros(archive, "other", 577L << 20);
+        Archives.writeTgzOfZeros(archive, "other", SMALL_STREAM_CAP + 1);
         assertTooLarge(archive);
         Archives.TarBuilder many = Archives.tar();
         for (int i = 0; i < 10_001; i++) {
@@ -452,26 +461,26 @@ class TarGzMemberTest {
     void aMemberOfExactlyTheMemberCapIsAccepted() throws IOException {
         Path archive = dir.resolve("big.tar.gz");
         Files.createDirectories(out().getParent());
-        Archives.writeTgzOfZeros(archive, "ocx", 512L << 20);
-        TarGzMember.extract(archive, out(), NAMES);
-        assertEquals(512L << 20, Files.size(out()));
+        Archives.writeTgzOfZeros(archive, "ocx", SMALL_MEMBER_CAP);
+        TarGzMember.extract(archive, out(), NAMES, SMALL_STREAM_CAP, SMALL_MEMBER_CAP);
+        assertEquals(SMALL_MEMBER_CAP, Files.size(out()));
     }
 
     @Test
     void aStreamOfExactlyTheStreamCapIsAccepted() throws IOException {
         // The reader consumes the headers, the skipped member, the ocx member and the first zero
         // block.
-        long skipped = (576L << 20) - 4 * 512;
+        long skipped = SMALL_STREAM_CAP - 4 * 512;
         Path archive = dir.resolve("big.tar.gz");
         Files.createDirectories(out().getParent());
         Archives.writeTgzOfZerosThenFile(archive, "other", skipped, "ocx", DATA);
-        TarGzMember.extract(archive, out(), NAMES);
+        TarGzMember.extract(archive, out(), NAMES, SMALL_STREAM_CAP, SMALL_MEMBER_CAP);
         assertArrayEquals(DATA, Files.readAllBytes(out()));
     }
 
     @Test
     void aStreamOneBlockOverTheStreamCapIsTooLarge() throws IOException {
-        long skipped = (576L << 20) - 4 * 512 + 512;
+        long skipped = SMALL_STREAM_CAP - 4 * 512 + 512;
         Path archive = dir.resolve("big.tar.gz");
         Files.createDirectories(out().getParent());
         Archives.writeTgzOfZerosThenFile(archive, "other", skipped, "ocx", DATA);
@@ -482,7 +491,9 @@ class TarGzMemberTest {
         OcxProvisionException e =
                 assertThrows(
                         OcxProvisionException.class,
-                        () -> TarGzMember.extract(archive, out(), NAMES));
+                        () ->
+                                TarGzMember.extract(
+                                        archive, out(), NAMES, SMALL_STREAM_CAP, SMALL_MEMBER_CAP));
         assertEquals(OcxProvisionException.Kind.TOO_LARGE, e.getKind());
         assertFalse(Files.exists(out()), "no partial output is left");
     }

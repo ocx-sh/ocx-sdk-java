@@ -171,7 +171,11 @@ final class Trusted {
             try {
                 view.setAcl(List.of(only));
             } catch (IOException | RuntimeException failed) {
-                Files.deleteIfExists(directory);
+                try {
+                    Files.deleteIfExists(directory);
+                } catch (IOException | RuntimeException notRemoved) {
+                    failed.addSuppressed(notRemoved);
+                }
                 throw failed;
             }
         } else {
