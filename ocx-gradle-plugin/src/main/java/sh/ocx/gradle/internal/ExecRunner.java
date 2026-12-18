@@ -1,5 +1,6 @@
 package sh.ocx.gradle.internal;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
@@ -86,7 +87,8 @@ public final class ExecRunner {
 
     /**
      * Runs the tool with both streams buffered, through {@code exec} or {@code package exec}. {@code capture} uses it.
-     * The call knows neither Gradle's offline flag nor the daemon {@code PATH}; use the overload with a
+     * The tool runs in the project directory of the launcher, never in the directory of the Gradle daemon. The call
+     * knows neither Gradle's offline flag nor the daemon {@code PATH}; use the overload with a
      * {@link Context} when a build needs either.
      *
      * @param client the client of the binary
@@ -111,6 +113,10 @@ public final class ExecRunner {
             Ocx client, OcxLauncherView launcher, ExecInputs inputs, Context context) {
         Call call = call(launcher, inputs, context.offline(), WINDOWS, context.daemonPath());
         Ocx child = childClient(client, launcher, inputs.getEnvironment());
+        File projectDir = launcher.getProjectDir();
+        if (projectDir != null) {
+            child = child.withWorkingDir(projectDir.toPath());
+        }
         try {
             Raw done = call.run(child);
             return new BufferedRun(

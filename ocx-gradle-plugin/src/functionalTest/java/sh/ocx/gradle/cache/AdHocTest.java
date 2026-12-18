@@ -2,7 +2,6 @@ package sh.ocx.gradle.cache;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,15 +29,23 @@ class AdHocTest {
     @ParameterizedTest
     @ValueSource(strings = {"kts-basic", "groovy-basic"})
     void unpinnedIdentifierIsRefused(String fixture, @TempDir Path tmp) throws Exception {
-        assumeFalse(
-                System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win"),
-                "the recording ocx is a sh script; a Windows run is covered by the deep tier");
-        Path emptyPath = Files.createDirectory(tmp.resolve("no-ocx-on-path"));
+        // The recording ocx is a sh script, so a Windows run uses the real binary and cannot assert
+        // that no process
+        // started. The refusal and its message are asserted on every OS.
+        boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
+        String real = FunctionalSupport.environment("OCX_SDK_TEST_BINARY");
         RecordingOcx recorder =
-                RecordingOcx.create(
-                        Files.createDirectory(tmp.resolve("recorder")),
-                        Path.of(FunctionalSupport.environment("OCX_SDK_TEST_BINARY")));
-        Map<String, String> env = Map.of("PATH", emptyPath.toString());
+                windows
+                        ? null
+                        : RecordingOcx.create(
+                                Files.createDirectory(tmp.resolve("recorder")), Path.of(real));
+        String binary = recorder == null ? real : recorder.binary().toString();
+        Map<String, String> env =
+                windows
+                        ? Map.of()
+                        : Map.of(
+                                "PATH",
+                                Files.createDirectory(tmp.resolve("no-ocx-on-path")).toString());
         String script = fixture.startsWith("kts") ? "build.gradle.kts" : "build.gradle";
         String quote = fixture.startsWith("kts") ? "\"" : "'";
 
@@ -55,13 +62,15 @@ class AdHocTest {
                             + ")\n");
             BuildResult result =
                     FunctionalSupport.buildAndFail(
-                            project.dir(), env, "help", "-Psh.ocx.binary=" + recorder.binary());
+                            project.dir(), env, "help", "-Psh.ocx.binary=" + binary);
 
             String output = result.getOutput();
             assertTrue(output.contains(identifier), identifier + ": " + output);
             assertTrue(output.contains(REMEDY), identifier + ": " + output);
         }
-        assertEquals(List.of(), recorder.calls().stream().filter(c -> !c.isBlank()).toList());
+        if (recorder != null) {
+            assertEquals(List.of(), recorder.calls().stream().filter(c -> !c.isBlank()).toList());
+        }
     }
 
     @ParameterizedTest
