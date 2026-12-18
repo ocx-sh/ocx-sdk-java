@@ -172,7 +172,7 @@ class ArgvTest {
         assertArgv(
                 tokens(
                         String.join(" ", global),
-                        "exec --group=codegen --clean --env=FIXTURE_SECRET --env=HOME --env=PATH:list="
+                        "exec --group=codegen --clean --env=FIXTURE_SECRET --env=HOME --env=PATH:list::="
                                 + DAEMON_PATH
                                 + " --lazy-mode=never --pinned --no-consent jq -- sh -c true"),
                 calls.get(2));
