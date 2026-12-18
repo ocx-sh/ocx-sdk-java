@@ -1,7 +1,20 @@
 package sh.ocx.sdk.provision;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -9,7 +22,30 @@ import org.jspecify.annotations.Nullable;
  * entry serves both SDKs.
  */
 final class Cache {
-    private Cache() {}
+    private static final Duration LEFTOVER_AGE = Duration.ofHours(1);
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final Path versions;
+
+    /**
+     * Builds the cache over its version directory, with no check and no file system access.
+     *
+     * @param versions {@code <root>/ocx-sdk/v1}
+     */
+    Cache(Path versions) {
+        this.versions = versions;
+    }
+
+    /**
+     * Returns 16 random lower-case hex characters, the suffix of a staging or trash directory name.
+     *
+     * @return the token
+     */
+    static String token() {
+        byte[] bytes = new byte[8];
+        RANDOM.nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
 
     /**
      * Opens the cache for discovery: checks only, creates nothing.
@@ -54,8 +90,16 @@ final class Cache {
      * @return true for a plain version
      */
     static boolean plainVersion(String version) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        if (version.isEmpty() || !alphanumeric(version.charAt(0))) {
+            return false;
+        }
+        for (int i = 1; i < version.length(); i++) {
+            char c = version.charAt(i);
+            if (!alphanumeric(c) && c != '.' && c != '+' && c != '-') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -77,8 +121,15 @@ final class Cache {
      * @throws OcxProvisionException kind {@code CACHE} when the version is not plain
      */
     Path entry(String version, String target) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        if (!plainVersion(version)) {
+            throw OcxProvisionException.cache(
+                    "the version `"
+                            + version
+                            + "` is not a version name: use only 0-9, A-Z, a-z, `.`, `+` and `-`",
+                    versions,
+                    null);
+        }
+        return versions.resolve(version).resolve(target);
     }
 
     /**
@@ -117,17 +168,129 @@ final class Cache {
 
     /** Removes {@code .tmp-*} and {@code .trash-*} children older than one hour; every error is ignored. */
     void sweep() {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Instant cutoff = Instant.now().minus(LEFTOVER_AGE);
+        for (Path child : children(versions)) {
+            String name = nameOf(child);
+            if (name.startsWith(".tmp-") || name.startsWith(".trash-")) {
+                if (olderThan(child, cutoff)) {
+                    deleteTree(child);
+                }
+            } else if (!name.startsWith(".")
+                    && Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
+                sweepTrashFiles(child, cutoff);
+            }
+        }
     }
 
     /**
-     * Moves an entry to {@code <version dir>/.trash-<token>} and deletes it best-effort, never following a link.
+     * Moves an entry to {@code .trash-<token>} beside its version directory and deletes it best-effort, never following
+     * a link. An entry that is already gone is not an error.
      *
-     * @param entry the entry directory
+     * @param entry the entry directory {@code <v1>/<version>/<target>}
+     * @throws OcxProvisionException kind {@code CACHE} when the path is no entry of this cache, or the entry exists and
+     *     cannot be renamed
      */
     void moveAside(Path entry) {
-        String pipeline = "P3";
-        throw Provision.notImplemented(pipeline);
+        Path versionDir = entry.toAbsolutePath().normalize().getParent();
+        Path owner = versionDir == null ? null : versionDir.getParent();
+        if (owner == null || !owner.equals(versions.toAbsolutePath().normalize())) {
+            throw OcxProvisionException.cache(
+                    "the path is not an entry of this cache", entry, null);
+        }
+        Path trash = versions.resolve(".trash-" + token());
+        try {
+            Files.move(entry, trash, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            if (Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
+                throw OcxProvisionException.cache(
+                        "cannot move the unusable entry aside: " + e, entry, e);
+            }
+            return;
+        }
+        deleteTree(trash);
+    }
+
+    private static String nameOf(Path path) {
+        Path name = path.getFileName();
+        return name == null ? "" : name.toString();
+    }
+
+    private static boolean alphanumeric(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    }
+
+    private static List<Path> children(Path directory) {
+        try (Stream<Path> stream = Files.list(directory)) {
+            return stream.toList();
+        } catch (IOException | UncheckedIOException e) {
+            return List.of();
+        }
+    }
+
+    private static boolean olderThan(Path path, Instant cutoff) {
+        try {
+            return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
+                    .lastModifiedTime()
+                    .toInstant()
+                    .isBefore(cutoff);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Deletes the trash files a replacement in place left inside the entries of one version directory. */
+    private static void sweepTrashFiles(Path versionDir, Instant cutoff) {
+        for (Path entry : children(versionDir)) {
+            if (!Files.isDirectory(entry, LinkOption.NOFOLLOW_LINKS)) {
+                continue;
+            }
+            for (Path file : children(entry)) {
+                if (nameOf(file).startsWith(".trash-")
+                        && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+                        && olderThan(file, cutoff)) {
+                    try {
+                        Files.deleteIfExists(file);
+                    } catch (IOException e) {
+                        // a binary still in use stays for a later sweep
+                    }
+                }
+            }
+        }
+    }
+
+    /** Deletes a file or a tree; a link is removed and never entered, and every failure is ignored. */
+    private static void deleteTree(Path root) {
+        try {
+            Files.walkFileTree(
+                    root,
+                    new SimpleFileVisitor<>() {
+                        @Override
+                        public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                            return deleteQuietly(file);
+                        }
+
+                        @Override
+                        public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                            return FileVisitResult.CONTINUE;
+                        }
+
+                        @Override
+                        public FileVisitResult postVisitDirectory(
+                                Path dir, @Nullable IOException exc) {
+                            return deleteQuietly(dir);
+                        }
+                    });
+        } catch (IOException e) {
+            // best effort: the rename already freed the name
+        }
+    }
+
+    private static FileVisitResult deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            // best effort
+        }
+        return FileVisitResult.CONTINUE;
     }
 }
