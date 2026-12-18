@@ -1,7 +1,7 @@
 # Design: The API reference inside the docs site
 
 - **Date:** 2026-12-18
-- **Status:** Proposed
+- **Status:** Accepted and built (plan [plan_api_reference.md](../plans/plan_api_reference.md))
 - **Related:** [plan_api_reference.md](../plans/plan_api_reference.md) (the build plan),
   [design_gradle_plugin.md](design_gradle_plugin.md) (the plugin whose API this renders),
   [adr_0001_generated_java_layer.md](adr_0001_generated_java_layer.md) (the generated tree, rule SDK-GEN-01)
@@ -183,8 +183,9 @@ Rules for links in tokens:
 A Fragment is an HTML string under the rule of section 8. A link to a documented element is
 `<a data-ref="<id>[#<memberId>]">label</a>`. The site turns `data-ref` into `href`.
 
-The doclet fails the run on `{@inheritDoc}`, `{@snippet}`, `{@value}`, a sealed type and an annotation type. The tree
-has none today. Failing loud keeps a silent gap out of the pages.
+The doclet fails the run on `{@inheritDoc}`, `{@snippet}`, `{@value}` and an annotation type. The tree has none today.
+Failing loud keeps a silent gap out of the pages. A sealed type is not refused: the generated `JsonValue` is one. It is
+written with the modifier `sealed` and its permitted subtypes in `subtypes`.
 
 ### 3.7 Example
 
@@ -291,7 +292,9 @@ that changes `java.lang.Enum` or `java.lang.Throwable` regenerates the `inherite
 - An attribute is written with double quotes. An `a` whose `href` was refused stays an `a` without attributes; the
   site unwraps it when it renders (`frag`).
 - A dropped element leaves its surrounding whitespace behind, so two spaces can meet where a `script` or an `img` stood.
-- A `{@link}` to a documented element is `<code><a data-ref="id">label</a></code>`, `{@linkplain}` has no `code`. A
+- A `{@link}` to a documented element is `<code><a data-ref="id">label</a></code>`, `{@linkplain}` has no `code`. A link
+  with no label of its own reads as the standard doclet writes it: a type by its name, a member of the comment's own
+  type as `member(Params)` and a member of another type as `Type.member(Params)`, the parameters as written. A
   `{@link}` to an element with no page is `<code>label</code>`, and a JDK or Gradle element is an `a` with an `href`.
 
 **Not carried.** The prototype fields `value` (a constant's value) and the `deprecated` pseudo modifier are dropped. A
@@ -374,19 +377,28 @@ A type page holds, in order:
 2. The declaration as a signature box: modifiers, name, type parameters, `extends`, `implements`.
 3. The summary and the body.
 4. Subtypes, nested types and record components.
-5. The groups Constants, Fields, Constructors and Methods, each an `h2`. A member is an `h3` with its `id`, a
-   signature box, its doc and a list of parameters, return and throws.
-6. A group with more than 20 constants or fields renders as a table of name and summary, one row per member, with
+5. A member overview when the sections hold more than ten members: the member labels as links to their anchors, one
+   line per group. A group rendered as a table is its own overview and is left out.
+6. The groups Constants, Fields, Constructors and Methods, each an `h2`. A member is an `h3` with its `id` and the label
+   `name(ParamType, ...)`, so two overloads read differently in the page and in a search result. Below it come a
+   signature box (not for a constant, which is its name), its doc and a list of parameters, return and throws.
+7. A group with more than 20 constants or fields renders as a table of name and summary, one row per member, with
    the row carrying the `id`. `ErrorDetail` (586 fields) is the case today.
-7. Inherited methods, as one line of names per declaring type.
+8. Inherited methods, as one line of names per declaring type.
 
 The table of contents lists only the `h2` groups, through the `headings` prop of `StarlightPage`.
 
 The package page lists its types in a table of name, kind and summary. The module index lists its packages. The
 landing page lists the two modules.
 
-Sidebar: one group "API" with the two module indexes and the seven package pages, nine links. Types are never in the
-sidebar, because Starlight prints the sidebar into every page and the guides keep their budgets. The group is built
+The breadcrumb of an API page leads through the landing page, the module and the package, as a guide's leads through its
+section. The theme builds a trail from the sidebar group that holds the page, which a type page has none, so a route
+middleware (`site/src/api-route.mjs`) sets it from the path. The same middleware marks the module entry of the sidebar as
+current on a package or type page.
+
+Sidebar: one group "API" with the two module indexes, two links. A first form with the two module indexes and the seven
+package pages, nine links, pushed six guide pages over the HTML or DOM budget, because Starlight prints the sidebar into
+every page. Types and packages are never in the sidebar, and the landing page is reached from the trail. The group is built
 from the data by `apiSidebar()` and written as `items: apiSidebar()`. `docs_inventory.py` reads only literal
 `items: [...]` arrays, so the inventory stays 27 pages. A literal link object inside such an array would be read,
 label and link both; a test pins this.
@@ -395,8 +407,9 @@ Readers reach a type from the package page, the kicker line, a link in a guide o
 
 ## 5 Links from guides
 
-A guide writes `` [`RetryPolicy`](api:sh.ocx.sdk.retry.RetryPolicy) `` or
-`` [`withMaxDelay`](api:sh.ocx.sdk.retry.RetryPolicy#withMaxDelay-Duration) ``.
+A guide writes `` [`RetryPolicy`](api:sh.ocx.sdk.retry.RetryPolicy) ``,
+`` [`withMaxDelay`](api:sh.ocx.sdk.retry.RetryPolicy#withMaxDelay-Duration) ``, a package as `api:sh.ocx.sdk.retry` or a
+module as `api:library`.
 
 - `gen-content.mjs` rewrites it to the relative site URL in the page and to the twin URL in the Markdown twin.
 - An unknown type id or member id fails `gen-content.mjs`, and so `docs:build`.
@@ -509,7 +522,7 @@ The prototype's hostile fixture holds a script element, `onclick`, `onmouseover`
 | Search results rank signature text like prose. | Member sub-results deep-link. | `data-pagefind-weight` lower on API bodies, or `data-pagefind-ignore` on the inherited and constants blocks. |
 | A guide's `api:` link is dead on GitHub's view of `docs/`. | The published site is the reading surface. | None needed. |
 | Styling of the new components is not reviewed yet. | Theme tokens only (`--ocx-*`, `--sl-*`); the four categories measured at 1 on the unstyled prototype; lane B takes light and dark screenshots of five pages for review. | Restyle; the data does not change. |
-| A type page has no highlighted sidebar entry. | The kicker line links the package; the package is in the sidebar. | None needed. |
+| A type page has no sidebar entry of its own. | The route middleware marks the module entry current, and the trail names the package. | None needed. |
 | External links (JDK 17 docs, Gradle docs) are not checked offline. | Both are pinned to a version, not `current`. | A manual online lychee run. |
 
 ## 11 Evidence

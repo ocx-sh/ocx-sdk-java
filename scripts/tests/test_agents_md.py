@@ -16,7 +16,7 @@ def named_tasks():
 
 
 # The first segment of every task namespace of taskfile.yml; a backticked `<namespace>:<name>` span names a task.
-NAMESPACES = "ci|lock|grim|gradle|scripts|test|docs|gates|sdkgen|lint|publish|plugin|release"
+NAMESPACES = "ci|lock|grim|gradle|scripts|test|docs|gates|sdkgen|api|lint|publish|plugin|release"
 
 # The tasks of the Gradle plugin (C-355).
 PLUGIN_TASKS = [
@@ -27,8 +27,12 @@ PLUGIN_TASKS = [
 # The tasks of the docs site (C-416) that AGENTS.md must name.
 DOCS_TASKS = [
     "docs:check", "docs:install", "docs:build", "docs:links", "docs:lighthouse", "docs:examples", "docs:bridge",
-    "docs:inventory", "docs:sources", "docs:javadoc", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
+    "docs:inventory", "docs:sources", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
 ]
+
+
+# The tasks of the API data (the doclet of tools/apidoc and site/api-data) that AGENTS.md must name.
+API_TASKS = ["api:generate", "api:check", "api:test"]
 
 
 def listed_tasks():
@@ -80,6 +84,14 @@ class AgentsMd(unittest.TestCase):
         self.assertEqual([n for n in DOCS_TASKS if n not in named_tasks()], [])
         self.assertIn("ocx-docs-examples", TEXT)
         self.assertIn("deploy-site.yml", TEXT)
+
+    @unittest.skipUnless(shutil.which("task"), "task is not installed")
+    def test_names_the_api_data_tasks_and_the_generated_data_rule(self):
+        self.assertEqual([n for n in API_TASKS if n not in listed_tasks()], [])
+        self.assertEqual([n for n in API_TASKS if n not in named_tasks()], [])
+        for word in ("tools/apidoc", "site/api-data", "api:generate"):
+            self.assertIn(word, TEXT)
+        self.assertNotIn("docs:javadoc", TEXT)
 
     def test_names_the_hand_layer_tasks_and_packages(self):
         # C-258: each new root task is a bullet, each Gradle task is named in prose, never as a bullet lead.

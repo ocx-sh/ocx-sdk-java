@@ -61,24 +61,12 @@ tasks:
       - '{{.PYTHON}} scripts/docs_inventory.py check'
 
   build:
-    desc: Build the Starlight site into site/dist, run the ocx.sh layout check, then add the Javadoc under site/dist/api
+    desc: Build the Starlight site, with its API pages from site/api-data, into site/dist and run the ocx.sh layout check
     deps: [install]
     dir: site
     cmds:
       - ocx exec -g docs -- pnpm build
-      - task: javadoc
       - ocx exec -g docs -- pnpm check
-
-  # Copied after the Astro build, so the search index and the content pipeline never see these pages. The Gradle JDK
-  # comes from gradle_run.py, which pulls Temurin 25 when it is missing.
-  javadoc:
-    desc: Build the HTML Javadoc of the library and the plugin and copy it to site/dist/api/library and site/dist/api/plugin
-    cmds:
-      - '{{.PYTHON}} scripts/gradle_run.py --legs 25 :ocx-sdk:javadoc :ocx-gradle-plugin:javadoc'
-      - rm -rf site/dist/api
-      - mkdir -p site/dist/api
-      - cp -R ocx-sdk/build/docs/javadoc site/dist/api/library
-      - cp -R ocx-gradle-plugin/build/docs/javadoc site/dist/api/plugin
 
   links:
     desc: Check every link and fragment of the built site, offline, with lychee over a staged copy
@@ -89,19 +77,18 @@ tasks:
         ocx exec -g docs -- lychee --config lychee.toml --offline --include-fragments --root-dir "$stage" "$stage/integrations/java"
 
   lighthouse:
-    desc: Build the site, serve it under its base path and audit every page but api/ with Lighthouse (mobile, 100 x4 plus budgets)
-    # The site is built by docs:build, which adds the Javadoc; a rebuild by the audit script would delete it again.
-    deps: [build]
+    desc: Build the site, serve it under its base path and audit the guides and a sample of the API pages with Lighthouse (mobile, 100 x4; LH_API=all audits every API page)
+    deps: [install]
     dir: site
     cmds:
       # CI runners also need chromium's system libraries.
       - ocx exec -g docs -- pnpm exec playwright-core install ${CI:+--with-deps} chromium
-      - ocx exec -g docs -- pnpm lighthouse --no-build {{.CLI_ARGS}}
+      - ocx exec -g docs -- pnpm lighthouse {{.CLI_ARGS}}
 
   clean:
-    desc: Remove the generated docs content, the build output and the Javadoc
+    desc: Remove the generated docs content, the API twins, the build output and the audit reports
     cmds:
-      - rm -rf site/dist site/.astro site/src/content/docs site/public/llms.txt target/reports/lighthouse target/docs-links ocx-sdk/build/docs/javadoc ocx-gradle-plugin/build/docs/javadoc
+      - rm -rf site/dist site/.astro site/src/content/docs site/public/llms.txt site/public/api site/public/api.md target/reports/lighthouse target/docs-links
 
   # The four modes of doc_examples_jvm.py (C-406). Under a narrowed PAGES they run page to source only.
   examples:

@@ -1,7 +1,7 @@
 # Plan: The API reference inside the docs site
 
 - **Date:** 2026-12-18
-- **Status:** In progress (step 0 done on branch `api-int`)
+- **Status:** Built (step 0, lanes A to C and step I, on branch `fb-int`); the one open item is the owner review below
 - **Design:** [design_api_reference.md](../adrs/design_api_reference.md) (decisions A-01 to A-08, the data contract)
 
 Goal: the API of `sh.ocx:ocx-sdk` and of the plugin `sh.ocx` as pages of the Starlight site, from committed doclet
@@ -9,7 +9,7 @@ data, with no JDK in the site build.
 
 Contents: [Precondition](#precondition) · [Step 0 Contract](#step-0-contract) · [Lane A Doclet and data](#lane-a-doclet-and-data) ·
 [Lane B Pages](#lane-b-pages) · [Lane C Content, twins and gates](#lane-c-content-twins-and-gates) ·
-[Step I Integration](#step-i-integration) · [Owner review](#owner-review) · [Done when](#done-when)
+[Step I Integration](#step-i-integration) · [Build record](#build-record) · [Owner review](#owner-review) · [Done when](#done-when)
 
 ## Precondition
 
@@ -155,6 +155,48 @@ On the feature branch, after the three lanes merge into it. One owner, in this o
    caught by `docs:build`. Owns `scripts/gate_proof.py`.
 8. The docs plan keeps its 27 rows; record the API pages as generated, outside the inventory.
 9. Run `ocx exec -- task verify`.
+
+## Build record
+
+What was built, and where it differs from the plan above. The lane reports are the source of the first four groups.
+
+**Step 0.** The fixture holds `fxsupport/Nullable.java` beside package `fx`, because a documented annotation type fails the doclet. The golden
+files were made by the prototype doclet and checked field by field. The loader gained `moduleUrl`, `packageUrl`, `twinOf`, `API_ROOT`, `BASE` and
+`checkFragment`; `twinUrl` drops the member part; `frag` unwraps an `a` with no target. Section 3.8 to 3.10 of the design hold the details the
+contract left open.
+
+**Lane A.** A sealed type is written with the modifier `sealed` and its permitted subtypes in `subtypes`, not refused: the generated `JsonValue` is
+sealed. The member level is the Javadoc default (protected), which gives the same output as public on these sources. The convention plugin
+clears `compilerArgs`, switches Error Prone off and sets `--release 25` for `compileApiDoclet`, with no `-Werror` literal; it is 45 lines, not 30.
+A link to a member of a type that is not documented degrades to plain `<code>`. The `tags` items use the keys `name` and `text`.
+
+**Lane B.** `site/api/pages.mjs` holds the page model, so tests reach it without Astro. The API sidebar group sits beside Reference, not inside
+it, because `docs_inventory.py` reads every quoted word of a literal `items` array as a slug. The landing page was not a sidebar link. No theme
+component is used, so the pages ship no script of their own. `check-api` tests run on a synthetic `dist`. With no data the build still works and the
+landing page says so.
+
+**Lane C.** The catch-all Lighthouse entry excludes `api/` by a negative lookahead built from `BASE`, not the literal path, so the guide page
+`reference/api/` stays a guide. The API entry is the last matrix entry. The sample and `LH_API=all` live in `lighthouse.budgets.mjs`
+(`apiPages`). A module or package twin with no comment gets a count as its summary.
+
+**Step I, deviations of this step.**
+
+- The sidebar group has two links, the module pages, not nine. With the seven package pages in it, six guides (`provide-ocx`, `tools`,
+  `plugin-cache`, `stream-and-cancel`, `reference/library`, `reference/plugin`) went over the HTML or DOM budget by 3 to 63 bytes or 9 nodes,
+  because Starlight prints the sidebar into every page. The packages are reached from the module page and the trail; the landing page from the
+  trail. No budget was raised.
+- A route middleware, `site/src/api-route.mjs`, sets the breadcrumb of an API page from its path and marks the module entry of the sidebar as
+  current on a package or type page. The theme builds the trail from the sidebar group that holds the page, and a type page is in none.
+- A type page of more than ten members carries a member overview (labels as links to the anchors). Member headings read `name(ParamType, ...)`,
+  so overloads differ in the page, the outline and a search result. A constant has no repeated signature box.
+- The doclet writes a link with no label as the standard doclet does: `member(Params)` inside its own type, `Type.member(Params)` for another. The
+  fixture gained a cross-type `@see` in `Mode`, and the golden data and `site/api-data` were regenerated.
+- A guide links `api:<package>` and `api:<module>` as well as a type: `pageUrl` in `data.mjs`, used by `gen-content.mjs` for the page and the twin.
+- The lychee exclusion of `api/` is gone, `docs:javadoc` is removed, `docs:lighthouse` builds through the audit script again, and `docs:clean`
+  removes the twins.
+- `gates:prove` gained two cases. The one for `docs:build` runs its first step, `pnpm gen`, because the scratch tree has no install and borrows the
+  `node_modules` of the real one; the load fails on the planted `<script>` before Astro starts.
+- `AGENTS.md` and the repository rule `agentic/rules/java-library.md` state the doclet, the generated data and the budget-free API pages.
 
 ## Owner review
 

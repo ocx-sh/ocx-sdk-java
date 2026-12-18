@@ -183,6 +183,39 @@ class DocsCases(unittest.TestCase):
         self.assertEqual(out.count("the command exited 0"), len(controls), out)
 
 
+class ApiCases(unittest.TestCase):
+    """The API data: a hand edit is caught by `api:check`, and a script element in a comment fails the site's load."""
+
+    EDIT = "hand-edited API data"
+    SCRIPT = "script element in an API comment"
+
+    def case(self, name):
+        return next(c for c in gate_proof.CASES if c.name == name)
+
+    def test_both_cases_plant_into_the_committed_data_and_name_their_marker(self):
+        self.assertEqual(self.case(self.EDIT).cmd, [sys.executable, "scripts/api_data.py", "check"])
+        self.assertEqual(self.case(self.EDIT).marker, "file(s) differ from the sources")
+        self.assertEqual(self.case(self.SCRIPT).marker, "element <script> is not allowed")
+        for name in (self.EDIT, self.SCRIPT):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tree = Path(tmp)
+                path = self.case(name).subs[0][0]
+                (tree / path).parent.mkdir(parents=True)
+                shutil.copy2(gate_proof.ROOT / path, tree / path)
+                gate_proof.plant(self.case(name), tree)
+                self.assertNotEqual((tree / path).read_bytes(), (gate_proof.ROOT / path).read_bytes())
+
+    @unittest.skipUnless(shutil.which("ocx") and (gate_proof.ROOT / "site" / "node_modules").is_dir(), "the docs group is not installed")
+    def test_the_script_case_is_caught_and_its_command_passes_unplanted(self):
+        c = self.case(self.SCRIPT)
+        files = gate_proof.tracked(gate_proof.ROOT)
+        clean = gate_proof.Case("clean", c.cmd, c.marker)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), env), "")
+            self.assertEqual(gate_proof.run_case(clean, gate_proof.ROOT, files, Path(tmp), env), "the command exited 0")
+
+
 class PluginCases(unittest.TestCase):
     """C-360: a second plugin dependency and a matrix row above a JDK maximum, each caught by its gate."""
 

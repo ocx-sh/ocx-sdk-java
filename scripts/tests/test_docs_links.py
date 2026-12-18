@@ -31,12 +31,13 @@ def run(*args):
 class Lychee(unittest.TestCase):
     config = tomllib.loads((Path(__file__).resolve().parents[2] / "lychee.toml").read_text(encoding="utf-8"))
 
-    def test_the_javadoc_files_are_not_read_as_input(self):
-        self.assertIn("/integrations/java/api/", self.config["exclude_path"])
+    def test_the_api_pages_are_read_as_input(self):
+        # Only the noindex fragments are skipped; a path under api/ is a page of the site and its links and anchors are checked.
+        self.assertEqual(self.config["exclude_path"], ["/frag/"])
 
-    def test_a_link_into_the_javadoc_is_still_checked(self):
-        # `exclude` drops a link target; `exclude_path` only skips the files a link is read from.
-        probe = "file:///x/docs-links/integrations/java/api/library/sh.ocx.sdk/sh/ocx/sdk/Ocx.html"
+    def test_a_link_into_the_api_pages_is_checked(self):
+        # `exclude` drops a link target; no pattern may match a type page or one of its member anchors.
+        probe = "file:///x/docs-links/integrations/java/api/library/sh.ocx.sdk/Ocx/#withCancel-CancelToken"
         hits = [p for p in self.config["exclude"] if re.search(p, probe)]
         self.assertEqual(hits, [])
 

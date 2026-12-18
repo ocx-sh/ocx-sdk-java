@@ -9,7 +9,7 @@ import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 This page shows how to set an offline switch, a home directory or a credential
 for one client.
 
-A `Session` is a list of environment variables for the children of one `Ocx`
+A [`Session`](api:sh.ocx.sdk.session.Session) is a list of environment variables for the children of one `Ocx`
 client. It changes nothing in your own process.
 
 ## Apply a session {#apply}
@@ -94,7 +94,7 @@ The token does not appear in the output.
 
 ## Rules of a session {#rules}
 
-- Names are `PublicEnv` constants, such as `PublicEnv.OCX_OFFLINE`. A typo is a
+- Names are [`PublicEnv`](api:sh.ocx.sdk.PublicEnv) constants, such as `PublicEnv.OCX_OFFLINE`. A typo is a
   compile error, and a name outside the public variables of `ocx` cannot be
   written.
 - Values pass through unparsed. The session never trims, checks or converts a

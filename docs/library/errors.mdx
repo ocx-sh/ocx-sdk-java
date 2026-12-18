@@ -8,7 +8,7 @@ import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 
 This page shows how to tell one failed call from another by its exit code.
 
-A call that fails throws an `OcxFailedException`. It carries the exit code, the
+A call that fails throws an [`OcxFailedException`](api:sh.ocx.sdk.OcxFailedException). It carries the exit code, the
 error category, the detail and a flag that says whether the failure is
 retryable. To repeat a call that is safe to repeat, see [Retry a call that is
 safe to repeat](retry.mdx).
@@ -107,7 +107,7 @@ off](../troubleshooting/lock-and-offline.md).
 
 - Branch on the exit code and the detail slug. Never branch on the message,
   because its words can change in any release. `getDetail()` returns the
-  slug as an `ErrorDetail`, or null when the error has none. Compare it with
+  slug as an [`ErrorDetail`](api:sh.ocx.sdk.types.ErrorDetail), or null when the error has none. Compare it with
   `getDetail().getValue()` or with a constant such as `ErrorDetail.LOCK_STALE`.
 - Tolerate an unknown exit code or detail slug. `ExitCode.of` keeps a value that
   the SDK does not know, so an unknown code does not break your code.

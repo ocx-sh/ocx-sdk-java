@@ -525,6 +525,11 @@ Eleven pages are `.mdx` instead of `.md`: the two that embed a recording (`docs/
 `provide-ocx.mdx`, `retry.mdx`, `session.mdx`, `stream-and-cancel.mdx` and `docs/plugin/exec-task.mdx`,
 `tools.mdx`, `custom-task.mdx`, `configuration-time.mdx`), because language tabs need MDX imports. Their slugs in the sidebar are unchanged.
 
+The API reference is not part of this inventory. Its pages (the landing page, the module, package and type pages under
+`/integrations/java/api/`) are generated from `site/api-data/` and are no file of `docs/`, so the inventory keeps its 27
+rows. The sidebar group `API` is `items: apiSidebar()`, which the parity check does not read as a slug. See
+[design_api_reference.md](../adrs/design_api_reference.md).
+
 ## Delete list
 
 Empty. Both signals are required and no page exists that maps to no need and is a stub or a duplicate. README is

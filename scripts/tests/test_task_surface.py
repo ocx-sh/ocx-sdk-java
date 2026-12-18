@@ -40,8 +40,11 @@ T7_NAMES = [
 # The tasks of the docs site (C-416) and the example tests that ci:test runs for them.
 T6_NAMES = [
     "docs:check", "docs:install", "docs:build", "docs:links", "docs:lighthouse", "docs:examples", "docs:bridge",
-    "docs:inventory", "docs:sources", "docs:javadoc", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
+    "docs:inventory", "docs:sources", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
 ]
+
+# The tasks of the API data: ci:lint runs api:test and api:check after sdkgen:check.
+API_NAMES = ["api:generate", "api:check", "api:test"]
 
 # What ci:docs runs, in order (C-416); a recorder is never part of a gate (C-413).
 CI_DOCS = ["docs:check", "docs:sources", "docs:inventory", "docs:bridge", "docs:build", "docs:links", "docs:lighthouse"]
@@ -61,6 +64,10 @@ class TaskSurface(unittest.TestCase):
     def test_task_list_all_names_every_t3_task(self):
         listed = listed_names()
         self.assertEqual([n for n in T3_NAMES if n not in listed], [])
+
+    def test_task_list_all_names_every_api_task(self):
+        listed = listed_names()
+        self.assertEqual([n for n in API_NAMES if n not in listed], [])
 
     def test_task_list_all_names_every_t4_task(self):
         # ev-t4-tasks

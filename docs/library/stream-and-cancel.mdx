@@ -9,8 +9,8 @@ import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 This page shows how to limit the output of a call and how to stop a call
 with a token.
 
-`Limits` caps the output a call collects and the time it may run. A
-`CancelToken` ends every call it is attached to. Both live on the `Ocx`
+[`Limits`](api:sh.ocx.sdk.Limits) caps the output a call collects and the time it may run. A
+[`CancelToken`](api:sh.ocx.sdk.CancelToken) ends every call it is attached to. Both live on the `Ocx`
 client. `withLimits` and `withCancel` each return a copy.
 
 ## Stop a call with a limit and a token {#bound}

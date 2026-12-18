@@ -23,7 +23,7 @@ Three parts matter:
 - `@Nested` on the launcher property. The launcher is an input of the task, so a
   change to the tool makes the task run again.
 - `@ServiceReference(OcxService.NAME)` on the service property.
-  `OcxService.NAME` is `sh.ocx`. The plugin registers the service, and Gradle
+  [`OcxService.NAME`](api:sh.ocx.gradle.OcxService#NAME) is `sh.ocx`. The plugin registers the service, and Gradle
   fills the property.
 - `exec(launcher, spec)` on the service, in the task action. It runs the tool
   and returns the result. The working directory is the project directory, set

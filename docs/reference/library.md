@@ -23,26 +23,22 @@ dependency.
 ## Packages {#packages}
 
 The module exports six packages. Every package is null-marked: a value is
-never null unless its declaration says `@Nullable`.
+never null unless its declaration says `@Nullable`. A link opens the API page
+of the package.
 
-- `sh.ocx.sdk` holds the client `Ocx` with one method per command, the `Args`
-  classes, `Outcome`, `Raw`, `Streamed`, `Limits`, `CancelToken` and the
-  exception classes that start with `Ocx`. Generated.
-- `sh.ocx.sdk.types` holds the structs, open enums and unions of the `ocx`
-  contract. Generated.
-- `sh.ocx.sdk.json` holds the JSON tree the types decode from and write to:
-  `Json`, `JsonValue`, `JsonObject`, `JsonArray` and the scalar classes.
-  Generated.
-- `sh.ocx.sdk.session` holds `Session`, an ordered list of environment pairs
-  for the children of an `Ocx`. Hand-written.
-- `sh.ocx.sdk.retry` holds `RetryPolicy` and `Sleeper`, the retry of a failed
-  call. Hand-written.
-- `sh.ocx.sdk.provision` holds `Provision` and `ProvisionOptions`, which find
-  or download an `ocx` binary. Hand-written.
+| Package | Layer |
+| --- | --- |
+| [`sh.ocx.sdk`](api:sh.ocx.sdk) | Generated, with the client `Ocx` |
+| [`sh.ocx.sdk.types`](api:sh.ocx.sdk.types) | Generated |
+| [`sh.ocx.sdk.json`](api:sh.ocx.sdk.json) | Generated |
+| [`sh.ocx.sdk.session`](api:sh.ocx.sdk.session) | Hand-written |
+| [`sh.ocx.sdk.retry`](api:sh.ocx.sdk.retry) | Hand-written |
+| [`sh.ocx.sdk.provision`](api:sh.ocx.sdk.provision) | Hand-written |
 
 ## Generated commands {#commands}
 
-`Ocx` has one method for each `ocx` command. Fixed rules give the names.
+[`Ocx`](api:sh.ocx.sdk.Ocx) has one method for each `ocx` command. Fixed
+rules give the names.
 
 - The path words of the command, in lower camel case, are the method name:
   `package install` becomes `packageInstall`.
@@ -166,17 +162,8 @@ The SDK reuses the entry only when both still match.
   contract, and a binary whose contract version differs from its own. It
   compares no version number.
 
-## API of single items {#api}
+## API {#api}
 
-This page does not list single classes or methods. The Javadoc jar of each
-release holds them: the file `ocx-sdk-<version>-javadoc.jar` next to the
-library jar. Unpack it and open `index.html`.
-
-To build the same pages from a checkout, run:
-
-```sh
-ocx exec -- task gradle:run -- :ocx-sdk:javadoc
-```
-
-Gradle writes the pages under `ocx-sdk/build/docs/javadoc`. No external URL
-for the API exists yet.
+The [library API](api:library) lists every public class, method and field with
+its comment. The Javadoc jar `ocx-sdk-<version>-javadoc.jar` of each release
+holds the same comments.

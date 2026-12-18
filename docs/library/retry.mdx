@@ -6,7 +6,7 @@ import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 
 # Retry a call that is safe to repeat {#retry}
 
-This page shows how to retry a failed call with `RetryPolicy`, and when the
+This page shows how to retry a failed call with [`RetryPolicy`](api:sh.ocx.sdk.retry.RetryPolicy), and when the
 policy refuses.
 
 A failed call throws an `OcxFailedException`. Its `isRetryable()` flag says
@@ -98,6 +98,6 @@ policy rethrows it at once.
   state, and the policy never retries such a passthrough command.
 - A cancelled call is not retried. A token set with `RetryPolicy.withCancel`
   or a thread interrupt ends a wait and throws `OcxCancelledException`. A token
-  on the client, set with `Ocx.withCancel`, does not end the wait, so pass the
+  on the client, set with [`Ocx.withCancel`](api:sh.ocx.sdk.Ocx#withCancel-CancelToken), does not end the wait, so pass the
   same token to both. To stop a running call, see [Bound the output of a call
   and cancel it](stream-and-cancel.mdx).

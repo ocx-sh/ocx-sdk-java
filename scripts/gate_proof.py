@@ -48,6 +48,7 @@ DOCS_PAGE = "docs/start/library.mdx"
 DOCS_TEST = "ocx-docs-examples/src/test/java/docs/start/StartLibraryTest.java"
 GEN_CONTENT = "site/scripts/gen-content.mjs"
 NAV = "site/node_modules/@ocx-sh/theme/src/nav.json"
+API_DATA = "site/api-data/library/sh.ocx.sdk.retry.RetryPolicy.json"
 CLAIM = '{ "path": "/integrations/java/", "repo": "ocx-sh/ocx-sdk-java", "search": false }'
 
 
@@ -301,6 +302,14 @@ public abstract class BadTask extends DefaultTask {
          subs=(("site/public/casts/plugin-incremental.cast", '[3.700, "o", "$ gradle pretty', '[3.700, "o", "$ ls /home/gate/probe\\r\\n$ gradle pretty'),)),
     Case("docs:record in ci:docs", [sys.executable, "scripts/docs_record.py", "check"], "docs:record",
          subs=(("taskfile.yml", "      - task: docs:lighthouse\n", "      - task: docs:lighthouse\n      - task: docs:record\n"),)),
+    # The API data is a committed generated tree: one changed byte makes the regenerated run differ from it (SDK-GEN-01).
+    Case("hand-edited API data", [sys.executable, "scripts/api_data.py", "check"], "file(s) differ from the sources",
+         subs=((API_DATA, '"kind": "CLASS"', '"kind": "CLASS "'),)),
+    # `docs:build` starts with `pnpm gen`, which loads the data strictly. A scratch tree has no install, so it borrows the
+    # one of the real tree; the fragment fails the load before Astro runs.
+    Case("script element in an API comment", ["sh", "-c", f"ln -s {ROOT}/site/node_modules site/node_modules && cd site && ocx exec -g docs -- node scripts/gen-content.mjs"],
+         "element <script> is not allowed",
+         subs=((API_DATA, '"summary": "How often', '"summary": "<script>x()</script>How often'),)),
     # The generator test runs on the node of the docs group; a scratch tree has no install, and the test needs none.
     Case("key line left in a built page", ["ocx", "exec", "-g", "docs", "--", "node", "--test", "site/scripts/gen-content.test.mjs"], "failing tests",
          subs=((GEN_CONTENT, "const KEY_LINE = /^\\s*(?:\\/\\/|#) doc: ", "const KEY_LINE = /^\\s*(?:\\/\\/|#) gate: "),)),

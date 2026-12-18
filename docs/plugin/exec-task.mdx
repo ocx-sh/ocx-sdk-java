@@ -16,7 +16,7 @@ in that snippet comes from [Declare the tools a build uses](tools.mdx).
 
 ## Use OcxExec
 
-`OcxExec` is a task type. It runs one tool that `ocx` composes, as Gradle's
+[`OcxExec`](api:sh.ocx.gradle.OcxExec) is a task type. It runs one tool that `ocx` composes, as Gradle's
 `Exec` does. It takes a launcher and no path to a binary. The launcher is also
 an input of the task, so a change to the tool, to `ocx.toml` or to `ocx.lock`
 makes the task run again. Any change of either file counts, also an entry of
