@@ -1,3 +1,5 @@
+import java.util.HashSet
+
 plugins {
     id("ocx.java-conventions")
     id("ocx.coverage-floor")
@@ -77,7 +79,8 @@ tasks.register<Test>("realBinaryTest") {
     systemProperty("ocx.real-binary.included", "true")
     useJUnitPlatform {
         includeTags("real-binary")
-        setExcludeTags(emptySet<String>())
+        // A java.util set: the Kotlin empty-set singleton cannot reach the test worker (no Kotlin stdlib there).
+        setExcludeTags(HashSet<String>())
     }
     javaLauncher =
         javaToolchains.launcherFor {
