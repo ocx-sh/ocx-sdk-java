@@ -164,6 +164,12 @@ item (driver 2): `Session.applyTo` is `Session::apply`, `RetryPolicy.call` is `r
 values with no static state suit a `ValueSource` and a `BuildService` (driver 4), and each type grows by `withX`
 setters (driver 6). o1 duplicates the command surface; o2 moves hand policy into upstream templates.
 
+**Generated asks (decided 2026-12-18):** the two members this layer needs from the generated one, A1
+`OcxCancelledException.of` and A2 `Contract.reports()`, land as a second, additive amendment of ADR 0001: C-134 and
+C-135, scenarios S-147 and S-148. A hand cancel type was rejected, because two cancel types would split every
+caller's catch. A reflection walk over `Roots` for A2 was dropped from the plan of record: it would copy the
+`REPORTS` filter by hand and could drift from it.
+
 ### Consequences
 
 **Positive:**
@@ -177,9 +183,8 @@ setters (driver 6). o1 duplicates the command surface; o2 moves hand policy into
 - Two `System.getenv()` readers in `src/main` (deviation below).
 
 **Risks:**
-- A1 (`OcxCancelledException.of`) is not in the stream amendment of 2026-12-18 and has not been requested yet;
-  nothing refused it. The request is the `ic-generated-asks` block below; the T3 owner lands it as a second,
-  additive ADR 0001 amendment recorded in that ADR's changelog. T4 waits for it before the retry wait lands.
+- A1 and A2 are landed in ADR 0001 as C-134 and C-135, its second amendment of 2026-12-18. T4's retry wait and
+  discovery call them, so they need the generated tree that carries them.
 - A shared cache lets one SDK's bug break the other's entries. Mitigation: open question 1, and a fixture test
   that adopts an entry in Rust's exact `source.json` form.
 - Three Windows facts are unverified (nv-1): `setAcl` leaving the DACL as given, a SID string accepted by the
@@ -210,7 +215,6 @@ Reversibility: one-way for the public names after the first release; the interna
 | H9 | Hand error type | one `OcxProvisionException` with a `Kind` enum | one class per Rust variant | 19 kinds; the generated family is closed |
 | H10 | API gate | japicmp with pinned flags and a self-test, plus a nullness snapshot | japicmp defaults | the defaults fail on nothing; japicmp cannot see nullness |
 | H10 | Process stand-ins | the binding binaries and a random-bytes file | shell or `.cmd` scripts; jpackage images | discovery refuses scripts on Windows; real binaries need no fixture build |
-
 ## Architectural deviations
 
 | Rule | Deviation | Why |
@@ -256,11 +260,11 @@ val pulled = RetryPolicy.defaults().call { ocx.packagePull(PackagePullArgs(listO
 :::
 ::::
 
-::::interface-change[Factories asked of the generated layer]{#ic-generated-asks surface=java-api kind=added compat=compatible option=o3}
-| Ask | Member |
-|---|---|
-| A1 | `OcxCancelledException.of(InterruptedException cause)`, cause nullable |
-| A2 | `Contract.reports()` returning the sorted report root names of Rust's `REPORTS`, without `ErrorDocument` |
+::::interface-change[Factories of the generated layer, landed in ADR 0001]{#ic-generated-asks surface=java-api kind=added compat=compatible option=o3}
+| Ask | Member | Landed as |
+|---|---|---|
+| A1 | `OcxCancelledException.of(InterruptedException cause)`, cause nullable | ADR 0001 C-134, S-147 |
+| A2 | `Contract.reports()` returning the sorted report root names of Rust's `REPORTS`, without `ErrorDocument` | ADR 0001 C-135, S-148 |
 
 :::example[Retry wait cancelled]{#ex-cancel-factory mode=pseudo side=only shape=code}
 ```java
@@ -500,7 +504,7 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 | S-257 | `HTTPS_PROXY=https://user:pass@proxy:443` | the proxy choice runs | `PROXY`, no cause, neither password nor host in the message | C-222 | `ProxyChoiceTest.httpsProxySchemeIsRefused` |
 | S-258 | a tar entry with header size 0 and pax `size=N`; a `GNU.sparse.size` key | the tar reader runs | `ARCHIVE`; no output | C-218 | `TarGzMemberTest.paxSizeIsRefused` |
 | S-259 | `dist.json` with unknown keys at top level, in a pointer and in a row, and no `latest_next` | the manifest is read | the same row is chosen; `latest_next` unset | C-217 | `ManifestTest.unknownPropertiesAreIgnored` |
-| S-260 | the generated `Contract` and `Roots` | the report set is built, by A2 or by the fallback | no `ErrorDocument`; size is the `Roots` count minus one | C-212 | `DiscoveryRulesTest.reportSetExcludesErrorDocument` |
+| S-260 | the generated `Contract` and `Roots` | the report set is read from `Contract.reports()` (ADR 0001 C-135) | no `ErrorDocument`; size is the `Roots` count minus one | C-212 | `DiscoveryRulesTest.reportSetExcludesErrorDocument` |
 | S-261 | the accept binary first on the test JVM's `PATH` | the hand walk and `Ocx.discover()` run | both name the same file | C-211 | `DiscoveryTest.pathWalkAgreesWithGeneratedDiscover` |
 | S-262 | another thread holding a write channel on the binary for 60 ms (Linux) | the shared acceptance runs | the binary is adopted | C-212 | `SpawnBusyTest.acceptanceRetriesABusyBinary` |
 
@@ -519,7 +523,6 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 ## Open questions
 
 - [NEEDS CLARIFICATION: Should the Java SDK share Rust's cache at `<root>/ocx-sdk/v1`?] Recommended: share it — the layout, `source.json` and the lockless rename rule are identical, one download serves both SDKs, and `CacheTest.adoptsARustWrittenEntry` pins Rust's exact bytes.
-- [NEEDS CLARIFICATION: The stream amendment (C-128 to C-133) does not carry A1 and A2, and they have not been requested yet; may they land as a second ADR 0001 amendment?] Recommended: yes — both are additive static methods; the T3 owner lands them and records them in ADR 0001's changelog; A2 has a reflection fallback that drops `ErrorDocument`, and A1 has none, so T4's retry wait waits for A1.
 - [NEEDS CLARIFICATION: When both the JVM proxy properties and `HTTPS_PROXY` are set, which wins?] Recommended: the JVM properties — Gradle documents `systemProp.https.proxyHost` as its route, and the variables still apply when no property is set.
 
 ## Links
@@ -535,3 +538,4 @@ committed snapshot, which a minor changes only to widen a parameter or narrow a 
 |---|---|---|
 | 2026-12-18 | architect run | Initial draft |
 | 2026-12-18 | architect run | Design review applied: process identity from `jdk.security.auth` and a Windows owner and ACL check; `execute` replaces `run`; saturating jitter; report set without `ErrorDocument`; serializable paths as text; shared busy retry; cap kinds; plain version at the cache join; `https` proxy and relative pin refused; redacted causes; pax `size` refused; HTTP/1.1; pinned japicmp flags with a self-test; nullness snapshot; H1 to H10 labelled; S-246 to S-262 added. Accepted. |
+| 2026-12-18 | architect run | A1 and A2 landed in ADR 0001 as C-134 and C-135 (its second amendment); the reflection fallback for A2 dropped from the plan of record; the decision is recorded under Decision Outcome and the open question about a second amendment is closed |

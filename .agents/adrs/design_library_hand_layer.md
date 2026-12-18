@@ -285,7 +285,7 @@ loop:
 4. After the wait, if the token is cancelled, throw `OcxCancelledException.of(null)`.
 
 A cancel during a wait therefore ends it within about 10 ms and starts no further attempt.
-`OcxCancelledException.of` is a public factory the generated layer does not have yet (section 17, ask A1).
+`OcxCancelledException.of` is a public factory of the generated layer (ADR 0001 C-134, section 17, ask A1).
 
 ### 3.5 Composition with cancellation and timeouts
 
@@ -465,8 +465,7 @@ Serves C-211 to C-214. Rust: `RUST/src/bootstrap/discover.rs`.
    entry is fine. Every mismatch is listed in the reason.
    **The report set** is the report roots without `ErrorDocument`: 62 names today. Rust's `contract::REPORTS` holds
    no `ErrorDocument`, whose version is the errors version (`RUST/src/generated/contract.rs:356`), and a binary's
-   `reports` map holds none either. It comes from `Contract.reports()` (ask A2), or, until A2 lands, from the
-   public static `Root` fields of `Roots` (`getName()`, `getVersion()`) minus `Roots.ERROR_DOCUMENT`. Counting
+   `reports` map holds none either. It comes from `Contract.reports()` (ADR 0001 C-135, ask A2). Counting
    `ErrorDocument` in would refuse every binary, the accept binding included.
 5. Accepted: `Found(ocx, handshake.getVersion(), source)`. The `Ocx` keeps its handshake cell, so `toOcx()`
    starts no second `version` process.
@@ -1191,7 +1190,7 @@ random bytes.
 | `RetryPolicyTest` | S-205 to S-214 | `mutatingNeedsOptIn`; `neverRetriesPassthrough` (every `Contract` passthrough command, with and without opt-in); `neverRetriesAnUnknownOrEmptyCommand`; `everyCommandFollowsItsSet` (all of `Contract.commands()`); `classificationReadsNoMessage` (two failures equal but for the message decide alike); `timedOutAndCancelledAreNotRetried`; `defaultsMatchTheSharedSchedule`; `delayWithoutJitterIsTheBound`; `delayWithJitterStaysInsideTheBound` (10,000 draws); `extremeValuesSaturate` (S-246: `withAttempts(0)` and `withAttempts(-5)` make one attempt; `delay(0)` and `delay(-1)` equal `delay(1)`; `delay(Integer.MAX_VALUE)` with `Duration.ofDays(200_000)` delays, jitter on and off, throws nothing and stays in `[0, Long.MAX_VALUE]` ns); `returnsTheSameInstanceWhenAttemptsRunOut`; `nonOcxExceptionPropagatesAtOnce`; `waitsOnlyBetweenAttempts` (recording sleeper); `cancelDuringWaitEndsWithin50ms` (real sleep); `interruptDuringWaitSetsTheFlag`. Failures come from `OcxFailedException.of(document)` with a fixture `ErrorDocument` (the generated public factory) |
 | `TarGzMemberTest`, `ZipMemberTest` | S-225 to S-227, S-258 | flat and nested names; `./` prefix; a pax `path` and a GNU long name that rename an entry onto or away from `ocx`; symlink, hard link and directory named `ocx` skipped; duplicate refused; missing refused; member cap, stream cap and entry cap (tar and zip) each `TOO_LARGE` with no output left, per the table of section 7.1; a zip whose central directory repeats a name refused; `../ocx` and `/ocx` never matched; `paxSizeIsRefused` (header size 0 with pax `size=N`, and a `GNU.sparse.size` key, each `ARCHIVE`); a pax record with a non-decimal or overrunning length `ARCHIVE`; a GNU-format header whose prefix area holds other bytes reads the name field alone |
 | `ManifestTest` | S-259 (C-216, C-217) | schema 1; channel pointers; null `latest_next` is `NO_RELEASE`; an absent `latest_next` left unset, not an error; an exact version absent; a pointer to a version with no row; gnullvm then msvc fallback; http row URL `NOT_HTTPS`; credentials in a row URL `URL_CREDENTIALS` and not echoed; a 63-hex digest `MANIFEST`; `../x` filename `MANIFEST`; `.tar.xz` `UNSUPPORTED_ARCHIVE`; a duplicate key refused by the strict reader; `unknownPropertiesAreIgnored` (an unknown top-level, pointer and row key change nothing) |
-| `DiscoveryRulesTest` | S-256, S-260 | no binary needed: `relativePinIsRejected` (a relative `OCX_BINARY_PIN` is `PIN_REJECTED` and no process starts); `reportSetExcludesErrorDocument` (the report set holds no `ErrorDocument`, and its size is the `Roots` count minus one, through `Contract.reports()` or the reflection fallback); the `.cmd` and `.bat` name rule |
+| `DiscoveryRulesTest` | S-256, S-260 | no binary needed: `relativePinIsRejected` (a relative `OCX_BINARY_PIN` is `PIN_REJECTED` and no process starts); `reportSetExcludesErrorDocument` (the report set holds no `ErrorDocument`, and its size is the `Roots` count minus one, through `Contract.reports()`); the `.cmd` and `.bat` name rule |
 | `TargetsTest`, `VersionsTest`, `DisplayUrlTest`, `PemTest` | none (C-212, C-216) | the table of section 6.1 from `os.name`, `os.arch` pairs and planted musl evidence; core version compare ignoring pre-release and build; userinfo, query and fragment removed; path versus inline PEM; comments before a block; zero certificates refused |
 | `ProxyChoiceTest` | S-257 (C-222) | precedence JVM property, then snapshot, then default; `https_proxy` over `HTTPS_PROXY`; `NO_PROXY` label boundaries and `*`; a `socks5://` value is `PROXY` without the value in the message; `httpsProxySchemeIsRefused` (`https://user:pass@proxy:443` is `PROXY`, no cause, neither password nor host in the message) |
 | `OptionsTest` | S-231 | setter over variable over default; empty variable unset; the `OCX_INSTALL_FORCE` truthy set; `toString` lists snapshot names only and display URLs |
@@ -1288,18 +1287,18 @@ From `design_gradle_plugin.md` section 13. "Generated" rows are owned by ADR 000
 
 ### 17.1 Asks of the generated layer
 
-ADR 0001's amendment of 2026-12-18 (C-128 to C-133: stream mode, refusal data, log rendering, shared client) was
-read before this design closed. It carries none of A1 to A3. They have not been requested of ADR 0001 yet, and
-nothing refused them: this section and ADR 0002's `ic-generated-asks` block are the request, and the run's T3
-owner lands them as a second additive amendment of ADR 0001, recorded in its changelog. Its C-131
+ADR 0001's first amendment of 2026-12-18 (C-128 to C-133: stream mode, refusal data, log rendering, shared client)
+carried none of A1 to A3. A1 and A2 are landed in ADR 0001 as C-134 and C-135, its second additive amendment of
+2026-12-18, recorded in its changelog; A3 is applied in its design section 7.2 and its deviation table. The
+reflection fallback this design once held for A2 is dropped from the plan of record. ADR 0001's C-131
 getters (`OcxContractMismatchException.getExpected()`, `getFound()`, `OcxUnsupportedException.getFound()`,
 `getMinimum()`) feed `Rejection.getReason()` with no message read.
 
-| Ask | What | Why | Fallback if refused |
+| Ask | What | Why | Landed as |
 |---|---|---|---|
-| A1 | `public static OcxCancelledException of(@Nullable InterruptedException cause)` on the template class | a cancelled retry wait must throw the family's own cancel type; the constructor is package-private (design section 8) | none acceptable: a hand cancel type would split cancellation handling across two types |
-| A2 | `public static SortedSet<String> reports()` on `Contract`: the report roots of Rust's `contract::REPORTS`, which excludes `ErrorDocument` (62 names today) | discovery compares every report version, as Rust iterates `contract::REPORTS` | reflect over the public static `Root` fields of `Roots` (`getName()`, `getVersion()`) and drop `Roots.ERROR_DOCUMENT`, public API only |
-| A3 | ADR 0001 design section 7.2 says the hand provision class "reads only `OCX_INSTALL_*` names"; it reads the honoured rows of section 10 (pin, PATH, cache roots, proxies) | the Rust knob file classes these honoured, and SDK-SURF-01's test checks the knob list, not a prefix | amend the sentence; the JAVA-CONC-12 allowlist names `sh.ocx.sdk.provision.ProvisionEnvironment` |
+| A1 | `public static OcxCancelledException of(@Nullable InterruptedException cause)` on the template class | a cancelled retry wait must throw the family's own cancel type; the constructor is package-private (design section 8) | ADR 0001 C-134, S-147; a hand cancel type was rejected, because it would split cancellation handling across two types |
+| A2 | `public static SortedSet<String> reports()` on `Contract`: the report roots of Rust's `contract::REPORTS`, which excludes `ErrorDocument` (62 names today) | discovery compares every report version, as Rust iterates `contract::REPORTS` | ADR 0001 C-135, S-148 |
+| A3 | ADR 0001 design section 7.2 says the hand provision class "reads only `OCX_INSTALL_*` names"; it reads the honoured rows of section 10 (pin, PATH, cache roots, proxies) | the Rust knob file classes these honoured, and SDK-SURF-01's test checks the knob list, not a prefix | applied: ADR 0001 design section 7.2 names the allowlist, and its JAVA-CONC-12 row names `sh.ocx.sdk.provision.ProvisionEnvironment` |
 
 ### 17.2 Named divergences and violations
 

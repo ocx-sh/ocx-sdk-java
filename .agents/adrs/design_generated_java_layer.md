@@ -1,9 +1,9 @@
 # Design: The generated Java layer
 
 - **Date:** 2026-12-18
-- **Status:** Accepted, with ADR 0001; amended 2026-12-18 (stream mode, refusal data, log rendering, shared client)
+- **Status:** Accepted, with ADR 0001; amended 2026-12-18 (stream mode, refusal data, log rendering, shared client), then a second time for two factories of the hand layer (`OcxCancelledException.of`, `Contract.reports()`)
 - **Related:** [ADR 0001, the generated Java layer and the sdkgen Java backend](adr_0001_generated_java_layer.md)
-  (contracts C-101 to C-133, scenarios S-101 to S-145)
+  (contracts C-101 to C-135, scenarios S-101 to S-148)
 
 This is the working specification a builder implements from, in `../ocx` (the backend) and in this repository
 (the gates and tests around the committed output). Every section names the ADR contracts it serves. Java below is a
@@ -42,7 +42,7 @@ Serves C-101, C-102, C-105.
 - No hand-written file lives in `sh.ocx.sdk`, `sh.ocx.sdk.types` or `sh.ocx.sdk.json`. Hand code (session, retry,
   provision) lives in subpackages and calls only the public API (SDK-IDIOM-01). The generator owns its three
   directories outright, so the regenerate-and-diff gate compares one tree. One exception to "only the public API":
-  the provision class reads `OCX_INSTALL_*` with its own `System.getenv` call (section 7.2).
+  the provision class reads its knob allowlist with its own `System.getenv` call (section 7.2).
 - Nullness scope: each of the three packages has a template `package-info.java`,
   `@org.jspecify.annotations.NullMarked package sh.ocx.sdk.types;` with the package Javadoc. A classpath caller,
   where most Gradle builds run, does not see the module annotation, and Kotlin documents only class and package
@@ -504,7 +504,7 @@ Every item the Rust backend emits (`GOLD/*.rs`), and where it goes.
 | `env.rs` `EnvVar`, `EnvName`, `EnvPattern` | `EnvVar.java`, `EnvName.java`, `EnvPattern.java` | no public constructors |
 | `env.rs` `PUBLIC`, 57 constants, `is_secret` | `PublicEnv.java`: `all()`, 54 `EnvName` and 3 `EnvPattern` constants, `isSecret(String)` | C-123 |
 | `contract.rs` `MINIMUM_OCX` | `Contract.MINIMUM_OCX`, package-private, `"0.7.0"` | used only in the `OcxUnsupportedException` message; section 12.4 raises it for both backends |
-| `contract.rs` `ERRORS`, `COMMANDS`, `REPORTS` | `Contract.errorsVersion()`, `commandVersion(String)`, `reportVersion(String)`, `commands()` | methods, never compile-time constants (C-109) |
+| `contract.rs` `ERRORS`, `COMMANDS`, `REPORTS` | `Contract.errorsVersion()`, `commandVersion(String)`, `reportVersion(String)`, `commands()`, `reports()` | methods, never compile-time constants (C-109); `reports()` lists the `REPORTS` names, section 9 (C-135) |
 | `contract.rs` `PASSTHROUGH`, `MUTATING` | `Contract.isPassthrough(String)`, `isMutating(String)`, `isKnownCommand(String)` | read by the hand retry layer |
 | `contract.rs` `Decoded`, `decode_root` | `Model` (public base); `Roots.byName` and `Contract.decodeRoot`, package-private | the corpus runner sits in the same package |
 | `commands.rs` `GlobalOptions` | `GlobalOptions.java` | minus `format`, `json`, `quiet` |
@@ -990,7 +990,7 @@ public final class PackageAttestArgs {
     public PackageAttestArgs withIdentityTokenStdin(Secret value) { ... }     // stdin_secret: bytes to stdin
     public PackageAttestArgs withNoTty(boolean value) { ... }
     void push(Argv argv) { ... }                                              // package-private
-    @Override public String toString() { ... }                                // redacts Secret values
+    @Override public String toString() { ... }                                // the C-132 rendering through Argv.tokens(); a secret shows as its bare flag
 }
 ```
 
@@ -1058,7 +1058,7 @@ and 24 raw (17 plus 7 passthrough). Every command method carries the `@Generated
 
     /** ... Runs <code>ocx exec</code>, streaming the child's stdin, stdout and stderr through {@code stdio}. */
     @Generated                                                            // stream overload, passthrough only
-    public Streamed exec(ExecArgs arguments, Stdio stdio) { ...; return callStream("exec", argv, stdio); }
+    public Streamed exec(ExecArgs arguments, Stdio stdio) { ...; return callStream("exec", roots, argv, stdio); }
 ```
 
 The stream overload is emitted for every command whose `policy::is_passthrough` holds, from the same `push` and the
@@ -1435,7 +1435,7 @@ Rules:
 
 ## 8. Error hierarchy
 
-Serves C-121, C-122, C-130, C-131. Unchecked, because Kotlin and Groovy ignore checked exceptions and neither a Gradle `Action`
+Serves C-121, C-122, C-130, C-131, C-134. Unchecked, because Kotlin and Groovy ignore checked exceptions and neither a Gradle `Action`
 nor a `java.util.function` lambda can throw one.
 
 ```java
@@ -1459,9 +1459,12 @@ public abstract class OcxException extends RuntimeException {
 | `OcxInvalidArgumentException` (`InvalidArgument`) | arg, reason | false |
 | `OcxDecodeException` (`Decode`) | a `JsonException` cause | false |
 | `OcxOutputTooLargeException` (`OutputTooLarge`) | stream, limit; buffered calls only | false |
-| `OcxCancelledException` (`Cancelled`) | an `InterruptedException` cause when interrupted | false |
+| `OcxCancelledException` (`Cancelled`) | an `InterruptedException` cause when interrupted; `public static OcxCancelledException of(@Nullable InterruptedException cause)` for the hand retry wait (C-134) | false |
 | `OcxTimedOutException` (`TimedOut`) | timeout, command | false |
 
+- `OcxCancelledException.of` is the one public way to build a cancel outside the spawn. It builds the same instance an
+  interrupted wait builds, with the given cause or none, and leaves the interrupt flag alone: the caller restores it
+  (JAVA-ERR-01). A public constructor was rejected; it would open the family (C-121).
 - Not sealed: the package-private constructor closes the family, and a new kind breaks no Java 21 switch.
 - No per-exit-code subclasses: the contract has 14 codes and grows. An unknown code or slug arrives in
   `OcxFailedException` with `isKnown() == false`. Callers branch with
@@ -1474,7 +1477,7 @@ public abstract class OcxException extends RuntimeException {
 
 ## 9. Contract tables
 
-Serves C-109, C-115, C-123, C-127.
+Serves C-109, C-115, C-123, C-127, C-135.
 
 ```java
 @Generated
@@ -1484,6 +1487,7 @@ public final class Contract {
     public static int commandVersion(String command) { ... }   // 0 when unknown; no binary reports 0
     public static int reportVersion(String root) { ... }
     public static java.util.SortedSet<String> commands() { ... }
+    public static java.util.SortedSet<String> reports() { ... }   // report roots without ErrorDocument, unmodifiable, 62 today (C-135)
     public static boolean isKnownCommand(String command) { ... }
     public static boolean isMutating(String command) { ... }   // command_traits::is_mutating
     public static boolean isPassthrough(String command) { ... } // policy::is_passthrough
@@ -1507,6 +1511,11 @@ public final class EnvVar { public String getName(); public String getValue(); p
 
 - No public static final primitive or `String` holds a contract value: javac inlines compile-time constants into
   the caller's class file, so an upgraded SDK would be read stale. Object-typed constants are never inlined.
+- `reports()` returns the root names of Rust's `contract::REPORTS`: the IR roots whose name is not `ERROR_ROOT`
+  (`SG/src/rust.rs:1141-1143`). The Contract emitter filters the same IR list with `policy::ERROR_ROOT`, so the two
+  backends agree by construction. `ErrorDocument` is out because its version is the errors version and a binary's
+  `reports` map holds none. The set is built once in a static initialiser and wrapped unmodifiable; sorted, like
+  `commands()`. The hand discovery layer compares every name's version against the handshake (ADR 0002).
 - `fill` inserts the segment verbatim; the SDK never computes a registry slug (SDK-WRAP-01).
 - `RETRYABLE` is not emitted: the hand retry layer derives "known, not mutating, not passthrough", as Rust does
   (`../ocx-sdk-rust/src/retry.rs:127-128`).
@@ -1646,12 +1655,15 @@ test (`rust.rs:1781`) compare every byte of all nine Rust files. `git diff --col
 | File | Change |
 |---|---|
 | `SG/src/lib.rs` | `Lang::Java` (clap spells it `java`); `pub mod java;`; the match arm becomes `Lang::Rust => Ok(rust::generate(&ir))`, `Lang::Java => java::generate(&ir)`; new `GenerateError::Backend { reason: String }` with message `cannot generate the SDK: {reason}`, for name collisions, budgets and missing template types |
-| `SG/src/java.rs` (new) | `pub fn generate(ir: &Ir) -> Result<Vec<GeneratedFile>, String>`; constants `PACKAGE_ROOT = "sh/ocx/sdk"`, `HEADER`, `RESERVED_TYPES`, `OCX_MEMBERS`, `KEYWORDS`, `COMMANDS_MARKER`; emitters `struct_type`, `open_enum`, `union_type`, `args_class` (its `toString` is the C-132 rendering), `global_options`, `command_method` (plus the stream overload when `policy::is_passthrough` holds, C-128), `contract`, `roots`, `public_env`; naming `type_name`, `getter`, `constant`, `method`, `setter`, `field`; text `javadoc`, `string_literal`, `nullable_type`; checks: collisions, case-folded paths, enum budget (2,000 entries), enum reference acyclicity, template types (`VersionData`, `ContractVersions`, `ErrorDocument`, `ErrorBody`, `ExitCode`, `ErrorCategory`, `ErrorDetail` must exist, because `ocx` CI cannot compile Java) |
+| `SG/src/java.rs` (new) | `pub fn generate(ir: &Ir) -> Result<Vec<GeneratedFile>, String>`; constants `PACKAGE_ROOT = "sh/ocx/sdk"`, `HEADER`, `RESERVED_TYPES`, `OCX_MEMBERS`, `KEYWORDS`, `COMMANDS_MARKER`; emitters `struct_type`, `open_enum`, `union_type`, `args_class` (its `toString` is the C-132 rendering), `global_options`, `command_method` (plus the stream overload when `policy::is_passthrough` holds, C-128), `contract` (its `reports()` filters `ir.roots` with `policy::ERROR_ROOT`, as `rust.rs:1143` does for `REPORTS`, C-135), `roots`, `public_env`; naming `type_name`, `getter`, `constant`, `method`, `setter`, `field`; text `javadoc`, `string_literal`, `nullable_type`; checks: collisions, case-folded paths, enum budget (2,000 entries), enum reference acyclicity, template types (`VersionData`, `ContractVersions`, `ErrorDocument`, `ErrorBody`, `ExitCode`, `ErrorCategory`, `ErrorDetail` must exist, because `ocx` CI cannot compile Java) |
 | `SG/templates/java/sh/ocx/sdk/**` (new) | 53 template files (section 1), three `package-info.java` included, `Stdio`, `Streamed` and `Pump` among them, each starting with the two licence lines; covered by `compile_data = glob(["templates/**"])` (`SG/BUILD.bazel:19`) |
 | `SG/tests/golden/java/sh/ocx/sdk/**` (new) | 415 files, compare-only; covered by `data = glob(["tests/golden/**"])` (`SG/BUILD.bazel:50`) |
 | `crates/TEST_TARGET_MAP.toml` | raise `cases` of `//crates/ocx_sdkgen:ocx_sdkgen_test` (75 today, line 295) by the number of new tests, from a run's `test.log`; no new target |
 | `SG/README.md` | the generator half, both backends, the Java layout as an interface |
 | `.claude/artifacts/adr_ocx_interface_contract.md:439` | the Java row becomes "zero-dependency reader and writer emitted as templates", moved in the same commit as the interface rule asks |
+
+The second amendment (C-134, C-135) adds no template file and no emitted file, and splices no method: the 53, 415 and 116
+counts stand. `OcxCancelledException.java` gains one static method in its template, and `Contract.java` gains one in the emitter.
 
 Not changed: `main.rs` (clap derives `java`), `Cargo.toml` (no dependency), `BUILD.bazel`, `ir.rs`, `subset.rs`,
 `versions.rs`, `command_traits.rs`, `lint.rs`, `compat.rs`, `packaging/sdkgen/*`, workflows, the `launch.rs`
@@ -1682,6 +1694,7 @@ Tests added in `java.rs` and `lib.rs`, all inside `ocx_sdkgen_test`, none needin
 | `java_package_info_marks_every_package_null_marked` | each of the three packages has one `package-info.java` with `@org.jspecify.annotations.NullMarked` | C-101 |
 | `java_stream_overloads_exist_exactly_for_passthrough` | the emitted `Ocx.java` holds a `(<Words>Args, Stdio)` method returning `Streamed` for each of the 7 commands `policy::is_passthrough` names and for no other; each sits beside its buffered method and carries `@Generated` (S-137) | C-128, C-130 |
 | `java_templates_never_touch_the_standard_streams` | no emitted or template file holds `System.in`, `System.out` or `System.err` (S-144) | C-133 |
+| `java_contract_reports_excludes_the_error_document` | the emitted `reports()` lists exactly the IR roots except `ERROR_ROOT`, in sorted order, and holds no `ErrorDocument`; the count is the IR root count minus one (62 today); the `OcxCancelledException` template holds the public `of(@Nullable InterruptedException)` beside its package-private constructor (S-148) | C-134, C-135 |
 
 Follow-ups, each its own pull request: the Java SDK page in `website/src/content/docs/integration/` with its index
 entry and sidebar row; the compat check of H1 (ADR open
@@ -1736,6 +1749,8 @@ and a run that selects none fails.
 | `FakeChildTest.refusalsCarryTheirData` | SDK-VER-01 | `version` with an old `VersionData` schema, then without `contract` | `getSubject()` names `VersionData`, `getExpected()` 2 and `getFound()` 1; then `getFound()` is the printed version and `getMinimum()` is `0.7.0`; both survive serialization | S-142 |
 | `FakeChildTest.oneClientServesManyThreads` | SDK-SPAWN-01 | `sleep` (100 ms) | 16 threads share one `Ocx`, each running a buffered call and a stream call; every call returns its own exit; every thread sees one `Handshake` instance after the first call | S-145 |
 | `ErrorFamilyTest.exceptionsSurviveSerialization` | SDK-ERR-01 | one instance per class | typed fields equal after a serialization round trip, the C-131 getters included; `isRetryable()` true only for a retryable document and a `TEMP_FAIL` status | S-129 |
+| `ErrorFamilyTest.cancelledOfCarriesItsCause` | SDK-ERR-01 | `OcxCancelledException.of(e)` and `of(null)` | `getCause()` is `e`, then `null`; `isRetryable()` false; `getCommand()` null; the interrupt flag of the test thread unchanged; fields equal after a serialization round trip; the constructor not public | S-147 |
+| `ContractTablesTest.reportsMatchRootsWithoutErrorDocument` | SDK-API-01 | the generated `Contract` and `Roots`, by reflection over the public static `Root` fields of `Roots` | `reports()` equals the `Roots` names minus `ErrorDocument`, is in natural order, has 62 names, throws `UnsupportedOperationException` on `add`; each name has a positive `reportVersion` | S-148 |
 | `ErrorFamilyTest.noMessageReadsOutsideGeneratedCode` | SDK-ERR-01 | a grep over hand sources | no `getMessage()` outside `OUT` and tests | |
 | `RealBinaryTest.*` | SDK-VER-01 | every `ocx.sh/ocx/cli` binding of `ocx.toml` | 0.7.0 canary: the handshake tables equal `Contract`, `about` decodes, a multi-word `package exec` is no usage error, a failing command is `OcxFailedException`; 0.6.8: every probe refused with `OcxContractMismatchException` or `OcxUnsupportedException` before a command process | S-122 |
 | `task sdkgen:additive-proof` | SDK-API-01 | vendored `cli.json` and `reports.json` mutated in a temp dir, regenerated with `ocx-sdkgen --lang java --contract` (`../ocx-sdk-rust/scripts/additive_contract.py` pattern) | one mutation per section 10 row; japicmp reports only additions; a caller corpus in Java, Kotlin and Groovy compiled against the old jar compiles against the new one, including a Kotlin `when` over an open enum and a union and a Java 21 `switch` over a union written as the guide shows; the Groovy corpus is `@CompileStatic`, because dynamic Groovy resolves members at run time and would compile against a removed getter; negative controls: a new required argument, a new output mode on a report command (H1) and a required argument widened to optional (H2) are each flagged | S-131 |

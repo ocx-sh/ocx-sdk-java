@@ -4,13 +4,14 @@
 
 **Status:** Accepted
 Amended 2026-12-18: a stream overload for the seven passthrough commands (C-128 to C-130), refusal data on the handshake exceptions (C-131), a pinned argv log rendering (C-132) and the shared-client rule (C-133), for the Gradle plugin's library requirements (ADR 0003 design section 13)
+Amended a second time 2026-12-18: two additive static members the hand layer asked for in ADR 0002, `OcxCancelledException.of` (C-134) and `Contract.reports()` (C-135)
 **Status note:** accepted by the planning run under the owner's goal of 2026-12-18; open questions proceed on their recommendations
 **Date:** 2026-12-18
 **Deciders:** the repository owner (ratified the mandate on 2026-12-18) and this run
 **Tier:** xhigh
 **Conventions:** deviates
 **Domain Tags:** api, integration
-**Related:** `[design](design_generated_java_layer.md)` · `[discussion](../discussions/java-sdk-bootstrap.md)` · `[plan_t1_foundation](../plans/plan_t1_foundation.md)` · `[adr_0003](adr_0003_gradle_plugin.md)`
+**Related:** `[design](design_generated_java_layer.md)` · `[discussion](../discussions/java-sdk-bootstrap.md)` · `[plan_t1_foundation](../plans/plan_t1_foundation.md)` · `[adr_0002](adr_0002_library_hand_layer.md)` · `[adr_0003](adr_0003_gradle_plugin.md)`
 **Supersedes:** none
 **Superseded By:** N/A
 
@@ -222,7 +223,7 @@ shapes, not its packaging; one package with o3's shapes is open question 3. o1 f
   hang, and kills every descendant the last snapshot saw. A stream tool that leaves a process on its stdout fails
   the same way after a zero exit; the `Stdio` Javadoc says so, and detaching was rejected (design 7.10).
 
-**Confirmation:** S-101 to S-146 pass in this repository's `check` and in `ocx_sdkgen_test`, and the first
+**Confirmation:** S-101 to S-148 pass in this repository's `check` and in `ocx_sdkgen_test`, and the first
 regeneration from the published canary is byte-identical to the committed tree.
 Reversibility: one-way. Package names, accessor names and the exception family are caller-visible on the first
 release; only a later major can move them.
@@ -327,16 +328,16 @@ Each SDK family clause (`.claude/rules/ocx-sdk.md`) maps to the contracts that c
 | Clause | Contracts and gate |
 |---|---|
 | SDK-WRAP-01 | C-127 (reading heuristic, never blocks) |
-| SDK-GEN-01 | C-101 to C-103, and `task sdkgen:check` |
+| SDK-GEN-01 | C-101 to C-103, C-135, and `task sdkgen:check` |
 | SDK-DEC-01 | C-106 to C-112 |
 | SDK-SPAWN-01 | C-116 to C-120, C-126, C-128 to C-130, C-133 |
 | SDK-VER-01 | C-115, C-131 |
 | SDK-SURF-01 | C-123 (the tables the hand session layer types over) |
 | SDK-PROV-01 | none here: the hand provision layer, under its own record |
-| SDK-ERR-01 | C-121, C-122, C-129, C-131 |
+| SDK-ERR-01 | C-121, C-122, C-129, C-131, C-134 |
 | SDK-RETRY-01 | C-121 (`isRetryable()` from the wire), C-123 (`isMutating`, `isPassthrough`) and C-130 (a stream call is never retried) |
 | SDK-IDIOM-01 | C-101 (plumbing package-private), C-133 and the dependency gate |
-| SDK-API-01 | C-106 to C-109, C-113, C-124, C-128 |
+| SDK-API-01 | C-106 to C-109, C-113, C-124, C-128, C-134, C-135 |
 
 ### 1. Generation and layout
 
@@ -531,6 +532,22 @@ Operands appear verbatim. A log line for a call is `GlobalOptions.toString() + "
 process, and every copy of a client lineage reports one `Handshake` once the first fetch is stored. No generated or
 template code reads `System.in` or writes `System.out` or `System.err`.
 
+### 8. Factories for the hand layer (second amendment of 2026-12-18)
+
+**C-134 Cancelled factory.** `OcxCancelledException` has `public static OcxCancelledException of(@Nullable
+InterruptedException cause)`. It returns an instance exactly as an interrupted wait of C-120 builds one: the same
+message, `getCause()` the given exception or `null`, `isRetryable()` false, `getCommand()` null, and the
+serialization round trip of C-122. It does not touch the interrupt flag; the caller restores it. The constructor
+stays package-private, so the family stays closed (C-121). The hand retry layer (ADR 0002) throws it when a
+cancelled token ends a retry wait.
+
+**C-135 Report roots.** `Contract.reports()` returns an unmodifiable `SortedSet<String>` in natural `String` order
+holding the name of every report root except `ErrorDocument`: the same set Rust's `contract::REPORTS` lists, 62
+names today. The Contract emitter writes it from the IR roots the Rust backend filters for `REPORTS`, with
+`ERROR_ROOT` left out, so the two backends cannot drift. `reportVersion(name)` is positive for each name, and each
+name has a `Roots` constant. It is a method, never a constant (C-109). The hand discovery layer (ADR 0002) checks
+a binary's handshake against exactly this set, because a binary's `reports` map holds no `ErrorDocument`.
+
 ## Scenarios
 
 | ID | Given | When | Then | Contracts | Test |
@@ -581,15 +598,17 @@ template code reads `System.in` or writes `System.out` or `System.err`.
 | S-144 | every emitted file | its text is scanned | no `System.in`, `System.out` or `System.err` | C-133 | `java_templates_never_touch_the_standard_streams` |
 | S-145 | 16 threads sharing one `Ocx` over the `sleep` fake mode | each runs a buffered and a stream call | every call succeeds with its own exit; all see one `Handshake` | C-133 | `FakeChildTest.oneClientServesManyThreads` |
 | S-146 | byte sequences: whitespace then `{`, braces and `\"` inside strings, nested arrays, an object then a newline, an object then `{`, `[` first, 65,537 held bytes | the head scanner reads them one byte at a time | held, held, held, held, released at the second `{`, released at `[`, released at the bound | C-129 | `PumpTest.headScannerReleasesOnlyWhenTheShapeBreaks` |
+| S-147 | an `InterruptedException`, then `null` | `OcxCancelledException.of` runs on each | `getCause()` is the same instance, then `null`; `isRetryable()` false; the interrupt flag untouched; both equal after serialization; no public constructor | C-134 | `ErrorFamilyTest.cancelledOfCarriesItsCause` |
+| S-148 | the embedded contract, then the generated `Contract` and `Roots` | the Java backend emits `Contract.java`; `reports()` is read | the emitted set equals the IR roots without `ErrorDocument`; the runtime set equals the `Roots` names without `ErrorDocument`, is sorted, has 62 names, rejects `add`, and each name has a positive `reportVersion` | C-135 | `java_contract_reports_excludes_the_error_document`, `ContractTablesTest.reportsMatchRootsWithoutErrorDocument` |
 
 ## Validation
 
 - [ ] R1: in `../ocx`, the policy move lands first; `cargo test -p ocx_sdkgen` shows S-104 green with no golden change.
 - [ ] R2: a local generator build writes `ocx-sdk/src/generated/java`; `ocx exec -- task verify` here passes
-  S-108 to S-129, S-132 to S-136, S-138 to S-143, S-145 and S-146 before the `ocx` pull request is marked ready. The same change replaces the
+  S-108 to S-129, S-132 to S-136, S-138 to S-143, S-145 to S-148 before the `ocx` pull request is marked ready. The same change replaces the
   single-export assertion of T1's `ModuleDescriptorTest` (plan C-013) with `ModuleExportsTest`.
 - [ ] R3: the `ocx` pull request `feat(sdkgen): generate the Java SDK from the contract` merges with S-101 to S-107,
-  S-130, S-137 and S-144 green, `MINIMUM_OCX` raised to `0.7.0` in its own commit, and `TEST_TARGET_MAP.toml` raised.
+  S-130, S-137, S-144 and the sdkgen test of S-148 green, `MINIMUM_OCX` raised to `0.7.0` in its own commit, and `TEST_TARGET_MAP.toml` raised.
 - [ ] R4: the canary `ghcr.io/ocx-sh/ocx/sdkgen` that follows the merge is bound by digest in `ocx.toml`; `task sdkgen:check`
   regenerates byte-identically and joins `check` (SDK-GEN-01).
 - [ ] R5: `task sdkgen:corpus-check` byte-compares the vendored corpus with `SDKGEN_CORPUS` and writes `PROVENANCE`.
@@ -616,3 +635,4 @@ template code reads `System.in` or writes `System.out` or `System.err`.
 | 2026-12-18 | architect run | Applied the design review: JSON divergences named, H2 in Risks, package-scoped `@NullMarked`, byte-faithful child environment, argv and WRAP contracts, `MINIMUM_OCX` 0.7.0; accepted |
 | 2026-12-18 | architect run | Amended for ADR 0003's library requirements L-1 to L-15: stream overload, held head and stream lifetime (C-128 to C-130), refusal data (C-131), log rendering (C-132), shared client (C-133); S-137 to S-145 |
 | 2026-12-18 | architect run | Amendment review fixes: only pumps touch caller streams, and the post-exit loop keeps the token, interrupt and deadline checks; post-exit caller writes are back-pressure, pipe-read time is bounded; per-pump write gate; head released after the first object; rendering through `Argv.tokens()`; log line without `Ocx.toString()`; stdin closed by its pump only; fixture modes pinned; S-146 |
+| 2026-12-18 | architect run | Second amendment for ADR 0002's asks A1 and A2: `OcxCancelledException.of` (C-134) and `Contract.reports()` (C-135); S-147 and S-148; no new template file, no count change |
