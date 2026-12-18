@@ -133,7 +133,8 @@ Without them the task stops with one line that says which is missing.
 accept that risk.
 
 1. Run `ocx exec -- task release:prepare VERSION=X.Y.Z`. It bumps
-   `gradle.properties` and writes the changelog.
+   `gradle.properties` and every version pin listed in
+   `scripts/version_gate.py`, and writes the changelog.
 2. Review the diff. `CHANGELOG.md` is written by the release tooling, so do not
    edit it by hand.
 3. Open a pull request, wait for CI, and merge it into `main`. The branch rule
@@ -153,9 +154,12 @@ accept that risk.
    the plugin job asks.
 
 The input `publishing_type` has two values.
-`USER_MANAGED` is the default. Central validates the bundle and waits for you.
+`USER_MANAGED` is the default, and Central validates the bundle and waits for you.
 `AUTOMATIC` publishes to Central when validation passes, and then runs the
 plugin job.
+`USER_MANAGED` never starts the plugin job.
+Then publish the plugin yourself with step 4 of [First release](#first-release),
+after Central shows `PUBLISHED`.
 
 ## First release {#first-release}
 
@@ -197,9 +201,27 @@ Fix the cause and dispatch again.
 
 1. Set `ocx-sdk.api-baseline` in `gradle.properties` to the released version.
 2. Set `ocx-gradle-plugin.api-baseline` to the same version.
-3. Commit both keys in one pull request.
+3. Run `ocx exec -- task gradle:lock`. Review the diff of
+   `gradle/verification-metadata.xml` by hand.
+4. Commit both keys and the metadata in one pull request.
+
+The gate resolves the released jars. Dependency verification covers them, so the
+metadata needs their entries.
 
 From then on `apiCompat` compares the next build with this release.
+
+After the first release, these statements are false. Change each one in the same
+pull request:
+
+- `README.md`, section Install: the sentence that the artifact is not yet
+  published, and the placeholder `<version>`.
+- `docs/start/library.mdx`: the sentence that the artifact is not on Maven
+  Central. Also the route that builds the jar in a checkout, and the jar name in
+  the run steps.
+- `docs/start/plugin.mdx`: the sentence that no release exists. Also the route
+  through the test repository and its `pluginManagement` block.
+- `docs/reference/library.md`: the sentence that no release exists, so the page
+  states no version of the coordinates.
 
 ## Controls over code that holds secrets {#controls}
 

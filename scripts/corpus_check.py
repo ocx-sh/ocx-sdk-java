@@ -11,6 +11,9 @@ Vendored directories, each with a PROVENANCE (header lines, then `<sha256>  <pat
 Both PROVENANCE files carry the header lines `commit:`, `generator:`, `repo:` and `source:`. The `tables` and `serde`
 directories (hand-extracted test data) are guarded the same way, without the header requirement.
 Always: each PROVENANCE lists exactly its directory's files with their sha256.
+Header compare: when `ocx-sdk.sdkgen` is set, the `generator:` line of both PROVENANCE files equals it. The `commit:`
+line is the `ocx` commit the vendored files were taken from, not the build of the generator, so no record names the same
+fact and it is never compared. The `repo:` and `source:` lines are fixed text.
 Reference compare for the corpus (vendored files byte-equal to the generator's corpus):
   `SDKGEN_CORPUS` when set, else the `SDKGEN_CORPUS` of the package the `ocx-sdk.sdkgen` record names.
 """
@@ -126,13 +129,24 @@ def compare(files: dict[str, Path], reference_files: dict[str, bytes], where: st
         raise CheckError("\n".join(problems))
 
 
+def check_generator(root: Path, vendored: Path) -> None:
+    """Fail when the `generator:` header of `vendored` differs from a set `ocx-sdk.sdkgen` record."""
+    record = properties((root / "gradle.properties").read_text(encoding="utf-8")).get("ocx-sdk.sdkgen", "")
+    header, _ = provenance(vendored)
+    if record and header.get("generator") != record:
+        raise CheckError(f"{vendored.name}/PROVENANCE: generator: {header.get('generator')} differs from "
+                         f"ocx-sdk.sdkgen={record}; vendor again with the recorded generator")
+
+
 def check(root: Path = ROOT, env: dict[str, str] | None = None) -> int:
     """Check the vendored directories; return the number of corpus files."""
     env = dict(os.environ) if env is None else env
     check_self(root / RESOURCES / CONTRACT, HEADER)
+    check_generator(root, root / RESOURCES / CONTRACT)
     for name in GUARDED:
         check_self(root / RESOURCES / name)
     files = check_self(root / RESOURCES / CORPUS, HEADER)
+    check_generator(root, root / RESOURCES / CORPUS)
     ref, where = reference(root, env)
     compare(files, ref, where)
     return len(files)

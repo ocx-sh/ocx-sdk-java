@@ -1,13 +1,15 @@
-"""Contract tests for scripts/structure_check.py (C-011, C-015, C-018, C-021, C-033), over a throwaway git tree."""
+"""Contract tests for scripts/structure_check.py (C-011, C-015, C-018, C-021, C-033, C-516), over a throwaway git tree."""
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts import structure_check
+from scripts import structure_check, version_gate
 
+REPO = Path(__file__).resolve().parents[2]
 GOOD = {
-    "gradle.properties": "org.gradle.caching=true\n",
+    "gradle.properties": "org.gradle.caching=true\nversion=1.2.3\n",
     "build-logic/src/conv.gradle.kts": 'options.compilerArgs.addAll(listOf("-Xlint:removal", "-Werror"))\n',
     "ocx-sdk/build.gradle.kts": "plugins { id(\"conv\") }\n",
     "ocx-sdk/buildscript-gradle.lockfile": "empty=classpath\n",
@@ -19,13 +21,21 @@ GOOD = {
 
 class Structure(unittest.TestCase):
     def tree(self, **edits):
-        """GOOD plus edits keyed by path with `/` written as `__`; a None value deletes the file."""
+        """GOOD plus the real pin sites set to 1.2.3, then the edits keyed by path with `/` written as `__`; a None value deletes the file."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        files = {**GOOD, **{k.replace("__", "/"): v for k, v in edits.items()}}
-        for path, text in files.items():
-            if text is not None:
+        for path, text in GOOD.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text)
+        for path, _, _ in version_gate.PIN_SITES:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / path, root / path)
+        version_gate.bump(root, "1.2.3")
+        for path, text in {k.replace("__", "/"): v for k, v in edits.items()}.items():
+            if text is None:
+                (root / path).unlink()
+            else:
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 (root / path).write_text(text)
         subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -74,6 +84,21 @@ class Structure(unittest.TestCase):
     def test_literal_python3_or_gradlew_in_a_task_fails(self):
         out = self.problems(**{"taskfiles__x.taskfile.yml": "tasks:\n  a:\n    cmds:\n      - python3 a.py\n      - ./gradlew check\n"})
         self.assertEqual([p[:5] for p in out], ["C-033", "C-033"])
+
+    def test_a_pin_site_that_differs_from_the_version_fails(self):  # C-516
+        out = self.problems(**{"ocx-gradle-plugin__src__functionalTest__snippets__kotlin__apply.kts": 'plugins { id("sh.ocx") version "1.2.2" }\n'})
+        self.assertEqual([p[:5] for p in out], ["C-516"])
+        self.assertIn("apply.kts: pin 1.2.2 differs from version=1.2.3", out[0])
+
+    def test_a_site_that_lost_its_pin_fails(self):  # C-516
+        out = self.problems(**{"docs__start__library.mdx": "The jar is `ocx-sdk-1.2.3.jar`.\n"})
+        self.assertEqual([p[:5] for p in out], ["C-516"])
+        self.assertIn("docs/start/library.mdx: found 1 version pins, expected 3", out[0])
+
+    def test_a_missing_site_fails(self):  # C-516
+        out = self.problems(**{"docs__start__plugin.mdx": None})
+        self.assertEqual({p[:5] for p in out}, {"C-516"})
+        self.assertIn("docs/start/plugin.mdx: pin site is unreadable", out[0])
 
 
 if __name__ == "__main__":

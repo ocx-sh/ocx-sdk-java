@@ -4,11 +4,14 @@ The fixture repository holds a copy of the release task file, a minimal taskfile
 runs `release:prepare`: it needs `gh` and a green deep tier.
 """
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from scripts import version_gate
 
 REPO = Path(__file__).resolve().parents[2]
 PROPS = (
@@ -55,6 +58,10 @@ class ReleaseHooks(unittest.TestCase):
         (root / "taskfile.yml").write_text(TASKFILE)
         shutil.copy(REPO / "taskfiles" / "release.taskfile.yml", root / "taskfiles" / "release.taskfile.yml")
         shutil.copy(REPO / "scripts" / "version_gate.py", root / "scripts" / "version_gate.py")
+        for path, pattern, _ in version_gate.PIN_SITES:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            text = (REPO / path).read_text(encoding="utf-8")
+            (root / path).write_text(re.sub(pattern, lambda m: m[1] + "0.1.0" + m[3], text), encoding="utf-8")
         git(root, "add", ".")
         git(root, "commit", "-q", "-m", "init")
         return root
@@ -63,13 +70,15 @@ class ReleaseHooks(unittest.TestCase):
         return subprocess.run([TOOLS["task"], name, f"VERSION={version}"], cwd=root, capture_output=True,
                               text=True, env={**ENV, "NO_COLOR": "1"})
 
-    def test_bump_files_changes_only_the_version_line(self):  # S-516
+    def test_bump_files_changes_the_version_line_and_the_pin_sites(self):  # S-516
         root = self.fixture()
         done = self.task(root, "release:bump-files")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual((root / "gradle.properties").read_text(), PROPS.replace("version=0.1.0", "version=9.9.9"))
-        self.assertEqual(git(root, "diff", "--name-only").split(), ["gradle.properties"])
-        self.assertEqual(git(root, "diff", "--numstat").split()[:2], ["1", "1"])
+        self.assertEqual(set(git(root, "diff", "--name-only").split()),
+                         {"gradle.properties", *(path for path, _, _ in version_gate.PIN_SITES)})
+        self.assertEqual(version_gate.check_sites(root), [])
+        self.assertNotIn("0.1.0", "".join((root / path).read_text(encoding="utf-8") for path, _, _ in version_gate.PIN_SITES))
 
     def test_validate_passes_after_bump(self):
         root = self.fixture()

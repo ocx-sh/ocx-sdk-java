@@ -5,7 +5,7 @@ version: '3'
 
 tasks:
   bump-files:
-    desc: Write VERSION into gradle.properties for release:prepare (VERSION=x.y.z)
+    desc: Write VERSION into gradle.properties and every version pin site for release:prepare (VERSION=x.y.z)
     requires:
       vars: [VERSION]
     preconditions:
