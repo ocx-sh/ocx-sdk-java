@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -38,7 +39,15 @@ class CacheTest {
     private static final String ARCHIVE = "a".repeat(64);
     private static final String BINARY = "b".repeat(64);
 
-    @TempDir Path temp;
+    @TempDir Path rawTemp;
+
+    /** The real path of the temp directory: macOS keeps it under a link, and the cache reports real paths. */
+    Path temp;
+
+    @BeforeEach
+    void realTemp() throws IOException {
+        temp = rawTemp.toRealPath();
+    }
 
     private Cache cacheAt(Path root) {
         return new Cache(root.resolve("ocx-sdk").resolve("v1"));
@@ -389,15 +398,9 @@ class CacheTest {
         Files.createSymbolicLink(realChild.resolve("inner-link"), outside);
         Path fileLink = v1.resolve(".trash-file-link");
         Files.createSymbolicLink(fileLink, precious);
-        for (Path path : new Path[] {linkChild, fileLink}) {
-            Files.getFileAttributeView(
-                            path,
-                            java.nio.file.attribute.BasicFileAttributeView.class,
-                            LinkOption.NOFOLLOW_LINKS)
-                    .setTimes(FileTime.from(Instant.now().minus(Duration.ofHours(2))), null, null);
-        }
-        age(realChild, Duration.ofHours(2));
-        cacheAt(temp).sweep();
+        // The clock moves instead of the times of the links: macOS cannot set the times of a link
+        // itself.
+        cacheAt(temp).sweep(Instant.now().plus(Duration.ofHours(2)));
         assertFalse(
                 Files.exists(linkChild, LinkOption.NOFOLLOW_LINKS),
                 "the old link itself is removed");

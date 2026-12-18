@@ -18,6 +18,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -32,7 +33,15 @@ import sh.ocx.sdk.provision.support.Binaries;
         value = OS.WINDOWS,
         disabledReason = "the cache is built with POSIX modes; verify-deep covers Windows")
 class DiscoveryWalkTest {
-    @TempDir Path temp;
+    @TempDir Path rawTemp;
+
+    /** The real path of the temp directory: macOS keeps it under a link, and the cache reports real paths. */
+    Path temp;
+
+    @BeforeEach
+    void realTemp() throws IOException {
+        temp = rawTemp.toRealPath();
+    }
 
     private final List<Path> tried = new ArrayList<>();
 
