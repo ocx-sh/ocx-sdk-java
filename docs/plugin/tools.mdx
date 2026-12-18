@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Declare the tools a build uses
 
@@ -63,7 +63,6 @@ a republish. For a build that runs on more than one OS, use project mode.
 Two Gradle properties choose the binary. Put them in `gradle.properties` or pass
 them with `-P`.
 
-<!-- markdownlint-disable MD013 -->
 ```properties-run
 # doc: binary-properties.properties
 # Optional: the ocx binary to run; else OCX_BINARY_PIN, else PATH.
@@ -71,7 +70,6 @@ sh.ocx.binary=/opt/ocx/bin/ocx
 # Optional: allow the task ocxProvision to download ocx.
 sh.ocx.download=true
 ```
-<!-- markdownlint-enable MD013 -->
 
 The plugin adopts a binary in this order: `sh.ocx.binary`, then
 `OCX_BINARY_PIN`, then `PATH`, then the cache of the plugin. The value of
@@ -90,7 +88,6 @@ You set them by generated name, so a misspelled name does not compile. The value
 passes to `ocx` unparsed. A value that is a provider is read when the launcher
 is read.
 
-<!-- markdownlint-disable MD013 -->
 ```kotlin-run
 // doc: session.kotlin
 import sh.ocx.sdk.PublicEnv
@@ -102,9 +99,7 @@ ocx {
     }
 }
 ```
-<!-- markdownlint-enable MD013 -->
 
-<!-- markdownlint-disable MD013 -->
 ```groovy-run
 // doc: session.groovy
 import sh.ocx.sdk.PublicEnv
@@ -116,7 +111,6 @@ ocx {
     }
 }
 ```
-<!-- markdownlint-enable MD013 -->
 
 The plugin refuses two kinds of name in the session and throws an error when you
 call `put`:

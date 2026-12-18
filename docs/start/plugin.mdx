@@ -78,7 +78,9 @@ The call `ocx.launcherFor("jq")` returns a launcher for the tool `jq`.
 ```kotlin-run
 // doc: project-mode.kotlin
 ocx {
-    groups = listOf("codegen")            // default: ocx's default group
+    // A group of ocx.toml, as in [group.codegen.tools]. Unset, ocx uses the top-level [tools].
+    // A named group does not add [tools]: list "default" too to keep them.
+    groups = listOf("codegen")
     // projectFile defaults to the settings directory; ocx.lock is its sibling
 }
 val jq = ocx.launcherFor("jq")
@@ -93,6 +95,8 @@ val web = ocx.launcherFor {
 ```groovy-run
 // doc: project-mode.groovy
 ocx {
+    // A group of ocx.toml, as in [group.codegen.tools]. Unset, ocx uses the top-level [tools].
+    // A named group does not add [tools]: list "default" too to keep them.
     groups = ['codegen']
 }
 def jq = ocx.launcherFor('jq')
@@ -169,6 +173,6 @@ The third run prints `FROM-CACHE`: with `--build-cache`, Gradle stored the outpu
 
 ## Next steps
 
-- [Declare the tools a build uses](../plugin/tools.md)
-- [Run a tool as a cacheable build task](../plugin/exec-task.md)
+- [Declare the tools a build uses](../plugin/tools.mdx)
+- [Run a tool as a cacheable build task](../plugin/exec-task.mdx)
 - [The plugin does not apply](../troubleshooting/plugin-setup.md)

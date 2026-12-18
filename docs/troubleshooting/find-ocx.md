@@ -27,7 +27,7 @@ on PATH
 
 Install `ocx`, or set `OCX_BINARY_PIN` to the absolute path of a binary. To
 download one on request, see
-[Make sure an ocx binary exists](../library/provide-ocx.md).
+[Make sure an ocx binary exists](../library/provide-ocx.mdx).
 
 <!-- error: sdk:NOT_FOUND -->
 

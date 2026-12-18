@@ -198,7 +198,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/start/library.md
+    action: write                 # docs/start/library.mdx
   - id: UC-02
     task: "run a pinned tool from a Gradle build"
     source: entry-point
@@ -215,7 +215,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/start/plugin.md
+    action: write                 # docs/start/plugin.mdx
   - id: UC-03
     task: "make sure an ocx binary exists on a machine that has none"
     source: issue-title
@@ -232,7 +232,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/library/provide-ocx.md
+    action: write                 # docs/library/provide-ocx.mdx
   - id: UC-04
     task: "run ocx with an offline switch, a home directory or a registry credential"
     source: entry-point
@@ -249,7 +249,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/library/session.md
+    action: write                 # docs/library/session.mdx
   - id: UC-05
     task: "react to a failed call and retry only what is safe"
     source: entry-point
@@ -266,7 +266,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/library/errors.md and docs/library/retry.md (split 2026-12-18, D2)
+    action: write                 # docs/library/errors.mdx and docs/library/retry.mdx (split 2026-12-18, D2)
   - id: UC-06
     task: "read the output of a long call as it arrives and stop it"
     source: entry-point
@@ -283,7 +283,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/library/stream-and-cancel.md
+    action: write                 # docs/library/stream-and-cancel.mdx
   - id: UC-07
     task: "declare which tools a build uses, by project file or by one pinned package"
     source: entry-point
@@ -300,7 +300,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/plugin/tools.md
+    action: write                 # docs/plugin/tools.mdx
   - id: UC-08
     task: "run a tool as a build task that is skipped when nothing changed"
     source: entry-point
@@ -317,7 +317,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/plugin/exec-task.md
+    action: write                 # docs/plugin/exec-task.mdx
   - id: UC-09
     task: "use a tool from my own task class or a worker"
     source: entry-point
@@ -334,7 +334,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/plugin/custom-task.md and docs/plugin/java-task.md and docs/plugin/worker.md (split 2026-12-18, D3)
+    action: write                 # docs/plugin/custom-task.mdx and docs/plugin/java-task.md and docs/plugin/worker.md (split 2026-12-18, D3)
   - id: UC-10
     task: "read a tool's output or environment while the build is configured"
     source: entry-point
@@ -351,7 +351,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/plugin/configuration-time.md
+    action: write                 # docs/plugin/configuration-time.mdx
   - id: UC-11
     task: "keep a CI build on the exact tool versions that were tested"
     source: entry-point
@@ -463,16 +463,16 @@ README, which stays a `readme` page and routes to the landing page.
 
 | Task | Page | Verdict |
 |---|---|---|
-| UC-01 first typed result | docs/start/library.md | write |
-| UC-02 pinned tool in a build | docs/start/plugin.md | write |
-| UC-03 ocx binary on a clean machine | docs/library/provide-ocx.md | write |
-| UC-04 session | docs/library/session.md | write |
-| UC-05 failure and retry | docs/library/errors.md, docs/library/retry.md | write |
-| UC-06 stream and cancel | docs/library/stream-and-cancel.md | write |
-| UC-07 declare tools | docs/plugin/tools.md | write |
-| UC-08 cacheable tool task | docs/plugin/exec-task.md | write |
-| UC-09 custom task and worker | docs/plugin/custom-task.md, docs/plugin/java-task.md, docs/plugin/worker.md | write |
-| UC-10 configuration time | docs/plugin/configuration-time.md | write |
+| UC-01 first typed result | docs/start/library.mdx | write |
+| UC-02 pinned tool in a build | docs/start/plugin.mdx | write |
+| UC-03 ocx binary on a clean machine | docs/library/provide-ocx.mdx | write |
+| UC-04 session | docs/library/session.mdx | write |
+| UC-05 failure and retry | docs/library/errors.mdx, docs/library/retry.mdx | write |
+| UC-06 stream and cancel | docs/library/stream-and-cancel.mdx | write |
+| UC-07 declare tools | docs/plugin/tools.mdx | write |
+| UC-08 cacheable tool task | docs/plugin/exec-task.mdx | write |
+| UC-09 custom task and worker | docs/plugin/custom-task.mdx, docs/plugin/java-task.md, docs/plugin/worker.md | write |
+| UC-10 configuration time | docs/plugin/configuration-time.mdx | write |
 | UC-11 reproducible CI | docs/ci/reproducible-builds.md | write |
 | UC-12 proxy, mirror, offline | docs/ci/offline-and-mirrors.md | write |
 | UC-13 find an error message | docs/troubleshooting/index.md and five entry pages | write |
@@ -493,19 +493,19 @@ Prose words come from `strip_prose.py`. Every page below `docs/` is new; the tre
 | README.md | 38 | readme | content read | none | UC-16 |
 | CHANGELOG.md | 0 | changelog | content read | none | none |
 | docs/index.md | 0 | landing | nav label Home | first-steps | UC-01, UC-02 |
-| docs/start/library.md | 0 | how-to | nav label Start | first-steps | UC-01 |
-| docs/start/plugin.md | 0 | how-to | nav label Start | first-steps | UC-02 |
-| docs/library/provide-ocx.md | 0 | how-to | nav label Library guides | everyday | UC-03 |
-| docs/library/session.md | 0 | how-to | nav label Library guides | everyday | UC-04 |
-| docs/library/errors.md | 0 | how-to | nav label Library guides | everyday | UC-05 |
-| docs/library/retry.md | 0 | how-to | nav label Library guides | everyday | UC-05 |
-| docs/library/stream-and-cancel.md | 0 | how-to | nav label Library guides | everyday | UC-06 |
-| docs/plugin/tools.md | 0 | how-to | nav label Plugin guides | everyday | UC-07 |
-| docs/plugin/exec-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-08 |
-| docs/plugin/custom-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
+| docs/start/library.mdx | 0 | how-to | nav label Start | first-steps | UC-01 |
+| docs/start/plugin.mdx | 0 | how-to | nav label Start | first-steps | UC-02 |
+| docs/library/provide-ocx.mdx | 0 | how-to | nav label Library guides | everyday | UC-03 |
+| docs/library/session.mdx | 0 | how-to | nav label Library guides | everyday | UC-04 |
+| docs/library/errors.mdx | 0 | how-to | nav label Library guides | everyday | UC-05 |
+| docs/library/retry.mdx | 0 | how-to | nav label Library guides | everyday | UC-05 |
+| docs/library/stream-and-cancel.mdx | 0 | how-to | nav label Library guides | everyday | UC-06 |
+| docs/plugin/tools.mdx | 0 | how-to | nav label Plugin guides | everyday | UC-07 |
+| docs/plugin/exec-task.mdx | 0 | how-to | nav label Plugin guides | everyday | UC-08 |
+| docs/plugin/custom-task.mdx | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
 | docs/plugin/java-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
 | docs/plugin/worker.md | 0 | how-to | nav label Plugin guides | everyday | UC-09 |
-| docs/plugin/configuration-time.md | 0 | how-to | nav label Plugin guides | everyday | UC-10 |
+| docs/plugin/configuration-time.mdx | 0 | how-to | nav label Plugin guides | everyday | UC-10 |
 | docs/ci/reproducible-builds.md | 0 | how-to | nav label Integration | integration | UC-11 |
 | docs/ci/offline-and-mirrors.md | 0 | how-to | nav label Integration | integration | UC-12 |
 | docs/concepts/layers.md | 0 | explanation | nav label Concepts | none | UC-15 |
@@ -520,8 +520,10 @@ Prose words come from `strip_prose.py`. Every page below `docs/` is new; the tre
 | docs/troubleshooting/download.md | 0 | troubleshooting | content read | none | UC-13 |
 | docs/troubleshooting/plugin-setup.md | 0 | troubleshooting | content read | none | UC-13 |
 
-Two pages are `.mdx` instead of `.md` when the plan embeds a recording: `docs/start/plugin.mdx` and
-`docs/start/library.mdx`. Their slugs in the sidebar are unchanged.
+Eleven pages are `.mdx` instead of `.md`: the two that embed a recording (`docs/start/plugin.mdx`,
+`docs/start/library.mdx`) and the nine that show one example in several languages (`docs/library/errors.mdx`,
+`provide-ocx.mdx`, `retry.mdx`, `session.mdx`, `stream-and-cancel.mdx` and `docs/plugin/exec-task.mdx`,
+`tools.mdx`, `custom-task.mdx`, `configuration-time.mdx`), because language tabs need MDX imports. Their slugs in the sidebar are unchanged.
 
 ## Delete list
 
@@ -539,25 +541,25 @@ ia_plan:
       tier: first-steps
       pages:
         - {path: docs/index.md, doc_type: landing, doc_tier: first-steps, action: write, serves: [UC-01, UC-02]}
-        - {path: docs/start/library.md, doc_type: how-to, doc_tier: first-steps, action: write, serves: [UC-01]}
-        - {path: docs/start/plugin.md, doc_type: how-to, doc_tier: first-steps, action: write, serves: [UC-02]}
+        - {path: docs/start/library.mdx, doc_type: how-to, doc_tier: first-steps, action: write, serves: [UC-01]}
+        - {path: docs/start/plugin.mdx, doc_type: how-to, doc_tier: first-steps, action: write, serves: [UC-02]}
     - label: "Library guides"
       tier: everyday
       pages:
-        - {path: docs/library/provide-ocx.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-03]}
-        - {path: docs/library/session.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-04]}
-        - {path: docs/library/errors.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
-        - {path: docs/library/retry.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
-        - {path: docs/library/stream-and-cancel.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-06]}
+        - {path: docs/library/provide-ocx.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-03]}
+        - {path: docs/library/session.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-04]}
+        - {path: docs/library/errors.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
+        - {path: docs/library/retry.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
+        - {path: docs/library/stream-and-cancel.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-06]}
     - label: "Plugin guides"
       tier: everyday
       pages:
-        - {path: docs/plugin/tools.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-07]}
-        - {path: docs/plugin/exec-task.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-08]}
-        - {path: docs/plugin/custom-task.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
+        - {path: docs/plugin/tools.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-07]}
+        - {path: docs/plugin/exec-task.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-08]}
+        - {path: docs/plugin/custom-task.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
         - {path: docs/plugin/java-task.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
         - {path: docs/plugin/worker.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-09]}
-        - {path: docs/plugin/configuration-time.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-10]}
+        - {path: docs/plugin/configuration-time.mdx, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-10]}
     - label: "Integration"
       tier: integration
       pages:
@@ -594,8 +596,8 @@ quickstarts, guides and landing carry `doc_tier`; no other type does.
 
 ```text
 docs/index.md                         <!-- doc_type: landing -->          <!-- doc_tier: first-steps -->
-docs/start/library.md                 <!-- doc_type: how-to -->           <!-- doc_tier: first-steps -->
-docs/start/plugin.md                  <!-- doc_type: how-to -->           <!-- doc_tier: first-steps -->
+docs/start/library.mdx                 <!-- doc_type: how-to -->           <!-- doc_tier: first-steps -->
+docs/start/plugin.mdx                  <!-- doc_type: how-to -->           <!-- doc_tier: first-steps -->
 docs/library/*.md (4)                 <!-- doc_type: how-to -->           <!-- doc_tier: everyday -->
 docs/plugin/*.md (4)                  <!-- doc_type: how-to -->           <!-- doc_tier: everyday -->
 docs/ci/*.md (2)                      <!-- doc_type: how-to -->           <!-- doc_tier: integration -->

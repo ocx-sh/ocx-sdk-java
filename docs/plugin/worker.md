@@ -8,7 +8,7 @@ thread.
 
 The plugin needs Gradle 8.14.9 or later and Java 17 or later. The worker
 reuses the launcher and the service of the task class in [Use a tool from your
-own task or worker](custom-task.md).
+own task or worker](custom-task.mdx).
 
 ## Submit the worker {#submit}
 

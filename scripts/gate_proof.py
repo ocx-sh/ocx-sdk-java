@@ -294,7 +294,7 @@ public abstract class BadTask extends DefaultTask {
     Case("docs:sources removed from ci:docs", [sys.executable, "-m", "unittest", "scripts.tests.test_task_surface"], "docs:sources",
          subs=(("taskfile.yml", "      - task: docs:sources\n", ""),)),
     Case("page removed, sidebar entry kept", [sys.executable, "scripts/docs_inventory.py", "check"], "INV-01: page 'library/session' is missing",
-         drops=("docs/library/session.md",)),
+         drops=("docs/library/session.mdx",)),
     Case("claim twice in the installed theme", [sys.executable, "scripts/docs_bridge.py", "check"], "the claim appears 2 times",
          adds=((NAV, f'{{"claims": [{CLAIM}, {CLAIM}]}}\n'),)),
     Case("cast with a home path", [sys.executable, "scripts/docs_record.py", "check"], "holds the home path",

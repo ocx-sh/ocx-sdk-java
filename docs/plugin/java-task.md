@@ -8,14 +8,14 @@ This page shows the task class that runs a tool, written in Java for
 
 The task has the same three parts as the Kotlin and Groovy classes. They are a
 nested launcher, the shared build service and a call to `exec`. [Use a tool from
-your own task or worker](custom-task.md) explains each part.
+your own task or worker](custom-task.mdx) explains each part.
 
 ## The task class {#class}
 
 The fence shows the class without its imports of the Gradle and JDK types.
 Register the task in the convention plugin or the build script. Set `tool` to
 `ocx.launcherFor("jq")`, and set `source` and `target`. The Kotlin and Groovy
-forms on [Use a tool from your own task or worker](custom-task.md) do the same.
+forms on [Use a tool from your own task or worker](custom-task.mdx) do the same.
 
 <!-- markdownlint-disable MD013 -->
 ```java-run

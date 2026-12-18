@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Make sure an ocx binary exists {#provide-ocx}
 
@@ -101,7 +101,7 @@ The cache root is the directory you pass to `withCacheDir`. Without it, the root
 is `XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS and
 `%LOCALAPPDATA%` on Windows. The SDK writes below `<root>/ocx-sdk/v1`.
 
-<!-- doc-norun: downloads ocx over https, ProvisionTest in ocx-sdk covers it -->
+{/* doc-norun: downloads ocx over https, ProvisionTest in ocx-sdk covers it */}
 
 ### Download in Java
 
@@ -121,7 +121,7 @@ Kotlin and Groovy call the same `Provision.download` and the same
 `ProvisionOptions` setters, and they read `found.path` and `e.kind` as
 properties.
 
-<!-- /doc-norun -->
+{/* /doc-norun */}
 
 ## Handle a failure {#failure}
 

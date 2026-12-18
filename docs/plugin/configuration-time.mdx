@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Read a tool's output while the build is configured
 
@@ -23,7 +23,6 @@ path in `args` resolves there.
 The result has `standardOutput`, `standardError` and `result`. Each of the two
 streams has `asText` and `asBytes`.
 
-<!-- markdownlint-disable MD013 -->
 ```kotlin-run
 // doc: capture.kotlin
 val jqVersion = ocx.capture {
@@ -33,9 +32,7 @@ val jqVersion = ocx.capture {
 
 version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
-<!-- markdownlint-enable MD013 -->
 
-<!-- markdownlint-disable MD013 -->
 ```groovy-run
 // doc: capture.groovy
 def jqVersion = ocx.capture {
@@ -45,7 +42,6 @@ def jqVersion = ocx.capture {
 
 version = jqVersion.get()              // read at configuration: runs jq on every build
 ```
-<!-- markdownlint-enable MD013 -->
 
 Each captured value is a fingerprinted provider. Gradle stores the value in the
 configuration cache entry, and each part has its own fingerprint. A change in a

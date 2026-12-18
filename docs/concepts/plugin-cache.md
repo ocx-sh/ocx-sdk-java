@@ -79,4 +79,4 @@ with the stored one. An unchanged result keeps the configuration cache entry.
 These sources adopt an existing binary and never download one.
 
 See [Read a tool's output while the build is
-configured](../plugin/configuration-time.md) for how to use them.
+configured](../plugin/configuration-time.mdx) for how to use them.

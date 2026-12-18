@@ -94,6 +94,11 @@ class Keys(unittest.TestCase):
         tmp, root = tree(page=page)
         self.assertEqual(run(root, "--keys")[:2], (0, ""))
 
+    def test_a_no_run_marker_in_the_mdx_form_counts_as_the_citation(self):
+        page = PAGE.split("```kotlin-run")[0] + "{/* doc-norun: apply.kotlin: no test runs it */}\n```kotlin-no-run\nplugins { id(\"sh.ocx\") }\n```\n{/* /doc-norun */}\n"
+        tmp, root = tree(page=page)
+        self.assertEqual(run(root, "--keys")[:2], (0, ""))
+
     def test_a_key_cited_by_two_fences_is_reported_for_an_index_key(self):
         tmp, root = tree(extra_pages={"docs/start/two.md": "# T\n\n```kotlin-run\n// doc: apply.kotlin\nplugins { id(\"sh.ocx\") }\n```\n"})
         code, out, _ = run(root, "--keys")

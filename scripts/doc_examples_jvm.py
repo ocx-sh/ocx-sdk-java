@@ -34,7 +34,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = ROOT / ".claude/skills/docs-quality-reference/checks/doc_examples.py"
 SOURCE_SUFFIXES = (".java", ".kt", ".kts", ".groovy")
 FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})[ \t]*(.*)$")
-NORUN_REASON = re.compile(r"<!--\s*doc-norun\s*:\s*(.*?)\s*-->")
+# An .mdx page cannot hold an HTML comment, so the marker also has the form `{/* doc-norun: reason */}`.
+NORUN_REASON = re.compile(r"(?:<!--|\{/\*)\s*doc-norun\s*:\s*(.*?)\s*(?:-->|\*/\})")
+NORUN_END = re.compile(r"(?:<!--|\{/\*)\s*/doc-norun\s*(?:-->|\*/\})")
 NORUN_KEY = re.compile(r"^([\w-]+\.\w+):")
 MARKER = re.compile(r"^\s*//\s*@snippet\s+([\w-]+)\s*$")
 
@@ -82,7 +84,7 @@ def fences(page: Path, binding) -> list[Fence]:
         opened = NORUN_REASON.search(lines[i])
         if opened:
             reason = opened.group(1)
-        if "<!-- /doc-norun -->" in lines[i]:
+        if NORUN_END.search(lines[i]):
             reason = ""
         m = FENCE.match(lines[i])
         if not m:

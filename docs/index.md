@@ -17,9 +17,9 @@ Another ocx works while its contract version is the same: see [the contract entr
   the library quickstart.
 - [Run a pinned tool from a Gradle build](start/plugin.mdx):
   the plugin quickstart.
-- [Library guides](library/provide-ocx.md):
+- [Library guides](library/provide-ocx.mdx):
   provide ocx, change a session, handle errors, stream and cancel.
-- [Plugin guides](plugin/tools.md):
+- [Plugin guides](plugin/tools.mdx):
   declare tools, run an exec task, use a tool in your own task,
   read output at configuration time.
 - [Integration](ci/reproducible-builds.md):

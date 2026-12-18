@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Use a tool from your own task or worker
 
@@ -8,7 +8,7 @@ This page shows how to run a tool from a custom task class and from a worker.
 The plugin needs Gradle 8.14.9 or later and Java 17 or later. For the first
 working task, see [Run a pinned tool from a Gradle build](../start/plugin.mdx).
 For the ready-made task type, see [Run a tool as a cacheable build
-task](exec-task.md).
+task](exec-task.mdx).
 
 ## Write the task class
 
@@ -31,7 +31,6 @@ any cacheable task.
 
 Kotlin:
 
-<!-- markdownlint-disable MD013 -->
 ```kotlin-run
 // doc: custom-task.kotlin
 import sh.ocx.gradle.OcxLauncher
@@ -57,11 +56,9 @@ tasks.register<FormatJson>("formatJson") {
     target = layout.buildDirectory.file("data.json")
 }
 ```
-<!-- markdownlint-enable MD013 -->
 
 Groovy:
 
-<!-- markdownlint-disable MD013 -->
 ```groovy-run
 // doc: custom-task.groovy
 import sh.ocx.gradle.OcxLauncher
@@ -89,7 +86,6 @@ tasks.register('formatJson', FormatJson) {
     target = layout.buildDirectory.file('data.json')
 }
 ```
-<!-- markdownlint-enable MD013 -->
 
 For the same task class in Java, as it sits in `build-logic` or a plugin, see
 [Write the tool task in Java](java-task.md).

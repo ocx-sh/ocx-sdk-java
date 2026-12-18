@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Branch on the exit code of a failed call {#errors}
 
@@ -8,7 +8,7 @@ This page shows how to tell one failed call from another by its exit code.
 A call that fails throws an `OcxFailedException`. It carries the exit code, the
 error category, the detail and a flag that says whether the failure is
 retryable. To repeat a call that is safe to repeat, see [Retry a call that is
-safe to repeat](retry.md).
+safe to repeat](retry.mdx).
 
 ## Branch on the exit code {#branch}
 
@@ -103,4 +103,4 @@ off](../troubleshooting/lock-and-offline.md).
 - Tolerate an unknown exit code or detail slug. `ExitCode.of` keeps a value that
   the SDK does not know, so an unknown code does not break your code.
 - `isRetryable()` says whether `ocx` marks the failure retryable. For what to
-  do with it, see [Retry a call that is safe to repeat](retry.md).
+  do with it, see [Retry a call that is safe to repeat](retry.mdx).

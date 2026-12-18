@@ -203,7 +203,7 @@ No `ocx` command and no wire format changes. This plan adds task names, scripts,
 
 :::example[Check one page while writing it]{#ex-t6-check mode=pseudo shape=cli}
 ```console
-$ ocx exec -- task docs:check PAGES="docs/library/session.md"
+$ ocx exec -- task docs:check PAGES="docs/library/session.mdx"
 <runs the docs-quality scripts over that page; exit 0>
 ```
 :::
@@ -280,8 +280,8 @@ The contract wave runs first. P2, P3, P4, P5 and P6 are file-disjoint and run in
 | Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
 |----------|-------|----------------|------|------------|-------|--------|
 | P1 | Covers C-410, S-401, S-402, S-403, S-404 | `docs/index.md`, `docs/start/library.mdx`, `docs/start/plugin.mdx`, `.agents/plans/t6_findings/p1.md` | 2 | P6 | | merged |
-| P2 | Covers C-408, S-407 | `docs/library/provide-ocx.md`, `docs/library/session.md`, `docs/library/errors.md`, `docs/library/retry.md`, `docs/library/stream-and-cancel.md`, `ocx-docs-examples/src/docs/java/Provide*.java`, `ocx-docs-examples/src/docs/java/Session*.java`, `ocx-docs-examples/src/docs/java/Errors*.java`, `ocx-docs-examples/src/docs/java/Stream*.java`, `ocx-docs-examples/src/docs/kotlin/**`, `ocx-docs-examples/src/docs/groovy/**` (files other than the wave's `StartLibrary`), `ocx-docs-examples/src/test/java/docs/library/**`, `.agents/plans/t6_findings/p2.md` | 1 | — | | merged |
-| P3 | Covers C-407, C-409, S-408 | `docs/plugin/tools.md`, `docs/plugin/exec-task.md`, `docs/plugin/custom-task.md`, `docs/plugin/configuration-time.md`, `.agents/plans/t6_findings/p3.md` | 1 | — | | merged |
+| P2 | Covers C-408, S-407 | `docs/library/provide-ocx.mdx`, `docs/library/session.mdx`, `docs/library/errors.mdx`, `docs/library/retry.mdx`, `docs/library/stream-and-cancel.mdx`, `ocx-docs-examples/src/docs/java/Provide*.java`, `ocx-docs-examples/src/docs/java/Session*.java`, `ocx-docs-examples/src/docs/java/Errors*.java`, `ocx-docs-examples/src/docs/java/Stream*.java`, `ocx-docs-examples/src/docs/kotlin/**`, `ocx-docs-examples/src/docs/groovy/**` (files other than the wave's `StartLibrary`), `ocx-docs-examples/src/test/java/docs/library/**`, `.agents/plans/t6_findings/p2.md` | 1 | — | | merged |
+| P3 | Covers C-407, C-409, S-408 | `docs/plugin/tools.mdx`, `docs/plugin/exec-task.mdx`, `docs/plugin/custom-task.mdx`, `docs/plugin/configuration-time.mdx`, `.agents/plans/t6_findings/p3.md` | 1 | — | | merged |
 | P4 | Covers S-420 | `docs/ci/reproducible-builds.md`, `docs/ci/offline-and-mirrors.md`, `docs/concepts/layers.md`, `docs/concepts/plugin-cache.md`, `.agents/plans/t6_findings/p4.md` | 1 | — | | merged |
 | P5 | Covers C-411, C-412, C-418, S-409, S-410 | `docs/reference/library.md`, `docs/reference/plugin.md`, `docs/reference/compatibility.md`, `docs/troubleshooting/index.md`, `docs/troubleshooting/find-ocx.md`, `docs/troubleshooting/ocx-version.md`, `docs/troubleshooting/lock-and-offline.md`, `docs/troubleshooting/download.md`, `docs/troubleshooting/plugin-setup.md`, `.agents/plans/t6_findings/p5.md` | 1 | — | | merged |
 | P6 | Covers C-413, C-414, S-411, S-412 | `scripts/docs_record.py`, `scripts/tests/test_docs_record.py`, `scripts/recordings/library-quickstart.sh`, `scripts/recordings/plugin-incremental.sh`, `site/public/casts/library-quickstart.cast`, `site/public/casts/plugin-incremental.cast`, `docs/assets/plugin-incremental.gif`, `.agents/plans/t6_findings/p6.md` | 1 | — | hard | merged |
@@ -326,17 +326,17 @@ graph TD
 | `docs/index.md` | landing | first-steps | P1 | P1.3 |
 | `docs/start/library.mdx` | how-to | first-steps | P1 | P1.1 |
 | `docs/start/plugin.mdx` | how-to | first-steps | P1 | P1.2 |
-| `docs/library/provide-ocx.md` | how-to | everyday | P2 | P2.1 |
-| `docs/library/session.md` | how-to | everyday | P2 | P2.2 |
-| `docs/library/errors.md` | how-to | everyday | P2 | P2.3 |
-| `docs/library/retry.md` | how-to | everyday | P2 | P2.3 |
-| `docs/library/stream-and-cancel.md` | how-to | everyday | P2 | P2.4 |
-| `docs/plugin/tools.md` | how-to | everyday | P3 | P3.1 |
-| `docs/plugin/exec-task.md` | how-to | everyday | P3 | P3.2 |
-| `docs/plugin/custom-task.md` | how-to | everyday | P3 | P3.3 |
+| `docs/library/provide-ocx.mdx` | how-to | everyday | P2 | P2.1 |
+| `docs/library/session.mdx` | how-to | everyday | P2 | P2.2 |
+| `docs/library/errors.mdx` | how-to | everyday | P2 | P2.3 |
+| `docs/library/retry.mdx` | how-to | everyday | P2 | P2.3 |
+| `docs/library/stream-and-cancel.mdx` | how-to | everyday | P2 | P2.4 |
+| `docs/plugin/tools.mdx` | how-to | everyday | P3 | P3.1 |
+| `docs/plugin/exec-task.mdx` | how-to | everyday | P3 | P3.2 |
+| `docs/plugin/custom-task.mdx` | how-to | everyday | P3 | P3.3 |
 | `docs/plugin/java-task.md` | how-to | everyday | P3 | P3.3 |
 | `docs/plugin/worker.md` | how-to | everyday | P3 | P3.3 |
-| `docs/plugin/configuration-time.md` | how-to | everyday | P3 | P3.3 |
+| `docs/plugin/configuration-time.mdx` | how-to | everyday | P3 | P3.3 |
 | `docs/ci/reproducible-builds.md` | how-to | integration | P4 | P4.1 |
 | `docs/ci/offline-and-mirrors.md` | how-to | integration | P4 | P4.2 |
 | `docs/concepts/layers.md` | explanation | none | P4 | P4.3 |
@@ -447,25 +447,25 @@ Findings file: `FINDINGS/p1.md`. Pages: UC-01, UC-02 and the landing page. The c
 Findings file: `FINDINGS/p2.md`. UC-03 to UC-06. Five run examples in three languages, written into `EX` as new files named in the Expected Files. Every example's shown text is the region between its markers; every source file is `// doc: <key>`, `// doc-begin`, code, `// doc-end`.
 
 - [ ] **Step P2.1:** Provide ocx
-  - Files: `docs/library/provide-ocx.md`, `ocx-docs-examples/src/docs/java/ProvideAdopt.java`, `ocx-docs-examples/src/docs/kotlin/ProvideAdopt.kt`, `ocx-docs-examples/src/docs/groovy/ProvideAdopt.groovy`, `ocx-docs-examples/src/test/java/docs/library/ProvideTest.java`, `.agents/plans/t6_findings/p2.md`
+  - Files: `docs/library/provide-ocx.mdx`, `ocx-docs-examples/src/docs/java/ProvideAdopt.java`, `ocx-docs-examples/src/docs/kotlin/ProvideAdopt.kt`, `ocx-docs-examples/src/docs/groovy/ProvideAdopt.groovy`, `ocx-docs-examples/src/test/java/docs/library/ProvideTest.java`, `.agents/plans/t6_findings/p2.md`
   - Covers: C-408, S-407
   - Details: goal: make sure an `ocx` binary exists without editing `PATH` or a profile. Show `Provision.ensure(ProvisionOptions.defaults().withCacheDir(...))` adopting the binary named by `OCX_BINARY_PIN` (the test environment sets it), printing the `Source` and version; keys `provide-adopt-java`, `-kotlin`, `-groovy`. Then the explicit download as three `-no-run` fences inside the paired marker "downloads `ocx` over https; `ProvisionTest` in `ocx-sdk` covers the algorithm" (read the real test name from T4's tree). State: discovery order (explicit, `OCX_BINARY_PIN`, `PATH`), that download is only an explicit call, sha256 is verified, https only, the cache path rule, and that the SDK never runs `ocx self setup`. Branch on `OcxProvisionException.Kind`, never on the message; link `troubleshooting/download` and `ci/offline-and-mirrors`. First write `ProvideTest` (run each example through `DocExample.run`, assert the printed source word and version shape), watch it fail, then the three files.
-  - Check: `python3 scripts/gradle_run.py --legs 17 :ocx-docs-examples:docsTest --tests 'docs.library.ProvideTest'` with the binary variable set; `ocx exec -- task docs:check PAGES="docs/library/provide-ocx.md"`. Red: change the expected source word in the test; it fails naming the key.
+  - Check: `python3 scripts/gradle_run.py --legs 17 :ocx-docs-examples:docsTest --tests 'docs.library.ProvideTest'` with the binary variable set; `ocx exec -- task docs:check PAGES="docs/library/provide-ocx.mdx"`. Red: change the expected source word in the test; it fails naming the key.
   - Acceptance: three examples run; three no-run fences carry the marker and reason; `--verbatim` holds.
 - [ ] **Step P2.2:** Configure a session
-  - Files: `docs/library/session.md`, `ocx-docs-examples/src/docs/java/SessionConfig.java`, `ocx-docs-examples/src/docs/kotlin/SessionConfig.kt`, `ocx-docs-examples/src/docs/groovy/SessionConfig.groovy`, `ocx-docs-examples/src/test/java/docs/library/SessionTest.java`, `.agents/plans/t6_findings/p2.md`
+  - Files: `docs/library/session.mdx`, `ocx-docs-examples/src/docs/java/SessionConfig.java`, `ocx-docs-examples/src/docs/kotlin/SessionConfig.kt`, `ocx-docs-examples/src/docs/groovy/SessionConfig.groovy`, `ocx-docs-examples/src/test/java/docs/library/SessionTest.java`, `.agents/plans/t6_findings/p2.md`
   - Covers: C-408, S-407
   - Details: goal: change `ocx` behaviour for one client without touching the process environment. Example `session-config-*`: `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1").withSecret(PublicEnv.OCX_IDENTITY_TOKEN, "…")` applied to a discovered client, printing the session's `toString()` (secret redacted) and one `ocx` call that succeeds offline (`about`). Explain names come from `PublicEnv` constants so a typo is a compile error, values pass through unparsed, a secret is redacted and goes to the child on stdin by the library's spawn, removal is `Ocx.withoutEnv`, and a session is immutable. No real token: the example reads it from a variable the test sets to a fixed fake string and asserts the output never contains it.
   - Check: the test class run as in P2.1; `docs:check PAGES=...`. Red: print the token in the example; the test fails on the assertion that the output lacks it.
   - Acceptance: three examples run and print `[OCX_OFFLINE=1, OCX_IDENTITY_TOKEN=<redacted>]` in the shape the first run shows.
 - [ ] **Step P2.3:** Errors and retry
-  - Files: `docs/library/errors.md`, `docs/library/retry.md`, `ocx-docs-examples/src/docs/java/ErrorsCall.java`, `ocx-docs-examples/src/docs/java/ErrorsRetry.java`, `ocx-docs-examples/src/docs/kotlin/ErrorsCall.kt`, `ocx-docs-examples/src/docs/kotlin/ErrorsRetry.kt`, `ocx-docs-examples/src/docs/groovy/ErrorsCall.groovy`, `ocx-docs-examples/src/docs/groovy/ErrorsRetry.groovy`, `ocx-docs-examples/src/test/java/docs/library/ErrorsTest.java`, `.agents/plans/t6_findings/p2.md`
+  - Files: `docs/library/errors.mdx`, `docs/library/retry.mdx`, `ocx-docs-examples/src/docs/java/ErrorsCall.java`, `ocx-docs-examples/src/docs/java/ErrorsRetry.java`, `ocx-docs-examples/src/docs/kotlin/ErrorsCall.kt`, `ocx-docs-examples/src/docs/kotlin/ErrorsRetry.kt`, `ocx-docs-examples/src/docs/groovy/ErrorsCall.groovy`, `ocx-docs-examples/src/docs/groovy/ErrorsRetry.groovy`, `ocx-docs-examples/src/test/java/docs/library/ErrorsTest.java`, `.agents/plans/t6_findings/p2.md`
   - Covers: C-408, S-407
   - Details: goal: tell a missing package from a transient failure and retry only what is safe. `errors-call-*`: `packageInstall` of a package that cannot exist, with `OCX_OFFLINE` set, catching `OcxFailedException` and branching on `getExitCode()` against `ExitCode` constants; read the real exit code and category from the first run and write both into page and assertion. `errors-retry-*`: `RetryPolicy.defaults().call(...)` around a call that fails with a non-retryable error; show it ran once. State the rules in prose: retry only an error the wire marks retryable, never a mutating command by default, never a child run through exec or spawn, branch on exit code and detail slug and never on the message, unknown codes are tolerated, cancellation is not retried. Link `troubleshooting/lock-and-offline` and `library/stream-and-cancel`.
   - Check: test class run as in P2.1. Red: replace the exit-code branch with a message comparison in one example; the page-binding grep `grep -n 'getMessage' docs ocx-docs-examples/src/docs` prints a line and the step fails until reverted.
   - Acceptance: six examples run; no example reads a message.
 - [ ] **Step P2.4:** Stream and cancel
-  - Files: `docs/library/stream-and-cancel.md`, `ocx-docs-examples/src/docs/java/StreamBound.java`, `ocx-docs-examples/src/docs/kotlin/StreamBound.kt`, `ocx-docs-examples/src/docs/groovy/StreamBound.groovy`, `ocx-docs-examples/src/test/java/docs/library/StreamTest.java`, `.agents/plans/t6_findings/p2.md`
+  - Files: `docs/library/stream-and-cancel.mdx`, `ocx-docs-examples/src/docs/java/StreamBound.java`, `ocx-docs-examples/src/docs/kotlin/StreamBound.kt`, `ocx-docs-examples/src/docs/groovy/StreamBound.groovy`, `ocx-docs-examples/src/test/java/docs/library/StreamTest.java`, `.agents/plans/t6_findings/p2.md`
   - Covers: C-408, S-407
   - Details: goal: bound a call's output and stop it. `stream-bound-*`: `ocx.withLimits(...)` with a small output cap on a command whose output exceeds it, catching the limit exception, and a `CancelToken` cancelled before the call; names come from the generated tree (read `Limits`, `CancelToken`, `Streamed`, `StderrHandler` there). Assert the call stops and the exception type. State the default caps only as `doc_facts.py` reads them from source, or omit them. If the output-exceeds case cannot be made deterministic without a registry, use a `ocx` command with known long output (`ocx about` is short; read `ocx --help` listing) and write the choice in the findings file.
   - Check: test class run as in P2.1; `docs:check PAGES=...`.
@@ -482,19 +482,19 @@ Findings file: `FINDINGS/p2.md`. UC-03 to UC-06. Five run examples in three lang
 Findings file: `FINDINGS/p3.md`. UC-07 to UC-10. All examples are T5's snippets, cited by index key per C-407; P3 writes no source file.
 
 - [ ] **Step P3.1:** Declare tools
-  - Files: `docs/plugin/tools.md`, `.agents/plans/t6_findings/p3.md`
+  - Files: `docs/plugin/tools.mdx`, `.agents/plans/t6_findings/p3.md`
   - Covers: C-407, C-409
   - Details: goal: choose between the project file and a digest-pinned package. Cite `binary-properties.properties`, `adhoc.kotlin`, `adhoc.groovy`, `session.kotlin`, `session.groovy`. Explain project mode (reads `ocx.toml` and `ocx.lock`, groups, bindings), ad-hoc mode (one digest-pinned package; an image-index digest serves every platform and may be reclaimed after a republish, so steer multi-OS builds to project mode), the properties `sh.ocx.binary` and `sh.ocx.download`, the session settings and which names the plugin refuses, and that a multi-project build applies the plugin with its version in the root project only (a version in a subproject fails configuration). Link `troubleshooting/plugin-setup`.
-  - Check: `docs:check PAGES=...`; `doc_examples_jvm.py --verbatim`; `doc_facts.py names docs/plugin/tools.md`.
+  - Check: `docs:check PAGES=...`; `doc_examples_jvm.py --verbatim`; `doc_facts.py names docs/plugin/tools.mdx`.
   - Acceptance: five snippet fences equal their files; every name resolves.
 - [ ] **Step P3.2:** Run a tool in a task
-  - Files: `docs/plugin/exec-task.md`, `.agents/plans/t6_findings/p3.md`
+  - Files: `docs/plugin/exec-task.mdx`, `.agents/plans/t6_findings/p3.md`
   - Covers: C-407, C-409
   - Details: goal: make a tool task skip when nothing changed and restore after a clean. Cite `host-independent.kotlin` and `.groovy`; refer to the quickstart's `exec-task` snippet by link and show no second copy. Explain `OcxExec` properties by the design (`args`, argument providers for files, `standardInputFile`, `standardOutputFile`, `passEnvironment`, `ignoreExitValue`), why a data file goes in through an input property and not a literal path, why caching is opt-in (`outputs.cacheIf { true }`), the host key and when `hostIndependent` is safe, and what never invalidates (`OCX_HOME`, mirrors, `sh.ocx.binary`). Embed no new cast; link the plugin quickstart's.
   - Check: as P3.1. Red: delete the `host-independent.groovy` fence; `--keys` names it.
   - Acceptance: two snippet fences equal their files.
 - [ ] **Step P3.3:** Custom task and configuration time
-  - Files: `docs/plugin/custom-task.md`, `docs/plugin/configuration-time.md`, `.agents/plans/t6_findings/p3.md`
+  - Files: `docs/plugin/custom-task.mdx`, `docs/plugin/configuration-time.mdx`, `.agents/plans/t6_findings/p3.md`
   - Covers: C-407, C-409, S-408
   - Details: `custom-task`: cite `custom-task.java`, `.kotlin`, `.groovy` and `worker.java`; explain the nested launcher input, the service reference, that a worker must use `noIsolation()`, and the cancellation limitation if T5 recorded one (read `FT` `CancelTest` and the T5 findings). `configuration-time`: cite `capture.kotlin`, `.groovy`, `environment.kotlin`, `.groovy`; explain that a captured value is a fingerprinted provider, that reading it at configuration runs the tool on every build, that `environment` is wired and not read, and the configuration-cache behaviour T5 proved (S-312 on 8.14.9 and 9.9.4: read its recorded result, do not restate from the design). Both pages state the Gradle and Java floor from `doc_facts.py facts`.
   - Check: as P3.1 for both pages.

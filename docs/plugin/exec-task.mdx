@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Run a tool as a cacheable build task
 
@@ -9,7 +9,7 @@ changed and restores from the build cache.
 The plugin needs Gradle 8.14.9 or later and Java 17 or later. For the first
 working task, see [Run a pinned tool from a Gradle build](../start/plugin.mdx).
 It holds the `exec-task` snippet, and this page does not repeat it. The launcher
-in that snippet comes from [Declare the tools a build uses](tools.md).
+in that snippet comes from [Declare the tools a build uses](tools.mdx).
 
 ## Use OcxExec
 
@@ -44,7 +44,7 @@ After the task runs, `executionResult` holds the result.
 
 `environment` refuses `PATH` and every name that starts with `OCX_`. `ocx`
 composes `PATH`, and the session sets the `OCX_*` values. See [Declare the tools
-a build uses](tools.md). Both `environment` and `passEnvironment` also refuse a
+a build uses](tools.mdx). Both `environment` and `passEnvironment` also refuse a
 name that is empty or holds `=`, `:` or a NUL character. On Windows, names are
 compared without regard to case, so `environment` refuses `Path` and `ocx_home`
 as well.
@@ -81,7 +81,6 @@ Set `hostIndependent` to leave the host out of the key. Do it only when the tool
 gives the same bytes on every host. `jq` run on JSON text is such a tool. A tool
 that prints its own platform, or a path, is not.
 
-<!-- markdownlint-disable MD013 -->
 ```kotlin-run
 // doc: host-independent.kotlin
 val jq = ocx.launcherFor {
@@ -89,7 +88,6 @@ val jq = ocx.launcherFor {
     hostIndependent = true                // Linux entries then serve Windows: only when the bytes match
 }
 ```
-<!-- markdownlint-enable MD013 -->
 
 ```groovy-run
 // doc: host-independent.groovy
@@ -121,4 +119,4 @@ which tool runs.
 A change to a result setting is different. The plugin reads the ambient `OCX_*`
 variables when Gradle fingerprints the task, so a new value of `OCX_PATCHES`
 runs the task again. The configuration cache entry stays. See [Read a tool's
-output while the build is configured](configuration-time.md#use-the-configuration-cache).
+output while the build is configured](configuration-time.mdx#use-the-configuration-cache).

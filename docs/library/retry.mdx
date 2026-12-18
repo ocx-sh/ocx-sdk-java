@@ -1,5 +1,5 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+{/* doc_type: how-to */}
+{/* doc_tier: everyday */}
 
 # Retry a call that is safe to repeat {#retry}
 
@@ -9,7 +9,7 @@ policy refuses.
 A failed call throws an `OcxFailedException`. Its `isRetryable()` flag says
 whether `ocx` marks the failure as one that may pass on a second try. To tell
 failures apart by exit code, see [Branch on the exit code of a failed
-call](errors.md).
+call](errors.mdx).
 
 ## Retry a call {#retry-call}
 
@@ -91,4 +91,4 @@ policy rethrows it at once.
   or a thread interrupt ends a wait and throws `OcxCancelledException`. A token
   on the client, set with `Ocx.withCancel`, does not end the wait, so pass the
   same token to both. To stop a running call, see [Bound the output of a call
-  and cancel it](stream-and-cancel.md).
+  and cancel it](stream-and-cancel.mdx).
