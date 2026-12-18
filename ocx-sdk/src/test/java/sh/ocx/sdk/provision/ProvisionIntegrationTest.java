@@ -47,6 +47,7 @@ class ProvisionIntegrationTest {
     private static final String VERSION_ARGS = "--format=json version";
     private static final int ACCEPT_FLOOR = 1;
     private static final int REFUSE_FLOOR = 2;
+    private static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
     private static final AtomicInteger RAN = new AtomicInteger();
     private static String expect;
     private static String core;
@@ -101,9 +102,12 @@ class ProvisionIntegrationTest {
 
     /** A script that logs the arguments of every process it starts, then runs the binary of the binding. */
     private static Path countingLauncher(Path dir, Path log) throws IOException {
-        assumeTrue(
-                !System.getProperty("os.name").startsWith("Windows"),
-                "the counting launcher is a shell script: the Windows leg is verify-deep's");
+        if (WINDOWS) {
+            // No shell script runs as a binary on Windows: the refusal is checked on the copied
+            // binary itself, and
+            // the count of started processes is checked on the other hosts (assertOnlyVersionRan).
+            return Binaries.accept();
+        }
         Path directory = Files.createDirectories(dir.resolve("launcher"));
         Path script = directory.resolve("ocx");
         Files.writeString(
@@ -118,6 +122,9 @@ class ProvisionIntegrationTest {
     }
 
     private static void assertOnlyVersionRan(Path log) throws IOException {
+        if (WINDOWS) {
+            return; // skipped on Windows: no counting launcher there, see countingLauncher
+        }
         List<String> starts = Files.readAllLines(log);
         assertFalse(
                 starts.isEmpty(), "the launcher logged no process start: discover never ran it");

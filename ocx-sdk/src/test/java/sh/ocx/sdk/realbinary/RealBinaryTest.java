@@ -50,6 +50,7 @@ class RealBinaryTest {
     private static Ocx ocx;
     private static String core;
     private static String expect;
+    private static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
     private static final int ACCEPT_FLOOR = 5;
     private static final int REFUSE_FLOOR = 1;
     private static final AtomicInteger ran = new AtomicInteger();
@@ -88,6 +89,12 @@ class RealBinaryTest {
 
     /** Wraps the binary in a launcher that logs the arguments of every process it starts, then runs the binary. */
     private static Path countingLauncher(Path dir, String binary, Path log) throws IOException {
+        if (WINDOWS) {
+            // No shell script runs as a binary on Windows: the refusal is checked on the binary
+            // itself, and the
+            // count of started processes is checked on the other hosts.
+            return Path.of(binary);
+        }
         Path script = dir.resolve("counting-ocx");
         Files.writeString(
                 script,
@@ -124,6 +131,9 @@ class RealBinaryTest {
                     () -> "expected a refusal, found " + refusal);
         }
         // Every process the launcher saw is the handshake: no command process started.
+        if (WINDOWS) {
+            return; // skipped on Windows: no counting launcher there, see countingLauncher
+        }
         List<String> starts = Files.readAllLines(log);
         assertFalse(
                 starts.isEmpty(),
