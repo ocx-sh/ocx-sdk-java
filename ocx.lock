@@ -1,0 +1,235 @@
+[metadata]
+lock_version = 4
+declaration_hash_version = 1
+declaration_hash = "sha256:18cc638e992c42659cfb33678367e6c8ace8235e4651968625f353e5d31896cb"
+generated_by = "ocx 0.6.8"
+generated_at = "2026-12-17T23:59:01Z"
+
+[[tool]]
+name = "task"
+group = "default"
+repository = "ocx.sh/go-task/task"
+declared = "ocx.sh/go-task/task:3.53.1"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:958d2f88bec42ed62b3ab8e0435bffe5cecdfdad43055c3a8e7ec376564c4886"
+"darwin/arm64" = "sha256:5e4da091444fa604c41b9fb44b956fcdcc37a5f94b8a52c8240a8c3b0c1d7597"
+"linux/amd64" = "sha256:df420d1c99d7e80ce6366104af4e6b57135e95940763e235c907525c438effee"
+"linux/arm64" = "sha256:f5440402699c1f53b2941aa6e26049747c56a10ba730ba9692ffeaea6f429454"
+"windows/amd64" = "sha256:ac4b71cb82926c9e282074ab218e75989efe243836c761a2f4974dd31d34d94c"
+"windows/arm64" = "sha256:4a29127f29db746ab7c1d3991e4b35caa61c0f6687cc4aa2914c6fbb63a7f527"
+
+[[tool]]
+name = "node"
+group = "docs"
+repository = "ocx.sh/nodejs/node"
+declared = "ocx.sh/nodejs/node:24.21.0"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:6eeb00b315b7b6a08327d036d816fd2f7ad753851fae7c796f5b5e2de047c862"
+"darwin/arm64" = "sha256:c25372df1ee5d2764f027193d70cd46fdf01f5506d98b0aeb52c07792d0849c9"
+"linux/amd64+libc.glibc" = "sha256:21f942839c3f9367c5ce0f5dda804621b945f48777d6e35598004ad0c9727dc7"
+"linux/arm64+libc.glibc" = "sha256:76aaeb829ea9d40c4092d1c176da35edd1260b75d1bf911f48829da392347a69"
+"windows/amd64" = "sha256:737687a6e9eb4fa7d168529eae2eb291d5c0dee76e02e5758b2d27f6f1b48aa6"
+"windows/arm64" = "sha256:af5f53029aa40b512e7e795adfbdeada4a7d1db362b312982cea58348ad901c2"
+
+[[tool]]
+name = "pnpm"
+group = "docs"
+repository = "ocx.sh/pnpm/pnpm"
+declared = "ocx.sh/pnpm/pnpm:11.22.0"
+
+[tool.platforms]
+"darwin/arm64" = "sha256:3984948b101cdf9e8562ed2d59ee0c02ccc5fb13cc5fd26153730a8b5e1c592f"
+"linux/amd64+libc.glibc" = "sha256:00d9ca96d5cf67b4ee551cce0e29221981fe6e8c0f4bf956f58a28f4c36c27bc"
+"linux/amd64+libc.musl" = "sha256:922ef1f7b3c50a57ae7b6180d9fc3ca1d8692b2b5982418a5b533e634723824c"
+"linux/arm64+libc.glibc" = "sha256:ac90cc4f15c60c3ff4512eecb3b3d812ac5c84a3510132c515f78b9039ff771f"
+"windows/amd64" = "sha256:8ecef6280250e89f4fee9042d19c74e84837c50071aecbc0bd3c1c9bb9fa5652"
+"windows/arm64" = "sha256:453372cc0efa2af86dea7b2c503744d8d4203ccfddff304899bfd2cd72e47d1d"
+
+[[tool]]
+name = "actionlint"
+group = "lint"
+repository = "ocx.sh/actionlint/actionlint"
+declared = "ocx.sh/actionlint/actionlint:1.7.12"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:6f439b6d7556a3824840608eaed7416177ade18d9cfa12eb7c3831caf2f44e3f"
+"darwin/arm64" = "sha256:7482930b8b28c119877a5e11a343995feadd805b6e320f78d8914e54a250d9ad"
+"linux/amd64" = "sha256:f5467fd4be6eebddb0e5eaf18a498f4e44bf3632cdc086c73acfbc271d7d2c64"
+"linux/arm64" = "sha256:85d7cd645e003fbf9b7484bafc9432558e584631006b6e5965fc170c8e6e032a"
+"windows/amd64" = "sha256:20fa0ea63ad2bdffd179c21371b6e9e47a9ec36a80064e88a6bfbe6a272297d0"
+"windows/arm64" = "sha256:686bd57c0af310a195b97b34e1821465a7c45c0c5ad8f47260993a104e07b45c"
+
+[[tool]]
+name = "gitleaks"
+group = "lint"
+repository = "ocx.sh/gitleaks/gitleaks"
+declared = "ocx.sh/gitleaks/gitleaks:8.30.1"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:34091f2a708065187d4ecd5173cc0e66aea3c1481df0e5f91e3b32fab9c4adcc"
+"darwin/arm64" = "sha256:52c0c23b047cefca86046e9f45dc8ae4163357bf0a4a17b223f9842b4b4bff74"
+"linux/amd64" = "sha256:6ac92f2da2ba0d678aed69d192c86f9db474f05034696f49bdbae41874a95d28"
+"linux/arm64" = "sha256:138185660364f678d35416d95c345e830a0d43a96c1fac1272ed3962260c25ed"
+"windows/amd64" = "sha256:8dc609427abed8a8688374c59ec93c93fc7bef8c73120d8e3ac946cd323ddc32"
+
+[[tool]]
+name = "grim"
+group = "lint"
+repository = "ocx.sh/grimoire/cli"
+declared = "ocx.sh/grimoire/cli:0.17.0"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:9be69f48319c8405904b23211c5728ed94f4f81947ef5752b7d04abbdac15ec2"
+"darwin/arm64" = "sha256:ea49c2d893257cbd93042dbb68ef4b3846b88f863f792d12a96ccf27e51219c3"
+"linux/amd64" = "sha256:6ded85d7023473badf827e0d57aabbf33ab5a1005403e01e5da694a8e02e9d1e"
+"linux/arm64" = "sha256:39621e68eec86528775014d3c2f7648bc81052b73f37dfe688d984ea22b72475"
+"windows/amd64" = "sha256:277180acc2dc9bdab3efc517e82e5ada3c25a4c3727a4cc97084626595d96948"
+"windows/arm64" = "sha256:bbe716e52644f6cdbd3047b199920f3621f28479e83d8fffa3c3ec3fdc69a2b8"
+
+[[tool]]
+name = "prek"
+group = "lint"
+repository = "ocx.sh/prek/prek"
+declared = "ocx.sh/prek/prek:0.5.5"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:bd306a2ea4bef50c4118941ceafc274c460a77441c02081242f816a2882e7c32"
+"darwin/arm64" = "sha256:fc5486aa1f3d17f31f774a298fa53d753f1aa794b27d716642eea4640ce84dd2"
+"linux/amd64" = "sha256:84d5cdcfa5ef4c0fe92cbfd4b49d99d3c5990fd0ba6571e56976794aea310975"
+"linux/arm64" = "sha256:9da6eafabaa6b95e9897e92057a48e4c2d40f596558931b53642bf2561280f88"
+"windows/amd64" = "sha256:80b7de01fce4598547347085c1bcb3d141d056dc3f315c8f7b7f3339a894fd19"
+"windows/arm64" = "sha256:ed750a879ca31ef63675eccd7d182a549c9ea5d375ca5a6404f308babc6d1b0c"
+
+[[tool]]
+name = "uv"
+group = "lint"
+repository = "ocx.sh/astral-sh/uv"
+declared = "ocx.sh/astral-sh/uv:0.13.0"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:3019a84eccc4cd68eda3da6a379ae0b9d4517bce40c17c2a654854c7da84b4cd"
+"darwin/arm64" = "sha256:325f75fa4b634e79d84826a5ea4a5ce648f49f767510a844860496566df47574"
+"linux/amd64" = "sha256:9992716f235879ad6ec57331c924c89a2133af9ccdc2ed08c918a1f89065c84b"
+"linux/amd64+libc.glibc" = "sha256:6d6b3885aaf55ab4ca7ee091235278abbcdf85f97d6e3a03eeda45b942af4648"
+"linux/arm64" = "sha256:c7533bfbd2428fa67ac6870d371e1ad804d8025ddfc44a01a42e3fef443b9e28"
+"linux/arm64+libc.glibc" = "sha256:07d2102476f6414cfe738c301797291a896f8a2d8705b3f89f078e7d6de70fcd"
+"windows/amd64" = "sha256:a380728fec87ec4dfdf98fe6ce56352bc4ac8b26ee4adb0fad5694335845f3fa"
+"windows/arm64" = "sha256:3499f5a32cc688ba437e0f2dcd5f6115faf6065f82af5cc41185767192d9390e"
+
+[[tool]]
+name = "git-cliff"
+group = "release"
+repository = "ocx.sh/git-cliff/git-cliff"
+declared = "ocx.sh/git-cliff/git-cliff:2.14.2"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:a00b3362112420302cc991973b09f3bea506f774ebf56395c63701540b0e1ad7"
+"darwin/arm64" = "sha256:0d1c7c08e229abd1291a10f4f12ac0a89a4de384252911280d2666b3fb25aa11"
+"linux/amd64" = "sha256:361c6e4b9f04a141283b54c7ff6bd9e78c7e2b84fa886b1d7e90ef0c1e5b6006"
+"linux/arm64" = "sha256:0ef5b24785e0c82e9e71b6695908c74c0d80b3273080ba10efdd8c416f23cbe4"
+"windows/amd64" = "sha256:a60055c818e4dc5856f76d5e3419bbbf4cba33f25ba9b70a6f3f81bacb5f5b43"
+"windows/arm64" = "sha256:2a6cd5be4e38a61f1295871321487f1e2e2fd4d9f3dea2368898625f7a5b1f9a"
+
+[[tool]]
+name = "corretto-21"
+group = "test"
+repository = "ocx.sh/amazon/corretto"
+declared = "ocx.sh/amazon/corretto:21.0.13"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:bee460ac50157f79968df66e3b4b16dd613d6ab81ae0dab3191f7a87329994d4"
+"darwin/arm64" = "sha256:c6c0f0ff101edcd38a05d242940d19670650b8abe6ec8b63595f66c4b26ad5ba"
+"linux/amd64+libc.glibc" = "sha256:6837794d0364303e0ee031339dc2581706c6c230e03e6764cd739fbff6f20520"
+"linux/amd64+libc.musl" = "sha256:8d534fd723caad30ad294ac30417f5d4c0b4dc795a7f9158713d2f8a5351f6b9"
+"linux/arm64+libc.glibc" = "sha256:6934fd8f8b1de742a6baa0935c844ef852553987729474122381a37f5166aff2"
+"linux/arm64+libc.musl" = "sha256:b857a9e9651f1ddb74446dc7295c1f8cb472f76e5bf014d30237de57e1db29cf"
+"windows/amd64" = "sha256:1de362d13104211e7623b0a64061976011dd3669bd5a3a8c2c2a25f437b04152"
+
+[[tool]]
+name = "ocx"
+group = "test"
+repository = "ocx.sh/ocx/cli"
+declared = "ocx.sh/ocx/cli:0.7.0-canary_20261217191837"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:c8c866f07ad99fb932676f8c632363e52e29208189d272f7d985dfab7046c1dd"
+"darwin/arm64" = "sha256:b17c31c2832fde9370a46522f6069fbe0db247bc62941841ac0d29d26c28bf32"
+"linux/amd64" = "sha256:b76adf5a411814727e912164e30ae0b28fa02c6d0dfe44a7cfceb0987ba3dab5"
+"linux/arm64" = "sha256:e623b0918d39c248b2623380418cdf8d26c79be801b9c208b74956fd78b83a2c"
+"windows/amd64" = "sha256:5bdfa7178ca054bc29149a744fd3b72ad575a6ab7225036f456dd5c12a8b2236"
+"windows/arm64" = "sha256:4ebfca2fa14948d3bc19724c157074f796b6a74c9a357407e27f283c31d06eec"
+
+[[tool]]
+name = "ocx-previous"
+group = "test"
+repository = "ocx.sh/ocx/cli"
+declared = "ocx.sh/ocx/cli:0.6.8_20261115222333"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:f1274ea8dadc4f7eee690ecfa0ea9535f7ee0b5129ad072b89a51db494f7337a"
+"darwin/arm64" = "sha256:3b9332bb29d001fa092a2d7931ffc4e944073050ab97ae78048e4e34079c3f58"
+"linux/amd64" = "sha256:06f825a29e1c899ca75139af2b6622d21748c569bf023f4445017a61ce6148ff"
+"linux/arm64" = "sha256:058f110b4e3abdf503efa94168b601b662d981d5131e08a31b93c9c90fd2e96a"
+"windows/amd64" = "sha256:59dfb86e7e8e504a0eadad2a450910ac61d2ab92074c4bd12e9782983f54583c"
+"windows/arm64" = "sha256:e02631668c2f14683900fd5a8cb6e144ce28a95a96833c78c826671252a4c50c"
+
+[[tool]]
+name = "temurin-17"
+group = "test"
+repository = "ocx.sh/adoptium/temurin"
+declared = "ocx.sh/adoptium/temurin:17.0.21"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:ad818bf939a287f952c88cfe5399c09aee8269de5424be8d0ee2374b0f7b5961"
+"darwin/arm64" = "sha256:be9ac3c9a068d1132de4b0602b9c4546156aadafb696949a58c63986a1fd852c"
+"linux/amd64+libc.glibc" = "sha256:91b7fed74441adef73fe4030bc81efe97c5066d56419ad67de89757711e889e5"
+"linux/amd64+libc.musl" = "sha256:0e0aeb8ccd11e54e5b19bbee0222946afdfda37dfc0bb665cc46c953c0312572"
+"linux/arm64+libc.glibc" = "sha256:6b38dacfd04a1d1ca83d1739703af52e760d75caebb713f5e79925712bcd5ad4"
+"windows/amd64" = "sha256:0d95e3faf1dd224e7bde542db4e4bc38700a6383f1bce4d6b0c103f8f0a6d6fb"
+
+[[tool]]
+name = "temurin-21"
+group = "test"
+repository = "ocx.sh/adoptium/temurin"
+declared = "ocx.sh/adoptium/temurin:21.0.13"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:7471bab19a2585ff625600aa110b363320fa2c51622fd52e3a182d477a47cd4b"
+"darwin/arm64" = "sha256:a5c78c432bcdaba25e90a50df9d37e6aff1c145659cdca07b8ac59d80307280a"
+"linux/amd64+libc.glibc" = "sha256:92a125faf8bd7b9dc9110eccf361b9b866d29ec6ba8c70c4eae9ebf9ca2b2e7f"
+"linux/amd64+libc.musl" = "sha256:8c25e55086d92bd96756ffe9a27df0463418a5684573ac7eef34ab9b6da642e4"
+"linux/arm64+libc.glibc" = "sha256:dcd81c05e17cfdb7157d8b249eae3044b8e4ff79a556c6d3d50a86f26caf8e6b"
+"linux/arm64+libc.musl" = "sha256:734cbe950e5559d64a8e7f0a1b37ad2a7074dda53fbfe81a36f113428c55e1f6"
+"windows/amd64" = "sha256:55a75b9665c93dd90bf1aaee9fc40e2ffd4c7f289373596958bcee19d50af407"
+
+[[tool]]
+name = "temurin-25"
+group = "test"
+repository = "ocx.sh/adoptium/temurin"
+declared = "ocx.sh/adoptium/temurin:25.0.5"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:f8464a9db7a7a7ffffb3267b790f8d88ed8f06ad28862ea048641fb334ae04bc"
+"darwin/arm64" = "sha256:b131335b6c3282e3052fb44dcd3f5f049ec2247e29ac7db4bee2c4e92e2502e5"
+"linux/amd64+libc.glibc" = "sha256:0c88481827f805371d2159e349ebf2552004587ea9ee1ced9fa3fbeb13265368"
+"linux/amd64+libc.musl" = "sha256:91d4c4c1816fe674d4f891b46941925558c868e9eaa0e832073faaec25d34575"
+"linux/arm64+libc.glibc" = "sha256:773b238e07397ae7a40c6927bc3b29fd7d6c85c121fc19abe957580a5e184f39"
+"linux/arm64+libc.musl" = "sha256:2fc85add0974db8612de64eff9bd7b9ed5286eda18f719ffbb3536bde639d1e3"
+"windows/amd64" = "sha256:d0b20b8b5cf822cb00a2cf5c0e38360be83c1535781932f48ce703c5798027d8"
+
+[[tool]]
+name = "temurin-26"
+group = "test"
+repository = "ocx.sh/adoptium/temurin"
+declared = "ocx.sh/adoptium/temurin:26.0.2"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:cd3b383494bbf32549a7b0bfac59144618462c9953841b9d3994c61dc0aa8195"
+"darwin/arm64" = "sha256:4a869ce7dd359e95a2e03630090fa4b34593c3cbac842fa95cb496c8f066e19d"
+"linux/amd64+libc.glibc" = "sha256:1f0329ce55ce94e7cd8dc9f09448af2a687ec9220225aa489ce953bfbf62414e"
+"linux/amd64+libc.musl" = "sha256:366aabb9062627d4db6599a8b412c08e29616f188200bd100bc41936db7963d5"
+"linux/arm64+libc.glibc" = "sha256:2affda11fa60b93cab892f32d649b45f1ba2032448b4f9e444541eb441be17e0"
+"linux/arm64+libc.musl" = "sha256:ca93308e0f59886f66a4ee4ce85c4d6af4737c4fd74db73db03e92ad570bfb07"
+"windows/amd64" = "sha256:690b700d3f3a2d314d9cb0342e591c4a83b35b280c3acfad4fda52592ecc783e"

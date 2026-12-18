@@ -1,0 +1,84 @@
+{
+  "reports": {
+    "ocx.sh/adoptium/temurin:17.0.21": {
+      "schema_version": 1,
+      "items": [
+        {
+          "key": "PATH",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/91/b7fed74441adef73fe4030bc81efe9/content/bin",
+          "kind": "path"
+        },
+        {
+          "key": "JAVA_HOME",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/91/b7fed74441adef73fe4030bc81efe9/content",
+          "kind": "constant"
+        }
+      ],
+      "advisories": []
+    },
+    "ocx.sh/adoptium/temurin:21.0.13": {
+      "schema_version": 1,
+      "items": [
+        {
+          "key": "PATH",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/92/a125faf8bd7b9dc9110eccf361b9b8/content/bin",
+          "kind": "path"
+        },
+        {
+          "key": "JAVA_HOME",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/92/a125faf8bd7b9dc9110eccf361b9b8/content",
+          "kind": "constant"
+        }
+      ],
+      "advisories": []
+    },
+    "ocx.sh/adoptium/temurin:25.0.5": {
+      "schema_version": 1,
+      "items": [
+        {
+          "key": "PATH",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/0c/88481827f805371d2159e349ebf255/content/bin",
+          "kind": "path"
+        },
+        {
+          "key": "JAVA_HOME",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/0c/88481827f805371d2159e349ebf255/content",
+          "kind": "constant"
+        }
+      ],
+      "advisories": []
+    },
+    "ocx.sh/adoptium/temurin:26.0.2": {
+      "schema_version": 1,
+      "items": [
+        {
+          "key": "PATH",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/1f/0329ce55ce94e7cd8dc9f09448af2a/content/bin",
+          "kind": "path"
+        },
+        {
+          "key": "JAVA_HOME",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/1f/0329ce55ce94e7cd8dc9f09448af2a/content",
+          "kind": "constant"
+        }
+      ],
+      "advisories": []
+    },
+    "ocx.sh/amazon/corretto:21.0.13": {
+      "schema_version": 1,
+      "items": [
+        {
+          "key": "PATH",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/68/37794d0364303e0ee031339dc25817/content/bin",
+          "kind": "path"
+        },
+        {
+          "key": "JAVA_HOME",
+          "value": "/home/mherwig/.ocx/packages/ocx.sh/sha256/68/37794d0364303e0ee031339dc25817/content",
+          "kind": "constant"
+        }
+      ],
+      "advisories": []
+    }
+  }
+}
