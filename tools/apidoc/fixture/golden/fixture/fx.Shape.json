@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "module": "fixture",
+  "package": "fx",
+  "id": "fx.Shape",
+  "name": "Shape",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "A closed figure with an area.",
+    "body": ""
+  },
+  "subtypes": ["fx.Circle"],
+  "methods": [
+    {
+      "name": "area",
+      "id": "area",
+      "modifiers": ["public", "abstract"],
+      "returns": ["double"],
+      "doc": {
+        "summary": "Measures the figure.",
+        "body": "",
+        "returns": "the area in square units"
+      }
+    },
+    {
+      "name": "describe",
+      "id": "describe",
+      "modifiers": ["public", "default"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Describes the figure in one line.",
+        "body": "",
+        "returns": "the description, never <code>null</code>"
+      }
+    }
+  ]
+}

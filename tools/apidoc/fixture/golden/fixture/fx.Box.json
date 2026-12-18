@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "module": "fixture",
+  "package": "fx",
+  "id": "fx.Box",
+  "name": "Box",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "A box that holds numbers.",
+    "body": ""
+  },
+  "fields": [
+    {
+      "name": "LIMIT",
+      "id": "LIMIT",
+      "modifiers": ["public", "static", "final"],
+      "type": ["int"],
+      "doc": {
+        "summary": "The largest count a box holds.",
+        "body": ""
+      }
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Creates an empty box.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "add",
+      "id": "add-int",
+      "modifiers": ["public"],
+      "returns": [{"t": "Box", "r": "fx.Box"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["int"]
+        }
+      ],
+      "throws": [
+        [{"t": "BoxException", "r": "fx.BoxException"}]
+      ],
+      "doc": {
+        "summary": "Adds a number.",
+        "body": "",
+        "params": {
+          "value": "the number"
+        },
+        "returns": "this box",
+        "throws": [
+          {
+            "type": [{"t": "BoxException", "r": "fx.BoxException"}],
+            "doc": "when the box is full"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add",
+      "id": "add-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "Box", "r": "fx.Box"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Adds a wide number.",
+        "body": "",
+        "params": {
+          "value": "the number"
+        },
+        "returns": "this box"
+      }
+    },
+    {
+      "name": "find",
+      "id": "find-String",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Mode", "r": "fx.Mode"}],
+      "params": [
+        {
+          "name": "name",
+          "type": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Finds the mode of a name.",
+        "body": "",
+        "params": {
+          "name": "the name, or <code>null</code>"
+        },
+        "returns": "the mode, or <code>null</code> for an unknown name"
+      }
+    },
+    {
+      "name": "mode",
+      "id": "mode",
+      "modifiers": ["public"],
+      "returns": [{"t": "Mode", "r": "fx.Mode"}],
+      "doc": {
+        "summary": "Shows the fill mode.",
+        "body": "",
+        "since": "2.0",
+        "deprecated": "use <code><a data-ref=\"fx.Box#find-String\">find(String)</a></code>"
+      }
+    }
+  ]
+}

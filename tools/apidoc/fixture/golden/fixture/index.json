@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "module": "fixture",
+  "packages": [
+    {
+      "name": "fx",
+      "doc": {
+        "summary": "The fixture package of the API data tests.",
+        "body": "<p>Every kind of type and every shape of member the doclet must write sits in here once.</p>"
+      },
+      "types": [
+        "fx.Box",
+        "fx.BoxException",
+        "fx.Circle",
+        "fx.Hostile",
+        "fx.Hostile.Inner",
+        "fx.Mode",
+        "fx.Shape"
+      ]
+    }
+  ]
+}

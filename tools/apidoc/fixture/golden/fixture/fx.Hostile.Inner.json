@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "fixture",
+  "package": "fx",
+  "id": "fx.Hostile.Inner",
+  "name": "Hostile.Inner",
+  "kind": "CLASS",
+  "modifiers": ["public", "static"],
+  "enclosing": "fx.Hostile",
+  "doc": {
+    "summary": "Nested type.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"]
+    }
+  ]
+}
