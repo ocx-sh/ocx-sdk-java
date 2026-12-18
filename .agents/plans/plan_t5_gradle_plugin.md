@@ -38,7 +38,7 @@ Deliver the module `ocx-gradle-plugin` in full: the plugin class, the `ocx` exte
 | Invalidation on `ocx.toml` or `ocx.lock` change | `CacheTest.declarationEditsRerun` (S-308) |
 | Configuration cache store and reuse | `ConfigurationCacheTest.lockAndAmbientEditsKeepTheEntry` (S-312), `CaptureTest` (S-321) |
 | Exec-style API in custom tasks | `OcxExec` in `CacheTest`, `ArgvTest`, `EnvironmentTest` |
-| Action-style API in custom tasks | `CustomTaskTest.launcherInCustomTask` (S-320) |
+| Action-style API in custom tasks | `CustomTaskTest.launcherInCustomTaskKotlin`, `launcherInCustomTaskGroovy`, `launcherInCustomTaskJava` and `launcherInCustomTaskWorker` (S-320) |
 | Load and run a tool during configuration | `CaptureTest.captureFingerprintsTheOutput` (S-321), `EnvironmentReportTest` (S-323) |
 | Kotlin DSL and Groovy DSL | every fixture class runs `kts-*` and `groovy-*`; snippets verbatim (S-305, S-320) |
 
@@ -244,7 +244,7 @@ The ADR's scenarios S-301 to S-331 are carried unchanged. The test column is the
 | S-317 | `ProvisionTest.binarySourceAndHash` (P5.4, Linux, deep). | Precedence holds; one download through the proxy; a mismatch fails first; bad proxy credentials name both knobs. | Skipped on macOS and Windows with a stated assumption. |
 | S-318 | `VersionTest.olderBinaryIsRefused` (P7.3). | Fails before the tool; names source, subject, expected and found. | A tool that started fails the test. |
 | S-319 | `SessionTest.reservedNamesAreRefused` (P7.3). | Configuration fails naming the setting. | A green build fails the test. |
-| S-320 | `CustomTaskTest.launcherInCustomTask`: Java, Kotlin, Groovy and a worker variant (P6.4). | Success, then `UP-TO-DATE`. | A variant that fails names itself. |
+| S-320 | `CustomTaskTest.launcherInCustomTaskKotlin`, `launcherInCustomTaskGroovy`, `launcherInCustomTaskJava` and `launcherInCustomTaskWorker` (P6.4). | Success, then `UP-TO-DATE`. | A variant that fails names itself. |
 | S-321 | `CaptureTest.captureFingerprintsTheOutput` (P4.2). | Reuse, reuse, then a miss; download mode names `ocxProvision`. | A miss on a stderr change fails the test. |
 | S-322 | `CancelTest.cancelKillsTheTool` (P7.4). | The branch the spike recorded holds. | A missing record fails the test. |
 | S-323 | `EnvironmentReportTest.rowsAreVerbatim` (P4.3). | Rows in report order; the `[env]` row has no package; no path field. | A reordered row names its key. |

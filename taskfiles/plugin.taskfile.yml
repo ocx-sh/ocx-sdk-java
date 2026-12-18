@@ -17,7 +17,7 @@ tasks:
   dists:
     desc: Download the Gradle zips of one OS and tier into build/gradle-dists, sha256 checked (OS=linux TIER=basic)
     vars:
-      OS: '{{.OS_NAME | default "linux"}}'
+      OS: '{{.OS | default "linux"}}'
       TIER: '{{.TIER | default "basic"}}'
     cmds:
       - "{{.PYTHON}} scripts/plugin_matrix.py fetch --os {{.OS}} --tier {{.TIER}}"
