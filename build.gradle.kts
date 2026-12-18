@@ -10,15 +10,19 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
-val modules = listOf(":ocx-sdk", ":ocx-gradle-plugin")
+val modules = listOf(":ocx-sdk", ":ocx-sdk-consumers", ":ocx-gradle-plugin")
+
+// The generated tree of :ocx-sdk; the property swaps it for a proof run (C-160), so the formatter skips wherever it points.
+val generatedDir = providers.gradleProperty("ocx.generated.dir").orElse("src/generated/java")
 
 // Spotless is applied once, here: a root-applied plugin reaches the build-logic scripts, and one on sibling
 // projects with no parent fails with "Cannot set the value of task ... property 'taskService'".
 spotless {
     java {
-        target("ocx-sdk/src/**/*.java", "ocx-gradle-plugin/src/**/*.java")
+        target("ocx-sdk/src/**/*.java", "ocx-sdk-consumers/src/**/*.java", "ocx-gradle-plugin/src/**/*.java")
         // JAVA-LINT-03: generated code is the generator's output, never hand-formatted (ADR 0001, JAVA-CORE-01).
-        targetExclude("ocx-sdk/src/generated/**")
+        // The regenerate-and-diff gate is its format gate; a reformat would turn that gate red.
+        targetExclude("ocx-sdk/src/generated/**", "ocx-sdk/${generatedDir.get()}/**")
         // AOSP style keeps the four-space indent the generated layer and the hand-written code share.
         // cleanup(false) is written out because google-java-format 2.0.0 turned on non-whitespace rewrites by
         // default (redundant semicolons, empty annotation parentheses, lambda parentheses): the formatter stays a
@@ -31,8 +35,19 @@ spotless {
     }
     kotlinGradle {
         // Named locations only: a `**` glob walks the file system and reaches worktree copies under .agents/.
-        target("*.gradle.kts", "build-logic/**/*.gradle.kts", "ocx-sdk/*.gradle.kts", "ocx-gradle-plugin/*.gradle.kts")
+        target(
+            "*.gradle.kts",
+            "build-logic/**/*.gradle.kts",
+            "ocx-sdk/*.gradle.kts",
+            "ocx-sdk-consumers/*.gradle.kts",
+            "ocx-gradle-plugin/*.gradle.kts",
+        )
         targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+    // The Kotlin callers of :ocx-sdk-consumers (C-166); Groovy sources have no formatter (agentic/rules/java-library.md).
+    kotlin {
+        target("ocx-sdk-consumers/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())
     }
 }

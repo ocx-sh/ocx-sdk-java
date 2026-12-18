@@ -6,4 +6,6 @@ module sh.ocx.sdk {
     requires static org.jspecify;
 
     exports sh.ocx.sdk;
+    exports sh.ocx.sdk.json;
+    exports sh.ocx.sdk.types;
 }

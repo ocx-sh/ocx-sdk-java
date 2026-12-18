@@ -1,0 +1,7 @@
+version: '3'
+
+tasks:
+  wrap:
+    desc: Advisory grep for OCX logic (MessageDigest, HexFormat) in the generated tree; a hit is printed and never fails
+    cmds:
+      - "{{.PYTHON}} scripts/wrap_check.py"

@@ -1,6 +1,32 @@
 version: '3'
 
 tasks:
+  binary:
+    desc: "Print the absolute path of a binding's binary (task test:binary BINDING=ocx)"
+    requires:
+      vars: [BINDING]
+    silent: true
+    cmds:
+      - |
+        set -eu
+        ref=$({{.PYTHON}} - '{{.BINDING}}' <<'PY'
+        import sys, tomllib
+        name = sys.argv[1]
+        with open("ocx.toml", "rb") as handle:
+            tools = tomllib.load(handle)["group"]["test"]["tools"]
+        if name not in tools:
+            sys.exit(f"test:binary: no binding {name!r} in [group.test.tools]; known: {', '.join(sorted(tools))}")
+        print(tools[name], end="")  # a Windows line end would leave a carriage return in `ref`
+        PY
+        )
+        ocx pull -g test '{{.BINDING}}' >&2
+        root=$(ocx --format json package which "$ref" | {{.PYTHON}} -c 'import json,sys; print(next(iter(json.load(sys.stdin)["paths"].values()))["path"], end="")')
+        for candidate in "$root/content/bin/ocx" "$root/content/bin/ocx.exe"; do
+          if [ -f "$candidate" ]; then echo "$candidate"; exit 0; fi
+        done
+        echo "test:binary: no ocx binary below $root/content/bin" >&2
+        exit 1
+
   basic:
     desc: Unit tests on JDK 25 and 17 plus the coverage gate; JUnit XML is collected even when a test fails
     cmds:
@@ -16,3 +42,8 @@ tasks:
           exit 0
         fi
         scripts/wintest.sh {{.CLI_ARGS}}
+
+  integration:
+    desc: Run :ocx-sdk:realBinaryTest once per ocx.sh/ocx/cli binding of [group.test.tools]; no registry is needed
+    cmds:
+      - "{{.PYTHON}} scripts/run_bindings.py --task '{{.TASK_EXE}}'"

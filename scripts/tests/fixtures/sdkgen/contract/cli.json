@@ -1,0 +1,9 @@
+{"root": {"commands": [
+  {"path": ["clean"], "args": [
+    {"id": "dry_run", "long": "dry-run", "value": {"type": "switch"}, "required": false},
+    {"id": "force", "long": "force", "value": {"type": "switch"}, "required": false}
+  ]},
+  {"path": ["remove"], "args": [
+    {"id": "identifiers", "position": 1, "value": {"type": "string"}, "value_name": "BINDINGS", "required": true, "num_args": {"min": 1}, "repeatable": true}
+  ]}
+]}}

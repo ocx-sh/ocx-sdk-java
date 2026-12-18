@@ -9,4 +9,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":ocx-sdk", ":ocx-gradle-plugin")
+include(":ocx-sdk", ":ocx-sdk-consumers", ":ocx-gradle-plugin")
