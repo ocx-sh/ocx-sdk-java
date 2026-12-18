@@ -3,13 +3,13 @@ package sh.ocx.gradle;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
@@ -17,6 +17,7 @@ import org.gradle.api.provider.Provider;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import sh.ocx.gradle.internal.OcxLauncherView;
 import sh.ocx.sdk.EnvName;
 import sh.ocx.sdk.PublicEnv;
 
@@ -26,6 +27,10 @@ class ExtensionTest {
     private static final String PINNED = "ocx.sh/koalaman/shellcheck:0.10.0@sha256:" + HEX;
 
     @TempDir File dir;
+
+    private static OcxLauncherView view(Provider<OcxLauncher> launcher) {
+        return (OcxLauncherView) launcher.get();
+    }
 
     private OcxExtension extension(File projectDir) {
         Project project = ProjectBuilder.builder().withProjectDir(projectDir).build();
@@ -135,7 +140,7 @@ class ExtensionTest {
         ocx.session(s -> s.put(PublicEnv.OCX_JOBS, value));
         Provider<OcxLauncher> launcher = ocx.launcherFor("jq");
         assertEquals(0, reads.get());
-        assertEquals("7", launcher.get().getTransportSettings().get("OCX_JOBS"));
+        assertEquals(Map.of("OCX_JOBS", "7"), view(launcher).getSessionValues());
         assertTrue(reads.get() > 0);
     }
 
@@ -147,7 +152,7 @@ class ExtensionTest {
         a.session(s -> s.put(PublicEnv.OCX_JOBS, "3"));
         assertNotSame(a, b);
         assertEquals(List.of(), b.getGroups().get());
-        assertNull(b.launcherFor("jq").get().getTransportSettings().get("OCX_JOBS"));
-        assertEquals("3", a.launcherFor("jq").get().getTransportSettings().get("OCX_JOBS"));
+        assertEquals(Map.of(), view(b.launcherFor("jq")).getSessionValues());
+        assertEquals(Map.of("OCX_JOBS", "3"), view(a.launcherFor("jq")).getSessionValues());
     }
 }
