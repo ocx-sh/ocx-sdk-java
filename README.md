@@ -4,6 +4,7 @@
 # ocx-sdk-java
 
 A Java SDK that wraps the `ocx` binary. It is tested against `ocx` 0.7.0.
+Most of the API is generated, and the generated layer is committed in this repository.
 
 ## Install
 

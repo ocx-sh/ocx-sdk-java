@@ -46,12 +46,18 @@ tasks:
       - task: gradle:wrapper-check
       - task: gradle:run
         vars: {CLI_ARGS: lint}
+      - task: sdkgen:check
+      - task: sdkgen:corpus-check
+      - task: lint:wrap
+      - task: publish:check-metadata
+      - task: sdkgen:additive-proof
 
   ci:test:
     desc: Tests (JUnit XML goes to target/reports/junit/)
     cmds:
       - mkdir -p target/reports/junit
       - task: test:basic
+      - task: test:integration
 
   ci:build:
     desc: Assemble the artifacts

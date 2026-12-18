@@ -28,11 +28,20 @@ class PumpTest {
     @Test
     void headScannerReleasesOnlyWhenTheShapeBreaks() {
         assertEquals(0, releasedAt(" \t\r\n {"), "whitespace then an open brace is held");
-        assertEquals(0, releasedAt("{\"a\":\"}{][\\\"\"}"), "braces and escaped quotes in a string are held");
+        assertEquals(
+                0,
+                releasedAt("{\"a\":\"}{][\\\"\"}"),
+                "braces and escaped quotes in a string are held");
         assertEquals(0, releasedAt("{\"a\":[[1],[{\"b\":[]}]]}"), "nested arrays are held");
         assertEquals(0, releasedAt("{\"a\":1}\n"), "an object then a newline is held");
-        assertEquals(0, releasedAt("{\"a\":\"h\u00e9\u20ac\ud83d\ude00}\\\"\"}"), "a multi-byte string holding } and an escaped quote is held");
-        assertEquals(9, releasedAt("{\"a\":1}\n{"), "an object then an open brace releases at the second brace");
+        assertEquals(
+                0,
+                releasedAt("{\"a\":\"h\u00e9\u20ac\ud83d\ude00}\\\"\"}"),
+                "a multi-byte string holding } and an escaped quote is held");
+        assertEquals(
+                9,
+                releasedAt("{\"a\":1}\n{"),
+                "an object then an open brace releases at the second brace");
         assertEquals(1, releasedAt("[1]"), "an array first releases at the bracket");
         assertEquals(1, releasedAt("x"), "any other first byte releases at once");
         assertEquals(3, releasedAt(" \n#"), "a stray byte after whitespace releases at once");
@@ -41,6 +50,7 @@ class PumpTest {
         java.util.Arrays.fill(held, (byte) ' ');
         held[0] = '{';
         assertEquals(BOUND + 1, releasedAt(held), "the 65,537th held byte releases");
-        assertEquals(0, releasedAt(java.util.Arrays.copyOf(held, BOUND)), "65,536 held bytes are held");
+        assertEquals(
+                0, releasedAt(java.util.Arrays.copyOf(held, BOUND)), "65,536 held bytes are held");
     }
 }

@@ -20,16 +20,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import sh.ocx.sdk.EnvArgs;
-import sh.ocx.sdk.InitArgs;
-import sh.ocx.sdk.OcxContractMismatchException;
-import sh.ocx.sdk.OcxException;
-import sh.ocx.sdk.OcxUnsupportedException;
 import sh.ocx.sdk.Contract;
+import sh.ocx.sdk.EnvArgs;
 import sh.ocx.sdk.GlobalOptions;
 import sh.ocx.sdk.Handshake;
+import sh.ocx.sdk.InitArgs;
 import sh.ocx.sdk.Ocx;
+import sh.ocx.sdk.OcxContractMismatchException;
+import sh.ocx.sdk.OcxException;
 import sh.ocx.sdk.OcxFailedException;
+import sh.ocx.sdk.OcxUnsupportedException;
 import sh.ocx.sdk.PackageExecArgs;
 import sh.ocx.sdk.PackageWhichArgs;
 import sh.ocx.sdk.types.About;
@@ -65,15 +65,20 @@ class RealBinaryTest {
 
     @BeforeEach
     void runsOnItsOwnSide(org.junit.jupiter.api.TestInfo info) {
-        boolean refusedSide = info.getTestMethod().orElseThrow().getName().equals("olderBindingIsRefused");
-        assumeTrue(expect.equals(refusedSide ? "refuse" : "accept"), "this test describes the other binding side");
+        boolean refusedSide =
+                info.getTestMethod().orElseThrow().getName().equals("olderBindingIsRefused");
+        assumeTrue(
+                expect.equals(refusedSide ? "refuse" : "accept"),
+                "this test describes the other binding side");
         ran.incrementAndGet();
     }
 
     @AfterAll
     static void eachSideRanItsFloor() {
         int floor = expect.equals("accept") ? ACCEPT_FLOOR : REFUSE_FLOOR;
-        assertTrue(ran.get() >= floor, () -> expect + " side ran " + ran.get() + " cases, the floor is " + floor);
+        assertTrue(
+                ran.get() >= floor,
+                () -> expect + " side ran " + ran.get() + " cases, the floor is " + floor);
     }
 
     /** Wraps the binary in a launcher that logs the arguments of every process it starts, then runs the binary. */
@@ -81,7 +86,11 @@ class RealBinaryTest {
         Path script = dir.resolve("counting-ocx");
         Files.writeString(
                 script,
-                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log + "'\nexec '" + binary + "' \"$@\"\n");
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '"
+                        + log
+                        + "'\nexec '"
+                        + binary
+                        + "' \"$@\"\n");
         Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
         return script;
     }
@@ -91,16 +100,22 @@ class RealBinaryTest {
         Path log = dir.resolve("starts.log");
         Files.writeString(log, "");
         Ocx counted = Ocx.of(countingLauncher(dir, required("OCX_SDK_TEST_BINARY"), log));
-        List<Runnable> probes = List.of(
-                counted::about, // a report command
-                counted::configUpdate, // an outcome command
-                () -> counted.init(new InitArgs()), // an empty command
-                () -> counted.env(new EnvArgs()), // a raw command
-                () -> counted.packageExec(new PackageExecArgs(List.of("nosuch/none:1"), List.of("true")))); // passthrough
+        List<Runnable> probes =
+                List.of(
+                        counted::about, // a report command
+                        counted::configUpdate, // an outcome command
+                        () -> counted.init(new InitArgs()), // an empty command
+                        () -> counted.env(new EnvArgs()), // a raw command
+                        () ->
+                                counted.packageExec(
+                                        new PackageExecArgs(
+                                                List.of("nosuch/none:1"),
+                                                List.of("true")))); // passthrough
         for (Runnable probe : probes) {
             OcxException refusal = assertThrows(OcxException.class, probe::run);
             assertTrue(
-                    refusal instanceof OcxContractMismatchException || refusal instanceof OcxUnsupportedException,
+                    refusal instanceof OcxContractMismatchException
+                            || refusal instanceof OcxUnsupportedException,
                     () -> "expected a refusal, found " + refusal);
         }
         // Every process the launcher saw is the handshake: no command process started.
@@ -128,7 +143,12 @@ class RealBinaryTest {
     private static Map<String, Long> tableOf(Iterable<String> names, boolean commands) {
         Map<String, Long> table = new java.util.TreeMap<>();
         for (String name : names) {
-            table.put(name, (long) (commands ? Contract.commandVersion(name) : Contract.reportVersion(name)));
+            table.put(
+                    name,
+                    (long)
+                            (commands
+                                    ? Contract.commandVersion(name)
+                                    : Contract.reportVersion(name)));
         }
         return table;
     }
@@ -137,7 +157,9 @@ class RealBinaryTest {
     void binaryReportsTheTestedCoreVersion() {
         String version = ocx.handshake().getVersion();
         assertTrue(
-                version.equals(core) || version.startsWith(core + "-") || version.startsWith(core + "+"),
+                version.equals(core)
+                        || version.startsWith(core + "-")
+                        || version.startsWith(core + "+"),
                 () -> "binary reports " + version + ", the tested core is " + core);
         assertEquals(version, ocx.about().getVersion());
     }
@@ -152,11 +174,16 @@ class RealBinaryTest {
 
     @Test
     void multiWordPackageExecIsNoUsageError() {
-        // Offline mode refuses an unpinned reference without a network: a known non-usage failure of the command itself.
+        // Offline mode refuses an unpinned reference without a network: a known non-usage failure
+        // of the command itself.
         Ocx offline = ocx.withGlobals(new GlobalOptions().withOffline(true));
-        OcxFailedException failure = assertThrows(
-                OcxFailedException.class,
-                () -> offline.packageExec(new PackageExecArgs(List.of("nosuch/none:1"), List.of("true"))));
+        OcxFailedException failure =
+                assertThrows(
+                        OcxFailedException.class,
+                        () ->
+                                offline.packageExec(
+                                        new PackageExecArgs(
+                                                List.of("nosuch/none:1"), List.of("true"))));
         assertNotEquals(ExitCode.USAGE_ERROR, failure.getExitCode());
         assertEquals(ExitCode.POLICY_BLOCKED, failure.getExitCode());
         assertEquals("package exec", failure.getCommand());
@@ -165,8 +192,10 @@ class RealBinaryTest {
     @Test
     void aFailingCommandIsOcxFailedException() {
         Ocx offline = ocx.withGlobals(new GlobalOptions().withOffline(true));
-        OcxFailedException failure = assertThrows(
-                OcxFailedException.class, () -> offline.packageWhich(new PackageWhichArgs(List.of("nosuch/none:1"))));
+        OcxFailedException failure =
+                assertThrows(
+                        OcxFailedException.class,
+                        () -> offline.packageWhich(new PackageWhichArgs(List.of("nosuch/none:1"))));
         assertEquals(ExitCode.POLICY_BLOCKED, failure.getExitCode());
         assertEquals(ErrorDetail.INDEX_RESOLUTION_BLOCKED, failure.getDetail());
         assertEquals("package which", failure.getCommand());

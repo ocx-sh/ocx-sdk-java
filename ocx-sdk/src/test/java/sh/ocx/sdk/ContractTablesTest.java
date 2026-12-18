@@ -66,7 +66,8 @@ class ContractTablesTest {
     }
 
     private static Map<String, JsonObject> cliCommands() throws IOException {
-        return commands((JsonObject) field(document("/contract/cli.json"), "root"), new TreeMap<>());
+        return commands(
+                (JsonObject) field(document("/contract/cli.json"), "root"), new TreeMap<>());
     }
 
     private static List<String> lines(String path) throws IOException {
@@ -93,7 +94,10 @@ class ContractTablesTest {
             actual.put(variable.getName(), variable.isSecret());
         }
         assertEquals(expected, actual);
-        assertEquals(new ArrayList<>(expected.keySet()), new ArrayList<>(actual.keySet()), "not in sorted order");
+        assertEquals(
+                new ArrayList<>(expected.keySet()),
+                new ArrayList<>(actual.keySet()),
+                "not in sorted order");
     }
 
     @Test
@@ -118,13 +122,15 @@ class ContractTablesTest {
     @Test
     void passthroughIsTheCommandsWhoseOutputIsPassthrough() throws IOException {
         SortedSet<String> expected = new TreeSet<>();
-        cliCommands().forEach((command, node) -> {
-            for (JsonValue mode : ((JsonArray) field(node, "output")).items()) {
-                if ("passthrough".equals(((JsonString) field((JsonObject) mode, "type")).value())) {
-                    expected.add(command);
-                }
-            }
-        });
+        cliCommands()
+                .forEach((command, node) -> {
+                    for (JsonValue mode : ((JsonArray) field(node, "output")).items()) {
+                        if ("passthrough"
+                                .equals(((JsonString) field((JsonObject) mode, "type")).value())) {
+                            expected.add(command);
+                        }
+                    }
+                });
         assertFalse(expected.isEmpty());
         SortedSet<String> actual = new TreeSet<>();
         for (String command : Contract.commands()) {
@@ -156,7 +162,10 @@ class ContractTablesTest {
     @Test
     void reportsMatchRootsWithoutErrorDocument() throws IOException, IllegalAccessException {
         SortedSet<String> expected = new TreeSet<>();
-        for (String name : ((JsonObject) field(document("/contract/reports.json"), "reports")).members().keySet()) {
+        for (String name :
+                ((JsonObject) field(document("/contract/reports.json"), "reports"))
+                        .members()
+                        .keySet()) {
             expected.add(name);
         }
         assertEquals(62, expected.size());

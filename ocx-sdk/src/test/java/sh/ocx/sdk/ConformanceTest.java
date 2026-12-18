@@ -30,7 +30,9 @@ class ConformanceTest {
     @Test
     void decodeCorpus() throws IOException {
         List<CorpusCases.Case> cases = CorpusCases.load();
-        assertTrue(cases.size() >= DECODE_FLOOR, "read " + cases.size() + " cases, expected at least " + DECODE_FLOOR);
+        assertTrue(
+                cases.size() >= DECODE_FLOOR,
+                "read " + cases.size() + " cases, expected at least " + DECODE_FLOOR);
 
         List<String> failures = new ArrayList<>();
         for (CorpusCases.Case c : cases) {
@@ -40,7 +42,12 @@ class ConformanceTest {
             }
         }
         if (!failures.isEmpty()) {
-            fail(failures.size() + " of " + cases.size() + " cases disagree:\n" + String.join("\n", failures));
+            fail(
+                    failures.size()
+                            + " of "
+                            + cases.size()
+                            + " cases disagree:\n"
+                            + String.join("\n", failures));
         }
     }
 
@@ -58,8 +65,10 @@ class ConformanceTest {
             JsonObject instance = (JsonObject) Json.parse(c.instance());
             Model decoded = Contract.decodeRoot(rootName, instance);
             JsonValue encoded = decoded.toJson();
-            // The model does not keep the envelope version, so the re-decode gets the instance's back.
-            Map<String, JsonValue> versioned = new java.util.LinkedHashMap<>(((JsonObject) encoded).members());
+            // The model does not keep the envelope version, so the re-decode gets the instance's
+            // back.
+            Map<String, JsonValue> versioned =
+                    new java.util.LinkedHashMap<>(((JsonObject) encoded).members());
             versioned.put("schema_version", instance.get("schema_version"));
             if (!Contract.decodeRoot(rootName, new JsonObject(versioned)).equals(decoded)) {
                 failures.add(c.name() + ": fromJson(toJson(m)) does not equal m");
@@ -73,12 +82,21 @@ class ConformanceTest {
             Map<String, JsonValue> actual = new java.util.LinkedHashMap<>(out.members());
             actual.remove("schema_version");
             if (!expected.equals(actual)) {
-                failures.add(c.name() + ": " + firstDifference("", new JsonObject(expected), new JsonObject(actual)));
+                failures.add(
+                        c.name()
+                                + ": "
+                                + firstDifference(
+                                        "", new JsonObject(expected), new JsonObject(actual)));
             }
         }
-        assertTrue(checked >= CAPTURED_FLOOR, "checked " + checked + " captured cases, expected at least " + CAPTURED_FLOOR);
+        assertTrue(
+                checked >= CAPTURED_FLOOR,
+                "checked " + checked + " captured cases, expected at least " + CAPTURED_FLOOR);
         if (!failures.isEmpty()) {
-            fail(failures.size() + " captured cases do not round-trip:\n" + String.join("\n", failures));
+            fail(
+                    failures.size()
+                            + " captured cases do not round-trip:\n"
+                            + String.join("\n", failures));
         }
     }
 
@@ -86,7 +104,8 @@ class ConformanceTest {
     private static String firstDifference(String pointer, JsonValue expected, JsonValue actual) {
         if (expected instanceof JsonObject e && actual instanceof JsonObject a) {
             for (Map.Entry<String, JsonValue> member : e.members().entrySet()) {
-                String child = pointer + "/" + member.getKey().replace("~", "~0").replace("/", "~1");
+                String child =
+                        pointer + "/" + member.getKey().replace("~", "~0").replace("/", "~1");
                 JsonValue other = a.get(member.getKey());
                 if (other == null) {
                     return child + " is dropped, expected " + member.getValue();
@@ -100,7 +119,9 @@ class ConformanceTest {
                     return pointer + "/" + key.replace("~", "~0").replace("/", "~1") + " is added";
                 }
             }
-        } else if (expected instanceof JsonArray e && actual instanceof JsonArray a && e.items().size() == a.items().size()) {
+        } else if (expected instanceof JsonArray e
+                && actual instanceof JsonArray a
+                && e.items().size() == a.items().size()) {
             for (int i = 0; i < e.items().size(); i++) {
                 if (!e.items().get(i).equals(a.items().get(i))) {
                     return firstDifference(pointer + "/" + i, e.items().get(i), a.items().get(i));
@@ -162,8 +183,16 @@ class ConformanceTest {
     private static List<String> check(CorpusCases.Case c) {
         JsonObject expect = c.expect();
         String rootName = text(expect, "root");
-        ExitCode exitCode = ExitCode.of(((sh.ocx.sdk.json.JsonNumber) required(expect, "exit_code")).longValueExact());
-        Raw raw = new Raw(exitCode, c.instance().getBytes(java.nio.charset.StandardCharsets.UTF_8), new byte[0], "conformance");
+        ExitCode exitCode =
+                ExitCode.of(
+                        ((sh.ocx.sdk.json.JsonNumber) required(expect, "exit_code"))
+                                .longValueExact());
+        Raw raw =
+                new Raw(
+                        exitCode,
+                        c.instance().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        new byte[0],
+                        "conformance");
         Root<?> root = Roots.byName(rootName);
         List<String> problems = new ArrayList<>();
         if (root == null) {
@@ -216,7 +245,8 @@ class ConformanceTest {
             for (Map.Entry<String, JsonValue> field : fields.members().entrySet()) {
                 JsonValue actual = at(again, field.getKey());
                 if (!field.getValue().equals(actual)) {
-                    problems.add(field.getKey() + " is " + actual + ", expected " + field.getValue());
+                    problems.add(
+                            field.getKey() + " is " + actual + ", expected " + field.getValue());
                 }
             }
         }
@@ -233,14 +263,17 @@ class ConformanceTest {
                     switch (expected) {
                         case "success" -> outcome.isSuccess();
                         case "failed_with_report" ->
-                            !outcome.isSuccess() && outcome.getExitCode().getValue() == exitCode.getValue();
+                                !outcome.isSuccess()
+                                        && outcome.getExitCode().getValue() == exitCode.getValue();
                         default -> false;
                     };
             if (!matches) {
-                problems.add("outcome " + expected + " expected, got success=" + outcome.isSuccess());
+                problems.add(
+                        "outcome " + expected + " expected, got success=" + outcome.isSuccess());
             }
         } catch (OcxFailedException e) {
-            if (!"error_document".equals(expected) || e.getExitCode().getValue() != exitCode.getValue()) {
+            if (!"error_document".equals(expected)
+                    || e.getExitCode().getValue() != exitCode.getValue()) {
                 problems.add("outcome " + expected + " expected, got " + e);
             }
         } catch (RuntimeException e) {

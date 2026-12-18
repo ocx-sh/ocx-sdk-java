@@ -47,49 +47,51 @@ class JsonReaderTest {
 
     private static Map<String, Boolean> implementationDefined() {
         Map<String, Boolean> table = new TreeMap<>();
-        for (String name : List.of(
-                "i_number_double_huge_neg_exp",
-                "i_number_huge_exp",
-                "i_number_neg_int_huge_exp",
-                "i_number_pos_double_huge_exp",
-                "i_number_real_neg_overflow",
-                "i_number_real_pos_overflow",
-                "i_number_real_underflow",
-                "i_number_too_big_neg_int",
-                "i_number_too_big_pos_int",
-                "i_number_very_big_negative_int")) {
+        for (String name :
+                List.of(
+                        "i_number_double_huge_neg_exp",
+                        "i_number_huge_exp",
+                        "i_number_neg_int_huge_exp",
+                        "i_number_pos_double_huge_exp",
+                        "i_number_real_neg_overflow",
+                        "i_number_real_pos_overflow",
+                        "i_number_real_underflow",
+                        "i_number_too_big_neg_int",
+                        "i_number_too_big_pos_int",
+                        "i_number_very_big_negative_int")) {
             table.put(name + ".json", true);
         }
-        for (String name : List.of(
-                // a lone surrogate escape
-                "i_object_key_lone_2nd_surrogate",
-                "i_string_1st_surrogate_but_2nd_missing",
-                "i_string_1st_valid_surrogate_2nd_invalid",
-                "i_string_incomplete_surrogate_and_escape_valid",
-                "i_string_incomplete_surrogate_pair",
-                "i_string_incomplete_surrogates_escape_valid",
-                "i_string_invalid_lonely_surrogate",
-                "i_string_invalid_surrogate",
-                "i_string_inverted_surrogates_U+1D11E",
-                "i_string_lone_second_surrogate",
-                // invalid UTF-8, an encoded surrogate included
-                "i_string_invalid_utf-8",
-                "i_string_iso_latin_1",
-                "i_string_lone_utf8_continuation_byte",
-                "i_string_not_in_unicode_range",
-                "i_string_overlong_sequence_2_bytes",
-                "i_string_overlong_sequence_6_bytes",
-                "i_string_overlong_sequence_6_bytes_null",
-                "i_string_truncated-utf-8",
-                "i_string_UTF-8_invalid_sequence",
-                "i_string_UTF8_surrogate_U+D800",
-                // UTF-16 is not UTF-8, and a byte order mark is refused
-                "i_string_utf16BE_no_BOM",
-                "i_string_utf16LE_no_BOM",
-                "i_string_UTF-16LE_with_BOM",
-                "i_structure_UTF-8_BOM_empty_object",
-                // depth 128 or more
-                "i_structure_500_nested_arrays")) {
+        for (String name :
+                List.of(
+                        // a lone surrogate escape
+                        "i_object_key_lone_2nd_surrogate",
+                        "i_string_1st_surrogate_but_2nd_missing",
+                        "i_string_1st_valid_surrogate_2nd_invalid",
+                        "i_string_incomplete_surrogate_and_escape_valid",
+                        "i_string_incomplete_surrogate_pair",
+                        "i_string_incomplete_surrogates_escape_valid",
+                        "i_string_invalid_lonely_surrogate",
+                        "i_string_invalid_surrogate",
+                        "i_string_inverted_surrogates_U+1D11E",
+                        "i_string_lone_second_surrogate",
+                        // invalid UTF-8, an encoded surrogate included
+                        "i_string_invalid_utf-8",
+                        "i_string_iso_latin_1",
+                        "i_string_lone_utf8_continuation_byte",
+                        "i_string_not_in_unicode_range",
+                        "i_string_overlong_sequence_2_bytes",
+                        "i_string_overlong_sequence_6_bytes",
+                        "i_string_overlong_sequence_6_bytes_null",
+                        "i_string_truncated-utf-8",
+                        "i_string_UTF-8_invalid_sequence",
+                        "i_string_UTF8_surrogate_U+D800",
+                        // UTF-16 is not UTF-8, and a byte order mark is refused
+                        "i_string_utf16BE_no_BOM",
+                        "i_string_utf16LE_no_BOM",
+                        "i_string_UTF-16LE_with_BOM",
+                        "i_structure_UTF-8_BOM_empty_object",
+                        // depth 128 or more
+                        "i_structure_500_nested_arrays")) {
             table.put(name + ".json", false);
         }
         return table;
@@ -126,8 +128,12 @@ class JsonReaderTest {
                     if (expected == null) {
                         failures.add(name + " has no rule in the i_ table");
                     } else if (expected != accepted) {
-                        failures.add(name + " is " + (accepted ? "accepted" : "refused") + ", the rule says "
-                                + (expected ? "accept" : "refuse"));
+                        failures.add(
+                                name
+                                        + " is "
+                                        + (accepted ? "accepted" : "refused")
+                                        + ", the rule says "
+                                        + (expected ? "accept" : "refuse"));
                     }
                 } else {
                     failures.add(name + " is not a y_, n_ or i_ file");
@@ -139,7 +145,11 @@ class JsonReaderTest {
             unexpected.removeAll(REFUSED_BY_POLICY);
             Set<String> missing = new TreeSet<>(REFUSED_BY_POLICY);
             missing.removeAll(refusedYes);
-            failures.add("refused y_ files differ from the policy set: refused " + unexpected + ", accepted " + missing);
+            failures.add(
+                    "refused y_ files differ from the policy set: refused "
+                            + unexpected
+                            + ", accepted "
+                            + missing);
         }
         Set<String> staleRows = new TreeSet<>(IMPLEMENTATION_DEFINED.keySet());
         staleRows.removeAll(implementationSeen);
@@ -155,24 +165,33 @@ class JsonReaderTest {
     /** C-111: a repeated key is refused and the message names it. */
     @Test
     void duplicateKeyIsRefused() {
-        JsonException refused = assertThrows(JsonException.class, () -> Json.parse("{\"a\":1,\"dup\":2,\"dup\":3}"));
+        JsonException refused =
+                assertThrows(
+                        JsonException.class, () -> Json.parse("{\"a\":1,\"dup\":2,\"dup\":3}"));
         assertTrue(message(refused).contains("\"dup\""), message(refused));
     }
 
     /** C-112: null on a required field throws with the pointer, on an optional it is unset, in opaque JSON it stays. */
     @Test
     void nullOnRequiredIsAnError() {
-        String commit = "{\"sha\":\"s\",\"short\":\"s\",\"describe\":\"d\",\"dirty\":false,\"branch\":null}";
+        String commit =
+                "{\"sha\":\"s\",\"short\":\"s\",\"describe\":\"d\",\"dirty\":false,\"branch\":null}";
         CommitInfo decoded = CommitInfo.fromJson(Json.parse(commit));
         assertNull(decoded.getBranch());
         assertNull(decoded.getCommittedAt());
 
-        JsonException refused = assertThrows(
-                JsonException.class, () -> CommitInfo.fromJson(Json.parse(commit.replace("\"sha\":\"s\"", "\"sha\":null"))));
+        JsonException refused =
+                assertThrows(
+                        JsonException.class,
+                        () ->
+                                CommitInfo.fromJson(
+                                        Json.parse(
+                                                commit.replace("\"sha\":\"s\"", "\"sha\":null"))));
         assertTrue(message(refused).startsWith("/sha"), message(refused));
 
         IntegrationAttribution opaque =
-                IntegrationAttribution.fromJson(Json.parse("{\"integration_key\":\"k\",\"payload\":null}"));
+                IntegrationAttribution.fromJson(
+                        Json.parse("{\"integration_key\":\"k\",\"payload\":null}"));
         assertSame(JsonNull.INSTANCE, opaque.getPayload());
     }
 
@@ -197,9 +216,16 @@ class JsonReaderTest {
         assertThrows(JsonException.class, huge::decimalValue);
 
         String counts = "{\"present_count\":%s,\"mounted_count\":0,\"uploaded_count\":0}";
-        assertEquals(9007199254740991L, BlobCounts.fromJson(Json.parse(counts.formatted("9007199254740991"))).getPresentCount());
-        for (String refused : List.of("1.0", "1e3", "9223372036854775808", "-9223372036854775809")) {
-            assertThrows(JsonException.class, () -> BlobCounts.fromJson(Json.parse(counts.formatted(refused))), refused);
+        assertEquals(
+                9007199254740991L,
+                BlobCounts.fromJson(Json.parse(counts.formatted("9007199254740991")))
+                        .getPresentCount());
+        for (String refused :
+                List.of("1.0", "1e3", "9223372036854775808", "-9223372036854775809")) {
+            assertThrows(
+                    JsonException.class,
+                    () -> BlobCounts.fromJson(Json.parse(counts.formatted(refused))),
+                    refused);
         }
     }
 
@@ -218,14 +244,16 @@ class JsonReaderTest {
         } catch (JsonException refused) {
             return false;
         } catch (RuntimeException | StackOverflowError crashed) {
-            throw new AssertionError(file.getFileName() + " crashed the reader: " + crashed, crashed);
+            throw new AssertionError(
+                    file.getFileName() + " crashed the reader: " + crashed, crashed);
         }
     }
 
     /** C-171: every listed file exists with its hash, and no file is unlisted. */
     private static void verifyProvenance() throws IOException {
         Map<String, String> listed = new TreeMap<>();
-        for (String line : Files.readAllLines(SUITE.resolve("PROVENANCE"), StandardCharsets.UTF_8)) {
+        for (String line :
+                Files.readAllLines(SUITE.resolve("PROVENANCE"), StandardCharsets.UTF_8)) {
             if (line.matches("[0-9a-f]{64}  .+")) {
                 listed.put(line.substring(66), line.substring(0, 64));
             }
@@ -253,13 +281,17 @@ class JsonReaderTest {
                 problems.add(name + " is present but not listed");
             }
         }
-        assertTrue(problems.isEmpty(), () -> "JSONTestSuite/PROVENANCE: " + String.join("; ", problems));
+        assertTrue(
+                problems.isEmpty(),
+                () -> "JSONTestSuite/PROVENANCE: " + String.join("; ", problems));
         assertEquals(319, listed.size(), "318 test_parsing files and the LICENSE");
     }
 
     private static String sha256(Path path) throws IOException {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
+            return HexFormat.of()
+                    .formatHex(
+                            MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
         } catch (NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
         }

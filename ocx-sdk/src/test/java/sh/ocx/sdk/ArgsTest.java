@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 class ArgsTest {
     private static final int FLOOR = 78;
 
-    private static List<Class<?>> argsClasses() throws IOException, URISyntaxException, ClassNotFoundException {
+    private static List<Class<?>> argsClasses()
+            throws IOException, URISyntaxException, ClassNotFoundException {
         Path root = Path.of(Ocx.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         assertTrue(Files.isDirectory(root), "the main classes are not a directory: " + root);
         List<Class<?>> classes = new ArrayList<>();
@@ -31,7 +32,11 @@ class ArgsTest {
             for (Path file : files.sorted().toList()) {
                 String name = file.getFileName().toString();
                 if (name.endsWith("Args.class")) {
-                    classes.add(Class.forName("sh.ocx.sdk." + name.substring(0, name.length() - ".class".length())));
+                    classes.add(
+                            Class.forName(
+                                    "sh.ocx.sdk."
+                                            + name.substring(
+                                                    0, name.length() - ".class".length())));
                 }
             }
         }
@@ -68,7 +73,9 @@ class ArgsTest {
     @Test
     void settersReturnACopy() throws Exception {
         List<Class<?>> classes = argsClasses();
-        assertTrue(classes.size() >= FLOOR, "found " + classes.size() + " Args classes, floor is " + FLOOR);
+        assertTrue(
+                classes.size() >= FLOOR,
+                "found " + classes.size() + " Args classes, floor is " + FLOOR);
         for (Class<?> cls : classes) {
             Constructor<?> ctor = null;
             for (Constructor<?> c : cls.getConstructors()) {
@@ -91,7 +98,8 @@ class ArgsTest {
                 try {
                     copy = m.invoke(base, placeholder(m.getGenericParameterTypes()[0]));
                 } catch (InvocationTargetException e) {
-                    throw new AssertionError(cls.getSimpleName() + "." + m.getName() + " threw", e.getCause());
+                    throw new AssertionError(
+                            cls.getSimpleName() + "." + m.getName() + " threw", e.getCause());
                 }
                 String where = cls.getSimpleName() + "." + m.getName();
                 assertNotNull(copy, where + " returned null");

@@ -28,14 +28,25 @@ class JsonWriterTest {
         }
         controls.append("\"\\\u007f/");
         Map<String, JsonValue> root = new LinkedHashMap<>();
-        root.put("a", new JsonArray(List.of(new JsonNumber("1"), new JsonNumber("2.5"), new JsonBoolean(true),
-                JsonNull.INSTANCE, new JsonString("x"))));
+        root.put(
+                "a",
+                new JsonArray(
+                        List.of(
+                                new JsonNumber("1"),
+                                new JsonNumber("2.5"),
+                                new JsonBoolean(true),
+                                JsonNull.INSTANCE,
+                                new JsonString("x"))));
         root.put("b", new JsonObject(Map.of("c", new JsonObject(Map.of()))));
         root.put("d", new JsonArray(List.of()));
         return List.of(
                 new JsonObject(root),
-                new JsonArray(List.of(new JsonNumber("1"), new JsonString("two"),
-                        new JsonArray(List.of(new JsonNumber("3"))), new JsonObject(Map.of("four", new JsonNumber("4"))))),
+                new JsonArray(
+                        List.of(
+                                new JsonNumber("1"),
+                                new JsonString("two"),
+                                new JsonArray(List.of(new JsonNumber("3"))),
+                                new JsonObject(Map.of("four", new JsonNumber("4"))))),
                 new JsonString(controls.toString()),
                 new JsonString("\u00e9\u65e5\u672c\uD83D\uDE00\u2028\uFFFF"),
                 new JsonNumber("-12500.0"),
@@ -50,10 +61,12 @@ class JsonWriterTest {
         for (JsonValue value : CASES) {
             expected.append(value).append('\n');
         }
-        assertArrayEquals(Files.readAllBytes(FIXTURE), expected.toString().getBytes(StandardCharsets.UTF_8));
+        assertArrayEquals(
+                Files.readAllBytes(FIXTURE), expected.toString().getBytes(StandardCharsets.UTF_8));
         for (JsonValue value : CASES) {
             assertEquals(JsonWriter.write(value), String.valueOf(value));
-            assertArrayEquals(String.valueOf(value).getBytes(StandardCharsets.UTF_8), Json.writeUtf8(value));
+            assertArrayEquals(
+                    String.valueOf(value).getBytes(StandardCharsets.UTF_8), Json.writeUtf8(value));
         }
     }
 }

@@ -50,7 +50,9 @@ public final class FakeOcx {
             case "daemon" -> daemon();
             case "tree" -> tree();
             case "selfkill" -> ProcessHandle.current().destroyForcibly();
-            case "sleep", "hold" -> Thread.sleep(modeArgs.isEmpty() ? PATIENCE_MILLIS : Long.parseLong(modeArgs.get(0)));
+            case "sleep", "hold" ->
+                    Thread.sleep(
+                            modeArgs.isEmpty() ? PATIENCE_MILLIS : Long.parseLong(modeArgs.get(0)));
             case "error-document" -> errorDocument(real, modeArgs);
             case "report-then-fail" -> reportThenFail();
             case "chunks" -> chunks(Path.of(modeArgs.get(0)));
@@ -71,7 +73,8 @@ public final class FakeOcx {
             System.out.print("{\"schema_version\":2,\"version\":\"0.6.9\"}");
             return;
         }
-        String document = Files.readString(corpus("captured_version/instance.json"), StandardCharsets.UTF_8);
+        String document =
+                Files.readString(corpus("captured_version/instance.json"), StandardCharsets.UTF_8);
         if (which.equals("old")) {
             document = document.replaceFirst("\"schema_version\": 2", "\"schema_version\": 1");
         }
@@ -80,7 +83,8 @@ public final class FakeOcx {
 
     private static void env() throws IOException {
         for (Map.Entry<String, String> entry : System.getenv().entrySet()) {
-            System.out.write((entry.getKey() + "=" + entry.getValue()).getBytes(StandardCharsets.UTF_8));
+            System.out.write(
+                    (entry.getKey() + "=" + entry.getValue()).getBytes(StandardCharsets.UTF_8));
             System.out.write(0);
         }
     }
@@ -95,13 +99,15 @@ public final class FakeOcx {
     }
 
     private static void graceful() throws InterruptedException {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("hook-stdout");
-            System.err.println("hook-stderr");
-            System.out.println("marker");
-            System.out.flush();
-            System.err.flush();
-        }));
+        Runtime.getRuntime()
+                .addShutdownHook(
+                        new Thread(() -> {
+                            System.out.println("hook-stdout");
+                            System.err.println("hook-stderr");
+                            System.out.println("marker");
+                            System.out.flush();
+                            System.err.flush();
+                        }));
         System.out.println("ready");
         System.out.flush();
         Thread.sleep(PATIENCE_MILLIS);
@@ -112,15 +118,24 @@ public final class FakeOcx {
         Class<?> signal = Class.forName("sun.misc.Signal");
         Class<?> handler = Class.forName("sun.misc.SignalHandler");
         InvocationHandler ignore = (proxy, method, arguments) -> null;
-        Object proxy = Proxy.newProxyInstance(FakeOcx.class.getClassLoader(), new Class<?>[] {handler}, ignore);
-        signal.getMethod("handle", signal, handler).invoke(null, signal.getConstructor(String.class).newInstance("TERM"), proxy);
+        Object proxy =
+                Proxy.newProxyInstance(
+                        FakeOcx.class.getClassLoader(), new Class<?>[] {handler}, ignore);
+        signal.getMethod("handle", signal, handler)
+                .invoke(null, signal.getConstructor(String.class).newInstance("TERM"), proxy);
         System.out.println("ready");
         System.out.flush();
         Thread.sleep(PATIENCE_MILLIS);
     }
 
     private static Process grandchild(String... modeArgs) throws IOException {
-        List<String> line = new ArrayList<>(List.of(javaBinary(), "-cp", System.getProperty("java.class.path"), FakeOcx.class.getName()));
+        List<String> line =
+                new ArrayList<>(
+                        List.of(
+                                javaBinary(),
+                                "-cp",
+                                System.getProperty("java.class.path"),
+                                FakeOcx.class.getName()));
         line.addAll(List.of(modeArgs));
         return new ProcessBuilder(line).inheritIO().start();
     }
@@ -153,9 +168,12 @@ public final class FakeOcx {
             }
         }
         int exit = modeArgs.isEmpty() ? 79 : Integer.parseInt(modeArgs.get(0));
-        System.out.print("{\"schema_version\":2,\"command\":\"" + String.join(" ", words) + "\",\"exit_code\":79,"
-                + "\"error\":{\"kind\":\"not_found\",\"detail\":\"build_receipt_not_found\","
-                + "\"message\":\"gone\",\"retryable\":false,\"context\":{}}}");
+        System.out.print(
+                "{\"schema_version\":2,\"command\":\""
+                        + String.join(" ", words)
+                        + "\",\"exit_code\":79,"
+                        + "\"error\":{\"kind\":\"not_found\",\"detail\":\"build_receipt_not_found\","
+                        + "\"message\":\"gone\",\"retryable\":false,\"context\":{}}}");
         System.err.print("failed\n");
         System.out.flush();
         System.err.flush();
@@ -163,7 +181,10 @@ public final class FakeOcx {
     }
 
     private static void reportThenFail() throws IOException {
-        System.out.print(Files.readString(corpus("synthetic_report_then_fail/instance.json"), StandardCharsets.UTF_8));
+        System.out.print(
+                Files.readString(
+                        corpus("synthetic_report_then_fail/instance.json"),
+                        StandardCharsets.UTF_8));
         System.out.flush();
         Runtime.getRuntime().halt(88);
     }
@@ -191,7 +212,8 @@ public final class FakeOcx {
         int size = Integer.parseInt(arguments.get(1));
         int exit = Integer.parseInt(arguments.get(2));
         switch (kind) {
-            case "json" -> System.out.print("{\"k\":\"" + "x".repeat(Math.max(0, size - 8)) + "\"}");
+            case "json" ->
+                    System.out.print("{\"k\":\"" + "x".repeat(Math.max(0, size - 8)) + "\"}");
             case "ndjson" -> System.out.print("{\"n\":1}\n{\"n\":2}\n");
             case "text" -> {
                 StringBuilder text = new StringBuilder();

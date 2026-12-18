@@ -33,7 +33,9 @@ class SpawnConformanceTest {
         Path file = Path.of(System.getenv("SDKGEN_CORPUS")).resolve("spawn/cases.json");
         JsonObject root = (JsonObject) Json.parseUtf8(Files.readAllBytes(file));
         List<JsonValue> cases = ((JsonArray) member(root, "cases")).items();
-        assertTrue(cases.size() >= FLOOR, "the corpus holds " + cases.size() + " spawn cases, floor " + FLOOR);
+        assertTrue(
+                cases.size() >= FLOOR,
+                "the corpus holds " + cases.size() + " spawn cases, floor " + FLOOR);
         for (JsonValue item : cases) {
             JsonObject spawn = (JsonObject) item;
             String name = ((JsonString) member(spawn, "name")).value();
@@ -43,12 +45,16 @@ class SpawnConformanceTest {
             List<String> expected = sorted(plain(pairs(member(spawn, "child"))));
             for (boolean windowsNames : new boolean[] {false, true}) {
                 List<Map.Entry<String, String>> actual =
-                        ChildEnvironment.build(parent, new ArrayList<>(caller), binary, windowsNames);
-                String where = "case " + name + ", " + (windowsNames ? "Windows" : "exact") + " name rule";
+                        ChildEnvironment.build(
+                                parent, new ArrayList<>(caller), binary, windowsNames);
+                String where =
+                        "case " + name + ", " + (windowsNames ? "Windows" : "exact") + " name rule";
                 assertEquals(expected, sorted(actual), where);
                 assertEquals(
                         "OCX_BINARY_PIN=" + binary,
-                        actual.get(actual.size() - 1).getKey() + "=" + actual.get(actual.size() - 1).getValue(),
+                        actual.get(actual.size() - 1).getKey()
+                                + "="
+                                + actual.get(actual.size() - 1).getValue(),
                         where + ": the pin is last");
             }
         }
@@ -59,16 +65,20 @@ class SpawnConformanceTest {
         for (JsonValue pair : ((JsonArray) value).items()) {
             List<JsonValue> two = ((JsonArray) pair).items();
             String key = ((JsonString) two.get(0)).value();
-            @Nullable String text = two.get(1) instanceof JsonNull ? null : ((JsonString) two.get(1)).value();
+            @Nullable String text =
+                    two.get(1) instanceof JsonNull ? null : ((JsonString) two.get(1)).value();
             out.add(new SimpleImmutableEntry<>(key, text));
         }
         return out;
     }
 
-    private static List<Map.Entry<String, String>> plain(List<Map.Entry<String, @Nullable String>> pairs) {
+    private static List<Map.Entry<String, String>> plain(
+            List<Map.Entry<String, @Nullable String>> pairs) {
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (Map.Entry<String, @Nullable String> pair : pairs) {
-            out.add(new SimpleImmutableEntry<>(pair.getKey(), Objects.requireNonNull(pair.getValue())));
+            out.add(
+                    new SimpleImmutableEntry<>(
+                            pair.getKey(), Objects.requireNonNull(pair.getValue())));
         }
         return out;
     }
