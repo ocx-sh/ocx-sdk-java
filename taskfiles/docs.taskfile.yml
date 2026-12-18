@@ -37,11 +37,14 @@ tasks:
     dir: site
     cmds:
       - |
-        rc=0
-        ocx exec -g docs -- pnpm install --frozen-lockfile > .install.log 2>&1 || rc=$?
-        cat .install.log
-        if [ "$rc" -ne 0 ] && grep -q ERR_PNPM_PATCH .install.log; then {{.PYTHON}} ../scripts/docs_bridge.py explain; fi
-        rm -f .install.log
+        mkdir -p .tmp
+        # The task shell has no pipefail and stops on a failed command: tee keeps the output live, the exit code travels through a file.
+        echo 0 > .tmp/install.rc
+        { ocx exec -g docs -- pnpm install --frozen-lockfile 2>&1 || echo $? > .tmp/install.rc; } | tee .tmp/install.log
+        rc=$(cat .tmp/install.rc)
+        # patchedDependencies: a frozen install with a patch key that matches no theme release stops on a config mismatch.
+        if [ "$rc" -ne 0 ] && grep -Eq 'ERR_PNPM_(UNUSED_PATCH|INVALID_PATCH|PATCH_)|patchedDependencies' .tmp/install.log; then {{.PYTHON}} ../scripts/docs_bridge.py explain; fi
+        rm -f .tmp/install.log .tmp/install.rc
         exit "$rc"
 
   bridge:
