@@ -96,7 +96,8 @@ val docsTest =
         environment("OCX_BINARY_PIN", binary.get())
         // A proxy variable of the host must not carry the loopback download of the mirror example elsewhere.
         listOf("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy").forEach { environment(it, "") }
-        // The adopt example names no cache directory, so the SDK finds its default one: keep it below the build directory.
+        // The adopt example names no cache directory, so the SDK finds its default one: keep it below the build directory on Linux and Windows.
+        // macOS reads HOME, which this task leaves alone: a new HOME would also move the ocx home of the child.
         val cacheHome =
             layout.buildDirectory
                 .dir("docs-cache")

@@ -71,11 +71,11 @@ println "${found.source} ${found.version}"
 </TabItem>
 </Tabs>
 
-The output has the source and the version. The test environment sets
+The output is the source and the version. The test environment sets
 `OCX_BINARY_PIN`, so it reads `PIN 0.7.0`.
 
 The source is one of `EXPLICIT`, `PIN`, `PATH`, `CACHE` or `DOWNLOAD`. Keep a
-default branch in a `switch` over it, because a later release may add a value.
+default branch in a `switch` over it: a later release may add a value.
 
 ## Download a binary {#download}
 
@@ -90,14 +90,14 @@ troubleshooting page](../troubleshooting/download.md).
 
 ### Choose where the binary comes from {#options}
 
-A setter of `ProvisionOptions` beats the variable of the same job, and the
-variable beats the default. An empty variable counts as unset.
+A setter of `ProvisionOptions` beats the variable of the same job, which
+beats the default. An empty variable counts as unset.
 
 | Option | Variable | Default | Effect |
 | --- | --- | --- | --- |
 | `withBinary(Path)` | none | none | The binary to use. Decisive, and checked before the pin. A relative path resolves against `user.dir`. |
 | none | `OCX_BINARY_PIN`, `PATH`, `Path` | unset, then the process value | The pin is an absolute path and is decisive. `PATH` lists the directories searched for `ocx`. `Path` is the Windows spelling. |
-| `withVersion(String)` | `OCX_INSTALL_VERSION` | `Provision.testedOcx()` | The exact version to accept and to download. `latest` and `latest-next` name channels, which only a download resolves. |
+| `withVersion(String)` | `OCX_INSTALL_VERSION` | none; `Provision.testedOcx()` for a download | The exact version, found or downloaded. `latest` and `latest-next` name channels that only a download resolves. |
 | `withChannel(Channel)` | none | none | `STABLE` or `NEXT`: the newest release of the channel, when no exact version is set. |
 | `withMinVersion(String)` | none | none | The lowest acceptable core version, `X.Y.Z`. |
 | `withDistUrl(String)` | `OCX_INSTALL_DIST_URL` | `https://setup.ocx.sh/dist.json` | The URL of the [dist manifest](../reference/library.md#dist-manifest). It uses https. |

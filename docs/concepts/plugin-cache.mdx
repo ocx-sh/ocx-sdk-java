@@ -16,8 +16,9 @@ the part of the input key that comes from `ocx`: the launcher.
 The opt-in makes the task eligible and forces nothing. `outputs.cacheIf { true }`
 does not turn caching on. Gradle stores or restores a result only when the build
 cache is enabled, through `--build-cache` or `org.gradle.caching=true`, and only
-when the task declares its outputs. Without the opt-in, a task still skips as
-`UP-TO-DATE` when its inputs are unchanged.
+when the task declares its outputs. Without the opt-in, a task that declares an
+output still skips as `UP-TO-DATE` when its inputs are unchanged. A task with no
+output always runs.
 
 A launcher is a value, `OcxLauncher`. It describes which tool runs and in which
 conditions. It holds file paths, but only the file contents and the names
@@ -52,7 +53,8 @@ project-mode launcher that reads the file. Each of those tasks misses the cache
 once. A package launcher has no declaration files. Its identifier digest is its
 tool identity, so a lock edit does not touch it.
 
-A checkout with CRLF and one with LF give the same key.
+A CRLF and an LF checkout of `ocx.toml` and `ocx.lock` give the same key. The
+standard input file is hashed as it is.
 
 ### What is left out
 
@@ -80,9 +82,10 @@ Gradle compares the key of a task with the key of its last run. An equal key
 with unchanged outputs gives `UP-TO-DATE`.
 
 When the task opts in and the build cache is on, an equal key also lets Gradle
-restore the outputs from the build cache. The key holds no absolute path, so
-another checkout, another user or another machine of the same host gets
-`FROM-CACHE`. The key is relocatable.
+restore the outputs from the build cache. The plugin adds no absolute path to
+the key. When the build puts none in `args` or `environment`, another checkout
+or machine of the same host gets `FROM-CACHE`. Pass files through
+`standardInputFile` or an argument provider.
 
 The recording runs one task three times and shows `UP-TO-DATE` and `FROM-CACHE`.
 
@@ -90,8 +93,8 @@ The recording runs one task three times and shows `UP-TO-DATE` and `FROM-CACHE`.
 
 ## Where the tool comes from
 
-The plugin never pulls a tool and never calls `ocx vendor`. `ocx` installs a
-missing locked package into its own store when a task runs, as part of
+No task pulls on its own, and the plugin never calls `ocx vendor`. `ocx` installs
+a missing locked package into its own store when a task runs, as part of
 `ocx exec` for project mode and `ocx package exec` for package mode. Gradle does
 not fetch anything.
 
