@@ -82,7 +82,10 @@ public interface OcxLauncher {
     /**
      * The result-class {@code OCX_*} values, with the session values laid over the process environment. Gradle reads
      * this getter when it fingerprints a task. A build script that reads it while the build is configured makes Gradle
-     * record every environment variable as a configuration input.
+     * record every environment variable as a configuration input. An ambient name that the generated public
+     * environment manifest does not list, which may be a credential a newer {@code ocx} knows, holds {@code sha256:}
+     * and the lower-case hex SHA-256 of its value instead of the value, so a change of it still changes the key and
+     * the value never reaches the execution history. Listed names and session values keep their plain value.
      *
      * @return the settings
      */

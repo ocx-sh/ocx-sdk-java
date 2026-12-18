@@ -11,7 +11,9 @@ import sh.ocx.sdk.PublicEnv;
 /**
  * The class of every {@code OCX_*} name, which decides how the plugin tracks and passes it. The secret set comes
  * from the generated {@link PublicEnv#isSecret(String)}; the other classes are the explicit rows of the design.
- * A name no row matches is a result setting, so a new name can cause a cache miss but never a wrong hit.
+ * A name no row matches is a result setting, so a new name can cause a cache miss but never a wrong hit. An ambient
+ * result name that the manifest does not list is keyed by the SHA-256 of its value and never by the value, because it
+ * may be a credential of a newer {@code ocx}.
  */
 public final class SettingClasses {
     /** The class of a name. */

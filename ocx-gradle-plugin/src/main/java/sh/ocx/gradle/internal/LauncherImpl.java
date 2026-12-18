@@ -1,14 +1,19 @@
 package sh.ocx.gradle.internal;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
@@ -110,7 +115,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public List<File> getPatchSnapshot() {
-        return patchSnapshotFrom(System.getenv(PATCH_SNAPSHOT));
+        return patchSnapshotFrom(() -> System.getenv(PATCH_SNAPSHOT));
     }
 
     @Override
@@ -177,13 +182,18 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     }
 
     /**
-     * The file {@code OCX_PATCH_SNAPSHOT} names, with the session value laid over the ambient one.
+     * The file {@code OCX_PATCH_SNAPSHOT} names, with the session value laid over the ambient one. The ambient value
+     * is read only when the session holds none, so a change of the ambient variable is no configuration input while
+     * the session value decides.
      *
-     * @param ambient the ambient value of {@code OCX_PATCH_SNAPSHOT}, or null when it is unset
+     * @param ambient reads the ambient value of {@code OCX_PATCH_SNAPSHOT}, which is null when it is unset
      * @return the file, or empty when the name is unset or empty
      */
-    List<File> patchSnapshotFrom(@Nullable String ambient) {
-        String value = sessionValues.getOrDefault(PATCH_SNAPSHOT, ambient);
+    List<File> patchSnapshotFrom(Supplier<@Nullable String> ambient) {
+        String value = sessionValues.get(PATCH_SNAPSHOT);
+        if (value == null) {
+            value = ambient.get();
+        }
         return value == null || value.isEmpty() ? List.of() : List.of(new File(value));
     }
 
@@ -193,12 +203,23 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
         ambient.forEach((name, value) -> {
             String folded = SettingClasses.foldCase(name, windows);
             if (folded.startsWith(PREFIX)) {
-                merged.put(folded, value);
+                merged.put(folded, ExecRunner.isListed(folded) ? value : "sha256:" + sha256(value));
             }
         });
         merged.putAll(sessionValues);
         merged.keySet().removeIf(name -> SettingClasses.classify(name) != kind);
         return Collections.unmodifiableMap(merged);
+    }
+
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of()
+                    .formatHex(
+                            MessageDigest.getInstance("SHA-256")
+                                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("every JDK has SHA-256", e);
+        }
     }
 
     @Override
