@@ -1,0 +1,5 @@
+[[knob]]
+name = "OCX_JAVA_ONLY"
+origin = "jvm-property"
+class = "honoured"
+note = "no installer counterpart"
