@@ -1,0 +1,29 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.3.8
+_src_path: https://github.com/ocx-sh/conventions.git
+bazel: false
+deep_os:
+- ubuntu-latest
+- macos-latest
+- windows-latest
+languages:
+- jvm
+maintainers:
+- michael-herwig
+profile: full
+repo_name: ocx-sdk-java
+repo_owner: ocx-sh
+repo_workflows: false
+site:
+    deploy: true
+    dir: site
+    dist: site/dist
+    path: /integrations/java
+    paths:
+    - docs/**
+    - ocx-sdk/src/**
+    - ocx-gradle-plugin/src/**
+    - CHANGELOG.md
+submodules: false
+theme_bundle: true
+zizmor_ignore: []
