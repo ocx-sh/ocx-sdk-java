@@ -249,7 +249,12 @@ class ProvisionParityTest {
             assertEquals(OcxProvisionException.Kind.NOT_HTTPS, error.getKind());
             assertEquals("http://dist.invalid/dist.json", error.getUrl());
         } finally {
-            Files.deleteIfExists(cache);
+            // The failed run may leave a staging directory under the cache; remove the whole tree.
+            try (java.util.stream.Stream<Path> tree = Files.walk(cache)) {
+                for (Path entry : tree.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(entry);
+                }
+            }
         }
     }
 
