@@ -362,7 +362,10 @@ class HandApiShapeTest {
     void onlyProvisionDefinesAnException() throws Exception {
         List<String> throwables = new ArrayList<>();
         for (Class<?> type : handClasses()) {
-            if (Throwable.class.isAssignableFrom(type)) {
+            // A private nested exception is control flow inside one class and never reaches a
+            // caller.
+            if (Throwable.class.isAssignableFrom(type)
+                    && !Modifier.isPrivate(type.getModifiers())) {
                 throwables.add(type.getName());
             }
         }
