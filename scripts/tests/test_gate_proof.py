@@ -159,6 +159,49 @@ class PluginCases(unittest.TestCase):
             self.assertIn("without 'no such marker'", gate_proof.run_case(wrong, gate_proof.ROOT, files, Path(tmp), env))
 
 
+class ReleaseCases(unittest.TestCase):
+    """C-523: a version mismatch and a POM without its project url, each caught by its gate."""
+
+    VERSION = "version mismatch"
+    URL = "POM without project url"
+    PUBLISHING = "build-logic/src/main/kotlin/ocx.publishing.gradle.kts"
+
+    def case(self, name):
+        return next(c for c in gate_proof.CASES if c.name == name)
+
+    def test_the_version_case_runs_validate_and_names_both_versions(self):
+        c = self.case(self.VERSION)
+        self.assertEqual(c.cmd, [sys.executable, "scripts/version_gate.py", "validate", "--version", "0.1.0"])
+        self.assertEqual(c.marker, "gradle.properties: version=0.0.1 differs from the requested version 0.1.0")
+        (path, old, new), = c.subs
+        self.assertEqual((path, old), ("gradle.properties", "version=0.1.0"))
+        self.assertNotEqual(new, old)
+
+    def test_the_url_case_runs_the_release_check_and_names_the_project_scope(self):
+        c = self.case(self.URL)
+        self.assertEqual(c.cmd, [sys.executable, "scripts/release_build.py", "check"])
+        self.assertEqual(c.marker, "project: missing url")
+        self.assertNotEqual(c.cmd[:len(gate_proof.GRADLE)], gate_proof.GRADLE)
+        (path, old, new), = c.subs
+        self.assertEqual((path, old), (self.PUBLISHING, "url.set(projectUrl)"))
+        self.assertNotIn("url.set", new)
+
+    def test_the_url_line_is_unique_in_the_publishing_plugin(self):
+        text = (gate_proof.ROOT / self.PUBLISHING).read_text(encoding="utf-8")
+        self.assertEqual(text.count("url.set(projectUrl)"), 1)
+
+    def test_the_version_case_is_caught_and_the_clean_tree_passes(self):
+        """The positive control: the same command exits 0 on the unplanted tree, so the case can fail."""
+        c = self.case(self.VERSION)
+        files = [p for p in gate_proof.tracked(gate_proof.ROOT) if p.startswith("scripts/") or p in ("gradle.properties", "CHANGELOG.md")]
+        self.assertIn("gradle.properties", files)
+        clean = gate_proof.Case("clean", [*c.cmd, "--dry-run"], c.marker)
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), env), "")
+            self.assertEqual(gate_proof.run_case(clean, gate_proof.ROOT, files, Path(tmp), env), "the command exited 0")
+
+
 class Wiring(unittest.TestCase):
     CASES = [
         gate_proof.Case("a", gate_proof.gradle(":ocx-sdk:checkstyleMain"), "x"),

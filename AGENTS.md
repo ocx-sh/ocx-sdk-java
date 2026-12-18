@@ -36,6 +36,15 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `secrets`: scans the history with gitleaks.
 - `baseline:check`: fails on a hand-edited template file or a broken baseline contract.
 - `release:prepare`: prepares a release; never tags or pushes.
+- `release:bump-files`: writes `VERSION` into `gradle.properties` for `release:prepare`.
+- `release:validate`: checks the CHANGELOG heading and the API baselines for `VERSION`.
+- `release:check-tag`: checks `VERSION` against `gradle.properties` and the tag; `DRY_RUN=true` turns an absent tag into a notice.
+- `release:check-bundle`: publishes unsigned to the staging repository and checks the bundle; needs no key and no gpg.
+- `release:dry-run`: signs with a throwaway key, checks the bundle and compares a second build; Linux only.
+- `release:verify`: the PR gate plus the signed dry run.
+- `release:bundle`: publishes signed to the staging repository and packs the bundle; needs the three signing variables.
+- `release:publish-central`: uploads the bundle to the Central Portal; `release.yml` only.
+- `release:publish-plugin`: publishes the plugin to the Gradle Plugin Portal, after Central is live.
 - `copier:update`: updates the repo to a newer baseline.
 - `gradle:run`: runs Gradle on the JDKs of `ocx.toml` (`task gradle:run -- <gradle args>`), for example `spotbugsMain` or `japicmpSelfTest`.
 - `gradle:format`: applies the formatter (`spotlessApply`).
@@ -66,6 +75,10 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `plugin:functional-deep`: deep tier for the host OS, one Gradle run per row.
 - `plugin:check-publication`: publishes the plugin to a test repository and checks the JDK, the markers and the dependencies of the published metadata.
 - `docs:check`: docs-quality scripts, then markdownlint, over `README.md` and `CHANGELOG.md`.
+
+## Release
+
+`.github/workflows/release.yml` is repo-owned, started by hand from `main`, and `RELEASING.md` is its runbook. Five scripts do the work: `version_gate.py` (version and tag checks), `release_build.py` (the staged builds and the dry run), `central_bundle.py` (the bundle and its checks), `central_upload.py` (the only Portal client) and `repro_check.py` (the second-build comparison). The dispatch inputs are `version`, `dry_run` and `publishing_type`. The environment `maven-central` holds `CENTRAL_PORTAL_USERNAME` and `CENTRAL_PORTAL_PASSWORD`, read only by `release:publish-central`, and `SIGNING_KEY`, `SIGNING_KEY_ID` and `SIGNING_KEY_PASSWORD`, read only by `release:bundle`. The environment `gradle-plugin-portal` holds `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET`, read only by `release:publish-plugin`. The dry run sets `OCX_RELEASE_DRY_RUN`, which makes `central_upload.py` refuse. `.github/CODEOWNERS` lists the workflow, the taskfile, the scripts and `RELEASING.md`.
 
 ## Generated layer
 

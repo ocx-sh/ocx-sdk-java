@@ -5,3 +5,11 @@ build-logic/ @michael-herwig
 gradle/verification-keyring.keys @michael-herwig
 settings-gradle.lockfile @michael-herwig
 gradle/wrapper/ @michael-herwig
+.github/workflows/release.yml @michael-herwig
+taskfiles/release.taskfile.yml @michael-herwig
+scripts/central_upload.py @michael-herwig
+scripts/release_build.py @michael-herwig
+scripts/central_bundle.py @michael-herwig
+scripts/version_gate.py @michael-herwig
+scripts/repro_check.py @michael-herwig
+RELEASING.md @michael-herwig

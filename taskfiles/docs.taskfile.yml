@@ -2,7 +2,7 @@ version: '3'
 
 vars:
   CHECKS: .claude/skills/docs-quality-reference/checks
-  PAGES: README.md CHANGELOG.md
+  PAGES: README.md CHANGELOG.md RELEASING.md
 
 tasks:
   check:

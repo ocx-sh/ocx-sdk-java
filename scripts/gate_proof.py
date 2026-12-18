@@ -281,6 +281,13 @@ public abstract class BadTask extends DefaultTask {
          subs=(("ocx-gradle-plugin/gradle-matrix.json", '"8.14.9 21",', '"8.14.9 25",'),)),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),
+    # The properties file says 0.0.1 while the release asks for 0.1.0.
+    Case("version mismatch", [sys.executable, "scripts/version_gate.py", "validate", "--version", "0.1.0"],
+         "gradle.properties: version=0.0.1 differs from the requested version 0.1.0",
+         subs=(("gradle.properties", "version=0.1.0", "version=0.0.1"),)),
+    # One Gradle run through release_build.py; only the project scope of the POM check prints `project: missing url`.
+    Case("POM without project url", [sys.executable, "scripts/release_build.py", "check"], "project: missing url",
+         subs=(("build-logic/src/main/kotlin/ocx.publishing.gradle.kts", "url.set(projectUrl)", "// the project url is left out"),)),
 ]
 
 

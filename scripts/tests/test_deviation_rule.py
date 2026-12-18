@@ -40,6 +40,14 @@ class DeviationRule(unittest.TestCase):
             self.assertTrue(all(r), f"empty cell in {r}")
             self.assertTrue(ID.search(r[0]), f"no rule ID in {r[0]}")
 
+    def test_release_rows_exist(self):
+        # C-524: the rule IDs the release pipeline deviates from each have a row.
+        cited = {rid for r in rows() for rid in ID.findall(r[0])}
+        for rid in ("GRADLE-PUB-13", "GRADLE-PUB-14", "GRADLE-PUB-17", "GRADLE-PUB-18", "GRADLE-PLUG-18", "JAVA-API-02"):
+            self.assertIn(rid, cited)
+        publish = [r for r in rows() if "GRADLE-PUB-14" in r[0]]
+        self.assertIn("central_upload.py", publish[0][1])
+
     def test_cited_ids_exist_in_lore(self):
         lore = lore_text()
         for r in rows():
