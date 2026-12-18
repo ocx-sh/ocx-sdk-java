@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ConfigWhyReport",
+  "name": "ConfigWhyReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "<code>ocx config why [KEY]</code>: where the configuration comes from and which layer decided\neach key.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getSourceKind",
+      "id": "getSourceKind",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigSourceKind", "r": "sh.ocx.sdk.types.ConfigSourceKind"}],
+      "doc": {
+        "summary": "Which managed tier shape supplies the configuration.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSeed",
+      "id": "getSeed",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The managed seed reference.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRoot",
+      "id": "getRoot",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The chain's root document reference.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMoved",
+      "id": "getMoved",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether the host moved to a successor; <code>false</code> when no chain applies.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMessage",
+      "id": "getMessage",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Why the configuration fell back to an earlier tier.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getConfigLayers",
+      "id": "getConfigLayers",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "ConfigLayerOut", "r": "sh.ocx.sdk.types.ConfigLayerOut"}, ">"],
+      "doc": {
+        "summary": "The resolved chain, root first.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDeduplicatedRepositories",
+      "id": "getDeduplicatedRepositories",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "DeduplicatedOut", "r": "sh.ocx.sdk.types.DeduplicatedOut"}, ">"],
+      "doc": {
+        "summary": "Repositories reached by several paths that resolved to one digest.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPins",
+      "id": "getPins",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "PinOut", "r": "sh.ocx.sdk.types.PinOut"}, ">"],
+      "doc": {
+        "summary": "Version pins that replaced another document's digest.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getKeys",
+      "id": "getKeys",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "KeyOut", "r": "sh.ocx.sdk.types.KeyOut"}, ">"],
+      "doc": {
+        "summary": "Every effective key and the layer that decided it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFacts",
+      "id": "getFacts",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "FactOut", "r": "sh.ocx.sdk.types.FactOut"}, ">"],
+      "doc": {
+        "summary": "Every effective fact and its origin.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPatchSources",
+      "id": "getPatchSources",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "PatchSourceOut", "r": "sh.ocx.sdk.types.PatchSourceOut"}, ">"],
+      "doc": {
+        "summary": "The rule sources the configuration names.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDroppedPolicies",
+      "id": "getDroppedPolicies",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "DroppedPolicyOut", "r": "sh.ocx.sdk.types.DroppedPolicyOut"}, ">"],
+      "doc": {
+        "summary": "Keys a chain document set that a host-local setting overrode.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ConfigWhyReport", "r": "sh.ocx.sdk.types.ConfigWhyReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

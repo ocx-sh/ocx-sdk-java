@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.LoginArgs",
+  "name": "LoginArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx login</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withUsername",
+      "id": "withUsername-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Username for the registry.",
+        "body": "Prompted when omitted on a TTY"
+      }
+    },
+    {
+      "name": "withPasswordStdin",
+      "id": "withPasswordStdin-Secret",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Secret", "r": "sh.ocx.sdk.Secret"}]
+        }
+      ],
+      "doc": {
+        "summary": "Read password/token from stdin.",
+        "body": "Required in non-interactive contexts"
+      }
+    },
+    {
+      "name": "withAllowInsecureStore",
+      "id": "withAllowInsecureStore-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Allow plaintext fallback to <code>~/.docker/config.json</code> <code>auths</code> when no\nnative helper is configured.",
+        "body": "Default: refuse, exit <code>ConfigError(78)</code> with install\nhint"
+      }
+    },
+    {
+      "name": "withProbe",
+      "id": "withProbe-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Probe the registry with the credentials before storing them (default)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoProbe",
+      "id": "withNoProbe-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Store the credentials without probing the registry",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRegistry",
+      "id": "withRegistry-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Registry hostname (e.g.",
+        "body": "<code>ghcr.io</code>, <code>registry.example.com</code>). Optional -\nfalls back to <code>OCX_DEFAULT_REGISTRY</code>"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

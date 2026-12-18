@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxService.Parameters",
+  "name": "OcxService.Parameters",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract", "static"],
+  "extends": [
+    [{"t": "BuildServiceParameters", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/services/BuildServiceParameters.html"}]
+  ],
+  "enclosing": "sh.ocx.gradle.OcxService",
+  "doc": {
+    "summary": "Internal: set by the plugin; not for callers.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getBinary",
+      "id": "getBinary",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The Gradle property <code>sh.ocx.binary</code>.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getDownload",
+      "id": "getDownload",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}, ">"],
+      "doc": {
+        "summary": "The Gradle property <code>sh.ocx.download</code>.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getOffline",
+      "id": "getOffline",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}, ">"],
+      "doc": {
+        "summary": "Whether Gradle runs with <code>--offline</code>.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getCacheDir",
+      "id": "getCacheDir",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "DirectoryProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/DirectoryProperty.html"}],
+      "doc": {
+        "summary": "The cache directory, <code>&lt;gradleUserHome&gt;/caches/sh.ocx</code>.",
+        "body": "",
+        "returns": "the property"
+      }
+    }
+  ]
+}

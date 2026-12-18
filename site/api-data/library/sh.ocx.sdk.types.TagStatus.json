@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.TagStatus",
+  "name": "TagStatus",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "What a run did with one tag of an exported or imported root.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "ADDED",
+      "id": "ADDED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "TagStatus", "r": "sh.ocx.sdk.types.TagStatus"}],
+      "doc": {
+        "summary": "The tag was not pinned before this run and is now.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNCHANGED",
+      "id": "UNCHANGED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "TagStatus", "r": "sh.ocx.sdk.types.TagStatus"}],
+      "doc": {
+        "summary": "The tag was pinned to the digest it carries here already.",
+        "body": ""
+      }
+    },
+    {
+      "name": "REPLACED",
+      "id": "REPLACED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "TagStatus", "r": "sh.ocx.sdk.types.TagStatus"}],
+      "doc": {
+        "summary": "The tag was pinned to another digest and moved; <code>home_digest</code> names the old one.",
+        "body": "Only for a named package."
+      }
+    },
+    {
+      "name": "SKIPPED_CONFLICT",
+      "id": "SKIPPED_CONFLICT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "TagStatus", "r": "sh.ocx.sdk.types.TagStatus"}],
+      "doc": {
+        "summary": "The tag is pinned to another digest and was kept; <code>home_digest</code> names it.",
+        "body": "Import\nonly, never for a named package."
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "TagStatus", "r": "sh.ocx.sdk.types.TagStatus"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "TagStatus", "r": "sh.ocx.sdk.types.TagStatus"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

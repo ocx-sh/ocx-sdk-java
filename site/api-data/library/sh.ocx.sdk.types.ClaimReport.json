@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ClaimReport",
+  "name": "ClaimReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Result of a successful <code>ocx package claim</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getIdentifier",
+      "id": "getIdentifier",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The claimed package, registry-qualified; never pinned.",
+        "body": "A <code>PackageRef</code>."
+      }
+    },
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "WriteStatus", "r": "sh.ocx.sdk.types.WriteStatus"}],
+      "doc": {
+        "summary": "<code>unchanged</code> when the open claim branch already carries a byte-identical root;\n<code>updated</code> otherwise, which <code>--output</code> always is.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getForge",
+      "id": "getForge",
+      "modifiers": ["public"],
+      "returns": [{"t": "Forge", "r": "sh.ocx.sdk.types.Forge"}],
+      "doc": {
+        "summary": "The resolved forge kind, after <code>--forge</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getTransport",
+      "id": "getTransport",
+      "modifiers": ["public"],
+      "returns": [{"t": "Transport", "r": "sh.ocx.sdk.types.Transport"}],
+      "doc": {
+        "summary": "The selected write transport.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCredentialKind",
+      "id": "getCredentialKind",
+      "modifiers": ["public"],
+      "returns": [{"t": "CredentialKind", "r": "sh.ocx.sdk.types.CredentialKind"}],
+      "doc": {
+        "summary": "The API credential's kind.",
+        "body": "<code>job_token</code> only when the credential is this\nenvironment's own <code>CI_JOB_TOKEN</code> &#x2014; ocx cannot tell a personal from a\nproject, group or OAuth token, so it reports no kind it cannot observe."
+      }
+    },
+    {
+      "name": "getPushCredentialKind",
+      "id": "getPushCredentialKind",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "PushCredentialKind", "r": "sh.ocx.sdk.types.PushCredentialKind"}],
+      "doc": {
+        "summary": "The push credential's kind; absent under the <code>api</code> transport, which pushes\nnothing.",
+        "body": "<code>git_helper</code> means nothing was injected and git's own credential helpers\nauthenticated the push."
+      }
+    },
+    {
+      "name": "getAuthor",
+      "id": "getAuthor",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "OwnerEntry", "r": "sh.ocx.sdk.types.OwnerEntry"}],
+      "doc": {
+        "summary": "The identity that authored the request; absent when none is available.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getAuthorIdentitySource",
+      "id": "getAuthorIdentitySource",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "IdentitySource", "r": "sh.ocx.sdk.types.IdentitySource"}],
+      "doc": {
+        "summary": "Which rule produced <code>author</code>: <code>resolved</code> or\n<code>ci_environment</code>; absent exactly when <code>author</code> is.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOwners",
+      "id": "getOwners",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "OwnerEntry", "r": "sh.ocx.sdk.types.OwnerEntry"}, ">"],
+      "doc": {
+        "summary": "The resolved owner list written into the root, in the order given.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOwnerIdentitySource",
+      "id": "getOwnerIdentitySource",
+      "modifiers": ["public"],
+      "returns": [{"t": "IdentitySource", "r": "sh.ocx.sdk.types.IdentitySource"}],
+      "doc": {
+        "summary": "Which rule produced <code>owners</code>: <code>resolved</code>, <code>asserted</code> or\n<code>ci_environment</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBranch",
+      "id": "getBranch",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The claim branch, so a script need not re-derive the naming convention.",
+        "body": "Always present,\n<code>--output</code> included: the name is derived from the package, not read from the\nforge, so a run that opens no request still reports the branch a later run would use."
+      }
+    },
+    {
+      "name": "getPullRequestUrl",
+      "id": "getPullRequestUrl",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The opened or updated request's web URL; absent when the run opened none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPullRequestNumber",
+      "id": "getPullRequestNumber",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The opened or updated request's number; absent when the run opened none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFork",
+      "id": "getFork",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The verified fork, as <code>namespace/project</code>; absent on the direct path and under the\n<code>git</code> transport.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getWrittenPaths",
+      "id": "getWrittenPaths",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The relative paths written under the <code>--output</code> directory; empty otherwise.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCapabilityChecks",
+      "id": "getCapabilityChecks",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "CapabilityCheckEntry", "r": "sh.ocx.sdk.types.CapabilityCheckEntry"}, ">"],
+      "doc": {
+        "summary": "Every preflight row, including the ones that did not apply.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ClaimReport", "r": "sh.ocx.sdk.types.ClaimReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

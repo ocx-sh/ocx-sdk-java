@@ -1,0 +1,246 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageAnnounceArgs",
+  "name": "PackageAnnounceArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package announce</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "package_",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withTags",
+      "id": "withTags-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Replace the curated tag set with this comma-separated list.",
+        "body": "A currently-committed tag that is\nnot named here is dropped. So is a reserved tag named here: an <code>__ocx</code> tag (the\nkeep tag included) or a legacy <code>sha256.&lt;hex&gt;</code> one is not a version, so the\nrun still succeeds and reports the drops"
+      }
+    },
+    {
+      "name": "withTagsFile",
+      "id": "withTagsFile-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Add, update or remove the tags listed in this file: a listed tag the registry no longer has\nis removed from the index.",
+        "body": "Rows the file does not list are left as they are"
+      }
+    },
+    {
+      "name": "withTagsFromRegistry",
+      "id": "withTagsFromRegistry-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Add every version tag (and <code>latest</code>) the registry holds; remove ephemeral rows\nwhose tag is gone, and report durable ones",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRefresh",
+      "id": "withRefresh-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Re-observe every committed tag; remove ephemeral rows whose tag is gone, and report durable\nones",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEphemeral",
+      "id": "withEphemeral-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Mark the tags this run adds as removable without review",
+        "body": ""
+      }
+    },
+    {
+      "name": "withIndexRepo",
+      "id": "withIndexRepo-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Index repository the request targets, as <code>[HOST/]NAMESPACE/PROJECT</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withForge",
+      "id": "withForge-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Which forge hosts the index repository",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTransport",
+      "id": "withTransport-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "How the request is written",
+        "body": ""
+      }
+    },
+    {
+      "name": "withFork",
+      "id": "withFork-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Open (or update) the request from this fork, as <code>[HOST/]NAMESPACE/PROJECT</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withOutput",
+      "id": "withOutput-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Write the rendered index entry under this directory instead of opening a request.",
+        "body": "Works\nwithout a credential"
+      }
+    },
+    {
+      "name": "withYank",
+      "id": "withYank-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Mark a tag as yanked.",
+        "body": "Repeat for multiple tags. Requires <code>--yank-reason</code>; only\napplies to a tag already in the curated set"
+      }
+    },
+    {
+      "name": "withUnyank",
+      "id": "withUnyank-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Clear the yanked marker from a tag.",
+        "body": "Repeat for multiple tags"
+      }
+    },
+    {
+      "name": "withYankReason",
+      "id": "withYankReason-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Reason recorded on every tag named by <code>--yank</code> in this run",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

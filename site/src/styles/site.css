@@ -1,1 +1,87 @@
-/* Site-level overrides of the ocx theme. Empty until a Lighthouse or layout finding needs one; each rule carries a `shortcut:` comment. */
+/* Site-level overrides of the ocx theme; each rule uses --ocx-* and --sl-* tokens only, so both schemes follow the theme. */
+
+/* ── API pages: signature boxes, member blocks, tag lists and summary tables, from theme tokens only ── */
+
+/* The kind and location line above a declaration. */
+.api-kicker { margin: 0 0 var(--ocx-space-3); font-family: var(--ocx-font-mono); font-size: var(--ocx-text-sm); color: var(--ocx-color-fg-muted); }
+.api-kicker .k { color: var(--ocx-color-keyword); font-weight: var(--ocx-font-weight-semibold); }
+
+/* A declaration reads like a code block of the guides; token classes follow the Shiki colours of the same frames. */
+.api-sig {
+  margin: var(--ocx-space-4) 0;
+  padding: var(--ocx-space-4) var(--ocx-space-5);
+  font-family: var(--ocx-font-mono);
+  font-size: var(--ocx-text-base);
+  line-height: var(--ocx-lh-code);
+  color: var(--ocx-color-code-fg);
+  background: var(--ocx-color-code-bg);
+  border: var(--ocx-border-width) solid var(--ocx-color-border);
+  border-radius: var(--ocx-radius-lg);
+  /* A long type list wraps inside the box instead of scrolling the page sideways on a phone. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.api-sig code { font: inherit; color: inherit; background: none; padding: 0; }
+.api-sig .k { color: var(--ocx-color-code-keyword); }
+.api-sig .a { color: var(--ocx-color-code-comment); }
+.api-sig .n { color: var(--ocx-color-code-function); font-weight: var(--ocx-font-weight-semibold); }
+
+.api-summary { color: var(--ocx-color-fg); }
+
+/* One member: a rule above, the name in mono. */
+.api-member { padding-block-start: var(--ocx-space-5); margin-block-start: var(--ocx-space-5); border-block-start: var(--ocx-border-width) solid var(--ocx-color-border); }
+.api-member:is(h2 + *) { padding-block-start: 0; margin-block-start: 0; border-block-start: 0; }
+.api-member > h3 { margin-block: 0; font-family: var(--ocx-font-mono); font-size: var(--ocx-prose-h3); }
+.api-member > .api-sig { margin-block-start: var(--ocx-space-3); }
+
+/* Labelled blocks under a comment: Parameters, Returns, Throws, See also, Since. */
+.api-notes, .api-facts { margin-block: var(--ocx-space-4); }
+.api-notes > dt, .api-facts > dt {
+  margin-block-start: var(--ocx-space-4);
+  font-family: var(--ocx-font-mono);
+  font-size: var(--ocx-text-2xs);
+  font-weight: var(--ocx-font-weight-semibold);
+  letter-spacing: var(--ocx-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ocx-color-fg-subtle);
+}
+.api-notes > dd, .api-facts > dd { margin-block-start: var(--ocx-space-2); padding-inline-start: 0; }
+.api-notes code + .api-note-text { margin-inline-start: var(--ocx-space-3); }
+.api-note-text > p:first-child { display: inline; }
+.api-note-text > p { margin-block: 0; }
+
+/* A list of names that link: subtypes, nested types. */
+.api-tags { display: flex; flex-wrap: wrap; gap: var(--ocx-space-2); margin: 0; padding: 0; list-style: none; }
+.api-tags > li { margin: 0; padding: 0; }
+
+/* Inherited methods: one line per declaring type. */
+.api-inherited { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ocx-space-2); margin-block: var(--ocx-space-3); }
+.api-inherited > span { font-family: var(--ocx-font-mono); font-size: var(--ocx-text-sm); color: var(--ocx-color-fg-muted); }
+
+/* Doc fragments: their own lists and tables keep the prose look; only the rhythm inside a block is tightened. */
+.api-body > :first-child, .api-body > p:first-child { margin-block-start: var(--ocx-space-3); }
+
+/* Summary tables. The theme styles a class-less table; the wrapper only adds the narrow-screen layout. */
+.api-table { margin-block: var(--ocx-space-5); }
+.api-table table { display: table; }  /* Starlight sets display: block on tables, which shrinks the table to its content. */
+.api-table td:first-child { overflow-wrap: anywhere; }
+.api-table td p { margin: 0; }
+@media (max-width: 50rem) {
+  /* 50rem is the width below which the content column is too narrow for three columns. */
+  .api-table table, .api-table tbody, .api-table tr, .api-table td { display: block; }
+  /* The header stays in the accessibility tree; each cell names its column in data-label instead. */
+  .api-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .api-table tr { padding-block: var(--ocx-space-3); border-block-end: var(--ocx-border-width) solid var(--ocx-color-border); }
+  .api-table tr:last-child { border-block-end: 0; }
+  /* margin: Starlight spaces any element that follows another, which would pull the stacked cells apart. */
+  .api-table td { margin: 0; padding: var(--ocx-space-1) var(--ocx-space-5); border: 0; }
+  .api-table td[data-label]::before {
+    content: attr(data-label) ' ';
+    font-family: var(--ocx-font-mono);
+    font-size: var(--ocx-text-2xs);
+    letter-spacing: var(--ocx-tracking-caps);
+    text-transform: uppercase;
+    color: var(--ocx-color-fg-subtle);
+  }
+  .api-table td[data-label='Summary']::before { display: block; }
+}

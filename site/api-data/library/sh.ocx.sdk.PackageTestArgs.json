@@ -1,0 +1,246 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageTestArgs",
+  "name": "PackageTestArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package test</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifier",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withMetadata",
+      "id": "withMetadata-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to the package metadata JSON file.",
+        "body": "Defaults to a sibling of the first file layer (e.g.\n<code>pkg.tar.gz</code> -&gt; <code>pkg-metadata.json</code>). Required when no file layers\nare provided"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform (e.g.",
+        "body": "<code>linux/amd64</code>). An explicit value is used as given. Omit it\nto take the platform the build receipt beside the bundle recorded; a usage error (exit 64)\nwhen neither names one. Parity with <code>package push</code>"
+      }
+    },
+    {
+      "name": "withOutput",
+      "id": "withOutput-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Materialize into DIR instead of an auto-managed temp dir.",
+        "body": "DIR must not exist (created by OCX)\nor be empty. Implies keep - the dir is never deleted by OCX. Must reside on the same\nfilesystem as <code>$OCX_HOME/layers/</code> - hardlink assembly does not fall back to copy"
+      }
+    },
+    {
+      "name": "withKeep",
+      "id": "withKeep-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Preserve the temp build directory after the command exits.",
+        "body": "Path is printed to stderr. Default\ntemp root is <code>$OCX_HOME/temp/test/</code>"
+      }
+    },
+    {
+      "name": "withSelfView",
+      "id": "withSelfView-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose the package's private env surface (default: interface surface).",
+        "body": "Same semantics as\n<code>ocx exec --self</code> / <code>ocx env --self</code>"
+      }
+    },
+    {
+      "name": "withIsolate",
+      "id": "withIsolate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Remove every value OCX applied to the calling environment before composing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withClean",
+      "id": "withClean-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Start the child from an empty environment holding only the composed variables (plus\n<code>SystemRoot</code> on Windows)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withLayers",
+      "id": "withLayers-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Layers, in order (base first, top last).",
+        "body": "Same syntax as <code>package push</code>: either a\npath to a <code>.tar.gz</code>/<code>.tar.xz</code>/<code>.tar.zst</code> archive, or\n<code>sha256:&lt;hex&gt;.&lt;ext&gt;</code> referring to a layer already present in the\ntarget registry. Digest refs are auto-pulled from the registry on demand; in\n<code>--offline</code>, missing digest blobs error with <code>PolicyBlocked</code>"
+      }
+    },
+    {
+      "name": "withLayersFrom",
+      "id": "withLayersFrom-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Read more layers from a file, or from stdin with <code>-</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withScript",
+      "id": "withScript-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to a Starlark test script.",
+        "body": "Mutually exclusive with the trailing command. When given, the\nmaterialized package env is interpreted by the embedded engine instead of exec'ing a command"
+      }
+    },
+    {
+      "name": "withJunit",
+      "id": "withJunit-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Write a JUnit XML report for the scripted run to PATH, truncating an existing file, even on a\nred run; needs <code>--script</code>, and an unwritable path exits 74",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCommand",
+      "id": "withCommand-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Command to execute inside the composed env, with arguments.",
+        "body": "Required unless\n<code>--script</code> is given (exactly one of the two forms must be supplied)"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

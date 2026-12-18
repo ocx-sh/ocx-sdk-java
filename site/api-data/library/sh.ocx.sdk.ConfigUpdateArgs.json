@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ConfigUpdateArgs",
+  "name": "ConfigUpdateArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx config update</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withVersion",
+      "id": "withVersion-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigUpdateArgs", "r": "sh.ocx.sdk.ConfigUpdateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Version to sync: tag, <code>sha256:&lt;hex&gt;</code>, or\n<code>tag&#64;sha256:&lt;hex&gt;</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCheck",
+      "id": "withCheck-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigUpdateArgs", "r": "sh.ocx.sdk.ConfigUpdateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Report the managed-config tier's status and write nothing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPause",
+      "id": "withPause-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigUpdateArgs", "r": "sh.ocx.sdk.ConfigUpdateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Pause the background refresh for a duration (default: none)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withResume",
+      "id": "withResume-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigUpdateArgs", "r": "sh.ocx.sdk.ConfigUpdateArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Clear an active pause and refresh immediately",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

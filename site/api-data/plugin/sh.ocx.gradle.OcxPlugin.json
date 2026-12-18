@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxPlugin",
+  "name": "OcxPlugin",
+  "kind": "CLASS",
+  "modifiers": ["public", "abstract"],
+  "implements": [
+    [{"t": "Plugin", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Plugin.html"}, "<", {"t": "Project", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Project.html"}, ">"]
+  ],
+  "doc": {
+    "summary": "Applies the ocx extension, the shared service and the lifecycle tasks.",
+    "body": "Starts no process."
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Creates the plugin; Gradle instantiates it.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "apply",
+      "id": "apply-Project",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "project",
+          "type": [{"t": "Project", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Project.html"}]
+        }
+      ]
+    }
+  ]
+}

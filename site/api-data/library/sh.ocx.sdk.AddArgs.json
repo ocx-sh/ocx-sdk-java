@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.AddArgs",
+  "name": "AddArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx add</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifiers",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroup",
+      "id": "withGroup-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Named group to add the bindings to.",
+        "body": "Defaults to the implicit <code>[tools]</code> table when\nomitted"
+      }
+    },
+    {
+      "name": "withPull",
+      "id": "withPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Materialize resolved packages into the object store, installing on a local miss",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPull",
+      "id": "withNoPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip materialization; resolve against local state only.",
+        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+      }
+    },
+    {
+      "name": "withPurge",
+      "id": "withPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also delete each package this command unlinks, when nothing else references it",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPurge",
+      "id": "withNoPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave unlinked packages on disk for <code>ocx clean</code>.",
+        "body": "The default"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

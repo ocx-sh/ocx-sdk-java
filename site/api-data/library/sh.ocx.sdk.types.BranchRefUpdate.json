@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.BranchRefUpdate",
+  "name": "BranchRefUpdate",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "How the run moved the announce branch.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "FAST_FORWARD",
+      "id": "FAST_FORWARD",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchRefUpdate", "r": "sh.ocx.sdk.types.BranchRefUpdate"}],
+      "doc": {
+        "summary": "The commit sits on the branch head; a branch that moved meanwhile is refused.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ACCUMULATE",
+      "id": "ACCUMULATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchRefUpdate", "r": "sh.ocx.sdk.types.BranchRefUpdate"}],
+      "doc": {
+        "summary": "The commit tolerates a branch head the run did not read.",
+        "body": ""
+      }
+    },
+    {
+      "name": "RESET",
+      "id": "RESET",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchRefUpdate", "r": "sh.ocx.sdk.types.BranchRefUpdate"}],
+      "doc": {
+        "summary": "The branch was repointed at a commit on the index base, replacing its head.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "BranchRefUpdate", "r": "sh.ocx.sdk.types.BranchRefUpdate"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "BranchRefUpdate", "r": "sh.ocx.sdk.types.BranchRefUpdate"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

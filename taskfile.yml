@@ -15,6 +15,7 @@ includes:
   docs: ./taskfiles/docs.taskfile.yml
   gates: ./taskfiles/gates.taskfile.yml
   sdkgen: ./taskfiles/sdkgen.taskfile.yml
+  api: ./taskfiles/api.taskfile.yml
   lint: ./taskfiles/lint.taskfile.yml
   publish: ./taskfiles/publish.taskfile.yml
   plugin: ./taskfiles/plugin.taskfile.yml
@@ -49,6 +50,8 @@ tasks:
       - task: gradle:run
         vars: {CLI_ARGS: lint}
       - task: sdkgen:check
+      - task: api:test
+      - task: api:check
       - task: sdkgen:corpus-check
       - task: lint:wrap
       - task: publish:check-metadata

@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ActivateMode",
+  "name": "ActivateMode",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "How a rendered toolchain tree reaches a shell's environment.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "ENV",
+      "id": "ENV",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ActivateMode", "r": "sh.ocx.sdk.types.ActivateMode"}],
+      "doc": {
+        "summary": "Compose the toolchain environment on every prompt.",
+        "body": "The default."
+      }
+    },
+    {
+      "name": "BIN",
+      "id": "BIN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ActivateMode", "r": "sh.ocx.sdk.types.ActivateMode"}],
+      "doc": {
+        "summary": "Put <code>&lt;home&gt;/toolchain/active/bin</code> on <code>PATH</code> and compose nothing\nelse, so a tool is resolved by its launcher at invocation time.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NONE",
+      "id": "NONE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ActivateMode", "r": "sh.ocx.sdk.types.ActivateMode"}],
+      "doc": {
+        "summary": "Neither.",
+        "body": "The shell hook withdraws whatever it owns and adds nothing."
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ActivateMode", "r": "sh.ocx.sdk.types.ActivateMode"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ActivateMode", "r": "sh.ocx.sdk.types.ActivateMode"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

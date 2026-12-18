@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.PackageInspect",
+  "name": "PackageInspect",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "One inspected package.",
+    "body": "<code>pinned_identifier</code> and <code>digest</code> appear together,\nonly when the entry pinned one artifact. The other keys come from one shape:\n<code>candidates</code> (an image index or an <code>ocx.lock</code> binding),\n<code>metadata</code> + <code>layers</code> (a manifest), or <code>platform</code> +\n<code>metadata</code> + <code>layers</code> + <code>resolution</code> (a resolved package);\n<code>closure</code> joins the last two under <code>--closure</code>."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getName",
+      "id": "getName",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The package as the caller addressed it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCandidates",
+      "id": "getCandidates",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "CandidateOut", "r": "sh.ocx.sdk.types.CandidateOut"}, ">"],
+      "doc": {
+        "summary": "The platform children of an image index, or the platforms an <code>ocx.lock</code> binding\npins.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPlatform",
+      "id": "getPlatform",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Platform", "r": "sh.ocx.sdk.types.Platform"}],
+      "doc": {
+        "summary": "The platform <code>--resolve</code> selected.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMetadata",
+      "id": "getMetadata",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Metadata", "r": "sh.ocx.sdk.types.Metadata"}],
+      "doc": {
+        "summary": "The package metadata.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getLayers",
+      "id": "getLayers",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Layer", "r": "sh.ocx.sdk.types.Layer"}, ">"],
+      "doc": {
+        "summary": "The selected manifest's layers, in order.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getAnnotations",
+      "id": "getAnnotations",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The OCI annotations of the inspected manifest or image index; omitted when it has none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getResolution",
+      "id": "getResolution",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Resolution", "r": "sh.ocx.sdk.types.Resolution"}],
+      "doc": {
+        "summary": "The resolution walk <code>--resolve</code> took.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getClosure",
+      "id": "getClosure",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "ClosureOut", "r": "sh.ocx.sdk.types.ClosureOut"}],
+      "doc": {
+        "summary": "The dependency closure <code>--closure</code> computed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getIdentifier",
+      "id": "getIdentifier",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The package as the caller addressed it, without a digest.",
+        "body": "A <code>PackageRef</code>."
+      }
+    },
+    {
+      "name": "getPinnedIdentifier",
+      "id": "getPinnedIdentifier",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The one artifact the identity pinned.",
+        "body": "A <code>PinnedPackageRef</code>."
+      }
+    },
+    {
+      "name": "getDigest",
+      "id": "getDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest of <code>pinned_identifier</code>.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "PackageInspect", "r": "sh.ocx.sdk.types.PackageInspect"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

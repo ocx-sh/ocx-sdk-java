@@ -1,0 +1,618 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PublicEnv",
+  "name": "PublicEnv",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The public environment manifest and the typed names of its variables.",
+    "body": "A child inherits the caller's own\nenvironment, the public variables in it included; the SDK adds only what the caller sets."
+  },
+  "fields": [
+    {
+      "name": "OCX_ALLOW_YANKED",
+      "id": "OCX_ALLOW_YANKED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; allow a tag resolving to a yanked index entry.",
+        "body": "Forwarded to child OCX."
+      }
+    },
+    {
+      "name": "OCX_ANNOUNCE_GIT_TOKEN",
+      "id": "OCX_ANNOUNCE_GIT_TOKEN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "The push-only forge credential (the secret half of <code>git push</code>'s Basic pair).",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_ANNOUNCE_GIT_USERNAME",
+      "id": "OCX_ANNOUNCE_GIT_USERNAME",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "The user half of the git write transport's Basic pair, default <code>gitlab-ci-token</code>;",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_ANNOUNCE_TOKEN",
+      "id": "OCX_ANNOUNCE_TOKEN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "The API half of the forge credential pair (a forge access token).",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_AUTH_REGISTRY_TOKEN",
+      "id": "OCX_AUTH_REGISTRY_TOKEN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvPattern", "r": "sh.ocx.sdk.EnvPattern"}],
+      "doc": {
+        "summary": "Registry token for one registry; <code>&lt;REGISTRY&gt;</code> is the registry slug.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_AUTH_REGISTRY_TYPE",
+      "id": "OCX_AUTH_REGISTRY_TYPE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvPattern", "r": "sh.ocx.sdk.EnvPattern"}],
+      "doc": {
+        "summary": "Authentication type for one registry.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_AUTH_REGISTRY_USER",
+      "id": "OCX_AUTH_REGISTRY_USER",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvPattern", "r": "sh.ocx.sdk.EnvPattern"}],
+      "doc": {
+        "summary": "User name for one registry; <code>&lt;REGISTRY&gt;</code> is the registry slug.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_BINARY_PIN",
+      "id": "OCX_BINARY_PIN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Absolute path to the running <code>ocx</code>, set on every spawn so a child OCX runs the\nsame binary, not whatever <code>$PATH</code> resolves.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_BLOB_CACHE_DIR",
+      "id": "OCX_BLOB_CACHE_DIR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Directory where blobs fetched from a registry are kept for later runs.",
+        "body": "Mirrors"
+      }
+    },
+    {
+      "name": "OCX_BLOB_DIR",
+      "id": "OCX_BLOB_DIR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Directories searched, read-only, for the blobs a command needs before it contacts a registry.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_CEILING_PATH",
+      "id": "OCX_CEILING_PATH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Path at which the CWD walk for a project <code>ocx.toml</code> stops; relative values join\nonto the",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_CONFIG",
+      "id": "OCX_CONFIG",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Paths to explicit configuration files, separated like <code>PATH</code> (<code>:</code> on\nUnix, <code>;</code> on Windows).",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_CONSENT_NAMESPACES",
+      "id": "OCX_CONSENT_NAMESPACES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Comma-separated OCI namespaces; a project whose whole lock names sources inside them",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_CONSENT_PATHS",
+      "id": "OCX_CONSENT_PATHS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Project directories (separated like <code>PATH</code>) the per-prompt shell hook may activate\nin",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_DEFAULT_REGISTRY",
+      "id": "OCX_DEFAULT_REGISTRY",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "The registry a bare identifier resolves under; outranks <code>[registry] default</code>, else",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_EXTRA_CA_CERTS",
+      "id": "OCX_EXTRA_CA_CERTS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Extra CA roots &#x2014; a path or inline PEM (contains <code>-----BEGIN</code>); empty is\nunset.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_FROZEN",
+      "id": "OCX_FROZEN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; a tag-only reference missing from the local index errors instead of",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_HOME",
+      "id": "OCX_HOME",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "The OCX data root &#x2014; <code>$OCX_HOME</code>, else <code>~/.ocx</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_IDENTITY_TOKEN",
+      "id": "OCX_IDENTITY_TOKEN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "OIDC bearer token for keyless signing, below\n<code>--identity-token-file</code>/<code>-stdin</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_INDEX",
+      "id": "OCX_INDEX",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Path to the local index directory.",
+        "body": "Mirrors <code>--index</code>."
+      }
+    },
+    {
+      "name": "OCX_INSECURE_REGISTRIES",
+      "id": "OCX_INSECURE_REGISTRIES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Comma-separated <code>host[:port]</code> authorities that may be dialled over plain HTTP.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_JOBS",
+      "id": "OCX_JOBS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Maximum number of root packages pulled in parallel.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_KEY_PASSWORD",
+      "id": "OCX_KEY_PASSWORD",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Password for an encrypted signing key; never a flag, since <code>argv</code> is visible\nhost-wide.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_LAZY_MODE",
+      "id": "OCX_LAZY_MODE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Lazy materialization mode (<code>never</code> / <code>always</code>), the weakest tier of the\n<code>lazy-mode</code> ladder.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_LAZY_REPORT",
+      "id": "OCX_LAZY_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Lazy materialization report (<code>silent</code> / <code>progress</code>); not forwarded,\nlike <code>OCX_LAZY_MODE</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_LOG_CONSOLE",
+      "id": "OCX_LOG_CONSOLE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Log level for console messages only; outranks <code>OCX_LOG_LEVEL</code> there.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_LOG_LEVEL",
+      "id": "OCX_LOG_LEVEL",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Log level, as <code>--log-level</code> accepts it; the flag wins.",
+        "body": "Defaults to\n<code>info</code>."
+      }
+    },
+    {
+      "name": "OCX_MANAGED_CONFIG",
+      "id": "OCX_MANAGED_CONFIG",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "OCI reference overriding <code>[managed].source</code> for this invocation only; empty is\nunset,",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_MIRRORS",
+      "id": "OCX_MIRRORS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "JSON object mapping an upstream host to a mirror string or <code>{&quot;registry&quot;?,\n&quot;index&quot;?}</code>,",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_CODESIGN",
+      "id": "OCX_NO_CODESIGN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; skip ad-hoc code signing of macOS binaries after installation.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_COMPLETION",
+      "id": "OCX_NO_COMPLETION",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; <code>ocx self activate</code> skips the shell-completion block.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_CONFIG",
+      "id": "OCX_NO_CONFIG",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; skip the discovered config-tier chain; every file <code>--config</code> and\n<code>OCX_CONFIG</code> name",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_CONFIG_REFRESH",
+      "id": "OCX_NO_CONFIG_REFRESH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; kill switch for the managed-config background refresh; <code>ocx config\nupdate</code> still works.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_CONSENT",
+      "id": "OCX_NO_CONSENT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; commands that stamp shell-activation consent as a side effect write none;",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_HOOK",
+      "id": "OCX_NO_HOOK",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; disables the per-prompt shell hook; <code>ocx self activate</code> still\nruns at shell start.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_MODIFY_PATH",
+      "id": "OCX_NO_MODIFY_PATH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; <code>ocx self setup</code> modifies no shell profile.",
+        "body": "Mirrors\n<code>--no-modify-path</code>."
+      }
+    },
+    {
+      "name": "OCX_NO_PROJECT",
+      "id": "OCX_NO_PROJECT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; skip the CWD walk and <code>OCX_PROJECT</code>; explicit\n<code>--project</code> paths still load.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_UPDATE_CHECK",
+      "id": "OCX_NO_UPDATE_CHECK",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; kill switch for the background self-update and toolchain drift checks;\nforwarded to child OCX.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_NO_VERIFY",
+      "id": "OCX_NO_VERIFY",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; skip the policy-gated auto-verify and the signed index catalog check;\n<code>--verify</code> and <code>--no-verify</code> win.",
+        "body": "Forwarded to child OCX."
+      }
+    },
+    {
+      "name": "OCX_OFFLINE",
+      "id": "OCX_OFFLINE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; disables network access when truthy.",
+        "body": "Mirrors <code>--offline</code>."
+      }
+    },
+    {
+      "name": "OCX_PATCHES",
+      "id": "OCX_PATCHES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "JSON object encoding the resolved <code>[patches]</code> config; forwarded only when\nconfigured.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_PATCH_SNAPSHOT",
+      "id": "OCX_PATCH_SNAPSHOT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Path to the patch snapshot file <code>ocx patch freeze</code> writes, whose pinned digests\nwin over live tag lookups.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_PROJECT",
+      "id": "OCX_PROJECT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Path to an explicit project <code>ocx.toml</code>.",
+        "body": "Mirrors <code>--project</code>."
+      }
+    },
+    {
+      "name": "OCX_QUIET",
+      "id": "OCX_QUIET",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; suppresses the stdout report and the transfer progress bars.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_RECORDS_DIR",
+      "id": "OCX_RECORDS_DIR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Directory execution records are written to; absent or empty turns recording off.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_RECORDS_NAME",
+      "id": "OCX_RECORDS_NAME",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Filename template for each execution record; forwarded alongside\n<code>OCX_RECORDS_DIR</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_REMOTE",
+      "id": "OCX_REMOTE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; uses the remote index by default when truthy.",
+        "body": "Mirrors <code>--remote</code>."
+      }
+    },
+    {
+      "name": "OCX_SELF_UPDATE",
+      "id": "OCX_SELF_UPDATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "<code>RefreshPolicy</code> wire value for OCX's own update check; beats <code>[update]\nself</code>.",
+        "body": "Not forwarded."
+      }
+    },
+    {
+      "name": "OCX_SIGNING_KEY",
+      "id": "OCX_SIGNING_KEY",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "The signing key PEM itself, never a path, for <code>--key env://OCX_SIGNING_KEY</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_SIGSTORE_TRUSTED_ROOT",
+      "id": "OCX_SIGSTORE_TRUSTED_ROOT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Sigstore trusted root for <code>ocx package verify</code> and <code>ocx package sbom</code>,\nthe only commands that read it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_TELEMETRY",
+      "id": "OCX_TELEMETRY",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Switch for exporting usage telemetry; unset or empty defers to <code>[telemetry]</code> in\nconfig.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_TELEMETRY_HEADERS",
+      "id": "OCX_TELEMETRY_HEADERS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Headers sent with every telemetry export, <code>name=value[,name=value...]</code>; values are",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_TOOLCHAIN_ACTIVATE",
+      "id": "OCX_TOOLCHAIN_ACTIVATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Toolchain activation mode (<code>env</code> / <code>bin</code> / <code>none</code>), the\nweakest tier of the <code>activate</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_TOOLCHAIN_DIR",
+      "id": "OCX_TOOLCHAIN_DIR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Root under which project toolchain homes render &#x2014; the env tier of\n<code>toolchain_dir</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_TOOLCHAIN_PINNED",
+      "id": "OCX_TOOLCHAIN_PINNED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; composed paths pin to digest roots; the weakest tier of the\n<code>pinned</code> ladder.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OCX_TOOLCHAIN_UPDATE",
+      "id": "OCX_TOOLCHAIN_UPDATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "<code>RefreshPolicy</code> wire value for the toolchain drift check; beats <code>[update]\ntoolchain</code>.",
+        "body": "Not forwarded."
+      }
+    },
+    {
+      "name": "OCX_UPDATE_CHECK_INTERVAL",
+      "id": "OCX_UPDATE_CHECK_INTERVAL",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Throttle interval of the background update checks, <code>&#92;d+[smhd]?</code> (bare digits =\nseconds).",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "all",
+      "id": "all",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "EnvVar", "r": "sh.ocx.sdk.EnvVar"}, ">"],
+      "doc": {
+        "summary": "Every public variable, sorted by name.",
+        "body": "",
+        "returns": "an unmodifiable list"
+      }
+    },
+    {
+      "name": "isSecret",
+      "id": "isSecret-String",
+      "modifiers": ["public", "static"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Whether <code>name</code> is a public variable whose value must stay out of logs.",
+        "body": "A\n<code>{...}</code> in a declared name stands for one or more characters, and names compare ignoring ASCII\ncase, as the environment does on Windows.",
+        "params": {
+          "name": "a variable name"
+        },
+        "returns": "true for a secret variable"
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.session",
+  "id": "sh.ocx.sdk.session.Session",
+  "name": "Session",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "An ordered list of environment pairs for the children of an <code><a data-ref=\"sh.ocx.sdk.Ocx\">Ocx</a></code>.",
+    "body": "Immutable and thread-safe; every wither returns\na new session and leaves the receiver unchanged.\n\n<p>Names come only from the generated <code>PublicEnv</code> constants or <code>EnvPattern.fill(segment)</code>, so a typo is a\ncompile error and no name outside the contract's public environment can be written. Values pass through unparsed: the\nsession never reads, trims, validates or converts a value. The generated <code>Ocx.withEnv</code> checks each pair (NUL,\nencodability) when <code><a data-ref=\"sh.ocx.sdk.session.Session#applyTo-Ocx\">applyTo</a></code> runs.</p>"
+  },
+  "methods": [
+    {
+      "name": "empty",
+      "id": "empty",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Session", "r": "sh.ocx.sdk.session.Session"}],
+      "doc": {
+        "summary": "Returns a session with no pair.",
+        "body": "",
+        "returns": "the empty session"
+      }
+    },
+    {
+      "name": "withVar",
+      "id": "withVar-EnvName-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "Session", "r": "sh.ocx.sdk.session.Session"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Appends one pair.",
+        "body": "<code>toString</code> still redacts the value when <code>name.isSecret()</code> holds.",
+        "params": {
+          "name": "the generated name of the variable",
+          "value": "the value, passed through unchanged"
+        },
+        "returns": "a new session that ends with the pair",
+        "throws": [
+          {
+            "type": [{"t": "NullPointerException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/NullPointerException.html"}],
+            "doc": "when <code>name</code> or <code>value</code> is null; to remove a variable use\n    <code>Ocx.withoutEnv</code>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withSecret",
+      "id": "withSecret-EnvName-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "Session", "r": "sh.ocx.sdk.session.Session"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Appends one pair whose value is always redacted, in this session and in the client it is applied to.",
+        "body": "",
+        "params": {
+          "name": "the generated name of the variable",
+          "value": "the value, passed through unchanged"
+        },
+        "returns": "a new session that ends with the pair",
+        "throws": [
+          {
+            "type": [{"t": "NullPointerException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/NullPointerException.html"}],
+            "doc": "when <code>name</code> or <code>value</code> is null; to remove a variable use\n    <code>Ocx.withoutEnv</code>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "applyTo",
+      "id": "applyTo-Ocx",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "ocx",
+          "type": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}]
+        }
+      ],
+      "doc": {
+        "summary": "Returns <code>ocx</code> with every pair applied in insertion order: <code>withSecretEnv</code> for a pair this session\nredacts (written by <code><a data-ref=\"sh.ocx.sdk.session.Session#withSecret-EnvName-String\">withSecret</a></code> or under a secret name), <code>withEnv</code> for every other pair.",
+        "body": "A name written twice keeps the last value, because the generated\nclient replaces a caller pair of the same name.",
+        "params": {
+          "ocx": "the client to configure"
+        },
+        "returns": "a client that carries the pairs",
+        "throws": [
+          {
+            "type": [{"t": "OcxInvalidArgumentException", "r": "sh.ocx.sdk.OcxInvalidArgumentException"}],
+            "doc": "from the generated client, for a value it refuses"
+          }
+        ]
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Renders the pairs as <code>[NAME=value, SECRET=&lt;redacted&gt;]</code>; the value of a secret pair or a secret name never\nappears.",
+        "body": "",
+        "returns": "the rendering"
+      }
+    }
+  ]
+}

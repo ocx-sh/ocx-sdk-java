@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "module": "fixture",
+  "package": "fx",
+  "id": "fx.Hostile",
+  "name": "Hostile",
+  "kind": "CLASS",
+  "modifiers": ["public"],
+  "typeParams": [
+    {
+      "name": "T",
+      "bounds": [
+        [{"t": "Comparable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Comparable.html"}, "<", "T", ">"]
+      ]
+    }
+  ],
+  "implements": [
+    [{"t": "Comparable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Comparable.html"}, "<", {"t": "Hostile", "r": "fx.Hostile"}, "<", "T", ">", ">"]
+  ],
+  "doc": {
+    "summary": "Summary with <code>List&lt;String&gt; &amp; &quot;quotes&quot;</code> and a  script.",
+    "body": "<p>Para one <a>bad link</a> and\n<a href=\"https://example.org/a?b=1&amp;c=2\">good link</a>, \n<b>bold</b> &lt;escaped&gt; &copy; <code><a data-ref=\"fx.Hostile#pick-List-ComparableArray\">the picker</a></code>, <code><a data-ref=\"fx.Hostile.Inner\">Hostile.Inner</a></code>,\n<a href=\"https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html\">plain map</a> <code>NoSuchThing</code>.\n</p><ul><li><p>item</p><li>second</ul>",
+    "params": {
+      "<T>": "the element type"
+    }
+  },
+  "nested": ["fx.Hostile.Inner"],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "pick",
+      "id": "pick-List-ComparableArray",
+      "modifiers": ["public", "static"],
+      "typeParams": [
+        {
+          "name": "E",
+          "bounds": [
+            [{"t": "Comparable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Comparable.html"}, "<", "?", " super ", "E", ">"]
+          ]
+        }
+      ],
+      "returns": ["E"],
+      "params": [
+        {
+          "name": "items",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", "?", " extends ", "E", ">"]
+        },
+        {
+          "name": "more",
+          "type": ["E", "[]"],
+          "varargs": true
+        }
+      ],
+      "doc": {
+        "summary": "Picks one.",
+        "body": "",
+        "params": {
+          "items": "the items, never <code>null</code>",
+          "more": "extra ones"
+        },
+        "returns": "the pick",
+        "throws": [
+          {
+            "type": [{"t": "IllegalStateException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalStateException.html"}],
+            "doc": "when empty"
+          }
+        ],
+        "see": [
+          "<code><a data-ref=\"fx.Hostile#pick-List-ComparableArray\">Hostile#pick(List, Comparable...)</a></code>"
+        ]
+      }
+    },
+    {
+      "name": "compareTo",
+      "id": "compareTo-Hostile",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "params": [
+        {
+          "name": "o",
+          "type": [{"t": "Hostile", "r": "fx.Hostile"}, "<", "T", ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Compares.",
+        "body": ""
+      }
+    },
+    {
+      "name": "noDoc",
+      "id": "noDoc-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", "int", "[]", ">"],
+      "params": [
+        {
+          "name": "p",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ]
+    }
+  ]
+}

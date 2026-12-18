@@ -1,0 +1,10 @@
+---
+// A table of the reference-page look: the class-less `table` the theme styles, in a wrapper that stacks it on a phone.
+const { columns, label } = Astro.props;
+---
+<div class="api-table">
+  <table aria-label={label}>
+    <thead><tr>{columns.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+    <tbody><slot /></tbody>
+  </table>
+</div>

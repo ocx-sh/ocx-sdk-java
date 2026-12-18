@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.EnvArgs",
+  "name": "EnvArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx env</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withShell",
+      "id": "withShell-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target shell for eval-safe export lines.",
+        "body": "A bare <code>--shell</code> autodetects it from\n<code>$SHELL</code> or the parent process and exits 64 when undetectable"
+      }
+    },
+    {
+      "name": "withCi",
+      "id": "withCi-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Write the composed environment into a CI system's persistence channel.",
+        "body": "Bare <code>--ci</code>\nautodetects the provider and exits 64 when none is found"
+      }
+    },
+    {
+      "name": "withExportFile",
+      "id": "withExportFile-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Write the GitLab export to this file instead of stdout",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPull",
+      "id": "withPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Materialize resolved packages into the object store, installing on a local miss",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPull",
+      "id": "withNoPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip materialization; resolve against local state only.",
+        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+      }
+    },
+    {
+      "name": "withWith",
+      "id": "withWith-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Add a package that <code>ocx.toml</code> does not pin to the composed environment",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLazyMode",
+      "id": "withLazyMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Control when a package's content downloads: now, or on first use [env: OCX_LAZY_MODE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPinned",
+      "id": "withPinned-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose digest paths instead of the toolchain links",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPinned",
+      "id": "withNoPinned-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose through the toolchain links instead of digest paths",
+        "body": ""
+      }
+    },
+    {
+      "name": "withShowPatches",
+      "id": "withShowPatches-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Annotate each entry with its origin package or companion identifier",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

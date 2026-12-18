@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxEnvironment.Entry",
+  "name": "OcxEnvironment.Entry",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract", "static"],
+  "extends": [
+    [{"t": "Serializable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html"}]
+  ],
+  "enclosing": "sh.ocx.gradle.OcxEnvironment",
+  "doc": {
+    "summary": "One row of the report.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getKey",
+      "id": "getKey",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The variable name.",
+        "body": "",
+        "returns": "the key"
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The value as the report states it.",
+        "body": "",
+        "returns": "the value"
+      }
+    },
+    {
+      "name": "getKind",
+      "id": "getKind",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The kind of the row, as the report states it.",
+        "body": "",
+        "returns": "the kind"
+      }
+    },
+    {
+      "name": "getSeparator",
+      "id": "getSeparator",
+      "modifiers": ["public", "abstract"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The separator of a path-list row.",
+        "body": "",
+        "returns": "the separator, or null"
+      }
+    },
+    {
+      "name": "getPackage",
+      "id": "getPackage",
+      "modifiers": ["public", "abstract"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The package the row comes from; absent for project <code>[env]</code> rows and <code>--env</code> rows.",
+        "body": "",
+        "returns": "the package, or null"
+      }
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.EnvStateReport",
+  "name": "EnvStateReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "The decoded <code>__OCX_ENV_STATE</code>: what a parent handed this process.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvStateStatus", "r": "sh.ocx.sdk.types.EnvStateStatus"}],
+      "doc": {
+        "summary": "Whether the value is unset, readable or unreadable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMajor",
+      "id": "getMajor",
+      "modifiers": ["public"],
+      "returns": [{"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The major version this ocx reads.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMinor",
+      "id": "getMinor",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The minor version the state was written with; present when readable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFoundMajor",
+      "id": "getFoundMajor",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The major the header carries; present when unreadable and the header parsed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getNarrowing",
+      "id": "getNarrowing",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "NarrowingName", "r": "sh.ocx.sdk.types.NarrowingName"}, ">"],
+      "doc": {
+        "summary": "The narrowings the header carries; present when readable or unreadable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOcxHome",
+      "id": "getOcxHome",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>OCX_HOME</code> the header carries.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getTruncation",
+      "id": "getTruncation",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "TruncationReport", "r": "sh.ocx.sdk.types.TruncationReport"}],
+      "doc": {
+        "summary": "What was dropped to fit the size cap; omitted when nothing was.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPolicy",
+      "id": "getPolicy",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "PolicyReport", "r": "sh.ocx.sdk.types.PolicyReport"}],
+      "doc": {
+        "summary": "The inherited settings that are set; present when readable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRelaxingPolicy",
+      "id": "getRelaxingPolicy",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The set settings that relax a protection, plus <code>ocx_home</code>, sorted.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSessionClaimed",
+      "id": "getSessionClaimed",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether a shell instance claimed the session; the token itself is not published.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getInheritedScopes",
+      "id": "getInheritedScopes",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "ScopeReport", "r": "sh.ocx.sdk.types.ScopeReport"}, ">"],
+      "doc": {
+        "summary": "Scopes an outer frame composed, oldest first.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getApplied",
+      "id": "getApplied",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "AppliedReport", "r": "sh.ocx.sdk.types.AppliedReport"}, ">"],
+      "doc": {
+        "summary": "What was applied, oldest first.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReplayCounts",
+      "id": "getReplayCounts",
+      "modifiers": ["public"],
+      "returns": [{"t": "ReplayCounts", "r": "sh.ocx.sdk.types.ReplayCounts"}],
+      "doc": {
+        "summary": "Counts of the records launchers replay; zero when the state is absent or unreadable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSelection",
+      "id": "getSelection",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "SelectionReport", "r": "sh.ocx.sdk.types.SelectionReport"}],
+      "doc": {
+        "summary": "What the writing invocation selected; present when readable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "EnvStateReport", "r": "sh.ocx.sdk.types.EnvStateReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

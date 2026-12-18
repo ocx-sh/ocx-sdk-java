@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.json",
+  "id": "sh.ocx.sdk.json.JsonNull",
+  "name": "JsonNull",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "implements": [
+    [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+  ],
+  "doc": {
+    "summary": "The JSON <code>null</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "valueOf"
+      ]
+    },
+    {
+      "from": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "names": ["at"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "INSTANCE",
+      "id": "INSTANCE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "JsonNull", "r": "sh.ocx.sdk.json.JsonNull"}],
+      "doc": {
+        "summary": "The one <code>null</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "JsonNull", "r": "sh.ocx.sdk.json.JsonNull"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "JsonNull", "r": "sh.ocx.sdk.json.JsonNull"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Compact JSON text, as <code>Json.writeUtf8</code> writes it.",
+        "body": "Strings and structure match serde_json's compact\nform byte for byte; a number is its stored lexeme, which serde_json may rewrite.",
+        "returns": "the compact JSON text"
+      }
+    }
+  ]
+}

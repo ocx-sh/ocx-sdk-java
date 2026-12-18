@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.json",
+  "id": "sh.ocx.sdk.json.JsonException",
+  "name": "JsonException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "RuntimeException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/RuntimeException.html"}]
+  ],
+  "doc": {
+    "summary": "The input is not JSON, or not the shape a type expects; the message names the JSON pointer.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "message",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Creates the exception.",
+        "body": "",
+        "params": {
+          "message": "what is wrong and where"
+        }
+      }
+    },
+    {
+      "name": "<init>",
+      "id": "new-String-Throwable",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "message",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "cause",
+          "type": ["@Nullable ", {"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Creates the exception with a cause.",
+        "body": "",
+        "params": {
+          "message": "what is wrong and where",
+          "cause": "the failure underneath, if any"
+        }
+      }
+    }
+  ]
+}

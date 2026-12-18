@@ -1,0 +1,321 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxExecSpec",
+  "name": "OcxExecSpec",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "The settings of one <code><a data-ref=\"sh.ocx.gradle.OcxService#exec-OcxLauncher-Action\">OcxService#exec</a></code> call.",
+    "body": "The environment rules are those of <code><a data-ref=\"sh.ocx.gradle.OcxExec\">OcxExec</a></code>."
+  },
+  "methods": [
+    {
+      "name": "getExecutable",
+      "id": "getExecutable",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the executable name, looked up in the composed <code>PATH</code>.",
+        "body": "",
+        "returns": "the name"
+      }
+    },
+    {
+      "name": "setExecutable",
+      "id": "setExecutable-String",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "executable",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the executable name.",
+        "body": "",
+        "params": {
+          "executable": "the name"
+        }
+      }
+    },
+    {
+      "name": "getArgs",
+      "id": "getArgs",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Returns the arguments.",
+        "body": "",
+        "returns": "the arguments"
+      }
+    },
+    {
+      "name": "args",
+      "id": "args-ObjectArray",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OcxExecSpec", "r": "sh.ocx.gradle.OcxExecSpec"}],
+      "params": [
+        {
+          "name": "args",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}, "[]"],
+          "varargs": true
+        }
+      ],
+      "doc": {
+        "summary": "Appends arguments.",
+        "body": "",
+        "params": {
+          "args": "the arguments, each rendered with <code>String.valueOf</code>"
+        },
+        "returns": "this spec"
+      }
+    },
+    {
+      "name": "args",
+      "id": "args-Iterable",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OcxExecSpec", "r": "sh.ocx.gradle.OcxExecSpec"}],
+      "params": [
+        {
+          "name": "args",
+          "type": [{"t": "Iterable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Iterable.html"}, "<", "?", ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Appends arguments.",
+        "body": "",
+        "params": {
+          "args": "the arguments, each rendered with <code>String.valueOf</code>"
+        },
+        "returns": "this spec"
+      }
+    },
+    {
+      "name": "getEnvironment",
+      "id": "getEnvironment",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Map", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Returns the variables of the child.",
+        "body": "",
+        "returns": "the variables"
+      }
+    },
+    {
+      "name": "environment",
+      "id": "environment-String-Object",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OcxExecSpec", "r": "sh.ocx.gradle.OcxExecSpec"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets one variable of the child.",
+        "body": "",
+        "params": {
+          "name": "the name; a name that starts with <code>OCX_</code> and <code>PATH</code> are refused",
+          "value": "the value"
+        },
+        "returns": "this spec"
+      }
+    },
+    {
+      "name": "getPassEnvironment",
+      "id": "getPassEnvironment",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Set", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Set.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Returns the names of the daemon variables the child inherits.",
+        "body": "",
+        "returns": "the names"
+      }
+    },
+    {
+      "name": "passEnvironment",
+      "id": "passEnvironment-StringArray",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OcxExecSpec", "r": "sh.ocx.gradle.OcxExecSpec"}],
+      "params": [
+        {
+          "name": "names",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, "[]"],
+          "varargs": true
+        }
+      ],
+      "doc": {
+        "summary": "Adds names of daemon variables the child inherits.",
+        "body": "",
+        "params": {
+          "names": "the names"
+        },
+        "returns": "this spec"
+      }
+    },
+    {
+      "name": "getWorkingDir",
+      "id": "getWorkingDir",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "File", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html"}],
+      "doc": {
+        "summary": "Returns the working directory.",
+        "body": "<code><a data-ref=\"sh.ocx.gradle.OcxService#exec-OcxLauncher-Action\">OcxService#exec</a></code> sets it to the directory of the project whose extension\ncreated the launcher, never to the directory Gradle was started in. A relative argument resolves against it.",
+        "returns": "the directory",
+        "throws": [
+          {
+            "type": [{"t": "IllegalStateException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalStateException.html"}],
+            "doc": "when no working directory is set"
+          }
+        ]
+      }
+    },
+    {
+      "name": "setWorkingDir",
+      "id": "setWorkingDir-File",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "dir",
+          "type": [{"t": "File", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the working directory.",
+        "body": "",
+        "params": {
+          "dir": "the directory"
+        }
+      }
+    },
+    {
+      "name": "getStandardInput",
+      "id": "getStandardInput",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "InputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/InputStream.html"}],
+      "doc": {
+        "summary": "Returns the standard input; the default is empty.",
+        "body": "",
+        "returns": "the stream"
+      }
+    },
+    {
+      "name": "setStandardInput",
+      "id": "setStandardInput-InputStream",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "in",
+          "type": [{"t": "InputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/InputStream.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the standard input.",
+        "body": "",
+        "params": {
+          "in": "the stream"
+        }
+      }
+    },
+    {
+      "name": "getStandardOutput",
+      "id": "getStandardOutput",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OutputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html"}],
+      "doc": {
+        "summary": "Returns the standard output; the default is the task logger.",
+        "body": "",
+        "returns": "the stream"
+      }
+    },
+    {
+      "name": "setStandardOutput",
+      "id": "setStandardOutput-OutputStream",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "out",
+          "type": [{"t": "OutputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the standard output.",
+        "body": "",
+        "params": {
+          "out": "the stream"
+        }
+      }
+    },
+    {
+      "name": "getErrorOutput",
+      "id": "getErrorOutput",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "OutputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html"}],
+      "doc": {
+        "summary": "Returns the error output; the default is the task logger.",
+        "body": "",
+        "returns": "the stream"
+      }
+    },
+    {
+      "name": "setErrorOutput",
+      "id": "setErrorOutput-OutputStream",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "err",
+          "type": [{"t": "OutputStream", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the error output.",
+        "body": "",
+        "params": {
+          "err": "the stream"
+        }
+      }
+    },
+    {
+      "name": "isIgnoreExitValue",
+      "id": "isIgnoreExitValue",
+      "modifiers": ["public", "abstract"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Returns whether a non-zero exit value of the tool is tolerated.",
+        "body": "",
+        "returns": "the flag"
+      }
+    },
+    {
+      "name": "setIgnoreExitValue",
+      "id": "setIgnoreExitValue-boolean",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "ignore",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Sets whether a non-zero exit value of the tool is tolerated.",
+        "body": "",
+        "params": {
+          "ignore": "the flag"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.DirenvExportArgs",
+  "name": "DirenvExportArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx direnv export</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withPull",
+      "id": "withPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Materialize resolved packages into the object store, installing on a local miss",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPull",
+      "id": "withNoPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip materialization; resolve against local state only.",
+        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+      }
+    },
+    {
+      "name": "withLazyMode",
+      "id": "withLazyMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Control when a package's content downloads: now, or on first use [env: OCX_LAZY_MODE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

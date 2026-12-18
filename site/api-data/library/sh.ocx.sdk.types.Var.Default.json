@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.Var.Default",
+  "name": "Var.Default",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "Var", "r": "sh.ocx.sdk.types.Var"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.Var",
+  "doc": {
+    "summary": "A default variable supplies its value only when the caller has not set the environment\nvariable.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    },
+    {
+      "from": [{"t": "Var", "r": "sh.ocx.sdk.types.Var"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getKey",
+      "id": "getKey",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The environment variable name (e.g.",
+        "body": "<code>PATH</code>, <code>JAVA_HOME</code>)."
+      }
+    },
+    {
+      "name": "getVisibility",
+      "id": "getVisibility",
+      "modifiers": ["public"],
+      "returns": [{"t": "VarVisibility", "r": "sh.ocx.sdk.types.VarVisibility"}],
+      "doc": {
+        "summary": "Visibility on the entry axis &#x2014; controls which exec surface (interface vs private)\nsees this entry.",
+        "body": "Defaults to <code>private</code> &#x2014; publishers explicitly mark\ncontract entries as <code>public</code> or <code>interface</code> to expose them to\nconsumers. <code>&quot;sealed&quot;</code> is rejected at parse time."
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The value template, used only when the variable is unset; an empty value counts as set.",
+        "body": "<code>${self.installPath}</code>, or its alias <code>${installPath}</code>, is this\npackage's content directory, <code>${deps.NAME.installPath}</code> a declared\ndependency's, and <code>${self.env.KEY}</code> the resolved value of a variable declared\nearlier in this same list. Append <code>:native</code> or <code>:posix</code> to pick the\npath style. Every other <code>${...}</code> is rejected; write <code>$${</code> for a\nliteral <code>${</code>."
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

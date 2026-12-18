@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.LockVerdict",
+  "name": "LockVerdict",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Whether <code>ocx.lock</code> agrees with <code>ocx.toml</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "CURRENT",
+      "id": "CURRENT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LockVerdict", "r": "sh.ocx.sdk.types.LockVerdict"}],
+      "doc": {
+        "summary": "The lock binds to <code>ocx.toml</code>: its stored <code>declaration_hash</code> matches and\nevery entry names its declared repository.",
+        "body": ""
+      }
+    },
+    {
+      "name": "STALE",
+      "id": "STALE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LockVerdict", "r": "sh.ocx.sdk.types.LockVerdict"}],
+      "doc": {
+        "summary": "The lock is present and readable but does not bind to <code>ocx.toml</code>: the lock\n<code>ocx pull</code> and <code>ocx exec</code> refuse.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NO_LOCK",
+      "id": "NO_LOCK",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LockVerdict", "r": "sh.ocx.sdk.types.LockVerdict"}],
+      "doc": {
+        "summary": "There is no verdict: no <code>ocx.lock</code> exists, or it could not be parsed\n(<code>message</code> says why).",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LockVerdict", "r": "sh.ocx.sdk.types.LockVerdict"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LockVerdict", "r": "sh.ocx.sdk.types.LockVerdict"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

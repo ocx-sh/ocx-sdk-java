@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxUnsupportedException",
+  "name": "OcxUnsupportedException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "The binary predates the machine-interface contract.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand", "isRetryable"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getFound",
+      "id": "getFound",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The version the binary printed.",
+        "body": "",
+        "returns": "the version text, or <code>unknown</code>"
+      }
+    },
+    {
+      "name": "getMinimum",
+      "id": "getMinimum",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The oldest binary this SDK supports.",
+        "body": "",
+        "returns": "the version text; a method, so an upgraded SDK never reads a stale value"
+      }
+    }
+  ]
+}

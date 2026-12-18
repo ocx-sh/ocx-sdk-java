@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.json",
+  "id": "sh.ocx.sdk.json.JsonNumber",
+  "name": "JsonNumber",
+  "kind": "RECORD",
+  "modifiers": ["public", "final"],
+  "implements": [
+    [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+  ],
+  "recordComponents": [
+    {
+      "name": "lexeme",
+      "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ],
+  "doc": {
+    "summary": "A JSON number, kept as the text it was read from, so a value of any range survives unchanged.",
+    "body": "",
+    "params": {
+      "lexeme": "the RFC 8259 number text, at most 1,000 characters"
+    }
+  },
+  "inherited": [
+    {
+      "from": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}],
+      "names": ["at"]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "lexeme",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Validates the lexeme against RFC 8259 and the length cap that bounds the <code>BigDecimal</code> parse.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-long",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "JsonNumber", "r": "sh.ocx.sdk.json.JsonNumber"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Writes a <code>long</code> as its decimal lexeme.",
+        "body": "",
+        "params": {
+          "value": "the number"
+        },
+        "returns": "the number value"
+      }
+    },
+    {
+      "name": "isIntegral",
+      "id": "isIntegral",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether the lexeme has neither a fraction nor an exponent.",
+        "body": "",
+        "returns": "<code>true</code> for an integral lexeme, whatever its size"
+      }
+    },
+    {
+      "name": "longValueExact",
+      "id": "longValueExact",
+      "modifiers": ["public"],
+      "returns": ["long"],
+      "doc": {
+        "summary": "Reads the lexeme as a <code>long</code>.",
+        "body": "",
+        "returns": "the exact value",
+        "throws": [
+          {
+            "type": [{"t": "JsonException", "r": "sh.ocx.sdk.json.JsonException"}],
+            "doc": "when the lexeme is not integral or does not fit a <code>long</code>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "decimalValue",
+      "id": "decimalValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "BigDecimal", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/BigDecimal.html"}],
+      "doc": {
+        "summary": "Reads the lexeme as a decimal.",
+        "body": "",
+        "returns": "the exact value",
+        "throws": [
+          {
+            "type": [{"t": "JsonException", "r": "sh.ocx.sdk.json.JsonException"}],
+            "doc": "when <code>BigDecimal</code> cannot hold the lexeme, such as <code>1e99999999999</code>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Compact JSON text, as <code>Json.writeUtf8</code> writes it.",
+        "body": "Strings and structure match serde_json's compact\nform byte for byte; a number is its stored lexeme, which serde_json may rewrite.",
+        "returns": "the compact JSON text"
+      }
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public", "final"],
+      "returns": ["int"]
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public", "final"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "o",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "lexeme",
+      "id": "lexeme",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

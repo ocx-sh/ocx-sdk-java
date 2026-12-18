@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.UpgradeArgs",
+  "name": "UpgradeArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx upgrade</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withCheck",
+      "id": "withCheck-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Report the tags that would move and exit without writing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withMajor",
+      "id": "withMajor-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Allow a tag to move to a newer major version",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVerbose",
+      "id": "withVerbose-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "List the bindings that were left alone as well as the ones that moved",
+        "body": ""
+      }
+    },
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Upgrade every binding in the named group(s); leave the rest",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNames",
+      "id": "withNames-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Binding names to upgrade; leave every other binding as declared",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPurge",
+      "id": "withPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also delete each package this command unlinks, when nothing else references it",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPurge",
+      "id": "withNoPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave unlinked packages on disk for <code>ocx clean</code>.",
+        "body": "The default"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

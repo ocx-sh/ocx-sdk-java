@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.LockArgs",
+  "name": "LockArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx lock</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withCheck",
+      "id": "withCheck-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Verify <code>ocx.lock</code> is current relative to <code>ocx.toml</code> and exit",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPull",
+      "id": "withPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Materialize resolved packages into the object store, installing on a local miss",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPull",
+      "id": "withNoPull-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip materialization; resolve against local state only.",
+        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+      }
+    },
+    {
+      "name": "withPurge",
+      "id": "withPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also delete each package this command unlinks, when nothing else references it",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPurge",
+      "id": "withNoPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave unlinked packages on disk for <code>ocx clean</code>.",
+        "body": "The default"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

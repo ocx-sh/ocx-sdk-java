@@ -13,6 +13,7 @@ plugins {
     id("ocx.java-conventions")
     id("ocx.coverage-floor")
     id("ocx.api-compat")
+    id("ocx.api-data")
     id("ocx.test-repo")
     id("ocx.publishing")
     alias(libs.plugins.spotbugs)

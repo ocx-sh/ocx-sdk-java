@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ConfigSetupArgs",
+  "name": "ConfigSetupArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx config setup</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withManagedConfig",
+      "id": "withManagedConfig-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigSetupArgs", "r": "sh.ocx.sdk.ConfigSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Adopt this managed-config source; an empty string clears the seed and deletes the snapshot\n[env: OCX_MANAGED_CONFIG] [config: managed.source]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDryRun",
+      "id": "withDryRun-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigSetupArgs", "r": "sh.ocx.sdk.ConfigSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Report the intended actions without writing anything",
+        "body": ""
+      }
+    },
+    {
+      "name": "withForce",
+      "id": "withForce-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigSetupArgs", "r": "sh.ocx.sdk.ConfigSetupArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Overwrite a <code>[managed]</code> fence that carries user edits (the dirty state)",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

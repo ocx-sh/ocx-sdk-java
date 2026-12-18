@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageWhichArgs",
+  "name": "PackageWhichArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package which</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCandidate",
+      "id": "withCandidate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve the content path via the installed candidate symlink\n(<code>~/.ocx/symlinks/&lt;registry&gt;/&lt;repo&gt;/candidates/&lt;tag&gt;</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCurrent",
+      "id": "withCurrent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve the content path via the current-selected symlink\n(<code>~/.ocx/symlinks/&lt;registry&gt;/&lt;repo&gt;/current</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLink",
+      "id": "withLink-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve the content path via a link written by <code>ocx package install --link\n&lt;PATH&gt;</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLazyMode",
+      "id": "withLazyMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Control when a package's content downloads: now, or on first use [env: OCX_LAZY_MODE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

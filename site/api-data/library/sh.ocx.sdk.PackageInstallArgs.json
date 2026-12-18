@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageInstallArgs",
+  "name": "PackageInstallArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package install</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withSelect",
+      "id": "withSelect-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageInstallArgs", "r": "sh.ocx.sdk.PackageInstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also set the installed version as current (creates the current symlink)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLink",
+      "id": "withLink-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageInstallArgs", "r": "sh.ocx.sdk.PackageInstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Also link the installed package at PATH, which keeps it from <code>ocx clean</code>.",
+        "body": "PATH\nmust be absent or an earlier <code>--link</code>, else exit 65; takes one package"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageInstallArgs", "r": "sh.ocx.sdk.PackageInstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVerify",
+      "id": "withVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageInstallArgs", "r": "sh.ocx.sdk.PackageInstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Verify the package's Sigstore signature before installing (default)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoVerify",
+      "id": "withNoVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageInstallArgs", "r": "sh.ocx.sdk.PackageInstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip Sigstore signature verification [env: OCX_NO_VERIFY]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

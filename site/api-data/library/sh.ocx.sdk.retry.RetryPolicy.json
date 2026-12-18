@@ -1,0 +1,331 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.retry",
+  "id": "sh.ocx.sdk.retry.RetryPolicy",
+  "name": "RetryPolicy",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "How often, and how long apart, a failed <code>ocx</code> call is retried.",
+    "body": "Immutable and thread-safe.\n\n<p>The defaults are the family's shared schedule: 3 attempts in total, a 1 s first wait that doubles up to a 30 s cap,\nfull jitter, no retry of a mutating command, no cancel token, real waiting.</p>"
+  },
+  "methods": [
+    {
+      "name": "defaults",
+      "id": "defaults",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "doc": {
+        "summary": "Returns the shared default schedule.",
+        "body": "",
+        "returns": "the default policy"
+      }
+    },
+    {
+      "name": "withAttempts",
+      "id": "withAttempts-int",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "attempts",
+          "type": ["int"]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the total attempts, the first call included.",
+        "body": "A value below 1 counts as 1 when the policy runs; the getter\nreturns the value as given.",
+        "params": {
+          "attempts": "the total attempts"
+        },
+        "returns": "a new policy"
+      }
+    },
+    {
+      "name": "withInitialDelay",
+      "id": "withInitialDelay-Duration",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "delay",
+          "type": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the wait bound before the first retry.",
+        "body": "",
+        "params": {
+          "delay": "the bound"
+        },
+        "returns": "a new policy",
+        "throws": [
+          {
+            "type": [{"t": "IllegalArgumentException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalArgumentException.html"}],
+            "doc": "when the delay is negative"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withMaxDelay",
+      "id": "withMaxDelay-Duration",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "delay",
+          "type": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the largest wait bound.",
+        "body": "",
+        "params": {
+          "delay": "the bound"
+        },
+        "returns": "a new policy",
+        "throws": [
+          {
+            "type": [{"t": "IllegalArgumentException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalArgumentException.html"}],
+            "doc": "when the delay is negative"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withJitter",
+      "id": "withJitter-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "jitter",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Sets whether a wait is drawn from [0, bound] (true) or is exactly the bound (false).",
+        "body": "",
+        "params": {
+          "jitter": "true for full jitter"
+        },
+        "returns": "a new policy"
+      }
+    },
+    {
+      "name": "withMutating",
+      "id": "withMutating-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "mutating",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Sets whether a command the contract classes as mutating may be retried.",
+        "body": "A passthrough command is never retried.",
+        "params": {
+          "mutating": "true to retry mutating commands"
+        },
+        "returns": "a new policy"
+      }
+    },
+    {
+      "name": "withCancel",
+      "id": "withCancel-CancelToken",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "token",
+          "type": [{"t": "CancelToken", "r": "sh.ocx.sdk.CancelToken"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets a token that ends a wait early.",
+        "body": "",
+        "params": {
+          "token": "the generated cancel token"
+        },
+        "returns": "a new policy"
+      }
+    },
+    {
+      "name": "withSleeper",
+      "id": "withSleeper-Sleeper",
+      "modifiers": ["public"],
+      "returns": [{"t": "RetryPolicy", "r": "sh.ocx.sdk.retry.RetryPolicy"}],
+      "params": [
+        {
+          "name": "sleeper",
+          "type": [{"t": "Sleeper", "r": "sh.ocx.sdk.retry.Sleeper"}]
+        }
+      ],
+      "doc": {
+        "summary": "Replaces the real wait, so a test runs without delay and can record the waits.",
+        "body": "",
+        "params": {
+          "sleeper": "the replacement"
+        },
+        "returns": "a new policy"
+      }
+    },
+    {
+      "name": "getAttempts",
+      "id": "getAttempts",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "Returns the total attempts as set.",
+        "body": "",
+        "returns": "the attempts, the first call included"
+      }
+    },
+    {
+      "name": "getInitialDelay",
+      "id": "getInitialDelay",
+      "modifiers": ["public"],
+      "returns": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}],
+      "doc": {
+        "summary": "Returns the wait bound before the first retry.",
+        "body": "",
+        "returns": "the bound"
+      }
+    },
+    {
+      "name": "getMaxDelay",
+      "id": "getMaxDelay",
+      "modifiers": ["public"],
+      "returns": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}],
+      "doc": {
+        "summary": "Returns the largest wait bound.",
+        "body": "",
+        "returns": "the bound"
+      }
+    },
+    {
+      "name": "isJitter",
+      "id": "isJitter",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether the wait is drawn with full jitter.",
+        "body": "",
+        "returns": "true for jitter"
+      }
+    },
+    {
+      "name": "isMutating",
+      "id": "isMutating",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether a mutating command may be retried.",
+        "body": "",
+        "returns": "true when it may"
+      }
+    },
+    {
+      "name": "shouldRetry",
+      "id": "shouldRetry-Throwable",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "failure",
+          "type": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decides what <code><a data-ref=\"sh.ocx.sdk.retry.RetryPolicy#call-Supplier\">call</a></code> decides after a failed attempt.",
+        "body": "Reads no message.",
+        "params": {
+          "failure": "what the attempt threw"
+        },
+        "returns": "true when another attempt is allowed by the classification"
+      }
+    },
+    {
+      "name": "delay",
+      "id": "delay-int",
+      "modifiers": ["public"],
+      "returns": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}],
+      "params": [
+        {
+          "name": "retry",
+          "type": ["int"]
+        }
+      ],
+      "doc": {
+        "summary": "Returns the wait before retry number <code>retry</code>, counted from 1.",
+        "body": "A value below 1 counts as 1.",
+        "params": {
+          "retry": "the retry number"
+        },
+        "returns": "the wait"
+      }
+    },
+    {
+      "name": "call",
+      "id": "call-Supplier",
+      "modifiers": ["public"],
+      "typeParams": [
+        {
+          "name": "T",
+          "bounds": [
+            [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+          ]
+        }
+      ],
+      "returns": ["T"],
+      "params": [
+        {
+          "name": "call",
+          "type": [{"t": "Supplier", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/function/Supplier.html"}, "<", "T", ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Calls <code>call</code> until it returns, fails for good, or the attempts are spent.",
+        "body": "",
+        "params": {
+          "<T>": "the type of the result",
+          "call": "the call to run"
+        },
+        "returns": "the value of the first attempt that returns",
+        "throws": [
+          {
+            "type": [{"t": "RuntimeException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/RuntimeException.html"}],
+            "doc": "the failure of the last attempt, the same instance, unchanged"
+          },
+          {
+            "type": [{"t": "OcxCancelledException", "r": "sh.ocx.sdk.OcxCancelledException"}],
+            "doc": "when the token fires or the thread is interrupted during a wait"
+          }
+        ]
+      }
+    },
+    {
+      "name": "execute",
+      "id": "execute-Runnable",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "call",
+          "type": [{"t": "Runnable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Runnable.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code><a data-ref=\"sh.ocx.sdk.retry.RetryPolicy#call-Supplier\">call</a></code> for a call that returns nothing, such as <code>ocx.init(args)</code>.",
+        "body": "",
+        "params": {
+          "call": "the call to run"
+        }
+      }
+    }
+  ]
+}

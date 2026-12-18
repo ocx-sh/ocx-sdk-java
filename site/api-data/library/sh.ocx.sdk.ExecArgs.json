@@ -1,0 +1,246 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ExecArgs",
+  "name": "ExecArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx exec</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "argv",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withIsolate",
+      "id": "withIsolate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Remove every value OCX applied to the calling environment before composing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withClean",
+      "id": "withClean-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Start the child from an empty environment holding only the composed variables (plus\n<code>SystemRoot</code> on Windows)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withLazyMode",
+      "id": "withLazyMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Control when a package's content downloads: now, or on first use [env: OCX_LAZY_MODE]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPinned",
+      "id": "withPinned-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose digest paths instead of the toolchain links",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPinned",
+      "id": "withNoPinned-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose through the toolchain links instead of digest paths",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDir",
+      "id": "withDir-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Directory to write this invocation's execution record into [env: OCX_RECORDS_DIR] [config:\nrecords.dir]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withName",
+      "id": "withName-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Filename template for the record, e.g.",
+        "body": "<code>{time}-{host}-{pid}.json</code> [env:\nOCX_RECORDS_NAME] [config: records.name]"
+      }
+    },
+    {
+      "name": "withWith",
+      "id": "withWith-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Add a package that <code>ocx.toml</code> does not pin to the composed environment",
+        "body": ""
+      }
+    },
+    {
+      "name": "withConsent",
+      "id": "withConsent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Record a consent stamp (the default unless OCX_NO_CONSENT is set)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoConsent",
+      "id": "withNoConsent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Run without consenting to this project's shell activation [env: OCX_NO_CONSENT]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNames",
+      "id": "withNames-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Binding names to compose into the child env.",
+        "body": "Each name must resolve unambiguously inside the\nselected scope. Only the named tools are resolved to a host leaf, so an unrelated tool in\nscope that ships no leaf for this host does not block the run. An empty list means &quot;every\nbinding in scope&quot;; then every tool must resolve"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

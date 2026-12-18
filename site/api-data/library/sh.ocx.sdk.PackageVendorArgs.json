@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageVendorArgs",
+  "name": "PackageVendorArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package vendor</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-Path-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "output",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        },
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withManifestOnly",
+      "id": "withManifestOnly-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write <code>manifest.json</code> only: no package content and no launcher",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLinkMode",
+      "id": "withLinkMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "How links are written: keep, copy or skip.",
+        "body": "Default: keep"
+      }
+    },
+    {
+      "name": "withSymlinkMode",
+      "id": "withSymlinkMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Mode for symbolic links; overrides <code>--link-mode</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withHardlinkMode",
+      "id": "withHardlinkMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Mode for hard links; overrides <code>--link-mode</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

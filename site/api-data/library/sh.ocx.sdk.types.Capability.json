@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.Capability",
+  "name": "Capability",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "A write-preflight capability.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "GIT_VERSION",
+      "id": "GIT_VERSION",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Capability", "r": "sh.ocx.sdk.types.Capability"}],
+      "doc": {
+        "summary": "The local <code>git</code> version against the floor the git transport needs.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PUSH_ACCESS",
+      "id": "PUSH_ACCESS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Capability", "r": "sh.ocx.sdk.types.Capability"}],
+      "doc": {
+        "summary": "The credential's push permission on the repository being written.",
+        "body": ""
+      }
+    },
+    {
+      "name": "JOB_TOKEN_PUSH",
+      "id": "JOB_TOKEN_PUSH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Capability", "r": "sh.ocx.sdk.types.Capability"}],
+      "doc": {
+        "summary": "Whether the project lets a CI job token push to its repository.",
+        "body": ""
+      }
+    },
+    {
+      "name": "JOB_TOKEN_ALLOWLIST",
+      "id": "JOB_TOKEN_ALLOWLIST",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Capability", "r": "sh.ocx.sdk.types.Capability"}],
+      "doc": {
+        "summary": "Whether the index project's job-token allowlist admits the publishing project.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Capability", "r": "sh.ocx.sdk.types.Capability"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Capability", "r": "sh.ocx.sdk.types.Capability"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

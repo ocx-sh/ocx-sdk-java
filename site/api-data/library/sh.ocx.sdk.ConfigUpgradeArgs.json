@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ConfigUpgradeArgs",
+  "name": "ConfigUpgradeArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx config upgrade</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withCheck",
+      "id": "withCheck-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigUpgradeArgs", "r": "sh.ocx.sdk.ConfigUpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Report the offered successor without moving",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRevert",
+      "id": "withRevert-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigUpgradeArgs", "r": "sh.ocx.sdk.ConfigUpgradeArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Forget the recorded move and return to the previous configuration",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

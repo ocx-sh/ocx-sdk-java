@@ -5,9 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { loadData } from '../api/data.mjs';
 import { generate } from './gen-content.mjs';
 
 const fixtures = fileURLToPath(new URL('./fixtures/docs/', import.meta.url));
+const golden = fileURLToPath(new URL('../../tools/apidoc/fixture/golden/', import.meta.url));
+const data = loadData(golden);
 
 function run(mutate) {
   const root = mkdtempSync(join(tmpdir(), 'gen-content-'));
@@ -16,7 +21,7 @@ function run(mutate) {
   if (mutate) mutate(docs);
   const out = join(root, 'out');
   const pub = join(root, 'public');
-  const pages = generate({ docs, out, pub });
+  const pages = generate({ docs, out, pub, data });
   const read = (base, rel) => readFileSync(join(base, rel), 'utf8');
   return { out, pub, pages, site: (rel) => read(out, rel), twin: (rel) => read(pub, rel) };
 }
@@ -130,4 +135,77 @@ test('C-403 the twin of a tabs page keeps its fences closed and its text in orde
   const at = order.map((t) => twin.indexOf(t));
   assert.deepEqual([...at].sort((a, b) => a - b), at, twin);
   assert.ok(at.every((i) => i >= 0), twin);
+});
+
+// ---- api: links (design section 5) ----
+
+const apiPage = (docs, rel, text) => {
+  mkdirSync(dirname(join(docs, rel)), { recursive: true });
+  writeFileSync(join(docs, rel), `<!-- doc_type: reference -->\n\n# Linked\n\n${text}\n`);
+};
+const LINKS = 'A [`Hostile`](api:fx.Hostile) and [`pick`](api:fx.Hostile#pick-List-ComparableArray) and [nested](api:fx.Hostile.Inner).\n';
+
+test('the api: link becomes a relative site URL in the page and a relative twin URL in the twin', () => {
+  const g = run((docs) => apiPage(docs, 'library/linked.md', LINKS));
+  const site = g.site('library/linked.md');
+  assert.ok(site.includes('](../../api/fixture/fx/Hostile/)'), site);
+  assert.ok(site.includes('](../../api/fixture/fx/Hostile/#pick-List-ComparableArray)'), site);
+  assert.ok(site.includes('](../../api/fixture/fx/Hostile.Inner/)'), site);
+  const twin = g.twin('library/linked.md');
+  assert.ok(twin.includes('](../api/fixture/fx/Hostile.md)'), twin);
+  assert.ok(twin.includes('[`pick`](../api/fixture/fx/Hostile.md)'), 'the member is dropped in a twin');
+  assert.ok(!site.includes('api:') && !twin.includes('api:fx'));
+});
+
+test('an api: link inside a fence is left alone', () => {
+  const g = run((docs) => apiPage(docs, 'library/fenced.md', '```text\n[x](api:no.Such)\n```\n'));
+  assert.ok(g.site('library/fenced.md').includes('[x](api:no.Such)'));
+});
+
+test('an unknown api: type id fails the generator and names the page and the link', () => {
+  assert.throws(
+    () => run((docs) => apiPage(docs, 'library/linked.md', '[x](api:fx.NoSuch)\n')),
+    (e) => e.message.includes('library/linked.md') && e.message.includes('api:fx.NoSuch') && !e.message.includes('\n'),
+  );
+});
+
+test('an unknown api: member id fails the generator and names the page and the link', () => {
+  assert.throws(
+    () => run((docs) => apiPage(docs, 'library/linked.md', '[x](api:fx.Hostile#nope-int)\n')),
+    (e) => e.message.includes('library/linked.md') && e.message.includes('api:fx.Hostile#nope-int'),
+  );
+});
+
+// ---- the API twins and llms.txt ----
+
+const apiLines = (txt) => txt.split('\n').filter((l) => l.includes('/api'));
+
+test('every API page has a twin under the path twinOf gives it', () => {
+  const g = run();
+  const expected = [
+    'api.md', 'api/fixture.md', 'api/fixture/fx.md',
+    ...data.modules.flatMap((m) => m.packages.flatMap((p) => p.types.map((t) => `api/${m.name}/${p.name}/${t.name}.md`))),
+  ];
+  assert.equal(expected.length, 3 + 7);
+  for (const f of expected) assert.ok(existsSync(join(g.pub, f)), f);
+});
+
+test('llms.txt gains exactly the landing, the module and the package twins, in an API section', () => {
+  const lines = run().twin('llms.txt').split('\n');
+  assert.deepEqual(apiLines(lines.join('\n')).map((l) => /\((\S+?)\)/.exec(l)[1]), [
+    '/integrations/java/api.md',
+    '/integrations/java/api/fixture.md',
+    '/integrations/java/api/fixture/fx.md',
+  ]);
+  const at = lines.indexOf('## API');
+  assert.ok(at > 0 && lines[at + 1] === '' && lines[at + 2].startsWith('- [API reference]'), lines.join('\n'));
+  assert.ok(lines.indexOf('## Reference') < at, 'the API section follows Reference');
+  assert.deepEqual(lines.filter((l) => l.startsWith('## ')).at(-1), '## API', 'and the fixture has no section after it');
+});
+
+test('a stale API twin is removed on the next run', () => {
+  const g = run();
+  writeFileSync(join(g.pub, 'api/fixture/fx/Gone.md'), 'old');
+  generate({ docs: join(g.out, '..', 'docs'), out: g.out, pub: g.pub, data });
+  assert.ok(!existsSync(join(g.pub, 'api/fixture/fx/Gone.md')));
 });

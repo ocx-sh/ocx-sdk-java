@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.IndexListArgs",
+  "name": "IndexListArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx index list</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatforms",
+      "id": "withPlatforms-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexListArgs", "r": "sh.ocx.sdk.IndexListArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Shows which platforms are available for each package.",
+        "body": "Uses the tag from the identifier, or\n<code>latest</code> if none specified"
+      }
+    },
+    {
+      "name": "withVariants",
+      "id": "withVariants-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexListArgs", "r": "sh.ocx.sdk.IndexListArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Lists unique variant names found in the tags",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVerify",
+      "id": "withVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexListArgs", "r": "sh.ocx.sdk.IndexListArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Check the signed index catalog even when <code>OCX_NO_VERIFY</code> is set",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoVerify",
+      "id": "withNoVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexListArgs", "r": "sh.ocx.sdk.IndexListArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the signed index catalog check for this run [env: OCX_NO_VERIFY]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

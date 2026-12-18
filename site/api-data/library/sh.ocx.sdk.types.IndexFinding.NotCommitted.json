@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.IndexFinding.NotCommitted",
+  "name": "IndexFinding.NotCommitted",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "IndexFinding", "r": "sh.ocx.sdk.types.IndexFinding"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.IndexFinding",
+  "doc": {
+    "summary": "The registry carries the alias and the index has never recorded it.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "IndexFinding", "r": "sh.ocx.sdk.types.IndexFinding"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    },
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getTag",
+      "id": "getTag",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The rolling tag.",
+        "body": "A <code>AliasTag</code>."
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

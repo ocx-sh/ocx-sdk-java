@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.retry",
+  "id": "sh.ocx.sdk.retry.Sleeper",
+  "name": "Sleeper",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "The wait between two attempts.",
+    "body": "The one hand interface a caller implements; it has one method forever."
+  },
+  "methods": [
+    {
+      "name": "sleep",
+      "id": "sleep-Duration",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "delay",
+          "type": [{"t": "Duration", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html"}]
+        }
+      ],
+      "throws": [
+        [{"t": "InterruptedException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html"}]
+      ],
+      "doc": {
+        "summary": "Waits for the given time.",
+        "body": "",
+        "params": {
+          "delay": "how long to wait"
+        },
+        "throws": [
+          {
+            "type": [{"t": "InterruptedException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html"}],
+            "doc": "when the thread is interrupted during the wait"
+          }
+        ]
+      }
+    }
+  ]
+}

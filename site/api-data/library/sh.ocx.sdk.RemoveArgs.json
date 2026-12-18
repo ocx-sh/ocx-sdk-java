@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.RemoveArgs",
+  "name": "RemoveArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx remove</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifiers",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroup",
+      "id": "withGroup-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "RemoveArgs", "r": "sh.ocx.sdk.RemoveArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target a specific group.",
+        "body": "Use <code>default</code> to target the implicit <code>[tools]</code>\ntable, or a named group (e.g. <code>ci</code>) to target <code>[group.ci]</code>. Without\nthis flag, all groups are searched; if the binding appears in more than one group an error is\nreturned"
+      }
+    },
+    {
+      "name": "withPurge",
+      "id": "withPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "RemoveArgs", "r": "sh.ocx.sdk.RemoveArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also delete each package this command unlinks, when nothing else references it",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPurge",
+      "id": "withNoPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "RemoveArgs", "r": "sh.ocx.sdk.RemoveArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave unlinked packages on disk for <code>ocx clean</code>.",
+        "body": "The default"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

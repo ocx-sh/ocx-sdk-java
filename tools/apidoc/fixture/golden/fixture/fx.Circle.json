@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "module": "fixture",
+  "package": "fx",
+  "id": "fx.Circle",
+  "name": "Circle",
+  "kind": "RECORD",
+  "modifiers": ["public", "final"],
+  "implements": [
+    [{"t": "Shape", "r": "fx.Shape"}]
+  ],
+  "recordComponents": [
+    {
+      "name": "radius",
+      "type": ["double"]
+    },
+    {
+      "name": "label",
+      "type": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ],
+  "doc": {
+    "summary": "A circle.",
+    "body": "",
+    "params": {
+      "radius": "the radius",
+      "label": "an optional name"
+    }
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Shape", "r": "fx.Shape"}],
+      "names": ["describe"]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-double-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "radius",
+          "type": ["double"]
+        },
+        {
+          "name": "label",
+          "type": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "name": "area",
+      "id": "area",
+      "modifiers": ["public"],
+      "returns": ["double"],
+      "doc": {
+        "summary": "Measures the figure.",
+        "body": "",
+        "returns": "the area in square units"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public", "final"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public", "final"],
+      "returns": ["int"]
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public", "final"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "o",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "radius",
+      "id": "radius",
+      "modifiers": ["public"],
+      "returns": ["double"]
+    },
+    {
+      "name": "label",
+      "id": "label",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.CancelToken",
+  "name": "CancelToken",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "Ends the calls it is attached to.",
+    "body": "A running process is interrupted, killed when it outlasts the cancel\ngrace of its <code><a data-ref=\"sh.ocx.sdk.Limits\">Limits</a></code>, and the call throws <code><a data-ref=\"sh.ocx.sdk.OcxCancelledException\">OcxCancelledException</a></code>."
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Creates a token that is not cancelled.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "cancel",
+      "id": "cancel",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Cancels every call this token is attached to; calling it twice is harmless.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isCancelled",
+      "id": "isCancelled",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether <code><a data-ref=\"sh.ocx.sdk.CancelToken#cancel\">cancel()</a></code> has been called.",
+        "body": "",
+        "returns": "true once the token is cancelled, and for good"
+      }
+    }
+  ]
+}

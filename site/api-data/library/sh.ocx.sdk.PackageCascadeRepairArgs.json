@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageCascadeRepairArgs",
+  "name": "PackageCascadeRepairArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package cascade repair</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withDryRun",
+      "id": "withDryRun-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCascadeRepairArgs", "r": "sh.ocx.sdk.PackageCascadeRepairArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compute and print the same plan without writing anything",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTagsFile",
+      "id": "withTagsFile-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCascadeRepairArgs", "r": "sh.ocx.sdk.PackageCascadeRepairArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Append the rolling tags this run moved or created to this file, one per line, for <code>ocx\npackage announce --tags-file</code>.",
+        "body": "Creates the file if absent and keeps the tags already in\nit. Takes one package per run, since the file names no package and <code>announce</code>\npublishes it against one. Written on a dry run too - a preview moves nothing, so it adds only\nthe tags an index finding already names"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

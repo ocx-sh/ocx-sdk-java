@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SignatureLegReport",
+  "name": "SignatureLegReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "One wire shape's outcome, as reported.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getSignatureFormat",
+      "id": "getSignatureFormat",
+      "modifiers": ["public"],
+      "returns": [{"t": "SignatureFormat", "r": "sh.ocx.sdk.types.SignatureFormat"}],
+      "doc": {
+        "summary": "The shape: <code>bundle</code> or <code>simplesigning</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPayloadDigest",
+      "id": "getPayloadDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Digest of the signed payload blob &#x2014; the Sigstore bundle under <code>bundle</code>, the\nsimplesigning claim under <code>simplesigning</code>.",
+        "body": "Absent when the leg failed. A\n<code>Digest</code>."
+      }
+    },
+    {
+      "name": "getManifestDigest",
+      "id": "getManifestDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Digest of the manifest the payload hangs from &#x2014; the OCI referrer under\n<code>bundle</code>, the <code>sha256-&lt;hex&gt;.sig</code> sidecar under\n<code>simplesigning</code>.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getMessage",
+      "id": "getMessage",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Why the leg failed, when it did.",
+        "body": "<code>None</code> means it was written."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SignatureLegReport", "r": "sh.ocx.sdk.types.SignatureLegReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

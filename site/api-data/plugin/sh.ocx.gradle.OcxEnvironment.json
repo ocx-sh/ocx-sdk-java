@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxEnvironment",
+  "name": "OcxEnvironment",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "extends": [
+    [{"t": "Serializable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html"}]
+  ],
+  "doc": {
+    "summary": "A plugin-owned copy of the <code>ocx env</code> report.",
+    "body": "No path is computed and nothing is merged."
+  },
+  "nested": ["sh.ocx.gradle.OcxEnvironment.Entry"],
+  "methods": [
+    {
+      "name": "getEntries",
+      "id": "getEntries",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Entry", "r": "sh.ocx.gradle.OcxEnvironment.Entry"}, ">"],
+      "doc": {
+        "summary": "The rows of the report, in report order.",
+        "body": "",
+        "returns": "the rows"
+      }
+    },
+    {
+      "name": "getBinaries",
+      "id": "getBinaries",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The names of the binaries.",
+        "body": "",
+        "returns": "the names"
+      }
+    },
+    {
+      "name": "getEntrypoints",
+      "id": "getEntrypoints",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The names of the entrypoints.",
+        "body": "",
+        "returns": "the names"
+      }
+    }
+  ]
+}

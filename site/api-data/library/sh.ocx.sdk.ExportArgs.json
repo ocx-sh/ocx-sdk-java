@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ExportArgs",
+  "name": "ExportArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx export</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-Path",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "output",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withArchive",
+      "id": "withArchive-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportArgs", "r": "sh.ocx.sdk.ExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write one archive file instead of a directory",
+        "body": ""
+      }
+    },
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportArgs", "r": "sh.ocx.sdk.ExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPlatforms",
+      "id": "withPlatforms-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportArgs", "r": "sh.ocx.sdk.ExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Export only this platform; repeat for several.",
+        "body": "Defaults to every platform the lock records"
+      }
+    },
+    {
+      "name": "withReferrers",
+      "id": "withReferrers-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportArgs", "r": "sh.ocx.sdk.ExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Carry the signatures, SBOMs and attestations of each exported manifest (default)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoReferrers",
+      "id": "withNoReferrers-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportArgs", "r": "sh.ocx.sdk.ExportArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave the signatures, SBOMs and attestations out; an offline import cannot verify them",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

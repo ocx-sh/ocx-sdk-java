@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ShellArgs",
+  "name": "ShellArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx shell</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Set an environment variable, or pass one by name.",
+        "body": "An unset NAME adds nothing; a TYPE without\na value exits 64"
+      }
+    },
+    {
+      "name": "withPinned",
+      "id": "withPinned-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose digest paths instead of the toolchain links",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPinned",
+      "id": "withNoPinned-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Compose through the toolchain links instead of digest paths",
+        "body": ""
+      }
+    },
+    {
+      "name": "withIsolate",
+      "id": "withIsolate-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Remove every value OCX applied to the calling environment before composing",
+        "body": ""
+      }
+    },
+    {
+      "name": "withClean",
+      "id": "withClean-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Start the child from an empty environment holding only the composed variables (plus\n<code>SystemRoot</code> on Windows)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withConsent",
+      "id": "withConsent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Record a consent stamp (the default unless OCX_NO_CONSENT is set)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoConsent",
+      "id": "withNoConsent-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Run without consenting to this project's shell activation [env: OCX_NO_CONSENT]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withWith",
+      "id": "withWith-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Add a package that <code>ocx.toml</code> does not pin to the composed environment",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

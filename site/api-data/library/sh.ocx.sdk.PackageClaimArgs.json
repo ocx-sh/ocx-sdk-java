@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageClaimArgs",
+  "name": "PackageClaimArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package claim</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "repository",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "package_",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withIndexRepo",
+      "id": "withIndexRepo-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Index repository the request targets, as <code>[HOST/]NAMESPACE/PROJECT</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withForge",
+      "id": "withForge-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Which forge hosts the index repository",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTransport",
+      "id": "withTransport-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "How the request is written",
+        "body": ""
+      }
+    },
+    {
+      "name": "withFork",
+      "id": "withFork-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Open (or update) the request from this fork, as <code>[HOST/]NAMESPACE/PROJECT</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withOutput",
+      "id": "withOutput-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Write the rendered index entry under this directory instead of opening a request.",
+        "body": "Works\nwithout a credential"
+      }
+    },
+    {
+      "name": "withOwner",
+      "id": "withOwner-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "An owner of the package, as <code>LOGIN</code> or <code>LOGIN:ID</code>.",
+        "body": "Repeat for several,\nin the order they should be recorded"
+      }
+    },
+    {
+      "name": "withUpstreamOrg",
+      "id": "withUpstreamOrg-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The upstream organization this package mirrors or repackages",
+        "body": ""
+      }
+    },
+    {
+      "name": "withUpstreamRepositoryUrl",
+      "id": "withUpstreamRepositoryUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The upstream project's repository URL, as an absolute <code>http</code> or <code>https</code>\nURL carrying no embedded credentials",
+        "body": ""
+      }
+    },
+    {
+      "name": "withUpstreamDisclaimer",
+      "id": "withUpstreamDisclaimer-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "A disclaimer recorded on the index entry, for a package that is not operated by the upstream\nproject",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

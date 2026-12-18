@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageCopyArgs",
+  "name": "PackageCopyArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package copy</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "source",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withTo",
+      "id": "withTo-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Rewrite only the registry host, keeping the repository path and tag.",
+        "body": "Conflicts with\n<code>--identifier</code>"
+      }
+    },
+    {
+      "name": "withIdentifier",
+      "id": "withIdentifier-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Full target reference, when the repository path or tag changes too; required when SOURCE\nnames a digest.",
+        "body": "Conflicts with <code>--to</code>"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Platform to copy.",
+        "body": "Repeatable"
+      }
+    },
+    {
+      "name": "withCascade",
+      "id": "withCascade-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Recompute the rolling tags (<code>1.4</code>, <code>1</code>, <code>latest</code>) at the\ntarget",
+        "body": ""
+      }
+    },
+    {
+      "name": "withKeepTag",
+      "id": "withKeepTag-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write a <code>__ocx.keep.sha256-&lt;hex&gt;</code> tag for each platform manifest published\n(default)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoKeepTag",
+      "id": "withNoKeepTag-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the keep tag",
+        "body": ""
+      }
+    },
+    {
+      "name": "withReferrers",
+      "id": "withReferrers-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Carry the signatures, SBOMs and attestations anchored to each manifest (default)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoReferrers",
+      "id": "withNoReferrers-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave the signatures, SBOMs and attestations behind",
+        "body": ""
+      }
+    },
+    {
+      "name": "withWithDescription",
+      "id": "withWithDescription-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also copy the repository description (<code>__ocx.desc</code>): README and logo",
+        "body": ""
+      }
+    },
+    {
+      "name": "withAnnotation",
+      "id": "withAnnotation-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Record an OCI annotation on the target's image index.",
+        "body": "Repeatable"
+      }
+    },
+    {
+      "name": "withDryRun",
+      "id": "withDryRun-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Report what would be copied and write nothing.",
+        "body": "The cascade and keep-tag moves are not\ncomputed, so those report fields stay empty"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

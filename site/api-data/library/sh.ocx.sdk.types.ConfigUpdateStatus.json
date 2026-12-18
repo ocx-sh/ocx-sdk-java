@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ConfigUpdateStatus",
+  "name": "ConfigUpdateStatus",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Top-level <code>status</code> of the <code>ocx config update</code> report.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "NOT_CONFIGURED",
+      "id": "NOT_CONFIGURED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ConfigUpdateStatus", "r": "sh.ocx.sdk.types.ConfigUpdateStatus"}],
+      "doc": {
+        "summary": "No managed-config tier is configured.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNCHANGED",
+      "id": "UNCHANGED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ConfigUpdateStatus", "r": "sh.ocx.sdk.types.ConfigUpdateStatus"}],
+      "doc": {
+        "summary": "The registry was probed and its digest matches the local snapshot &#x2014; verified current.",
+        "body": "Reported only when the probe actually ran."
+      }
+    },
+    {
+      "name": "UPDATED",
+      "id": "UPDATED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ConfigUpdateStatus", "r": "sh.ocx.sdk.types.ConfigUpdateStatus"}],
+      "doc": {
+        "summary": "A new snapshot was fetched and persisted (full-update path only).",
+        "body": ""
+      }
+    },
+    {
+      "name": "WOULD_UPDATE",
+      "id": "WOULD_UPDATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ConfigUpdateStatus", "r": "sh.ocx.sdk.types.ConfigUpdateStatus"}],
+      "doc": {
+        "summary": "A probe-only report (<code>--check</code>) that found work the plain run would do &#x2014; no\nswap was attempted.",
+        "body": "A check that cannot be made is an error, never a status."
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ConfigUpdateStatus", "r": "sh.ocx.sdk.types.ConfigUpdateStatus"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ConfigUpdateStatus", "r": "sh.ocx.sdk.types.ConfigUpdateStatus"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

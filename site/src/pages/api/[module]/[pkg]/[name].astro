@@ -1,0 +1,54 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { frag, packageUrl, typeUrl } from '../../../../../api/data.mjs';
+import { PAGE, describe, kindWord, optionalData, simpleName, tocOf, tokenParts, typePaths, typeSections, typeSignature } from '../../../../../api/pages.mjs';
+import DocBlock from '../../../../components/api/DocBlock.astro';
+import Member from '../../../../components/api/Member.astro';
+import Signature from '../../../../components/api/Signature.astro';
+import SummaryTable from '../../../../components/api/SummaryTable.astro';
+import Tokens from '../../../../components/api/Tokens.astro';
+
+export function getStaticPaths() {
+  const data = optionalData();
+  return data ? typePaths(data) : [];
+}
+const data = optionalData();
+const { type } = Astro.props;
+const sections = typeSections(type);
+const word = kindWord(type.kind);
+const record = type.recordComponents.filter((c) => type.doc?.params[c.name] !== undefined);
+---
+<StarlightPage frontmatter={{ ...PAGE, title: type.name, description: describe(type.doc, `The ${word} ${type.id}.`), tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 } }} headings={tocOf(sections)}>
+  <p class="api-kicker">
+    <span class="k">{word}</span> in <a href={packageUrl(type.module, type.package, data)}>{type.package}</a>
+    {type.enclosing && <> · nested in <a href={typeUrl(type.enclosing, data)}>{simpleName(data.types.get(type.enclosing).name)}</a></>}
+  </p>
+  <Signature parts={typeSignature(type, data)} />
+  <DocBlock doc={type.doc} data={data} paramNames={[]} />
+  {record.length > 0 && (
+    <dl class="api-notes">
+      <dt>Components</dt>
+      {record.map((c) => <dd><code>{c.name}</code><span class="api-note-text" set:html={frag(type.doc.params[c.name], data)} /></dd>)}
+    </dl>
+  )}
+  {(type.subtypes.length > 0 || type.nested.length > 0) && (
+    <dl class="api-facts">
+      {type.nested.length > 0 && <><dt>Nested types</dt><dd><ul class="api-tags">{type.nested.map((id) => <li><code><a href={typeUrl(id, data)}>{simpleName(data.types.get(id).name)}</a></code></li>)}</ul></dd></>}
+      {type.subtypes.length > 0 && <><dt>Subtypes</dt><dd><ul class="api-tags">{type.subtypes.map((id) => <li><code><a href={typeUrl(id, data)}>{data.types.get(id).name}</a></code></li>)}</ul></dd></>}
+    </dl>
+  )}
+  {sections.map((s) => (
+    <>
+      <h2 id={s.id}>{s.label}</h2>
+      {s.key === 'inherited' && type.inherited.map((inh) => (
+        <p class="api-inherited"><span>From <code><Tokens parts={tokenParts(inh.from, data)} /></code></span> {inh.names.map((n) => <code>{n}</code>)}</p>
+      ))}
+      {s.compact && (
+        <SummaryTable columns={['Name', 'Summary']} label={s.label}>
+          {s.members.map((m) => <tr id={m.id}><td><code>{m.name}</code></td><td data-label="Summary" set:html={m.doc ? frag(m.doc.summary, data) : ''} /></tr>)}
+        </SummaryTable>
+      )}
+      {s.members && !s.compact && s.members.map((m) => <Member m={m} group={s.key} owner={type} data={data} />)}
+    </>
+  ))}
+</StarlightPage>

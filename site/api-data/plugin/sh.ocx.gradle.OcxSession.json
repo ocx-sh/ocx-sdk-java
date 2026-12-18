@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxSession",
+  "name": "OcxSession",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "Session settings: <code>OCX_*</code> values that every <code>ocx</code> call of the build carries.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "put",
+      "id": "put-EnvName-String",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets a value.",
+        "body": "It passes to <code>ocx</code> unparsed. A secret name and the names the plugin owns are refused. A\nsession value is stored in the configuration cache entry and is part of the launcher's equality, so a\ncredential never belongs in a non-secret name: a mirror or index URL with user info is the example.",
+        "params": {
+          "name": "the generated name of the variable",
+          "value": "the value"
+        }
+      }
+    },
+    {
+      "name": "put",
+      "id": "put-EnvName-Provider",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Sets a value that is read when the launcher is read.",
+        "body": "It passes to <code>ocx</code> unparsed.",
+        "params": {
+          "name": "the generated name of the variable",
+          "value": "the provider of the value"
+        }
+      }
+    }
+  ]
+}

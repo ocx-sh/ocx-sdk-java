@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.OcxProvisionException",
+  "name": "OcxProvisionException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "RuntimeException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/RuntimeException.html"}]
+  ],
+  "doc": {
+    "summary": "Why provision could not provide an <code>ocx</code> binary.",
+    "body": "Unchecked and serializable; it has no public constructor.\n\n<p>The message is built from the typed fields and names the next action; nothing in the SDK reads it. Branch on <code><a data-ref=\"sh.ocx.sdk.provision.OcxProvisionException#getKind\">getKind()</a></code>. Every URL in a message, a field or a cause appears without userinfo, query and fragment.</p>"
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    }
+  ],
+  "nested": ["sh.ocx.sdk.provision.OcxProvisionException.Kind"],
+  "methods": [
+    {
+      "name": "getKind",
+      "id": "getKind",
+      "modifiers": ["public"],
+      "returns": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "Returns the reason.",
+        "body": "",
+        "returns": "the kind"
+      }
+    },
+    {
+      "name": "getPath",
+      "id": "getPath",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}],
+      "doc": {
+        "summary": "Returns the binary, cache path or file concerned.",
+        "body": "",
+        "returns": "the path, or null when none is"
+      }
+    },
+    {
+      "name": "getUrl",
+      "id": "getUrl",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the URL concerned in display form.",
+        "body": "",
+        "returns": "the URL without userinfo, query or fragment, or null when none is"
+      }
+    },
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "Returns the HTTP status for the kinds <code>HTTP</code> and <code>PROXY_AUTH</code>.",
+        "body": "",
+        "returns": "the status, else 0"
+      }
+    },
+    {
+      "name": "getRejected",
+      "id": "getRejected",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Rejection", "r": "sh.ocx.sdk.provision.Rejection"}, ">"],
+      "doc": {
+        "summary": "Returns every candidate discovery turned down.",
+        "body": "",
+        "returns": "the rejections for <code>NOT_FOUND</code>, else an empty list"
+      }
+    }
+  ]
+}

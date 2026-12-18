@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxService",
+  "name": "OcxService",
+  "kind": "CLASS",
+  "modifiers": ["public", "abstract"],
+  "implements": [
+    [{"t": "BuildService", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/services/BuildService.html"}, "<", {"t": "Parameters", "r": "sh.ocx.gradle.OcxService.Parameters"}, ">"],
+    [{"t": "AutoCloseable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/AutoCloseable.html"}]
+  ],
+  "doc": {
+    "summary": "The shared <code>ocx</code> service of a build, and the operations object for custom tasks and workers.",
+    "body": "Reach it with\n<code>@ServiceReference(OcxService.NAME)</code>. The plugin sets the parameters."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "BuildService", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/services/BuildService.html"}, "<", "T", ">"],
+      "names": ["getParameters"]
+    }
+  ],
+  "nested": ["sh.ocx.gradle.OcxService.Parameters"],
+  "fields": [
+    {
+      "name": "NAME",
+      "id": "NAME",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The name of the service.",
+        "body": ""
+      }
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Creates the service; Gradle instantiates it.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "exec",
+      "id": "exec-OcxLauncher-Action",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxExecResult", "r": "sh.ocx.gradle.OcxExecResult"}],
+      "params": [
+        {
+          "name": "launcher",
+          "type": [{"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}]
+        },
+        {
+          "name": "spec",
+          "type": [{"t": "Action", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Action.html"}, "<", "?", " super ", {"t": "OcxExecSpec", "r": "sh.ocx.gradle.OcxExecSpec"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Runs a tool through <code>ocx exec</code> or <code>ocx package exec</code>.",
+        "body": "Thread-safe. The working directory of the spec\nstarts as the directory of the project whose extension created the launcher, so the run does not depend on the\ndirectory Gradle was started in. A failure names no task path, because this call has none; <code><a data-ref=\"sh.ocx.gradle.OcxExec\">OcxExec</a></code> names\nits own.",
+        "params": {
+          "launcher": "the launcher that composes the tool",
+          "spec": "the settings of the run"
+        },
+        "returns": "the result of the run",
+        "throws": [
+          {
+            "type": [{"t": "OcxToolException", "r": "sh.ocx.gradle.OcxToolException"}],
+            "doc": "when the tool exits non-zero and the exit value is not ignored"
+          },
+          {
+            "type": [{"t": "OcxCommandException", "r": "sh.ocx.gradle.OcxCommandException"}],
+            "doc": "when <code>ocx</code> fails"
+          }
+        ]
+      }
+    },
+    {
+      "name": "environment",
+      "id": "environment-OcxLauncher",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxEnvironment", "r": "sh.ocx.gradle.OcxEnvironment"}],
+      "params": [
+        {
+          "name": "launcher",
+          "type": [{"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}]
+        }
+      ],
+      "doc": {
+        "summary": "Reads the <code>ocx env --pinned</code> or <code>ocx package env</code> report at execution time.",
+        "body": "",
+        "params": {
+          "launcher": "the launcher"
+        },
+        "returns": "the report"
+      }
+    },
+    {
+      "name": "internalState",
+      "id": "internalState",
+      "modifiers": ["public"],
+      "returns": ["OcxServiceState"],
+      "doc": {
+        "summary": "Internal: for the plugin's own lifecycle tasks; not API.",
+        "body": "",
+        "returns": "the state of the service"
+      }
+    },
+    {
+      "name": "close",
+      "id": "close",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Cancels every running child.",
+        "body": ""
+      }
+    }
+  ]
+}

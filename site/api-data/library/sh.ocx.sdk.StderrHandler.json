@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.StderrHandler",
+  "name": "StderrHandler",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "Receives the stderr of a command that ran, so a caller can show or log it.",
+    "body": "<p>This is the one type a caller implements, so it has one method for good. A Kotlin lambda and a Groovy\nclosure both convert to it.</p>"
+  },
+  "methods": [
+    {
+      "name": "accept",
+      "id": "accept-String-byteArray",
+      "modifiers": ["public", "abstract"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "command",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "stderr",
+          "type": ["byte", "[]"]
+        }
+      ],
+      "doc": {
+        "summary": "Takes the stderr of one command.",
+        "body": "",
+        "params": {
+          "command": "the words of the command that ran, as the contract spells them",
+          "stderr": "the bytes the process wrote to stderr"
+        }
+      }
+    }
+  ]
+}

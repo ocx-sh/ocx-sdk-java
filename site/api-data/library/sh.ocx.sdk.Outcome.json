@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Outcome",
+  "name": "Outcome",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "typeParams": [
+    {
+      "name": "T"
+    }
+  ],
+  "doc": {
+    "summary": "What a command returns when it can print a report and still fail.",
+    "body": "Both arms carry the report and only\nthe exit differs.",
+    "params": {
+      "<T>": "the report type"
+    }
+  },
+  "methods": [
+    {
+      "name": "isSuccess",
+      "id": "isSuccess",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether the command exited with success.",
+        "body": "",
+        "returns": "true for exit code zero"
+      }
+    },
+    {
+      "name": "getReport",
+      "id": "getReport",
+      "modifiers": ["public"],
+      "returns": ["T"],
+      "doc": {
+        "summary": "The report the command printed.",
+        "body": "",
+        "returns": "the report, also when the command failed"
+      }
+    },
+    {
+      "name": "getExitCode",
+      "id": "getExitCode",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The exit code of the command.",
+        "body": "",
+        "returns": "the exit code"
+      }
+    }
+  ]
+}

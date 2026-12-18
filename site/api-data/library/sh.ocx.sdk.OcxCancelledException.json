@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxCancelledException",
+  "name": "OcxCancelledException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "The call was cancelled; the process was interrupted, then killed when it did not exit in the grace time.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand", "isRetryable"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-InterruptedException",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "OcxCancelledException", "r": "sh.ocx.sdk.OcxCancelledException"}],
+      "params": [
+        {
+          "name": "cause",
+          "type": ["@Nullable ", {"t": "InterruptedException", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Builds the exception an interrupted wait throws, for a caller that waits itself, such as a retry\npause.",
+        "body": "<p>The interrupt flag stays untouched; the caller restores it.</p>",
+        "params": {
+          "cause": "the interrupt that ended the wait, or null for a cancel with none"
+        },
+        "returns": "the exception, with no command"
+      }
+    }
+  ]
+}

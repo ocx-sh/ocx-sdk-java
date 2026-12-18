@@ -6,7 +6,7 @@
     "gen": "node scripts/gen-content.mjs",
     "dev": "pnpm gen && astro dev",
     "build": "pnpm gen && astro build",
-    "check": "ocx-site check --dist dist",
+    "check": "ocx-site check --dist dist && node scripts/check-api.mjs --dist dist",
     "lighthouse": "node scripts/lighthouse.mjs",
     "test": "node --test scripts/*.test.mjs"
   },

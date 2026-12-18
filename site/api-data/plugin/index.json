@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "packages": [
+    {
+      "name": "sh.ocx.gradle",
+      "doc": {
+        "summary": "The OCX Gradle plugin.",
+        "body": ""
+      },
+      "types": [
+        "sh.ocx.gradle.OcxCapture",
+        "sh.ocx.gradle.OcxCapture.Content",
+        "sh.ocx.gradle.OcxCaptureSpec",
+        "sh.ocx.gradle.OcxCommandException",
+        "sh.ocx.gradle.OcxEnvironment",
+        "sh.ocx.gradle.OcxEnvironment.Entry",
+        "sh.ocx.gradle.OcxExec",
+        "sh.ocx.gradle.OcxExecResult",
+        "sh.ocx.gradle.OcxExecSpec",
+        "sh.ocx.gradle.OcxExtension",
+        "sh.ocx.gradle.OcxLauncher",
+        "sh.ocx.gradle.OcxPlugin",
+        "sh.ocx.gradle.OcxService",
+        "sh.ocx.gradle.OcxService.Parameters",
+        "sh.ocx.gradle.OcxSession",
+        "sh.ocx.gradle.OcxToolException",
+        "sh.ocx.gradle.OcxToolSpec"
+      ]
+    }
+  ]
+}
