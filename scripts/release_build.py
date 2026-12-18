@@ -9,7 +9,8 @@ Usage:
 `check` publishes unsigned to the staging repository, packs it into a scratch zip and runs `central_bundle.py check --allow-unsigned` on the zip; it needs no key
 and no gpg (C-517). `bundle` reads the three signing properties from the environment, publishes signed, packs the bundle and
 checks it against the public half of the key; the signed Gradle call runs without the configuration cache. `dry-run` refuses when a signing, Central Portal or Plugin Portal secret is in the
-environment. It makes a throwaway key, runs it through `bundle` into `build/central-bundle-dry-run`, checks that no configuration cache holds the key, checks the plugin Portal metadata and compares a second build
+environment. It makes a throwaway key, runs it through `bundle` into `build/central-bundle-dry-run`, checks that the signed call wrote no
+configuration cache entry (Gradle encrypts an entry, so the check lists files and reads no content), checks that `apiCompat` of both modules runs before every sign and publish task (C-525), checks the plugin Portal metadata and compares a second build
 with `repro_check.py` (C-517, C-518). It sets `OCX_RELEASE_DRY_RUN=1` for every child, uploads nothing and ends with a PASSED line.
 `publishPlugins --validate-only` is not run: it needs `GRADLE_PUBLISH_KEY`, which the dry run refuses to hold.
 Exit status: 0 clean, 1 findings, 2 usage.
@@ -57,12 +58,14 @@ def gradle_command(args: list[str], root: Path = ROOT) -> list[str]:
     return [sys.executable, str(root / "scripts" / "gradle_run.py"), "--legs", "25", *args]
 
 
-def stage(name: str, cmd: list[str], env: Mapping[str, str] | None = None, cwd: Path | None = None) -> int:
-    """Run one stage, print its `ok` or `FAILED` line and return its exit status."""
+def stage(name: str, cmd: list[str], env: Mapping[str, str] | None = None, cwd: Path | None = None, lines: list[str] | None = None) -> int:
+    """Run one stage, print its `ok` or `FAILED` line and return its exit status; `lines`, when given, collects the child output."""
     # The child output is relayed line by line through sys.stdout, so a caller can capture it.
     with subprocess.Popen(cmd, env=None if env is None else dict(env), cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as child:
         for line in child.stdout:
             print(line, end="", flush=True)
+            if lines is not None:
+                lines.append(line)
     status = child.returncode
     print(f"release dry run: {name} ok" if status == 0 else f"release dry run FAILED at {name}", flush=True)
     return status
@@ -117,10 +120,11 @@ def import_public_key(home: Path, env: Mapping[str, str]) -> Path | None:
     return key
 
 
-def bundle(root: Path, base: Mapping[str, str] = os.environ, dry_run: bool = False) -> int:
+def bundle(root: Path, base: Mapping[str, str] = os.environ, dry_run: bool = False, signed_output: list[str] | None = None) -> int:
     """Publish signed to staging, pack the bundle zip and check it against the public half of the signing key.
 
     `base` is the environment of the run; a signing variable counts as missing when it is unset, an empty one is a value.
+    `signed_output`, when given, collects the output lines of the signed Gradle call.
     """
     for name in (SIGNING_KEY, SIGNING_KEY_ID, SIGNING_KEY_PASSWORD):
         if name not in base:
@@ -135,7 +139,7 @@ def bundle(root: Path, base: Mapping[str, str] = os.environ, dry_run: bool = Fal
         return 1
     env = child_env(base, dry_run)
     # The signing key is a configuration-time value: with the cache on, Gradle would write it into the cache entry on disk.
-    status = stage("publish", gradle_command(["publishToStaging", "--no-configuration-cache"], root), env, root)
+    status = stage("publish", gradle_command(["publishToStaging", "--no-configuration-cache"], root), env, root, signed_output)
     if status != 0:
         return 1
     # The key stays out of the children that only read the staging directory.
@@ -183,14 +187,75 @@ def throwaway_key(home: Path, passphrase: str) -> tuple[str, str] | None:
     return secret.stdout.decode(), fingerprints[0][-8:]
 
 
-def cache_leaks(root: Path, needles: list[str]) -> list[Path]:
-    """Return the files of the configuration caches below `root` that hold one of the non-empty `needles`."""
-    found = []
+CACHE_USED = re.compile(r"configuration cache entry (stored|reused)|reusing configuration cache", re.IGNORECASE)
+
+
+def cache_files(root: Path) -> dict[Path, tuple[int, int]]:
+    """Return the size and modification time of every file of the configuration caches below `root`."""
+    found = {}
     for cache in (*root.glob(".gradle/configuration-cache"), *root.glob("*/.gradle/configuration-cache")):
         for path in cache.rglob("*"):
-            if path.is_file() and any(needle.encode() in path.read_bytes() for needle in needles if needle):
-                found.append(path)
+            if path.is_file():
+                info = path.stat()
+                found[path] = (info.st_size, info.st_mtime_ns)
     return found
+
+
+def cache_changes(before: dict[Path, tuple[int, int]], after: dict[Path, tuple[int, int]], output: list[str]) -> list[str]:
+    """Return one text per way the signed call touched a configuration cache; empty when it left no trace.
+
+    Gradle encrypts a cache entry, so the content says nothing: the file set, its sizes and times, and the Gradle output are compared.
+    """
+    found = [f"{path} {'added' if path not in before else 'removed' if path not in after else 'changed'}" for path in sorted(before.keys() | after.keys()) if before.get(path) != after.get(path)]
+    found += [line.strip() for line in output if CACHE_USED.search(line)]
+    return found
+
+
+MODULES = (":ocx-sdk", ":ocx-gradle-plugin")
+SIGN_OR_PUBLISH = ("sign", "publish")
+
+
+def listed_tasks(listing: list[str]) -> list[str]:
+    """Return the task paths of a Gradle `--dry-run` listing (`:path STATE` lines) in execution order."""
+    return [line.split()[0] for line in listing if line.startswith(":") and line.split()]
+
+
+def compat_order_gaps(listing: list[str], modules: tuple[str, ...] = MODULES) -> list[str]:
+    """Return what a `--dry-run` listing breaks of C-525: in each of `modules`, `apiCompat` comes before the first sign or publish task.
+
+    Gradle lists the tasks in execution order and lists no `apiCompat` at all when nothing depends on it.
+    """
+    tasks = listed_tasks(listing)
+    gaps = []
+    for module in modules:
+        mine = [t.removeprefix(f"{module}:") for t in tasks if t.startswith(f"{module}:")]
+        guarded = [i for i, name in enumerate(mine) if name.startswith(SIGN_OR_PUBLISH)]
+        if not guarded:
+            gaps.append(f"{module} lists no sign or publish task")
+        elif "apiCompat" not in mine:
+            gaps.append(f"{module}:apiCompat is not listed")
+        elif mine.index("apiCompat") > guarded[0]:
+            gaps.append(f"{module}:apiCompat comes after {module}:{mine[guarded[0]]}")
+    return gaps
+
+
+def compat_order(root: Path, env: Mapping[str, str]) -> int:
+    """Prove C-525 on the listing of `publishToStaging` and on the listing of each sign task alone; 0 when it holds.
+
+    A sign task runs by itself in the second kind: the full listing shows `apiCompat` through the publish tasks even when the sign
+    task has no edge of its own, so only the listing of the sign task alone proves that edge.
+    """
+    listing: list[str] = []
+    if stage("task listing", gradle_command(["publishToStaging", "--dry-run", "--no-configuration-cache"], root), env, root, listing) != 0:
+        return 1
+    gaps = compat_order_gaps(listing)
+    for path in (t for t in listed_tasks(listing) if t.rsplit(":", 1)[1].startswith("sign")):
+        alone: list[str] = []
+        if stage(f"task listing of {path}", gradle_command([path, "--dry-run", "--no-configuration-cache"], root), env, root, alone) != 0:
+            return 1
+        gaps += compat_order_gaps(alone, (path.rsplit(":", 1)[0],))
+    print("release dry run: apiCompat order ok" if not gaps else f"release dry run FAILED at apiCompat order: {'; '.join(gaps)}", flush=True)
+    return 1 if gaps else 0
 
 
 def dry_run(root: Path, base: Mapping[str, str] = os.environ) -> int:
@@ -208,18 +273,22 @@ def dry_run(root: Path, base: Mapping[str, str] = os.environ) -> int:
         if made is None:
             return 1
         secret, key_id = made
-        status = bundle(root, {**base, SIGNING_KEY: secret, SIGNING_KEY_ID: key_id, SIGNING_KEY_PASSWORD: passphrase}, dry_run=True)
+        before = cache_files(root)
+        signed_output: list[str] = []
+        status = bundle(root, {**base, SIGNING_KEY: secret, SIGNING_KEY_ID: key_id, SIGNING_KEY_PASSWORD: passphrase}, True, signed_output)
     finally:
         subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True, check=False)
         shutil.rmtree(home, ignore_errors=True)
     if status != 0:
         return 1
-    # The key and its passphrase must never reach a configuration cache entry (a signed run uses no cache).
-    leaks = cache_leaks(root, [secret.splitlines()[0], passphrase])
-    print("release dry run: configuration cache ok" if not leaks else f"release dry run FAILED at configuration cache: {leaks[0]}", flush=True)
-    if leaks:
+    # The key is a configuration-time value: any configuration cache entry the signed call writes may hold it, and no scan can read it.
+    changes = cache_changes(before, cache_files(root), signed_output)
+    print("release dry run: configuration cache untouched ok" if not changes else f"release dry run FAILED at configuration cache untouched: {changes[0]}", flush=True)
+    if changes:
         return 1
     env = {k: v for k, v in child_env(base, dry_run=True).items() if not k.startswith(SIGNING_PREFIX)}
+    if compat_order(root, env) != 0:
+        return 1
     if stage("plugin portal", gradle_command([PORTAL_TASK], root), env, root) != 0:
         return 1
     if stage("reproducible", [sys.executable, str(REPRO_CHECK), "--against", str(staging_dir(root))], env, root) != 0:

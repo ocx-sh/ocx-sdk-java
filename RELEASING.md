@@ -89,6 +89,14 @@ Only the step `release:publish-plugin` reads these two secrets.
    Code Owners, and require the status check `basic-gate`. That check is the
    gate job of `verify-basic.yml`.
 
+A sole code owner cannot approve their own pull request, because GitHub does not
+count the approval of the author. The release pull request of step 3 below is
+yours, so the rule blocks it. Choose one way out before the first release:
+
+- Add yourself, or the repository admin role, as a bypass actor of the ruleset
+  for `main`.
+- Add a second code owner to `.github/CODEOWNERS`.
+
 Each publish job waits for the reviewers of its environment before it starts.
 That wait is the last point where you can stop a release.
 
@@ -128,7 +136,9 @@ accept that risk.
    `gradle.properties` and writes the changelog.
 2. Review the diff. `CHANGELOG.md` is written by the release tooling, so do not
    edit it by hand.
-3. Open a pull request, wait for CI, and merge it into `main`.
+3. Open a pull request, wait for CI, and merge it into `main`. The branch rule
+   needs a code owner review. The [environments section](#environments) says how
+   a sole owner meets it.
 4. Tag the merge commit as `vX.Y.Z` and push the tag. The tag must point at the
    commit you dispatch.
 5. Dispatch the workflow `release` from `main` with `version` set to `X.Y.Z` and
@@ -198,7 +208,8 @@ controls guard it.
 
 - CODEOWNERS names you as owner of every file that runs in a step with a
   secret: `release.yml`, the release scripts, `taskfiles/`, `build-logic/`, every
-  `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `taskfile.yml`,
+  `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`,
+  `gradle/libs.versions.toml`, `taskfile.yml`,
   `scripts/gradle_run.py`, `ocx.toml`, `ocx.lock` and `.github/CODEOWNERS`
   itself.
   CODEOWNERS alone enforces nothing. A change to these files needs your review
@@ -218,6 +229,8 @@ They prove these points:
 - The Central bundle packs and passes the local validation.
 - Every file is signed and the signatures verify.
 - The plugin metadata is complete and a second build produces the same bytes.
+- The signed Gradle call writes no configuration cache entry.
+- `apiCompat` of both modules runs before every sign and publish task.
 - The version, the tag and the API baselines agree.
 
 ## What the dry run cannot prove {#dry-run-gap}

@@ -47,15 +47,31 @@ def bearer_token(username: str, password: str) -> str:
     return base64.b64encode(f"{username}:{password}".encode()).decode()
 
 
+def _connect_host(base_url: str) -> str | None:
+    """Return the host name urllib connects to for `base_url` (lower case, no port, no brackets), or None when it cannot tell."""
+    try:
+        return urlsplit("//" + urllib.request.Request(base_url).host).hostname
+    except ValueError:
+        return None
+
+
 def check_base_url(base_url: str) -> str | None:
-    """Return a refusal text for a base URL that is neither https on the Portal host nor a loopback host, else None."""
+    """Return a refusal text for a base URL that is neither https on the Portal host nor a loopback host, else None.
+
+    The URL is also refused when urlsplit and urllib could read two different hosts from it: a backslash, whitespace or a control
+    character anywhere, user information (`@`) in the netloc, or a host urllib reads differently than urlsplit does.
+    """
     parts = urlsplit(base_url)
-    if parts.scheme == "https" and parts.hostname == PORTAL_HOST:
-        return None
-    if parts.scheme == "http" and parts.hostname in LOOPBACK_HOSTS:
-        return None
+    host = parts.hostname
+    # urlsplit drops tabs and newlines before it parses, so the raw string is scanned, not the parts.
+    odd = any(ch == "\\" or ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in base_url)
+    if not odd and "@" not in parts.netloc and host == _connect_host(base_url):
+        if parts.scheme == "https" and host == PORTAL_HOST:
+            return None
+        if parts.scheme == "http" and host in LOOPBACK_HOSTS:
+            return None
     return (f"base URL must be https on {PORTAL_HOST} (http only on a loopback host): "
-            f"{parts.scheme}://{parts.hostname or ''}")
+            f"{parts.scheme}://{host or ''}")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

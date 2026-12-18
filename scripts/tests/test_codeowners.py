@@ -11,6 +11,7 @@ RELEASE_PATHS = [
     "scripts/central_bundle.py",
     "scripts/version_gate.py",
     "scripts/repro_check.py",
+    "gradle/libs.versions.toml",
     "RELEASING.md",
     # What runs in a step that holds the signing key or a credential: the CODEOWNERS file itself, every Gradle build
     # script, the properties, the task files and the Gradle driver, and the tool pins.

@@ -18,14 +18,49 @@ VERSION = "1.2.3"
 # The stub stands in for scripts/gradle_run.py (OCX_RELEASE_GRADLE): it logs its arguments and environment and copies
 # the fixture repository named by FAKE_FIXTURE into build/central-staging below the working directory.
 STUB = """#!{python}
+LISTING = {listing!r}
 import json, os, shutil, sys
 from pathlib import Path
 with Path(os.environ["FAKE_LOG"]).open("a") as log:
     log.write(json.dumps({{"args": sys.argv[1:], "env": dict(os.environ)}}) + "\\n")
 if os.environ.get("FAKE_FAIL") or os.environ.get("FAKE_FAIL_ARG", "-") in sys.argv[1:]:
     sys.exit(3)
+if "--dry-run" in sys.argv[1:]:
+    alone = [a for a in sys.argv[1:] if a.startswith(":")]  # a sign task listed by itself
+    print((alone and os.environ.get("FAKE_LISTING_ALONE")) or os.environ.get("FAKE_LISTING") or LISTING)
+    sys.exit(0)
+# FAKE_CACHE says how the signed call touches a configuration cache: add, change or print (a Gradle line), in FAKE_CACHE_DIR below the cwd.
+action = os.environ.get("FAKE_CACHE", "")
+entry = Path.cwd() / os.environ.get("FAKE_CACHE_DIR", ".gradle/configuration-cache") / "entry.bin"
+if action == "add":
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.with_name("added.bin").write_bytes(b"\\x8f" * 32)
+elif action == "change":
+    entry.write_bytes(b"\\x01" * entry.stat().st_size)  # same size: only the time tells
+    os.utime(entry, ns=(entry.stat().st_atime_ns, entry.stat().st_mtime_ns + 10**9))
+elif action == "print":
+    print("Configuration cache entry stored.")
+elif action == "reuse":
+    print("Reusing configuration cache.")
 shutil.copytree(os.environ["FAKE_FIXTURE"], Path.cwd() / "build" / "central-staging", dirs_exist_ok=True)
 """
+
+
+# The order of a real `publishToStaging --dry-run` (shortened): each module lists `apiCompat` before its first sign and publish task.
+GOOD_LISTING = "\n".join(
+    [
+        ":cleanCentralStaging SKIPPED",
+        ":ocx-gradle-plugin:apiCompat SKIPPED",
+        ":ocx-gradle-plugin:generatePomFileForPluginMavenPublication SKIPPED",
+        ":ocx-gradle-plugin:signPluginMavenPublication SKIPPED",
+        ":ocx-gradle-plugin:publishPluginMavenPublicationToStagingRepository SKIPPED",
+        ":ocx-sdk:compileJava SKIPPED",
+        ":ocx-sdk:apiCompat SKIPPED",
+        ":ocx-sdk:signMavenJavaPublication SKIPPED",
+        ":ocx-sdk:publishMavenJavaPublicationToStagingRepository SKIPPED",
+        ":publishToStaging SKIPPED",
+    ]
+)
 
 
 class CheckCase(unittest.TestCase):
@@ -39,7 +74,7 @@ class CheckCase(unittest.TestCase):
         self.fixture = cf.build_repo(self.tmp / "fixture", VERSION)
         self.log = self.tmp / "gradle.log"
         stub = self.tmp / "fake-gradle"
-        stub.write_text(STUB.format(python=sys.executable))
+        stub.write_text(STUB.format(python=sys.executable, listing=GOOD_LISTING))
         stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
         self.env = {
             "OCX_RELEASE_GRADLE": str(stub),
@@ -227,6 +262,8 @@ class SourceScanTest(unittest.TestCase):
 
 PORTAL = ":ocx-gradle-plugin:verifyPortalMetadata"
 PASSED = "release dry run PASSED: validated locally, nothing was uploaded, nothing is published"
+LISTING_CALL = ["publishToStaging", "--dry-run", "--no-configuration-cache"]
+SIGN_CALLS = [[f":{m}:{t}", "--dry-run", "--no-configuration-cache"] for m, t in (("ocx-gradle-plugin", "signPluginMavenPublication"), ("ocx-sdk", "signMavenJavaPublication"))]
 
 
 class DryRunRefusalTest(CheckCase):
@@ -286,18 +323,22 @@ class DryRunTest(CheckCase):
                 "release dry run: keyring ok",
                 "release dry run: pack ok",
                 "release dry run: check ok",
-                "release dry run: configuration cache ok",
+                "release dry run: configuration cache untouched ok",
+                "release dry run: task listing ok",
+                "release dry run: task listing of :ocx-gradle-plugin:signPluginMavenPublication ok",
+                "release dry run: task listing of :ocx-sdk:signMavenJavaPublication ok",
+                "release dry run: apiCompat order ok",
                 "release dry run: plugin portal ok",
                 "release dry run: reproducible ok",
                 PASSED,
             ],
         )
         self.assertEqual(out.strip().splitlines()[-1], PASSED)
-        self.assertEqual([c["args"] for c in self.calls()], [SIGNED_PUBLISH, [PORTAL]])
+        self.assertEqual([c["args"] for c in self.calls()], [SIGNED_PUBLISH, LISTING_CALL, *SIGN_CALLS, [PORTAL]])
 
     def test_every_child_carries_the_marker_and_the_portal_stage_no_signing_variable(self) -> None:
         self.assertEqual(self.run_main("dry-run")[0], 0)
-        publish, portal = self.calls()
+        publish, *_listings, portal = self.calls()
         self.assertEqual(publish["env"]["OCX_RELEASE_DRY_RUN"], "1")
         self.assertEqual(portal["env"]["OCX_RELEASE_DRY_RUN"], "1")
         self.assertTrue(publish["env"][KEY])
@@ -358,31 +399,79 @@ class DryRunTest(CheckCase):
         self.assertTrue((self.root / "build" / "central-bundle-dry-run" / zip_name).is_file())
         self.assertEqual(list((self.root / "build" / "central-bundle").glob("*.zip")) if (self.root / "build" / "central-bundle").exists() else [], [])
 
-    def test_a_key_in_a_configuration_cache_fails_the_dry_run(self) -> None:
-        for leak in ("secret", "passphrase"):
-            with self.subTest(leak=leak):
-                cache = self.root / ".gradle" / "configuration-cache"
-                shutil.rmtree(cache, ignore_errors=True)
-                cache.mkdir(parents=True)
-                self.log.unlink(missing_ok=True)
-
-                def plant(*_args, **_kwargs):
-                    text = self.signer.secret_key() if leak == "secret" else self.passphrases[-1]
-                    (cache / "entry.bin").write_bytes(b"\x00" + text.encode() + b"\x00")
-                    return mock.DEFAULT
-
-                with mock.patch.object(rb, "bundle", wraps=rb.bundle, side_effect=plant):
-                    code, out = self.run_main("dry-run")
-                self.assertEqual(code, 1, out)
-                self.assertIn("release dry run FAILED at configuration cache", out)
-                self.assertNotIn("PASSED", out)
-                self.assertNotIn("plugin portal", out)
-
-    def test_a_cache_without_the_key_passes(self) -> None:
-        cache = self.root / ".gradle" / "configuration-cache"
+    def seed_cache(self, directory: str = ".gradle/configuration-cache") -> Path:
+        cache = self.root / directory
         cache.mkdir(parents=True)
-        (cache / "entry.bin").write_bytes(b"no key here")
-        self.assertEqual(self.run_main("dry-run")[0], 0)
+        (cache / "entry.bin").write_bytes(b"\xa5" * 16)  # an encrypted-looking entry of an earlier run
+        return cache
+
+    def run_with_cache(self, action: str, directory: str = ".gradle/configuration-cache") -> tuple[int, str]:
+        return self.run_main("dry-run", env={**self.env, "FAKE_CACHE": action, "FAKE_CACHE_DIR": directory})
+
+    def assert_cache_failure(self, code: int, out: str) -> None:
+        self.assertEqual(code, 1, out)
+        self.assertIn("release dry run FAILED at configuration cache untouched", out)
+        self.assertNotIn("PASSED", out)
+        self.assertNotIn("plugin portal", out)
+
+    def test_a_signed_call_that_adds_or_changes_a_cache_file_fails_the_dry_run(self) -> None:
+        for action in ("add", "change"):
+            for directory in (".gradle/configuration-cache", "ocx-sdk/.gradle/configuration-cache"):
+                with self.subTest(action=action, directory=directory):
+                    shutil.rmtree(self.root / ".gradle", ignore_errors=True)
+                    shutil.rmtree(self.root / "ocx-sdk", ignore_errors=True)
+                    self.seed_cache(directory)
+                    self.assert_cache_failure(*self.run_with_cache(action, directory))
+
+    def test_a_signed_call_that_adds_a_cache_where_none_existed_fails_the_dry_run(self) -> None:
+        self.assert_cache_failure(*self.run_with_cache("add"))
+
+    def test_a_signed_call_that_reports_a_stored_or_reused_entry_fails_the_dry_run(self) -> None:
+        self.seed_cache()
+        for action, line in (("print", "Configuration cache entry stored."), ("reuse", "Reusing configuration cache.")):
+            with self.subTest(action=action):
+                code, out = self.run_with_cache(action)
+                self.assert_cache_failure(code, out)
+                self.assertIn(line, out.split("FAILED at configuration cache untouched")[1])
+
+    def test_a_signed_call_that_touches_no_cache_passes_beside_an_existing_one(self) -> None:
+        self.seed_cache()
+        self.seed_cache("ocx-sdk/.gradle/configuration-cache")
+        code, out = self.run_main("dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("release dry run: configuration cache untouched ok", out)
+
+    def test_the_cache_comparison_names_each_way_a_file_differs(self) -> None:
+        one, two, three = Path("a"), Path("b"), Path("c")
+        before = {one: (1, 1), two: (2, 2), three: (3, 3)}
+        after = {one: (1, 1), two: (2, 9), Path("d"): (4, 4)}
+        found = rb.cache_changes(before, after, ["Calculating task graph", "BUILD SUCCESSFUL"])
+        self.assertEqual(found, ["b changed", "c removed", "d added"])
+        self.assertEqual(rb.cache_changes(before, before, ["Configuration cache entry reused."]), ["Configuration cache entry reused."])
+        self.assertEqual(rb.cache_changes(before, before, ["Calculating task graph as no configuration cache is available"]), [])
+
+    def test_a_listing_with_apicompat_after_a_sign_task_fails_the_dry_run(self) -> None:
+        wrong = GOOD_LISTING.replace(":ocx-sdk:apiCompat SKIPPED\n", "").replace(":ocx-sdk:publishMaven", ":ocx-sdk:apiCompat SKIPPED\n:ocx-sdk:publishMaven")
+        code, out = self.run_main("dry-run", env={**self.env, "FAKE_LISTING": wrong})
+        self.assertEqual(code, 1, out)
+        self.assertIn("release dry run FAILED at apiCompat order: :ocx-sdk:apiCompat comes after :ocx-sdk:signMavenJavaPublication", out)
+        self.assertNotIn("plugin portal", out)
+        self.assertNotIn("PASSED", out)
+
+    def test_a_sign_task_listed_without_apicompat_fails_the_dry_run(self) -> None:
+        # The listing of publishToStaging is right; the sign task alone has no edge to apiCompat.
+        alone = ":ocx-sdk:compileJava SKIPPED\n:ocx-sdk:signMavenJavaPublication SKIPPED"
+        code, out = self.run_main("dry-run", env={**self.env, "FAKE_LISTING_ALONE": alone})
+        self.assertEqual(code, 1, out)
+        self.assertIn("release dry run FAILED at apiCompat order", out)
+        self.assertIn(":ocx-sdk:apiCompat is not listed", out)
+        self.assertNotIn("plugin portal", out)
+
+    def test_a_failing_task_listing_names_itself_and_stops(self) -> None:
+        code, out = self.run_main("dry-run", env={**self.env, "FAKE_FAIL_ARG": "--dry-run"})
+        self.assertEqual(code, 1)
+        self.assertIn("release dry run FAILED at task listing", out)
+        self.assertNotIn("plugin portal", out)
 
     def test_a_failing_reproducible_stage_names_itself_and_never_passes(self) -> None:
         code, out = self.run_main("dry-run", env={**self.env, "FAKE_REPRO_EXIT": "1"})
@@ -420,6 +509,19 @@ class ThrowawayKeyTest(unittest.TestCase):
 
 
 class HelpersTest(unittest.TestCase):
+    def test_compat_order_gaps_name_each_wrong_listing(self) -> None:
+        good = GOOD_LISTING.splitlines()
+        self.assertEqual(rb.compat_order_gaps(good), [])
+        without = [line for line in good if "apiCompat" not in line]
+        self.assertEqual(rb.compat_order_gaps(without), [":ocx-sdk:apiCompat is not listed", ":ocx-gradle-plugin:apiCompat is not listed"])
+        late = [line for line in good if "ocx-gradle-plugin:apiCompat" not in line]
+        late.insert(late.index(":ocx-gradle-plugin:publishPluginMavenPublicationToStagingRepository SKIPPED") + 1, ":ocx-gradle-plugin:apiCompat SKIPPED")
+        self.assertEqual(rb.compat_order_gaps(late), [":ocx-gradle-plugin:apiCompat comes after :ocx-gradle-plugin:signPluginMavenPublication"])
+        # Another module's gate does not count: apiCompat of the plugin before the SDK signs proves nothing for the SDK.
+        swapped = [line.replace(":ocx-sdk:apiCompat", ":ocx-sdk-consumers:apiCompat") for line in good]
+        self.assertEqual(rb.compat_order_gaps(swapped), [":ocx-sdk:apiCompat is not listed"])
+        self.assertEqual(len(rb.compat_order_gaps([])), 2)
+
     def test_child_env_marker_only_in_dry_run(self) -> None:
         base = {"A": "1", "OCX_RELEASE_DRY_RUN": "0"}
         self.assertNotIn("OCX_RELEASE_DRY_RUN", rb.child_env(base, dry_run=False))

@@ -11,8 +11,10 @@ UPLOAD_TASKS = {"release:publish-central", "release:publish-plugin"}
 SETUP_OCX = "ocx-sh/setup-ocx"
 # The commit that the setup action of ocx-sh/conventions pins for setup-ocx; the publish jobs call it with the cache off.
 SETUP_OCX_SHA = "25fa771f8572572dc64528db89560de68a163a0e"
+# The ocx version that setup action installs; bump it together with SETUP_OCX_SHA, and both publish jobs must carry it.
+SETUP_OCX_VERSION = "0.6.6"
 VERSION_CHECK = r'\[\[ "\$VERSION" =~ \^\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$ \]\]'
-CALLER_VARS = ("VERSION", "SHA", "PUBLISHING_TYPE", "DRY_RUN", "BUMP")
+CALLER_VARS = ("VERSION", "SHA", "PUBLISHING_TYPE", "DRY_RUN", "BUMP", "CLI_ARGS")
 SHA_USES = re.compile(r"^\s*(?:- )?uses: \S+@[0-9a-f]{40} # v\d")
 
 
@@ -179,6 +181,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
             self.assertEqual(1, len(setups), name)
             self.assertRegex(step_runs(setups[0]), r'(?m)^          cache: "false"$', name)
             self.assertIn(f"uses: {SETUP_OCX}@{SETUP_OCX_SHA} # v", step_runs(setups[0]), name)
+            self.assertRegex(step_runs(setups[0]), rf"(?m)^          version: {re.escape(SETUP_OCX_VERSION)}$", f"{name}: setup-ocx version differs from SETUP_OCX_VERSION")
 
     def test_job_timeout_is_above_the_poll_timeout(self):
         taskfile = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
@@ -294,16 +297,46 @@ class ReleaseTaskfileTest(unittest.TestCase):
                 out[name].append(line)
         return out
 
-    def test_no_caller_variable_is_unquoted(self):
+    @staticmethod
+    def unquoted(text):
+        """Return the template blocks that print a caller variable outside `shellQuote`.
+
+        A condition (`if`) prints nothing. `default` prints, so only a `vars:` entry (`NAME: '{{default ...}}'`) may use it bare.
+        """
         names = "|".join(CALLER_VARS)
-        seen = 0
-        for block in re.findall(r"\{\{(.*?)\}\}", self.text):
-            if not re.search(rf"\.({names})\b", block):
-                continue
-            seen += 1
-            ok = "shellQuote" in block or re.match(r"\s*(if|default)\b", block)
-            self.assertTrue(ok, "caller variable outside shellQuote: {{" + block + "}}")
+        bad, seen = [], 0
+        for line in text.splitlines():
+            for block in re.findall(r"\{\{(.*?)\}\}", line):
+                if not re.search(rf"\.({names})\b", block):
+                    continue
+                seen += 1
+                is_vars_entry = re.match(r"^\s+[A-Z][A-Z0-9_]*: ", line)
+                if "shellQuote" in block or re.match(r"\s*if\b", block) or (re.match(r"\s*default\b", block) and is_vars_entry):
+                    continue
+                bad.append(block)
+        return bad, seen
+
+    def test_no_caller_variable_is_unquoted(self):
+        bad, seen = self.unquoted(self.text)
+        self.assertEqual(bad, [])
         self.assertGreaterEqual(seen, 8)
+
+    def test_an_unquoted_caller_variable_is_caught(self):
+        for planted in (
+            '      - "{{.PYTHON}} x --version {{default \\"\\" .VERSION}}"',
+            '      - "{{.PYTHON}} x --version {{.VERSION}}"',
+            '      - "{{.PYTHON}} x {{.CLI_ARGS}}"',
+            '      - "{{.PYTHON}} x {{ default \\"a\\" .PUBLISHING_TYPE }}"',
+        ):
+            with self.subTest(planted=planted):
+                self.assertEqual(len(self.unquoted(planted)[0]), 1)
+        for fine in (
+            '      PUBLISHING_TYPE: \'{{default "USER_MANAGED" .PUBLISHING_TYPE}}\'',
+            '      - "{{.PYTHON}} x {{shellQuote .CLI_ARGS}}"',
+            '      - sh: \'{{if .SHA}}true{{end}}\'',
+        ):
+            with self.subTest(fine=fine):
+                self.assertEqual(self.unquoted(fine)[0], [])
 
     def test_every_task_with_version_checks_it_first(self):
         found = 0

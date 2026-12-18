@@ -22,10 +22,10 @@ The commit command of the wave takes one `-m`, so the commit body that CW.1 to C
 
 - New coordinates: `com.gradle.publish:plugin-publish-plugin:2.2.1`, `org.gradle.plugin:compatibility-plugin:1.1.0`
   (its parent `org.apache.maven:maven-model:3.6.3`), `kotlin-stdlib` 2.4.21, `kotlin-stdlib-jdk7` and `-jdk8` 1.8.0,
-  `org.jetbrains:annotations:13.0`, and the parent POMs `org.apache:apache:21` and `org.apache.maven:maven-parent:33`.
+  `org.jetbrains:annotations:13.0`, `org.apache.maven:maven:3.6.3`, and the parent POMs `org.apache:apache:21` and `org.apache.maven:maven-parent:33`.
   All sit on the buildscript classpath of `:ocx-gradle-plugin`; the default runtime build gains none
   (`verifyNoRuntimeDependencies` is green on all legs). Gradle wrote group-wide trust entries and a regex for
-  `org.apache`; they were replaced. The trust entries this track added name exact group, name and version only:
+  `org.apache`; they were replaced. The entries of these keys now name exact group, name and version only (`gradle-kotlin-dsl-plugins:6.7.13` and `org.apache:apache:39` were exact entries before; the track moved them into blocks with several `trusting` lines):
   key F3FF33E9 for `plugin-publish-plugin:2.2.1`, `gradle-kotlin-dsl-plugins:6.7.13` and `compatibility-plugin:1.1.0`;
   key FA77DCFE for `org.apache:apache` 21 and 39 and `maven-parent:33`; key B02137D8 for `org.apache.maven:maven` and
   `maven-model`, both 3.6.3. Each of the entries of B02137D8 was shown needed by removing it and seeing the build fail.
@@ -37,6 +37,15 @@ The commit command of the wave takes one `-m`, so the commit body that CW.1 to C
   one file without an `.asc`, and the bundle packer drops it.
 - C-525 red: with the `dependsOn` removed, `--dry-run publishToStaging` lists no `apiCompat` at all. With it, both
   `apiCompat` tasks come before the publish tasks of their module. `publishPlugins` follows the same order.
+- C-525 sign edge: the listing of `publishToStaging` alone does not prove the `Sign` edge, because the publish tasks pull
+  `apiCompat` in. The dry run now lists each sign task by itself (`release_build.py`, stage `apiCompat order`). In a scratch
+  copy without the `withType<Sign>` block the full listing stayed in order, and the listing of each sign task alone held no
+  `apiCompat` (the stage failed). With the block, all three sign tasks list `:<module>:apiCompat` first.
+- C-517 configuration cache: Gradle encrypts a configuration cache entry, so a scan for the key finds nothing. The dry run
+  compares the files (size and time) of `.gradle/configuration-cache` and `*/.gradle/configuration-cache` before and after the
+  signed call, and fails on a stored or reused line in its output. The stage is `configuration cache untouched`.
+  Red: with `--no-configuration-cache` removed from the signed call, the run printed `Configuration cache entry stored.` and
+  failed at `configuration cache untouched`. Green: with the flag, the dry run ends in PASSED.
 - C-506 red: with `drop` reduced to `pass`, `test_drop_removes_the_named_file_only` fails.
 - C-507: a `gate` task added to the namespace is not named by `baseline:check` or by `test_task_surface` today. The
   surface test of P6 has to assert the four reserved names.

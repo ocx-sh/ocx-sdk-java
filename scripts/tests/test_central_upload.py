@@ -233,6 +233,15 @@ class CentralUploadTest(unittest.TestCase):
             "https://evilcentral.sonatype.com/api/v1/publisher",
             "http://central.sonatype.com/api/v1/publisher",
             "https://127.0.0.1.evil.example.invalid/api/v1/publisher",
+            # urlsplit reads central.sonatype.com from these two, urllib connects to the whole text before the path.
+            "https://evil.example.invalid\\@central.sonatype.com/api/v1/publisher",
+            "https://evil.example.invalid\t@central.sonatype.com/api/v1/publisher",
+            "https://user@central.sonatype.com/api/v1/publisher",
+            "https://central.sonatype.com /api/v1/publisher",
+            "https://central.sonatype.com\x01/api/v1/publisher",
+            # A trailing dot is another name than the exact host; a loopback host is http only.
+            "https://central.sonatype.com./api/v1/publisher",
+            "https://[::1]/api/v1/publisher",
         )
         for url in refused:
             with self.subTest(url=url):
@@ -241,7 +250,11 @@ class CentralUploadTest(unittest.TestCase):
                 self.assertEqual(done.returncode, 2)
                 self.assertIn("central.sonatype.com", done.stdout + done.stderr)
                 self.assert_no_secret(done.stdout, done.stderr)
-        for url in (central_upload.DEFAULT_BASE_URL, "http://127.0.0.1:1/x", "http://localhost/x", "http://[::1]:8/x"):
+        # An upper-case host and a port name the same host (DNS is case-insensitive), so they pass.
+        for url in (
+            central_upload.DEFAULT_BASE_URL, "http://127.0.0.1:1/x", "http://localhost/x", "http://[::1]:8/x",
+            "https://CENTRAL.Sonatype.com/api/v1/publisher", "https://central.sonatype.com:443/api/v1/publisher",
+        ):
             with self.subTest(url=url):
                 self.assertIsNone(central_upload.check_base_url(url))
 
