@@ -4,10 +4,13 @@ import hashlib
 import io
 import os
 import shutil
+import stat
+import sys
 import tempfile
 import zipfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts import central_bundle as cb
 from scripts.tests import central_fixture as cf
@@ -24,6 +27,14 @@ class TreeCase(unittest.TestCase):
 
     def path(self, artifact: str, suffix: str) -> Path:
         return cf.file_path(self.root, artifact, VERSION, suffix)
+
+    def link(self, where: Path, target: Path) -> Path:
+        where.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            where.symlink_to(target, target_is_directory=target.is_dir())
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"cannot create a symbolic link here: {error}")
+        return where
 
 
 class IterCoordinatesTest(TreeCase):
@@ -81,6 +92,59 @@ class FileSetTest(TreeCase):
         found = self.findings()
         self.assertEqual(len(found), 1, found)
         self.assertIn(stray.name, found[0])
+
+    def test_file_of_a_longer_version_is_another_version(self) -> None:
+        directory = self.path("ocx-sdk", ".pom").parent
+        for name in ("ocx-sdk-1.2.30.jar", "ocx-sdk-1.2.3xyz.jar"):
+            with self.subTest(name=name):
+                stray = cf.add_file(directory / name)
+                found = self.findings()
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(name, found[0])
+                stray.unlink()
+
+    def test_classifier_of_this_version_is_fine(self) -> None:
+        cf.add_file(self.path("ocx-sdk", ".pom").parent / "ocx-sdk-1.2.3-tests.jar")
+        self.assertEqual(self.findings(), [])
+
+    def test_top_level_files_and_checksums_are_named(self) -> None:
+        for name in ("README.txt", "README.txt.md5", "README.txt.sha1"):
+            cf.add_file(self.root / name)
+        found = self.findings()
+        self.assertEqual(len(found), 3, found)
+        self.assertTrue(all("outside sh/ocx/" in line for line in found), found)
+
+    def test_file_directly_under_the_group_path_is_named(self) -> None:
+        cf.add_file(self.root / "sh/ocx/README.txt")
+        found = self.findings()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("sh/ocx/README.txt: not in a coordinate directory", found[0])
+
+    def test_directory_outside_the_group_path_is_named(self) -> None:
+        (self.root / "build/empty").mkdir(parents=True)
+        (self.root / "sh/ocx/ocx-sdk/spare").mkdir()
+        found = self.findings()
+        self.assertEqual(sorted(found), sorted(["build: directory outside sh/ocx/", "build/empty: directory outside sh/ocx/"]))
+
+    def test_symbolic_links_are_named(self) -> None:
+        outside = cf.add_file(self.root.parent / "secret.txt")
+        directory = self.path("ocx-sdk", ".pom").parent
+        self.link(directory / "ocx-sdk-1.2.3-evil.txt", outside)
+        self.link(self.root / "sh/ocx/ocx-sdk/linked", self.root.parent)
+        found = self.findings()
+        self.assertEqual(len(found), 2, found)
+        self.assertTrue(all(line.endswith(": symbolic link") for line in found), found)
+        self.assertTrue(any("ocx-sdk-1.2.3-evil.txt" in line for line in found), found)
+
+    def test_linked_pom_is_missing_not_read(self) -> None:
+        outside = cf.add_file(self.root.parent / "other.pom", self.path("ocx-sdk", ".pom").read_bytes())
+        target = self.path("ocx-sdk", ".pom")
+        cf.drop(target)
+        self.link(target, outside)
+        found = self.findings()
+        self.assertTrue(any(line.endswith("ocx-sdk-1.2.3.pom: symbolic link") for line in found), found)
+        self.assertTrue(any(line.endswith("ocx-sdk-1.2.3.pom: missing") for line in found), found)
+        self.assertEqual(cb.check_poms(self.root, VERSION), [])
 
     def test_other_version_directory(self) -> None:
         cf.add_file(self.root / "sh/ocx/ocx-sdk/0.0.1/ocx-sdk-0.0.1.pom")
@@ -145,6 +209,12 @@ class ChecksumTest(TreeCase):
         cf.write_checksums(asc)
         asc.write_bytes(b"changed")
         self.assertEqual(len(cb.check_checksums(self.root)), 4)
+
+
+    def test_link_is_not_read_through(self) -> None:
+        outside = cf.add_file(self.root.parent / "secret.txt", b"SECRET")
+        self.link(self.path("ocx-sdk", "-evil.txt"), outside)
+        self.assertEqual(cb.check_checksums(self.root), [])
 
 
 class PomTest(TreeCase):
@@ -265,6 +335,30 @@ class PomTest(TreeCase):
         found = self.findings()
         self.assertTrue(any("sh.ocx:ocx-sdk:1.2.3" in f and "ocx-gradle-plugin-1.2.3.pom" in f for f in found), found)
 
+    def test_malformed_module_is_a_finding_not_a_traceback(self) -> None:
+        cases = {
+            "variants null": '{"variants": null}',
+            "variants of strings": '{"variants": ["a"]}',
+            "dependencies null": '{"variants": [{"name": "apiElements", "dependencies": null}]}',
+            "dependency of a string": '{"variants": [{"name": "apiElements", "dependencies": ["x"]}]}',
+            "version of a string": '{"variants": [{"name": "apiElements", "dependencies": [{"version": "1"}]}]}',
+            "top-level list": "[]",
+        }
+        for label, text in cases.items():
+            with self.subTest(case=label):
+                self.path("ocx-sdk", ".module").write_text(text)
+                found = self.findings()
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("module: does not parse", found[0])
+
+    def test_garbage_bytes_in_module_or_pom_are_findings(self) -> None:
+        self.path("ocx-sdk", ".module").write_bytes(b"\xff\xfe\x00")
+        self.path("ocx-gradle-plugin", ".pom").write_bytes(b"\xff\xfe\x00")
+        found = self.findings()
+        self.assertEqual(len(found), 2, found)
+        self.assertTrue(any("module: does not parse" in f for f in found), found)
+        self.assertTrue(any("POM does not parse" in f for f in found), found)
+
     def test_missing_pom_is_left_to_the_file_set(self) -> None:
         cf.drop(self.path("ocx-sdk", ".pom"))
         self.assertEqual(self.findings(), [])
@@ -307,11 +401,19 @@ class UnsignedSignatureTest(TreeCase):
     def test_unsigned_tree_passes_without_key(self) -> None:
         self.assertEqual(cb.check_signatures(self.root, None), [])
 
+    @unittest.skipUnless(cf.gpg_available(), "gpg is not installed")
     def test_garbage_asc_fails_without_key(self) -> None:
         cf.add_file(self.path("ocx-sdk", ".pom.asc"), b"not a signature\n")
         found = cb.check_signatures(self.root, None)
         self.assertEqual(len(found), 1, found)
         self.assertIn("ocx-sdk-1.2.3.pom.asc", found[0])
+
+    def test_signature_without_gpg_exits_two_with_one_line(self) -> None:
+        cf.add_file(self.path("ocx-sdk", ".pom.asc"), b"not a signature\n")
+        with mock.patch.object(cb.shutil, "which", return_value=None):
+            code, out, err = run_main("check", str(self.root), "--version", VERSION, "--allow-unsigned")
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(err.strip(), "gpg is not installed")
 
     def test_unreadable_key_file_exits_two_with_one_line(self) -> None:
         code, out, err = run_main("check", str(self.root), "--version", VERSION, "--public-key", str(self.root / "no-such-key.asc"))
@@ -433,6 +535,62 @@ class SignatureTest(unittest.TestCase):
         self.assertIn("ocx-sdk-1.2.3.jar.asc", found[0])
         self.assertEqual(run_main("check", str(self.root), "--version", VERSION, "--allow-unsigned")[0], 1)
 
+    def tracked_homes(self):
+        """Patch `mkdtemp` of the module and return the list of directories it hands out."""
+        made: list[Path] = []
+        real = tempfile.mkdtemp
+
+        def record(*args, **kwargs):
+            made.append(Path(real(*args, **kwargs)))
+            return str(made[-1])
+
+        return made, mock.patch.object(cb.tempfile, "mkdtemp", side_effect=record)
+
+    def assert_homes_gone(self, made: list[Path]) -> None:
+        self.assertEqual(len(made), 1, made)
+        self.assertFalse(made[0].exists(), made[0])
+
+    def test_gnupghome_is_deleted_after_a_clean_check(self) -> None:
+        made, patch = self.tracked_homes()
+        with patch:
+            self.assertEqual(cb.check_signatures(self.root, self.key), [])
+        self.assert_homes_gone(made)
+
+    def test_gnupghome_is_deleted_after_a_failing_check(self) -> None:
+        cf.swap_signature(self.path("ocx-sdk", ".pom"), self.other)
+        made, patch = self.tracked_homes()
+        with patch:
+            self.assertEqual(len(cb.check_signatures(self.root, self.key)), 1)
+        self.assert_homes_gone(made)
+
+    def test_gnupghome_is_deleted_after_a_bad_key(self) -> None:
+        bad = self.root.parent / "bad-key.asc"
+        bad.write_text("not a key\n")
+        made, patch = self.tracked_homes()
+        with patch, self.assertRaises(cb.KeyFileError):
+            cb.check_signatures(self.root, bad)
+        self.assert_homes_gone(made)
+
+    def test_gnupghome_is_deleted_when_gpgconf_is_missing_or_fails(self) -> None:
+        real = cb.subprocess.run
+
+        def missing(args, *a, **kw):
+            if args[0] == "gpgconf":
+                raise FileNotFoundError("gpgconf")
+            return real(args, *a, **kw)
+
+        def failing(args, *a, **kw):
+            if args[0] == "gpgconf":
+                return cb.subprocess.CompletedProcess(args, 1, b"", b"boom")
+            return real(args, *a, **kw)
+
+        for label, fake in (("missing", missing), ("failing", failing)):
+            with self.subTest(gpgconf=label):
+                made, patch = self.tracked_homes()
+                with patch, mock.patch.object(cb.subprocess, "run", side_effect=fake):
+                    self.assertEqual(cb.check_signatures(self.root, self.key), [])
+                self.assert_homes_gone(made)
+
     def test_key_file_without_a_key_exits_two(self) -> None:
         bad = self.root.parent / "bad-key.asc"
         bad.write_text("not a key\n")
@@ -499,6 +657,51 @@ class PackTest(TreeCase):
         with self.assertRaisesRegex(ValueError, "build/staging/x.txt"):
             self.pack()
 
+    def test_missing_repository_is_refused(self) -> None:
+        out = Path(self._out.name) / "o.zip"
+        code, _, err = run_main("pack", str(self.root / "nope"), "--version", VERSION, "--out", str(out))
+        self.assertEqual(code, 1)
+        self.assertIn("no such repository", err)
+        self.assertIn("nope", err)
+        self.assertFalse(out.exists())
+
+    def test_empty_repository_is_refused(self) -> None:
+        empty = Path(self._out.name) / "empty"
+        empty.mkdir()
+        out = Path(self._out.name) / "o.zip"
+        code, _, err = run_main("pack", str(empty), "--version", VERSION, "--out", str(out))
+        self.assertEqual(code, 1)
+        self.assertIn("empty repository", err)
+        self.assertFalse(out.exists())
+
+    def test_repository_without_an_expected_coordinate_is_refused(self) -> None:
+        shutil.rmtree(self.root / "sh/ocx" / cf.MARKER)
+        out = Path(self._out.name) / "o.zip"
+        code, _, err = run_main("pack", str(self.root), "--version", VERSION, "--out", str(out))
+        self.assertEqual(code, 1)
+        self.assertIn(f"sh.ocx:{cf.MARKER}: expected coordinate", err)
+        self.assertFalse(out.exists())
+
+    def test_file_of_another_version_is_refused(self) -> None:
+        directory = self.path("ocx-sdk", ".pom").parent
+        for name in ("ocx-sdk-9.9.9.jar", "ocx-sdk-1.2.30.jar", "other-1.2.3.jar"):
+            with self.subTest(name=name):
+                stray = cf.add_file(directory / name)
+                with self.assertRaisesRegex(ValueError, name):
+                    self.pack()
+                stray.unlink()
+        cf.add_file(directory / "ocx-sdk-1.2.3-tests.jar")
+        self.pack()
+
+    def test_symbolic_link_is_refused_and_never_read(self) -> None:
+        outside = cf.add_file(self.root.parent / "secret.txt", b"SECRET")
+        self.link(self.path("ocx-sdk", "-evil.txt"), outside)
+        out = Path(self._out.name) / "o.zip"
+        code, _, err = run_main("pack", str(self.root), "--version", VERSION, "--out", str(out))
+        self.assertEqual(code, 1)
+        self.assertIn("ocx-sdk-1.2.3-evil.txt: symbolic link", err)
+        self.assertFalse(out.exists())
+
     def test_refused_pack_writes_nothing(self) -> None:
         cf.add_file(self.root / "sh/ocx/ocx-sdk/0.0.1/ocx-sdk-0.0.1.pom")
         out = Path(self._out.name) / "out" / "bundle.zip"
@@ -517,6 +720,41 @@ class PackTest(TreeCase):
         self.assertEqual(by_dir[0], 1)
         self.assertGreaterEqual(len(by_dir[1].splitlines()), 5)
         self.assertEqual(by_zip, by_dir)
+
+    def zip_with(self, *members: tuple[str, bytes] | zipfile.ZipInfo) -> Path:
+        """The packed bundle plus the extra members, as a new zip."""
+        target = Path(self._out.name) / "extra.zip"
+        shutil.copy(self.pack(), target)
+        with zipfile.ZipFile(target, "a") as archive:
+            for member in members:
+                archive.writestr(*member)
+        return target
+
+    def check_zip(self, archive: Path) -> tuple[int, str, str]:
+        return run_main("check", str(archive), "--version", VERSION, "--allow-unsigned")
+
+    def test_unsafe_member_names_are_named_as_written(self) -> None:
+        names = ["../../escape/x.txt", "/abs/x.txt", "sh/./ocx/x.txt", "sh//ocx/x.txt", "sh/ocx/../x.txt", "C:/x.txt"]
+        if sys.platform != "win32":
+            names.append("sh\\ocx\\x.txt")
+        for name in names:
+            with self.subTest(name=name):
+                code, out, _ = self.check_zip(self.zip_with((name, b"x")))
+                self.assertEqual(code, 1)
+                self.assertIn(f"{name}: unsafe zip member name", out.splitlines())
+
+    def test_zip_with_top_level_file_is_refused(self) -> None:
+        code, out, _ = self.check_zip(self.zip_with(("README.txt", b"x")))
+        self.assertEqual(code, 1)
+        self.assertIn("README.txt: outside sh/ocx/", out.splitlines())
+
+    def test_symbolic_link_member_is_refused(self) -> None:
+        info = zipfile.ZipInfo("sh/ocx/ocx-sdk/1.2.3/ocx-sdk-1.2.3-evil.txt", date_time=(2010, 1, 1, 0, 0, 0))
+        info.create_system = 3
+        info.external_attr = (stat.S_IFLNK | 0o777) << 16
+        code, out, _ = self.check_zip(self.zip_with((info, b"/etc/passwd")))
+        self.assertEqual(code, 1)
+        self.assertIn("sh/ocx/ocx-sdk/1.2.3/ocx-sdk-1.2.3-evil.txt: symbolic link", out.splitlines())
 
     def test_clean_zip_passes(self) -> None:
         self.assertEqual(run_main("check", str(self.pack()), "--version", VERSION, "--allow-unsigned"), (0, "", ""))

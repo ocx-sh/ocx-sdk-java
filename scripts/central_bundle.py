@@ -25,10 +25,14 @@ finding and `pack` leaves them out (C-513). The decision stands.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
+import ntpath
+import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -50,6 +54,30 @@ VERSION_RE = re.compile(r"[0-9][0-9A-Za-z.+_-]*")
 
 def _rel(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
+
+
+def _isfile(path: Path) -> bool:
+    """True for a regular file; a symbolic link never counts, so nothing reads through one."""
+    return path.is_file() and not path.is_symlink()
+
+
+def _scan(root: Path) -> tuple[list[Path], list[Path], list[Path]]:
+    """Return the sorted regular files, directories and symbolic links under `root`; a link is never followed."""
+    files, dirs, links = [], [], []
+    for here, names, leaves in os.walk(root):
+        for name in names:
+            path = Path(here, name)
+            (links if path.is_symlink() else dirs).append(path)
+        for name in leaves:
+            path = Path(here, name)
+            (links if path.is_symlink() else files).append(path)
+    return sorted(files), sorted(dirs), sorted(links)
+
+
+def _of_version(name: str, artifact: str, version: str) -> bool:
+    """True when a file name is `<artifact>-<version>` followed by `.` or `-<classifier>`, so 1.2.30 is not 1.2.3."""
+    prefix = f"{artifact}-{version}"
+    return name.startswith((prefix + ".", prefix + "-"))
 
 
 def _is_metadata(path: Path) -> bool:
@@ -74,7 +102,7 @@ def iter_coordinates(root: Path, version: str) -> list[tuple[str, str, Path]]:
     parent the artifact and the path above that the group. Every version is listed, not only `version`.
     """
     found = []
-    for directory in sorted({p.parent for p in root.rglob("*") if p.is_file() and not _is_metadata(p)}):
+    for directory in sorted({p.parent for p in _scan(root)[0] if not _is_metadata(p)}):
         parts = directory.relative_to(root).parts
         if len(parts) >= 3:
             found.append((".".join(parts[:-2]), parts[-2], directory))
@@ -82,8 +110,27 @@ def iter_coordinates(root: Path, version: str) -> list[tuple[str, str, Path]]:
 
 
 def check_file_set(root: Path, version: str, expected: list[str]) -> list[str]:
-    """Return the findings of the file-set rule (C-508)."""
-    findings = [f"{_rel(root, p)}: {METADATA} is not part of a bundle" for p in sorted(root.rglob("*")) if p.is_file() and _is_metadata(p)]
+    """Return the findings of the file-set rule (C-508).
+
+    A symbolic link, a directory or file outside `sh/ocx/`, a file directly under `sh/ocx/` and a file of another
+    version or artifact are findings, as are `maven-metadata.xml*` files, a SNAPSHOT or other version directory and a
+    missing required file or expected coordinate.
+    """
+    files, dirs, links = _scan(root)
+    findings = [f"{_rel(root, p)}: symbolic link" for p in links]
+    findings += [f"{_rel(root, p)}: {METADATA} is not part of a bundle" for p in files if _is_metadata(p)]
+    for path in dirs:
+        rel = _rel(root, path) + "/"
+        if not rel.startswith(GROUP_PATH) and not GROUP_PATH.startswith(rel):
+            findings.append(f"{rel[:-1]}: directory outside {GROUP_PATH}")
+    for path in files:
+        rel = _rel(root, path)
+        if _is_metadata(path):
+            continue
+        if not rel.startswith(GROUP_PATH):
+            findings.append(f"{rel}: outside {GROUP_PATH}")
+        elif len(path.parent.relative_to(root).parts) < 3:
+            findings.append(f"{rel}: not in a coordinate directory")
     present = set()
     for group, artifact, directory in iter_coordinates(root, version):
         where = _rel(root, directory)
@@ -95,14 +142,14 @@ def check_file_set(root: Path, version: str, expected: list[str]) -> list[str]:
             continue
         present.add(f"{group}:{artifact}")
         prefix = f"{artifact}-{version}"
-        for path in sorted(p for p in directory.iterdir() if p.is_file()):
-            if not path.name.startswith(prefix) and not _is_metadata(path):
+        for path in sorted(p for p in directory.iterdir() if _isfile(p)):
+            if not _of_version(path.name, artifact, version) and not _is_metadata(path):
                 findings.append(f"{_rel(root, path)}: file of another version or artifact")
         pom = directory / f"{prefix}.pom"
-        if not pom.is_file():
+        if not _isfile(pom):
             findings.append(f"{_rel(root, pom)}: missing")
         elif _packaging(pom) != "pom":
-            findings.extend(f"{_rel(root, directory / (prefix + s))}: missing" for s in JAR_SUFFIXES if not (directory / (prefix + s)).is_file())
+            findings.extend(f"{_rel(root, directory / (prefix + s))}: missing" for s in JAR_SUFFIXES if not _isfile(directory / (prefix + s)))
     for coordinate in expected:
         if coordinate not in present:
             findings.append(f"{coordinate}: expected coordinate with version {version} is missing")
@@ -116,11 +163,11 @@ def check_checksums(root: Path) -> list[str]:
     digest of any algorithm, `.sha256` and `.sha512` included, must equal the digest of the file.
     """
     findings = []
-    for path in sorted(p for p in root.rglob("*") if p.is_file() and not _is_checksum(p)):
+    for path in (p for p in _scan(root)[0] if not _is_checksum(p)):
         data = path.read_bytes()
         for algorithm in REQUIRED_CHECKSUMS + OPTIONAL_CHECKSUMS:
             stored = path.with_name(f"{path.name}.{algorithm}")
-            if not stored.is_file():
+            if not _isfile(stored):
                 if algorithm in REQUIRED_CHECKSUMS and path.suffix != ".asc":
                     findings.append(f"{_rel(root, stored)}: missing {algorithm} checksum")
                 continue
@@ -139,7 +186,7 @@ def check_poms(root: Path, version: str) -> list[str]:
     findings: list[str] = []
     for group, artifact, directory in iter_coordinates(root, version):
         pom = directory / f"{artifact}-{directory.name}.pom"
-        if directory.name != version or not pom.is_file():
+        if directory.name != version or not _isfile(pom):
             continue
         where = _rel(root, pom)
         try:
@@ -207,10 +254,10 @@ def _cross_checks(project: ET.Element, group: str, artifact: str, version: str, 
     if artifact == "ocx-gradle-plugin" and sdk not in declared:
         found.append(f"plugin: missing dependency {sdk}")
     module = directory / f"{artifact}-{version}.module"
-    if module.is_file():
+    if _isfile(module):
         try:
             listed = _module_dependencies(module)
-        except (ValueError, AttributeError) as error:
+        except (ValueError, AttributeError, TypeError) as error:
             return [*found, f"module: does not parse: {error}"]
         found.extend(f"module: dependency {d} is in the POM and not in the .module" for d in sorted(declared - listed))
         found.extend(f"module: dependency {d} is in the .module and not in the POM" for d in sorted(listed - declared))
@@ -244,12 +291,12 @@ def check_signatures(root: Path, public_key: Path | None) -> list[str]:
             raise KeyFileError(f"cannot read public key {public_key}: {error.strerror or error}") from error
     findings = []
     signatures = []
-    for path in sorted(p for p in root.rglob("*") if p.is_file() and not _is_checksum(p) and not _is_metadata(p)):
+    for path in (p for p in _scan(root)[0] if not _is_checksum(p) and not _is_metadata(p)):
         if path.suffix == ".asc":
             signatures.append(path)
-            if not path.with_suffix("").is_file():
+            if not _isfile(path.with_suffix("")):
                 findings.append(f"{_rel(root, path)}: signature of a file that is not deployed")
-        elif key is not None and not path.with_name(path.name + ".asc").is_file():
+        elif key is not None and not _isfile(path.with_name(path.name + ".asc")):
             findings.append(f"{_rel(root, path)}: no signature (.asc)")
     if not signatures or not shutil.which("gpg"):
         if signatures:
@@ -263,14 +310,15 @@ def check_signatures(root: Path, public_key: Path | None) -> list[str]:
             if imported.returncode != 0:
                 raise KeyFileError(f"public key {public_key} holds no usable key")
         for signature in signatures:
-            if not signature.with_suffix("").is_file():
+            if not _isfile(signature.with_suffix("")):
                 continue
             done = _gpg(home, "--status-fd", "1", "--verify", str(signature), str(signature.with_suffix("")))
             unknown_key = b"NO_PUBKEY" in done.stdout and b"NODATA" not in done.stdout
             if done.returncode != 0 and not (key is None and unknown_key):
                 findings.append(f"{_rel(root, signature)}: signature does not verify")
     finally:
-        subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True, check=False)
+        with contextlib.suppress(OSError):  # a missing gpgconf must not skip the rmtree below
+            subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True, check=False)
         shutil.rmtree(home, ignore_errors=True)
     return findings
 
@@ -282,21 +330,29 @@ def default_out(version: str) -> Path:
 def pack(root: Path, version: str, out: Path) -> Path:
     """Write the reproducible bundle zip of one version (C-513) and return its path.
 
-    Raises `ValueError` with one line per problem when the repository holds another version, an unexpected coordinate
+    Raises `ValueError` with one line per problem when the repository is missing or empty, lacks an expected
+    coordinate, holds a symbolic link, another version, an unexpected coordinate, a file of another version or artifact
     or a file outside the coordinate directories under `sh/ocx/`; nothing is written then.
     """
-    problems = []
-    allowed, refused = set(), set()
+    if not root.is_dir():
+        raise ValueError(f"no such repository: {root}")
+    scanned, _, links = _scan(root)
+    files = [p for p in scanned if not _is_metadata(p)]
+    if not files and not links:
+        raise ValueError(f"empty repository: {root}")
+    problems = [f"{_rel(root, p)}: symbolic link" for p in links]
+    allowed, refused, present = {}, set(), set()
     for group, artifact, directory in iter_coordinates(root, version):
         if directory.name != version:
             problems.append(f"{_rel(root, directory)}: version {directory.name} is not {version}")
         elif f"{group}:{artifact}" not in DEFAULT_EXPECTED:
             problems.append(f"{_rel(root, directory)}: unexpected coordinate {group}:{artifact}")
         else:
-            allowed.add(directory)
+            allowed[directory] = artifact
+            present.add(f"{group}:{artifact}")
             continue
         refused.add(directory)
-    files = sorted(p for p in root.rglob("*") if p.is_file() and not _is_metadata(p))
+    problems += [f"{c}: expected coordinate with version {version} is missing" for c in DEFAULT_EXPECTED if c not in present]
     for path in files:
         name = _rel(root, path)
         if path.parent in refused:
@@ -305,6 +361,8 @@ def pack(root: Path, version: str, out: Path) -> Path:
             problems.append(f"{name}: not in a coordinate directory of {version}")
         elif not name.startswith(GROUP_PATH):
             problems.append(f"{name}: outside {GROUP_PATH}")
+        elif not _of_version(path.name, allowed[path.parent], version):
+            problems.append(f"{name}: file of another version or artifact")
     if problems:
         raise ValueError("\n".join(sorted(problems)))
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -316,6 +374,27 @@ def pack(root: Path, version: str, out: Path) -> Path:
             info.external_attr = ZIP_MODE << 16
             archive.writestr(info, path.read_bytes())
     return out
+
+
+def check_zip_members(archive: zipfile.ZipFile) -> tuple[list[str], list[zipfile.ZipInfo]]:
+    """Return the findings about member names and the members that are safe to extract.
+
+    `extractall` repairs an absolute or `..` name without a word, so `check` would name a path the zip never held. A
+    name that is absolute, holds `..`, `.`, an empty part, a backslash or a drive, or differs from its sanitized form is
+    a finding and is not extracted; so is a symbolic link.
+    """
+    findings, safe = [], []
+    for info in archive.infolist():
+        name = info.filename
+        bare = name.rstrip("/")
+        clean = "/".join(part for part in bare.split("/") if part not in ("", ".", ".."))
+        if not bare or "\\" in name or ntpath.splitdrive(name)[0] or bare != clean:
+            findings.append(f"{name}: unsafe zip member name")
+        elif stat.S_ISLNK(info.external_attr >> 16):
+            findings.append(f"{name}: symbolic link")
+        else:
+            safe.append(info)
+    return findings, safe
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -335,10 +414,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_check(root: Path, args: argparse.Namespace) -> list[str]:
-    key = args.public_key
+def run_check(root: Path, args: argparse.Namespace, extra: list[str] | None = None) -> list[str]:
     findings = check_file_set(root, args.version, args.expect or DEFAULT_EXPECTED) + check_checksums(root) + check_poms(root, args.version)
-    return sorted(findings + check_signatures(root, key))
+    return sorted(findings + check_signatures(root, args.public_key) + (extra or []))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -357,8 +435,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.target.is_file():
             with tempfile.TemporaryDirectory(prefix="central-bundle-") as tmp, zipfile.ZipFile(args.target) as archive:
-                archive.extractall(tmp)
-                findings = run_check(Path(tmp), args)
+                names, safe = check_zip_members(archive)
+                archive.extractall(tmp, members=safe)
+                findings = run_check(Path(tmp), args, names)
         elif args.target.is_dir():
             findings = run_check(args.target, args)
         else:
