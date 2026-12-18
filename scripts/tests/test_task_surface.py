@@ -29,6 +29,15 @@ T5_NAMES = [
     "plugin:functional", "plugin:functional-deep", "plugin:check-publication",
 ]
 
+# The tasks of the docs site (C-416) and the example tests that ci:test runs for them.
+T6_NAMES = [
+    "docs:check", "docs:install", "docs:build", "docs:links", "docs:lighthouse", "docs:examples", "docs:bridge",
+    "docs:inventory", "docs:sources", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
+]
+
+# What ci:docs runs, in order (C-416); a recorder is never part of a gate (C-413).
+CI_DOCS = ["docs:check", "docs:sources", "docs:inventory", "docs:bridge", "docs:build", "docs:links", "docs:lighthouse"]
+
 
 def listed_names():
     out = subprocess.run(["task", "--list-all", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -93,6 +102,23 @@ class TaskSurface(unittest.TestCase):
     def test_ci_docs_summary_names_lighthouse(self):
         out = subprocess.run(["task", "--summary", "ci:docs", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         self.assertIn("lighthouse", out.lower())
+
+    def test_task_list_all_names_every_t6_task(self):
+        # C-416
+        listed = listed_names()
+        self.assertEqual([n for n in T6_NAMES if n not in listed], [])
+
+    def test_ci_docs_runs_the_docs_gates_in_order_and_no_recorder(self):
+        commands = self.summary_commands("ci:docs")
+        self.assertEqual([c for c in CI_DOCS if c not in commands], [], f"ci:docs runs {commands}")
+        positions = [commands.index(task) for task in CI_DOCS]
+        self.assertEqual(positions, sorted(positions), f"ci:docs runs {commands}")
+        self.assertEqual([c for c in commands if c in ("docs:record", "docs:render")], [], f"ci:docs runs {commands}")
+
+    def test_ci_test_runs_the_example_tests_after_the_plugin_tests(self):
+        commands = self.summary_commands("ci:test")
+        self.assertIn("test:docs", commands, f"ci:test runs {commands}")
+        self.assertGreater(commands.index("test:docs"), commands.index("plugin:functional"))
 
 
 if __name__ == "__main__":

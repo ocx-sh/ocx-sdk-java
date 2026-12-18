@@ -25,9 +25,9 @@ The gate `verify-basic` runs, in its order: `ci:lint`, `lock:check`, `baseline:c
 Tasks in `taskfile.yml` and `taskfiles/`:
 
 - `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata`, `sdkgen:additive-proof`, `lint:knobs`, `lint:err`, `plugin:matrix-check` and `plugin:check-publication`. The Gradle `lint` task carries `spotbugsMain` over the three hand packages, `apiCompat` and `japicmpSelfTest`.
-- `ci:test`: `test:basic`, then `test:integration`, which runs the hand-layer tiers, then `plugin:functional`; JUnit XML to `target/reports/junit/`.
+- `ci:test`: `test:basic`, then `test:integration`, which runs the hand-layer tiers, then `plugin:functional`, then `test:docs`; JUnit XML to `target/reports/junit/`.
 - `ci:build`: Gradle `assemble`.
-- `ci:docs`: `docs:check`; the Lighthouse budget does not apply here.
+- `ci:docs`: `docs:check`, `docs:sources`, `docs:inventory`, `docs:bridge`, `docs:build`, `docs:links`, then the Lighthouse gate `docs:lighthouse`. It never runs `docs:record` or `docs:render`.
 - `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, `test:integration`, `plugin:functional-deep`, the JUnit collection, then `gates:prove`.
 - `setup`: pulls the default group, installs the grim client files and arms the hooks.
 - `hooks:install`: installs the prek pre-commit and commit-msg hooks.
@@ -65,7 +65,20 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `plugin:functional`: basic tier of the plugin functional tests, one Gradle run per matrix row (`task plugin:functional -- --rows current`).
 - `plugin:functional-deep`: deep tier for the host OS, one Gradle run per row.
 - `plugin:check-publication`: publishes the plugin to a test repository and checks the JDK, the markers and the dependencies of the published metadata.
-- `docs:check`: docs-quality scripts, then markdownlint, over `README.md` and `CHANGELOG.md`.
+- `docs:check`: the docs-quality scripts, the example binding `docs:examples`, `links_raw.py` and markdownlint with `config/markdownlint/docs.jsonc`, over `README.md`, `CHANGELOG.md` and the pages under `docs/`. `PAGES="docs/a.md docs/b.md"` narrows it to those pages.
+- `docs:examples`: `doc_examples_jvm.py` in its four modes `--keys`, `--verbatim`, `--tests` and `--tags`. Narrowed with `PAGES`, it checks page to source only. Unnarrowed, it also fails on a source key no page cites.
+- `docs:sources`: `doc_errors.py check`, `doc_facts.py facts` over the reference pages, `doc_facts.py names` over `docs/`, `docs_record.py check` and the node tests of `site/`.
+- `docs:inventory`: fails unless the pages on disk, the sidebar slugs and the inventory table of the docs plan are one set.
+- `docs:install`: installs the site dependencies from `site/pnpm-lock.yaml`. When pnpm fails, it runs `scripts/docs_bridge.py explain` and exits 1.
+- `docs:bridge`: fails once the installed theme carries the `/integrations/java/` claim itself, or the patch holds more than the claim.
+- `docs:build`: builds the Starlight site into `site/dist` and runs the `ocx-site check` layout check.
+- `docs:links`: runs lychee offline over a staged copy of `site/dist`, fragments included.
+- `docs:lighthouse`: builds the site, serves it under its base path and audits every page except `frag/` and `404` on a phone profile. Four categories must score 1, and the HTML, script, total weight and DOM budgets are ceilings. It installs Chromium through `playwright-core` on its first run.
+- `docs:serve`: serves the site with live reload at `http://localhost:4321/integrations/java/`.
+- `docs:clean`: removes the generated site content and the build output.
+- `docs:record`: records one terminal cast of `scripts/recordings` with asciinema. It is part of no gate, and a recording is never edited by hand.
+- `docs:render`: renders the GIF of one committed cast with agg; `DOCS_FONT_DIR` names a font directory when the machine has no monospace font. It is part of no gate.
+- `test:docs`: runs `:ocx-docs-examples:docsTest` on Temurin 17 against the `ocx` binary of `test:binary BINDING=ocx`, and collects the JUnit XML.
 
 ## Generated layer
 
@@ -103,13 +116,25 @@ Rule G holds for the plugin too: a defect in `ocx-sdk` or its generated tree is 
 - `ocx-sdk/` holds the SDK library: `src/main` and `src/test`. The hand-written layer lives in `sh.ocx.sdk.session`, `sh.ocx.sdk.retry` and `sh.ocx.sdk.provision`.
 - `ocx-sdk-consumers/` holds caller samples in Java, Kotlin and Groovy that compile against the SDK jar; it is never published.
 - `ocx-gradle-plugin/` holds the `sh.ocx` Gradle plugin.
+- `ocx-docs-examples/` holds the guide examples in Java, Kotlin and Groovy under `src/docs`, one file per example in the default package, and their tests under `src/test/java/docs`. It is never published. A page shows the region of a file between `// doc-begin` and `// doc-end`, and `doc_examples_jvm.py --verbatim` fails when the two differ.
+- `docs/` holds the 24 pages of the documentation site, as `.md` and `.mdx` files with a `doc_type` declaration. `site/` holds the Starlight project that builds them under the base `/integrations/java/`; `site/scripts/gen-content.mjs` copies the pages into `site/src/content/docs` and writes a Markdown twin of every page and `llms.txt`.
 - `build-logic/` holds the convention plugins shared by the builds. Changes need the owner's review (`.github/CODEOWNERS`).
-- `config/` holds tool configuration such as `checkstyle/`.
+- `config/` holds tool configuration such as `checkstyle/`. `config/markdownlint/docs.jsonc` is the markdownlint config of the docs: the vendored rules of the docs-quality skill plus the fence tags `java`, `kotlin`, `groovy` and `properties`.
 - `gradle/` holds the wrapper and `verification-metadata.xml`. The lockfiles sit beside each build.
 - `agentic/rules/` holds repo-local agent rules, the path sources in `grimoire.toml`. `java-library.md` lists where this library deviates from the house rules.
-- `scripts/` holds the helper scripts such as `gradle_run.py`, with tests in `scripts/tests/`.
+- `scripts/` holds the helper scripts such as `gradle_run.py`, with tests in `scripts/tests/`. The docs scripts are `doc_examples_jvm.py`, `doc_errors.py`, `doc_facts.py`, `docs_inventory.py`, `docs_bridge.py`, `docs_links.py` and `docs_record.py`. The recorded commands are in `scripts/recordings/`.
 - `taskfiles/` holds the task definitions included by `taskfile.yml`.
 - `.agents/` holds plans, ADRs and agent memory.
+
+## Docs site
+
+The pages live in `docs/`. The site in `site/` builds them with Starlight and the `@ocx-sh/theme` plugin under the base `/integrations/java/`. `deploy-site.yml` is template-owned and deploys it. Nothing in this repository edits that file.
+
+A page that shows code cites an example file by a `// doc: <key>` line in its first line of the fence. For a plugin snippet the key is `<index key>.<language>` and the file is listed in `ocx-gradle-plugin/src/functionalTest/snippets/index.json`. Never edit a fence by hand away from its file: `docs:examples` fails and names the page and the key. A fence that no test runs is marked `-no-run` with a paired `doc-norun` comment that states why.
+
+The claim bridge: the installed theme release 0.8.0 does not list the claim `/integrations/java/`, so `site/patches/@ocx-sh__theme.patch` adds it to `src/nav.json`. `docs:bridge` fails when a theme release carries the claim itself. Then delete the patch, its entry under `patchedDependencies` in `site/pnpm-workspace.yaml` and the version pin note, and raise `@ocx-sh/theme` in `site/package.json`.
+
+Recordings are real runs: `docs:record` writes a cast under `site/public/casts/`, and `docs_record.py check` fails on a hand-edited cast or on one that shows a home path or a host name. The GIF in `docs/assets/` is rendered from a cast.
 
 ## Baseline
 
