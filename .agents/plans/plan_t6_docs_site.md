@@ -282,7 +282,7 @@ The contract wave runs first. P2, P3, P4, P5 and P6 are file-disjoint and run in
 | P1 | Covers C-410, S-401, S-402, S-403, S-404 | `docs/index.md`, `docs/start/library.mdx`, `docs/start/plugin.mdx`, `.agents/plans/t6_findings/p1.md` | 2 | P6 | | merged |
 | P2 | Covers C-408, S-407 | `docs/library/provide-ocx.mdx`, `docs/library/session.mdx`, `docs/library/errors.mdx`, `docs/library/retry.mdx`, `docs/library/stream-and-cancel.mdx`, `ocx-docs-examples/src/docs/java/Provide*.java`, `ocx-docs-examples/src/docs/java/Session*.java`, `ocx-docs-examples/src/docs/java/Errors*.java`, `ocx-docs-examples/src/docs/java/Stream*.java`, `ocx-docs-examples/src/docs/kotlin/**`, `ocx-docs-examples/src/docs/groovy/**` (files other than the wave's `StartLibrary`), `ocx-docs-examples/src/test/java/docs/library/**`, `.agents/plans/t6_findings/p2.md` | 1 | — | | merged |
 | P3 | Covers C-407, C-409, S-408 | `docs/plugin/tools.mdx`, `docs/plugin/exec-task.mdx`, `docs/plugin/custom-task.mdx`, `docs/plugin/configuration-time.mdx`, `.agents/plans/t6_findings/p3.md` | 1 | — | | merged |
-| P4 | Covers S-420 | `docs/ci/reproducible-builds.md`, `docs/ci/offline-and-mirrors.md`, `docs/concepts/layers.md`, `docs/concepts/plugin-cache.md`, `.agents/plans/t6_findings/p4.md` | 1 | — | | merged |
+| P4 | Covers S-420 | `docs/ci/reproducible-builds.md`, `docs/ci/offline-and-mirrors.md`, `docs/concepts/layers.md`, `docs/concepts/plugin-cache.mdx`, `.agents/plans/t6_findings/p4.md` | 1 | — | | merged |
 | P5 | Covers C-411, C-412, C-418, S-409, S-410 | `docs/reference/library.md`, `docs/reference/plugin.md`, `docs/reference/compatibility.md`, `docs/troubleshooting/index.md`, `docs/troubleshooting/find-ocx.md`, `docs/troubleshooting/ocx-version.md`, `docs/troubleshooting/lock-and-offline.md`, `docs/troubleshooting/download.md`, `docs/troubleshooting/plugin-setup.md`, `.agents/plans/t6_findings/p5.md` | 1 | — | | merged |
 | P6 | Covers C-413, C-414, S-411, S-412 | `scripts/docs_record.py`, `scripts/tests/test_docs_record.py`, `scripts/recordings/library-quickstart.sh`, `scripts/recordings/plugin-incremental.sh`, `site/public/casts/library-quickstart.cast`, `site/public/casts/plugin-incremental.cast`, `docs/assets/plugin-incremental.gif`, `.agents/plans/t6_findings/p6.md` | 1 | — | hard | merged |
 | P7 | Covers C-401, C-402, C-403, C-404, C-405, C-406, C-415, C-416, C-417, C-419, S-405, S-406, S-413, S-414, S-415, S-416, S-417, S-418, S-419 | `taskfile.yml`, `taskfiles/docs.taskfile.yml`, `taskfiles/test.taskfile.yml`, `scripts/gate_proof.py`, `scripts/tests/test_gate_proof.py`, `scripts/tests/test_task_surface.py`, `scripts/tests/test_agents_md.py`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `agentic/rules/java-library.md`, `.claude/rules/java-library.md`, `.opencode/rules/java-library.md`, `grimoire.lock`, `config/markdownlint/docs.jsonc` (only if a tag list change is needed), `.agents/plans/t6_findings/p7.md` | 3 | P1, P2, P3, P4, P5, P6 | | merged |
@@ -340,7 +340,7 @@ graph TD
 | `docs/ci/reproducible-builds.md` | how-to | integration | P4 | P4.1 |
 | `docs/ci/offline-and-mirrors.md` | how-to | integration | P4 | P4.2 |
 | `docs/concepts/layers.md` | explanation | none | P4 | P4.3 |
-| `docs/concepts/plugin-cache.md` | explanation | none | P4 | P4.3 |
+| `docs/concepts/plugin-cache.mdx` | explanation | none | P4 | P4.3 |
 | `docs/reference/library.md` | reference | none | P5 | P5.1 |
 | `docs/reference/plugin.md` | reference | none | P5 | P5.2 |
 | `docs/reference/compatibility.md` | reference | none | P5 | P5.2 |
@@ -523,7 +523,7 @@ Findings file: `FINDINGS/p4.md`. UC-11, UC-12, UC-15. Fences are `sh`, `console`
   - Check: as P4.1.
   - Acceptance: every variable matches the parity fixture.
 - [ ] **Step P4.3:** Concepts
-  - Files: `docs/concepts/layers.md`, `docs/concepts/plugin-cache.md`, `.agents/plans/t6_findings/p4.md`
+  - Files: `docs/concepts/layers.md`, `docs/concepts/plugin-cache.mdx`, `.agents/plans/t6_findings/p4.md`
   - Covers: S-420
   - Details: `explanation` pages. `layers`: the generated wire and process layer, the three hand packages, the plugin on top, and what each leaves to `ocx` (the SDK holds no `ocx` logic of its own: no reference parsing, no path or digest computation, no state merge); why unknown enum values and fields are kept and a schema-version mismatch is refused. `plugin-cache`: the inputs of a tool task (mode, bindings, groups, identifier, declaration bytes with line endings normalised, host unless host-independent, patch snapshot content, result-class settings), what is never an input (absolute paths, `OCX_HOME`, mirrors, the binary path), how that gives `UP-TO-DATE` and a relocatable `FROM-CACHE`, and the configuration-cache story. No snippet; no first person.
   - Check: `docs:check PAGES=...` for both.

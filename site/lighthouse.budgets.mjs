@@ -30,15 +30,12 @@ export const BUDGET = {
 };
 
 /**
- * Per-page script caps, by served path. 2026-12-18: the two pages that embed a Terminal measure 11,590 B of
- * script, 326 B over `BUDGET.scriptBytes`: the Terminal player chunk, which the outline script shares, so the page
- * cannot shed it. The cap is the measurement rounded up to the next 0.5 KiB (12 KiB) so one more request trips it.
- * The website gives its own Terminal page 13.5 KiB (`PRE_JS_VISIBLE`); this stays below that.
+ * Per-page script caps, by served path; none today. 2026-12-18: a Terminal that starts collapsed loads its player
+ * on the reader's click, so the one page that embeds it (`concepts/plugin-cache`) measures 10,075 B, under
+ * `BUDGET.scriptBytes`. A page that needs a cap earns it here, to at most the website's 13.5 KiB (`PRE_JS_VISIBLE`),
+ * with the measurement in this comment, and only while it embeds a Terminal.
  */
-export const SCRIPT_CAPS = {
-  [`${BASE}start/library/`]: 12 * KB,
-  [`${BASE}start/plugin/`]: 12 * KB,
-};
+export const SCRIPT_CAPS = {};
 
 export const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 

@@ -19,6 +19,7 @@ You need:
 ## Apply the plugin
 
 Add the plugin to the `plugins` block of `build.gradle.kts` or `build.gradle`.
+The version `0.1.0` is the version of this build.
 
 No release exists yet, so the plugin is not on the Gradle Plugin Portal.
 
@@ -160,7 +161,7 @@ tasks.register('pretty', OcxExec) {
 
 `outputs.cacheIf { true }` makes the task eligible for the build cache and forces nothing.
 Gradle stores the result only when the build cache is on, here through `--build-cache`.
-Opt in only tasks that declare all inputs and outputs, as [the cache page](../concepts/plugin-cache.md) explains.
+Opt in only tasks that declare all inputs and outputs, as [the cache page](../concepts/plugin-cache.mdx) explains.
 
 The task writes the sorted JSON to `build/pretty.json`: the option `-S` puts the key `a` before `b`.
 

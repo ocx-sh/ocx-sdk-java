@@ -60,7 +60,7 @@ The SDK and the plugin never:
 
 When a task needs one of these results, it asks `ocx` and reads the report. The
 one value the plugin computes itself is a task input key, which is a Gradle
-concern. See [How the plugin works with the Gradle cache](plugin-cache.md).
+concern. See [How the plugin works with the Gradle cache](plugin-cache.mdx).
 
 ## Why unknown values are kept
 

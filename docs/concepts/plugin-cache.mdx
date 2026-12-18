@@ -1,4 +1,6 @@
-<!-- doc_type: explanation -->
+{/* doc_type: explanation */}
+
+import Terminal from '@ocx-sh/theme/components/Terminal.astro'
 
 # How the plugin works with the Gradle cache
 
@@ -50,11 +52,7 @@ project-mode launcher that reads the file. Each of those tasks misses the cache
 once. A package launcher has no declaration files. Its identifier digest is its
 tool identity, so a lock edit does not touch it.
 
-A line ending alone does not change the key. A checkout with CRLF and one with
-LF give the same key.
-
-A host-independent launcher leaves the host out. Use it when the tool output is
-the same on every platform.
+A checkout with CRLF and one with LF give the same key.
 
 ### What is left out
 
@@ -69,8 +67,7 @@ the key:
 - the values behind `passEnvironment`.
 
 The plugin sorts every `OCX_*` name into a class. A name that no row matches
-counts as a result setting. A new name can then cause a cache miss, but never a
-wrong hit.
+counts as a result setting, so a new name can cause a miss but never a wrong hit.
 
 One thing breaks the rule that these values never change the bytes. Patch
 companions and the content of managed configuration are in no key. Freeze the
@@ -79,13 +76,17 @@ file then enters the key. The user configuration under `OCX_HOME` stays out.
 
 ### Up to date and from cache
 
-Gradle compares the key of a task with the key of its last run. An equal key and
-unchanged outputs give `UP-TO-DATE`.
+Gradle compares the key of a task with the key of its last run. An equal key
+with unchanged outputs gives `UP-TO-DATE`.
 
 When the task opts in and the build cache is on, an equal key also lets Gradle
 restore the outputs from the build cache. The key holds no absolute path, so
 another checkout, another user or another machine of the same host gets
 `FROM-CACHE`. The key is relocatable.
+
+The recording runs one task three times and shows `UP-TO-DATE` and `FROM-CACHE`.
+
+<Terminal src="/casts/plugin-incremental.cast" title="Run, run again, restore from the cache" collapsed />
 
 ## Where the tool comes from
 
@@ -99,8 +100,7 @@ Gradle build cache. The digests of `ocx.lock` or the digest identifier of the
 package stand for it, and both are content addressed.
 
 A restored task starts no `ocx` process, so the machine that restores it needs
-no tool in its store. A test restores a task in a copy of the project with an
-empty `OCX_HOME` and a shared cache directory.
+no tool in its store.
 
 The task `ocxPull` is optional warm-up. It installs the locked tools of the
 extension groups and is no input of any task. It does not pull a package
@@ -131,15 +131,11 @@ digest in `ocx.lock` pins the package, and the key holds that digest. The bytes
 of the package are not tracked.
 
 A chain of two tasks is ordinary Gradle content hashing. Task `B` reads the
-output file of task `A` through a provider. Gradle then runs `A` first and adds
-the content of that file to the key of `B`.
+output file of task `A` through a provider, and the content of that file enters
+the key of `B`. If `A` writes the same bytes again, `B` stays up to date.
 
-If `A` runs again and writes the same bytes, `B` stays up to date. If the bytes
-differ, `B` runs. In a second checkout both tasks restore from the cache. A tool
-that `ocx` pulled for `A` is no input or output of `B`.
-
-A tool that a later task needs, such as a compiler, is not a Gradle toolchain,
-and the plugin exposes no path to it. Give that task the launcher and run it
+A tool that a later task needs, such as a compiler, is no Gradle toolchain, and
+the plugin exposes no path to it. Give that task the launcher and run it
 through `OcxExec` or `OcxService.exec`. A path from `ocx.environment` holds an
 absolute store location. As a task input it breaks relocation, and as an
 untracked value it leaves the tool out of the key.

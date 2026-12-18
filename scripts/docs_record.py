@@ -18,7 +18,7 @@ by `scripts/gradle_run.py` (`ocx package env`), because the `docs` group holds n
   * each cast has a script `scripts/recordings/<name>.sh` whose first line after the shebang is `# cast-of: <key>` with a key
     of the example set, or the script says `# cast-pending: <reason>` and then no cast, no GIF and no page embed exists;
   * no cast event, and no header, holds an absolute home path, the host name or a user name;
-  * every `<Terminal>` of a page has no `autoPlay` and no `controls`, a `src` that starts with `/` and names a file of
+  * every `<Terminal>` of a page starts `collapsed` (SDK-DOC-05), has no `autoPlay` and no `controls`, a `src` that starts with `/` and names a file of
     `site/public`, and every committed cast is embedded by a page;
   * script, cast and GIF names match (a GIF needs a cast of its name).
 
@@ -213,6 +213,8 @@ def page_findings(root: Path, embeds: dict[str, list[str]]) -> list[str]:
                 out.append(f"{where}: <Terminal> sets {name}; a cast starts on the reader's click")
             elif name.lower() == "controls":
                 out.append(f"{where}: <Terminal> overrides the player controls")
+        if "collapsed" not in attrs or attrs["collapsed"] == "{false}":
+            out.append(f"{where}: <Terminal> must start collapsed: add `collapsed`")
         src = attrs.get("src")
         if not src or not (src[0] in "\"'" and src[1:2] == "/"):
             out.append(f"{where}: <Terminal> needs a literal src that starts with /")

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Facts, names and knobs of the pages (C-412, SDK-DOC-08).
+"""Facts, names, knobs, tab groups and cache headings of the pages (C-412, SDK-DOC-02, -06, -08).
 
 Usage: python3 scripts/doc_facts.py facts [--root DIR] [--require] [PAGE ...]
        python3 scripts/doc_facts.py names [--root DIR] PAGE_OR_DIR ...
        python3 scripts/doc_facts.py knobs [--root DIR] [PAGE ...]
+       python3 scripts/doc_facts.py tabs [--root DIR] [PAGE_OR_DIR ...]
+       python3 scripts/doc_facts.py cache [--root DIR] [PAGE ...]
 
 `facts` compares the statements of the reference pages with their records. A statement is an inline code span that
 directly follows the marker `<!-- fact: <name> -->`, for example `<!-- fact: tested-ocx -->` then the span `0.7.0`. The
@@ -33,6 +35,12 @@ The backticked names of the column `Variable` and the knob rows must be one set 
 A name in a table whose row has another class, or no row, fails too. A row of class `session` or `named` belongs in neither
 table.
 
+`tabs` (SDK-DOC-02) fails on a `<Tabs>` group without `syncKey="lang"`, and on one whose `<TabItem label>` list is not, in
+order, a subsequence of Java, Kotlin, Groovy with at least two labels. Without PAGE it reads docs/.
+
+`cache` (SDK-DOC-06) fails unless the page has the four headings `What enters the cache key`, `Where the tool comes from`,
+`What a remote cache carries` and `How strict the model is`. Without PAGE it reads docs/concepts/plugin-cache.mdx.
+
 Prints `path:line: RULE: message`. Exit 0 clean, 1 findings, 2 usage or missing input.
 """
 from __future__ import annotations
@@ -53,6 +61,11 @@ NAME = [
 ]
 KNOB_FILES = ("ocx-sdk/src/test/resources/knobs/www-setup-knobs.toml", "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml")
 KNOB_PAGE = "docs/library/provide-ocx.mdx"
+CACHE_PAGE = "docs/concepts/plugin-cache.mdx"
+CACHE_HEADINGS = ("What enters the cache key", "Where the tool comes from", "What a remote cache carries", "How strict the model is")
+TAB_LABELS = ("Java", "Kotlin", "Groovy")
+TABS = re.compile(r"<Tabs\b([^>]*)>")
+TAB_ITEM = re.compile(r"<TabItem\b[^>]*?\blabel\s*=\s*\"([^\"]*)\"")
 HEADING = re.compile(r"^(#{1,6})\s+.*?(?:\{#([\w-]+)\})?\s*$")
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".kotlin", "docs", ".agents", "site", "target", ".claude", ".opencode", "__pycache__", "tests"}
 SUFFIXES = {".java", ".kt", ".kts", ".groovy", ".gradle", ".properties", ".toml", ".py", ".yml", ".yaml", ".json", ".mjs"}
@@ -187,6 +200,35 @@ def knobs(root: Path, pages: list[Path]) -> list[str]:
     return out
 
 
+def tabs(root: Path, pages: list[Path]) -> list[str]:
+    out = []
+    for page in pages:
+        rel = page.relative_to(root).as_posix() if page.is_relative_to(root) else str(page)
+        text = page.read_text(encoding="utf-8")
+        for m in TABS.finditer(text):
+            where = f"{rel}:{text.count(chr(10), 0, m.start()) + 1}"
+            end = text.find("</Tabs>", m.end())
+            if end < 0:
+                out.append(f"{where}: DOC-TABS-01: <Tabs> has no closing tag")
+                continue
+            if not re.search(r"""\bsyncKey\s*=\s*["']lang["']""", m.group(1)):
+                out.append(f"{where}: DOC-TABS-01: <Tabs> needs syncKey=\"lang\"")
+            labels = TAB_ITEM.findall(text[m.end() : end])
+            ranks = [TAB_LABELS.index(label) if label in TAB_LABELS else -1 for label in labels]
+            if len(labels) < 2 or -1 in ranks or ranks != sorted(set(ranks)):
+                out.append(f"{where}: DOC-TABS-02: tab labels {labels} are not, in order, two or more of {', '.join(TAB_LABELS)}")
+    return out
+
+
+def cache(root: Path, pages: list[Path]) -> list[str]:
+    out = []
+    for page in pages:
+        rel = page.relative_to(root).as_posix() if page.is_relative_to(root) else str(page)
+        titles = {re.sub(r"\s*\{#[\w-]+\}\s*$", "", m.group(1)).strip() for m in re.finditer(r"^#{1,6}\s+(.+?)\s*$", page.read_text(encoding="utf-8"), re.M)}
+        out += [f"{rel}: DOC-CACHE-01: no heading '{h}'" for h in CACHE_HEADINGS if h not in titles]
+    return out
+
+
 def expand(root: Path, args: list[str]) -> list[Path] | None:
     pages = []
     for a in args:
@@ -202,8 +244,8 @@ def expand(root: Path, args: list[str]) -> list[Path] | None:
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("facts", "names", "knobs"):
-        print("usage: doc_facts.py facts|names|knobs [--root DIR] [--require] PAGE ...", file=sys.stderr)
+    if not argv or argv[0] not in ("facts", "names", "knobs", "tabs", "cache"):
+        print("usage: doc_facts.py facts|names|knobs|tabs|cache [--root DIR] [--require] PAGE ...", file=sys.stderr)
         return 2
     mode, rest, root, require = argv[0], argv[1:], ROOT, False
     if "--require" in rest:
@@ -216,7 +258,7 @@ def main(argv: list[str]) -> int:
             return 2
         root = Path(rest[i + 1]).resolve()
         del rest[i : i + 2]
-    default = {"facts": ["docs/reference"], "knobs": [KNOB_PAGE]}.get(mode, [])
+    default = {"facts": ["docs/reference"], "knobs": [KNOB_PAGE], "tabs": ["docs"], "cache": [CACHE_PAGE]}.get(mode, [])
     pages = expand(root, rest or default)
     if pages is None:
         return 2
@@ -224,7 +266,7 @@ def main(argv: list[str]) -> int:
         print("usage: doc_facts.py names PAGE_OR_DIR ...", file=sys.stderr)
         return 2
     try:
-        findings = {"facts": lambda: facts(root, pages, require), "names": lambda: names(root, pages), "knobs": lambda: knobs(root, pages)}[mode]()
+        findings = {"facts": lambda: facts(root, pages, require), "names": lambda: names(root, pages), "knobs": lambda: knobs(root, pages), "tabs": lambda: tabs(root, pages), "cache": lambda: cache(root, pages)}[mode]()
     except (OSError, AttributeError, KeyError, ValueError) as e:
         print(f"missing input: a record could not be read: {e}", file=sys.stderr)
         return 2

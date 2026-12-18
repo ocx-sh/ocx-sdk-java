@@ -477,7 +477,7 @@ README, which stays a `readme` page and routes to the landing page.
 | UC-12 proxy, mirror, offline | docs/ci/offline-and-mirrors.md | write |
 | UC-13 find an error message | docs/troubleshooting/index.md and five entry pages | write |
 | UC-14 look up a fact | docs/reference/library.md, plugin.md, compatibility.md | write |
-| UC-15 how it fits | docs/concepts/layers.md, plugin-cache.md | write |
+| UC-15 how it fits | docs/concepts/layers.md, plugin-cache.mdx | write |
 | UC-16 repository front page | README.md | expand |
 | landing for UC-01 and UC-02 | docs/index.md | write |
 
@@ -509,7 +509,7 @@ Prose words come from `strip_prose.py`. Every page below `docs/` is new; the tre
 | docs/ci/reproducible-builds.md | 0 | how-to | nav label Integration | integration | UC-11 |
 | docs/ci/offline-and-mirrors.md | 0 | how-to | nav label Integration | integration | UC-12 |
 | docs/concepts/layers.md | 0 | explanation | nav label Concepts | none | UC-15 |
-| docs/concepts/plugin-cache.md | 0 | explanation | nav label Concepts | none | UC-15 |
+| docs/concepts/plugin-cache.mdx | 0 | explanation | nav label Concepts | none | UC-15 |
 | docs/reference/library.md | 0 | reference | nav label Reference | none | UC-14 |
 | docs/reference/plugin.md | 0 | reference | nav label Reference | none | UC-14 |
 | docs/reference/compatibility.md | 0 | reference | nav label Reference | none | UC-14 |
@@ -568,7 +568,7 @@ ia_plan:
     - label: "Concepts"
       pages:
         - {path: docs/concepts/layers.md, doc_type: explanation, action: write, serves: [UC-15]}
-        - {path: docs/concepts/plugin-cache.md, doc_type: explanation, action: write, serves: [UC-15]}
+        - {path: docs/concepts/plugin-cache.mdx, doc_type: explanation, action: write, serves: [UC-15]}
     - label: "Reference"
       pages:
         - {path: docs/reference/library.md, doc_type: reference, action: write, serves: [UC-14]}

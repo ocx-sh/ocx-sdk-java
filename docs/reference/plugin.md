@@ -88,7 +88,7 @@ session value that is not a secret is stored in the configuration cache entry.
 `OcxExec` runs a tool that `ocx` composes. It is the counterpart of the
 Gradle task `Exec`. It is eligible for the build cache only after an opt-in with
 `outputs.cacheIf`. Gradle stores or restores a result only when the build cache
-is enabled. See [the cache page](../concepts/plugin-cache.md).
+is enabled. See [the cache page](../concepts/plugin-cache.mdx).
 
 Properties:
 

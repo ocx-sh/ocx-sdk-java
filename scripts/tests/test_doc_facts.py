@@ -250,5 +250,67 @@ class Knobs(unittest.TestCase):
         self.assertEqual(run("knobs"), (0, ""))
 
 
+GROUP = """<Tabs syncKey="lang">
+  <TabItem label="Java">a</TabItem>
+  <TabItem label="Kotlin">b</TabItem>
+  <TabItem label="Groovy">c</TabItem>
+</Tabs>
+"""
+
+
+def tabs_run(group):
+    tmp, root = tree(files={"docs/library/x.mdx": "# X\n\n" + group})
+    return run("tabs", "--root", str(root), "docs/library")
+
+
+class Tabs(unittest.TestCase):
+    def test_a_synced_group_with_ordered_labels_is_clean(self):
+        self.assertEqual(tabs_run(GROUP), (0, ""))
+        self.assertEqual(tabs_run(GROUP.replace('<TabItem label="Java">a</TabItem>\n  ', "")), (0, ""))
+
+    def test_a_group_without_the_sync_key_or_with_another_is_named(self):
+        for bad in (GROUP.replace(' syncKey="lang"', ""), GROUP.replace('"lang"', '"language"')):
+            code, out = tabs_run(bad)
+            self.assertEqual(code, 1)
+            self.assertIn("x.mdx:3: DOC-TABS-01: <Tabs> needs syncKey", out)
+
+    def test_labels_out_of_order_unknown_or_alone_are_named(self):
+        for bad in (
+            GROUP.replace("Java", "Tmp").replace("Groovy", "Java").replace("Tmp", "Groovy"),
+            GROUP.replace('label="Java"', 'label="Scala"'),
+            GROUP.replace('label="Kotlin"', 'label="Java"'),
+            GROUP.replace('  <TabItem label="Kotlin">b</TabItem>\n  <TabItem label="Groovy">c</TabItem>\n', ""),
+        ):
+            self.assertIn("DOC-TABS-02", tabs_run(bad)[1])
+
+    def test_a_group_that_never_closes_is_named(self):
+        self.assertIn("no closing tag", tabs_run(GROUP.replace("</Tabs>", ""))[1])
+
+    def test_the_pages_of_the_repository_pass(self):
+        self.assertEqual(run("tabs"), (0, ""))
+
+
+HEADINGS = "".join(f"## {h}\n\ntext\n\n" for h in doc_facts.CACHE_HEADINGS)
+
+
+def cache_run(page):
+    tmp, root = tree(files={doc_facts.CACHE_PAGE: page})
+    return run("cache", "--root", str(root))
+
+
+class Cache(unittest.TestCase):
+    def test_a_page_with_the_four_headings_is_clean(self):
+        self.assertEqual(cache_run("# Cache\n\n" + HEADINGS), (0, ""))
+        self.assertEqual(cache_run("# Cache\n\n" + HEADINGS.replace("## How strict the model is", "### How strict the model is {#strict}")), (0, ""))
+
+    def test_a_missing_or_reworded_heading_is_named(self):
+        code, out = cache_run("# Cache\n\n" + HEADINGS.replace("What a remote cache carries", "Remote caches"))
+        self.assertEqual(code, 1)
+        self.assertIn("DOC-CACHE-01: no heading 'What a remote cache carries'", out)
+
+    def test_the_cache_page_of_the_repository_passes(self):
+        self.assertEqual(run("cache"), (0, ""))
+
+
 if __name__ == "__main__":
     unittest.main()

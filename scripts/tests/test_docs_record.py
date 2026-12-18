@@ -44,7 +44,7 @@ import Terminal from '@ocx-sh/theme/components/Terminal.astro';
 
 # Run it
 
-<Terminal src="/casts/demo.cast" title="Run the quickstart" />
+<Terminal src="/casts/demo.cast" title="Run the quickstart" collapsed />
 """
 
 
@@ -202,26 +202,34 @@ class Scripts(CheckCase):
 
 class Pages(CheckCase):
     def page(self, tag):
-        self.t.write("docs/start/library.mdx", PAGE.replace('<Terminal src="/casts/demo.cast" title="Run the quickstart" />', tag))
+        self.t.write("docs/start/library.mdx", PAGE.replace('<Terminal src="/casts/demo.cast" title="Run the quickstart" collapsed />', tag))
+
+    def test_a_terminal_that_starts_open_is_named(self):
+        self.page('<Terminal src="/casts/demo.cast" />')
+        self.assertFinding("docs/start/library.mdx:6", "must start collapsed")
+        self.page('<Terminal src="/casts/demo.cast" collapsed={false} />')
+        self.assertFinding("must start collapsed")
+        self.page('<Terminal src="/casts/demo.cast" collapsed={true} />')
+        self.assertEqual(self.t.check(), [])
 
     def test_autoplay_is_named(self):
-        self.page('<Terminal src="/casts/demo.cast" autoPlay />')
+        self.page('<Terminal src="/casts/demo.cast" collapsed autoPlay />')
         self.assertFinding("docs/start/library.mdx:6", "autoPlay")
 
     def test_a_controls_override_is_named(self):
-        self.page('<Terminal src="/casts/demo.cast" controls={false} />')
+        self.page('<Terminal src="/casts/demo.cast" collapsed controls={false} />')
         self.assertFinding("controls")
 
     def test_a_src_without_a_leading_slash_is_named(self):
-        self.page('<Terminal src="casts/demo.cast" />')
+        self.page('<Terminal src="casts/demo.cast" collapsed />')
         self.assertFinding("src that starts with /")
 
     def test_a_computed_src_is_named(self):
-        self.page("<Terminal src={cast} />")
+        self.page("<Terminal src={cast} collapsed />")
         self.assertFinding("src that starts with /")
 
     def test_a_src_that_names_no_file_is_named(self):
-        self.page('<Terminal src="/casts/missing.cast" />')
+        self.page('<Terminal src="/casts/missing.cast" collapsed />')
         self.assertFinding("/casts/missing.cast", "no file")
 
     def test_a_cast_no_page_embeds_is_named(self):
@@ -229,7 +237,7 @@ class Pages(CheckCase):
         self.assertFinding("demo.cast", "no page embeds")
 
     def test_a_multi_line_tag_is_read(self):
-        self.page('<Terminal\n  src="/casts/demo.cast"\n  autoPlay\n/>')
+        self.page('<Terminal\n  src="/casts/demo.cast"\n  collapsed\n  autoPlay\n/>')
         self.assertFinding("autoPlay")
 
 

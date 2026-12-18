@@ -1,8 +1,9 @@
 // Offline check of the budgets and page discovery: `node --test scripts/lighthouse.test.mjs` (task docs:sources).
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { BASE, BUDGET, CATEGORIES, SCRIPT_CAPS, assertMatrix, assertions, pages } from '../lighthouse.budgets.mjs';
 import {
@@ -38,24 +39,30 @@ test('budgets never exceed the website ceilings', () => {
   assert.deepEqual(Object.keys(BUDGET).sort(), Object.keys(CEILING).sort());
 });
 
-test('script caps: named pages only, each above the default and below the website cap', () => {
-  assert.deepEqual(Object.keys(SCRIPT_CAPS).sort(), [`${BASE}start/library/`, `${BASE}start/plugin/`]);
+test('script caps: each capped page embeds a Terminal, sits above the default and below the website cap', () => {
+  const docs = fileURLToPath(new URL('../../docs/', import.meta.url));
+  const embedding = readdirSync(docs, { recursive: true, encoding: 'utf8' })
+    .filter((f) => /\.mdx?$/.test(f) && /<Terminal\b/.test(readFileSync(join(docs, f), 'utf8')))
+    .map((f) => `${BASE}${f.replace(/\.mdx?$/, '')}/`);
   for (const [path, cap] of Object.entries(SCRIPT_CAPS)) {
+    assert.ok(embedding.includes(path), `${path} embeds no Terminal`);
     assert.ok(cap > BUDGET.scriptBytes && cap < CAP_CEILING, `${path} ${cap}`);
   }
 });
 
 test('assertMatrix: a capped page gets its cap, any other page the default, and no page both', () => {
-  const matrix = assertMatrix();
+  const caps = { [`${BASE}concepts/plugin-cache/`]: 12 * 1024 };
+  const matrix = assertMatrix(BUDGET, caps);
   const script = (entry) => entry.assertions['resource-summary:script:size'][1].maxNumericValue;
   const urlOf = (path) => `http://127.0.0.1:4331${path}`;
   const limits = (path) =>
     matrix.filter((e) => new RegExp(e.matchingUrlPattern).test(urlOf(path))).map(script);
-  assert.deepEqual(limits(`${BASE}start/library/`), [12 * 1024]);
-  assert.deepEqual(limits(`${BASE}start/plugin/`), [12 * 1024]);
+  assert.deepEqual(limits(`${BASE}concepts/plugin-cache/`), [12 * 1024]);
+  assert.deepEqual(limits(`${BASE}start/plugin/`), [BUDGET.scriptBytes]);
   assert.deepEqual(limits(`${BASE}library/session/`), [BUDGET.scriptBytes]);
   assert.deepEqual(limits(`${BASE}`), [BUDGET.scriptBytes]);
   assert.equal(assertMatrix(BUDGET, {}).length, 1);
+  assert.equal(assertMatrix().length, Object.keys(SCRIPT_CAPS).length + 1);
 });
 
 test('browser launch failure: one line that names the install command', async () => {

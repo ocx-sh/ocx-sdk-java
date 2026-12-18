@@ -151,6 +151,9 @@ tasks:
       - test -z "{{.DOC_PAGES}}" || {{.PYTHON}} scripts/doc_facts.py names {{.DOC_PAGES}}
       # SDK-DOC-08: the options table of the provision page and the vendored knob files are one set.
       - '{{.PYTHON}} scripts/doc_facts.py knobs'
+      # SDK-DOC-02: every Tabs group is synced on "lang" with ordered language labels. SDK-DOC-06: the cache page's four headings.
+      - test -z "{{.DOC_PAGES}}" || {{.PYTHON}} scripts/doc_facts.py tabs {{.DOC_PAGES}}
+      - '{{.PYTHON}} scripts/doc_facts.py cache'
       - '{{.PYTHON}} scripts/docs_record.py check'
       # The node tests of the generator and the Lighthouse budgets need no install.
       - ocx exec -g docs -- pnpm --dir site test
