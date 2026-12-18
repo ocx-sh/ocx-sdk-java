@@ -35,11 +35,9 @@ class SessionTest {
     @Test
     void reservedNamesAreRefused() {
         String secret = refusal("OCX_ANNOUNCE_TOKEN");
-        assertTrue(secret.contains("OCX_ANNOUNCE_TOKEN"), secret);
-        assertTrue(secret.contains("secret"), secret);
+        assertTrue(secret.contains("OCX_ANNOUNCE_TOKEN is a secret"), secret);
 
         String owned = refusal("OCX_PROJECT");
-        assertTrue(owned.contains("OCX_PROJECT"), owned);
-        assertTrue(owned.contains("plugin"), owned);
+        assertTrue(owned.contains("OCX_PROJECT is set by the plugin from the launcher"), owned);
     }
 }

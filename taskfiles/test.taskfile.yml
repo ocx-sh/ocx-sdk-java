@@ -47,3 +47,13 @@ tasks:
     desc: Run realBinaryTest and integrationTest per ocx.sh/ocx/cli binding of [group.test.tools], then provisionTest and consumerTest on the accepted binding; no registry is needed
     cmds:
       - "{{.PYTHON}} scripts/run_bindings.py --task '{{.TASK_EXE}}'"
+
+  docs:
+    desc: Run the guide examples of ocx-docs-examples on Temurin 17 against the accepted ocx binding; JUnit XML is collected even when a test fails
+    cmds:
+      - defer: "{{.PYTHON}} scripts/junit_collect.py"
+      - |
+        set -eu
+        OCX_SDK_TEST_BINARY=$({{.TASK_EXE}} test:binary BINDING=ocx)
+        export OCX_SDK_TEST_BINARY
+        {{.PYTHON}} scripts/gradle_run.py --legs 17 :ocx-docs-examples:docsTest

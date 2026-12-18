@@ -1,13 +1,19 @@
 package sh.ocx.gradle.internal;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
@@ -17,17 +23,23 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.work.NormalizeLineEndings;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxLauncher;
+import sh.ocx.sdk.PublicEnv;
 
 /**
  * The immutable, serializable value behind {@link OcxLauncher}. It holds declared state only: no ambient {@code OCX_*}
  * value is a field, so the value is safe to read while the build is configured and to store in the configuration
- * cache. The ambient part of the key ({@link #getSettings()}, {@link #getPatchSnapshot()}) is read from the process
- * environment each time Gradle calls the getter, which is when it fingerprints the task. Two launchers are equal when
- * all their declared content is equal.
+ * cache. The ambient part of the key is read from the process environment each time Gradle calls the getter.
+ * {@link #getSettings()} reads the whole environment, and Gradle calls it when it fingerprints a task.
+ * {@link #getPatchSnapshot()} reads one name, because Gradle also calls it while it builds the task graph, and a read
+ * of the whole environment there would store every variable in the configuration cache. {@link
+ * #getTransportSettings()} reads no environment. Two launchers are equal when all their declared content is equal.
  */
 public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     private static final long serialVersionUID = 2L;
     private static final String PREFIX = "OCX_";
+    private static final String PATCH_SNAPSHOT = PublicEnv.OCX_PATCH_SNAPSHOT.getName();
+    private static final boolean WINDOWS =
+            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     private final String mode;
     private final List<String> bindings;
@@ -103,7 +115,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public List<File> getPatchSnapshot() {
-        return patchSnapshotFrom(System.getenv());
+        return patchSnapshotFrom(() -> System.getenv(PATCH_SNAPSHOT));
     }
 
     @Override
@@ -115,7 +127,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Input
     public Map<String, String> getSettings() {
-        return settingsFrom(System.getenv());
+        return settingsFrom(System.getenv(), WINDOWS);
     }
 
     @Override
@@ -127,7 +139,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     @Override
     @Internal
     public Map<String, String> getTransportSettings() {
-        return select(System.getenv(), SettingClasses.Kind.TRANSPORT);
+        return select(Map.of(), SettingClasses.Kind.TRANSPORT, WINDOWS);
     }
 
     @Override
@@ -155,37 +167,59 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
      * @return the settings, sorted by name
      */
     Map<String, String> settingsFrom(Map<String, String> ambient) {
-        return select(ambient, SettingClasses.Kind.RESULT);
+        return settingsFrom(ambient, WINDOWS);
     }
 
     /**
-     * The file {@code OCX_PATCH_SNAPSHOT} names in an environment with the session values laid over it.
+     * The result-class values of an environment with the session values laid over it.
      *
      * @param ambient the environment
-     * @return the file, or empty when the name is unset or empty
+     * @param windows whether the environment folds the case of a name, as on Windows
+     * @return the settings, sorted by name
      */
-    List<File> patchSnapshotFrom(Map<String, String> ambient) {
-        List<File> files = new ArrayList<>();
-        select(ambient, SettingClasses.Kind.RESULT_FILE)
-                .values()
-                .forEach(value -> {
-                    if (!value.isEmpty()) {
-                        files.add(new File(value));
-                    }
-                });
-        return List.copyOf(files);
+    Map<String, String> settingsFrom(Map<String, String> ambient, boolean windows) {
+        return select(ambient, SettingClasses.Kind.RESULT, windows);
     }
 
-    private Map<String, String> select(Map<String, String> ambient, SettingClasses.Kind kind) {
+    /**
+     * The file {@code OCX_PATCH_SNAPSHOT} names, with the session value laid over the ambient one. The ambient value
+     * is read only when the session holds none, so a change of the ambient variable is no configuration input while
+     * the session value decides.
+     *
+     * @param ambient reads the ambient value of {@code OCX_PATCH_SNAPSHOT}, which is null when it is unset
+     * @return the file, or empty when the name is unset or empty
+     */
+    List<File> patchSnapshotFrom(Supplier<@Nullable String> ambient) {
+        String value = sessionValues.get(PATCH_SNAPSHOT);
+        if (value == null) {
+            value = ambient.get();
+        }
+        return value == null || value.isEmpty() ? List.of() : List.of(new File(value));
+    }
+
+    private Map<String, String> select(
+            Map<String, String> ambient, SettingClasses.Kind kind, boolean windows) {
         Map<String, String> merged = new TreeMap<>();
         ambient.forEach((name, value) -> {
-            if (name.startsWith(PREFIX)) {
-                merged.put(name, value);
+            String folded = SettingClasses.foldCase(name, windows);
+            if (folded.startsWith(PREFIX)) {
+                merged.put(folded, ExecRunner.isListed(folded) ? value : "sha256:" + sha256(value));
             }
         });
         merged.putAll(sessionValues);
         merged.keySet().removeIf(name -> SettingClasses.classify(name) != kind);
         return Collections.unmodifiableMap(merged);
+    }
+
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of()
+                    .formatHex(
+                            MessageDigest.getInstance("SHA-256")
+                                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("every JDK has SHA-256", e);
+        }
     }
 
     @Override

@@ -36,6 +36,13 @@ public final class ExecResultValue implements OcxExecResult {
         return exitValue;
     }
 
+    /**
+     * Throws when the exit value is not zero. The result holds the exit value only, so the exception carries an empty
+     * executable and an empty display name, and its message names neither.
+     *
+     * @return this result
+     * @throws OcxToolException when the exit value is not zero
+     */
     @Override
     public OcxExecResult assertNormalExitValue() {
         if (exitValue != 0) {

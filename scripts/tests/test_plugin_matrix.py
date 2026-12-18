@@ -3,11 +3,13 @@ import contextlib
 import copy
 import hashlib
 import http.server
+import inspect
 import io
 import json
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from scripts import plugin_matrix
@@ -256,6 +258,37 @@ class Fetch(unittest.TestCase):
         paths, _ = self.fetch(["8.14.9", "9.3.1", "8.14.9"])
         self.assertEqual(sorted(p.name for p in paths), ["gradle-8.14.9-bin.zip", "gradle-9.3.1-bin.zip"])
         self.assertEqual(sorted(self.serve.hits), ["/gradle-8.14.9-bin.zip", "/gradle-9.3.1-bin.zip"])
+
+    def test_verify_accepts_a_zip_with_the_pinned_hash_and_downloads_nothing(self):
+        self.fetch(["8.14.9"])
+        hits = len(self.serve.hits)
+        paths = plugin_matrix.verify_dists(self.matrix, ["8.14.9"], self.dest)
+        self.assertEqual([p.name for p in paths], ["gradle-8.14.9-bin.zip"])
+        self.assertEqual(len(self.serve.hits), hits)
+
+    def test_verify_refuses_a_zip_with_another_hash(self):
+        self.dest.mkdir()
+        (self.dest / "gradle-8.14.9-bin.zip").write_bytes(b"damaged")
+        with self.assertRaises(plugin_matrix.MatrixError) as raised:
+            plugin_matrix.verify_dists(self.matrix, ["8.14.9"], self.dest)
+        self.assertIn(self.digest, str(raised.exception))
+
+    def test_verify_refuses_a_missing_zip(self):
+        with self.assertRaises(plugin_matrix.MatrixError) as raised:
+            plugin_matrix.verify_dists(self.matrix, ["8.14.9"], self.dest)
+        self.assertIn("is missing", str(raised.exception))
+
+
+class Timeout(unittest.TestCase):
+    def test_the_default_opener_sets_a_socket_timeout(self):
+        with unittest.mock.patch("urllib.request.urlopen") as urlopen:
+            plugin_matrix.urlopen_bounded("https://example.invalid/x")
+        urlopen.assert_called_once_with("https://example.invalid/x", timeout=plugin_matrix.NETWORK_TIMEOUT)
+
+    def test_both_network_entry_points_default_to_the_bounded_opener(self):
+        for function in (plugin_matrix.fetch_versions, plugin_matrix.refresh):
+            default = inspect.signature(function).parameters["opener"].default
+            self.assertIs(default, plugin_matrix.urlopen_bounded, function.__name__)
 
 
 class Refresh(unittest.TestCase):

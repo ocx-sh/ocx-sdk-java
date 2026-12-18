@@ -57,6 +57,18 @@ class GateProof(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertFalse((self.root / "p.txt").exists())
 
+    def test_a_dropped_file_is_gone_from_the_scratch_tree_only(self):
+        probe = gate_proof.Case("drop", [sys.executable, "-c", "import sys; sys.exit(0 if open('f.txt') else 1)"], "boom", drops=("f.txt",))
+        code, out = self.run_cases([probe])
+        self.assertEqual(code, 1)
+        self.assertIn("the command exited 1 without", out)
+        self.assertTrue((self.root / "f.txt").is_file())
+
+    def test_a_drop_of_a_missing_file_does_not_apply(self):
+        code, out = self.run_cases([gate_proof.Case("gone", [sys.executable, "-c", "pass"], "x", drops=("nothing.txt",))])
+        self.assertEqual(code, 1)
+        self.assertIn("plant did not apply", out)
+
     def test_a_plant_that_does_not_apply_fails(self):
         bad = gate_proof.Case("stale", [sys.executable, "-c", "pass"], "x", subs=(("f.txt", "nothing", "y"),))
         code, out = self.run_cases([bad])
@@ -72,7 +84,7 @@ class RealCases(unittest.TestCase):
         for c in gate_proof.CASES:
             with self.subTest(c.name), tempfile.TemporaryDirectory() as tmp:
                 tree = Path(tmp)
-                for path in ({p for p, *_ in c.subs} | {c.flip}) - {"", gate_proof.SDK}:
+                for path in ({p for p, *_ in c.subs} | {c.flip} | set(c.drops)) - {"", gate_proof.SDK}:
                     (tree / path).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(gate_proof.ROOT / path, tree / path)
                 gate_proof.plant(gate_proof.Case("base", [], "", adds=base), tree)
@@ -113,6 +125,62 @@ class HandLayerCases(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), dict(os.environ)), "")
             self.assertIn("without 'no such marker'", gate_proof.run_case(wrong, gate_proof.ROOT, files, Path(tmp), dict(os.environ)))
+
+
+class DocsCases(unittest.TestCase):
+    """C-402 to C-406 and C-413: one case per script-level docs gate, each proved on a copy of the real tree."""
+
+    EXPECTED = {
+        "changed fence character": "DOC-EX-07: fence start-library-kotlin differs",
+        "orphan example key": "source declares key 'gate-probe-java' and no page cites it",
+        "example key no test runs": "example key 'start-library-java' has no DocExample.run",
+        "docs:sources removed from ci:docs": "docs:sources",
+        "page removed, sidebar entry kept": "INV-01: page 'library/session' is missing",
+        "claim twice in the installed theme": "the claim appears 2 times",
+        "cast with a home path": "holds the home path",
+        "docs:record in ci:docs": "docs:record",
+        "key line left in a built page": "failing tests",
+    }
+    # Pure Python commands: each runs on the scratch copy with no site install and no browser.
+    SCRIPT_CASES = [
+        "changed fence character", "orphan example key", "example key no test runs", "page removed, sidebar entry kept",
+        "claim twice in the installed theme", "cast with a home path",
+    ]
+    NEEDS_TASK = ["docs:sources removed from ci:docs", "docs:record in ci:docs"]
+
+    def case(self, name):
+        return next(c for c in gate_proof.CASES if c.name == name)
+
+    def run_named(self, names, control=False):
+        cases = [self.case(n) for n in names]
+        if control:
+            cases = [gate_proof.Case(c.name, c.cmd, c.marker) for c in cases]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = gate_proof.run(cases, gate_proof.ROOT)
+        return code, out.getvalue()
+
+    def test_the_nine_docs_cases_carry_their_marker(self):
+        markers = {c.name: c.marker for c in gate_proof.CASES}
+        for name, marker in self.EXPECTED.items():
+            with self.subTest(name):
+                self.assertEqual(markers.get(name), marker)
+
+    def test_the_script_level_cases_are_caught(self):
+        code, out = self.run_named(self.SCRIPT_CASES)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("caught  "), len(self.SCRIPT_CASES))
+
+    @unittest.skipUnless(shutil.which("task"), "task is not installed")
+    def test_the_task_graph_cases_are_caught(self):
+        code, out = self.run_named(self.NEEDS_TASK)
+        self.assertEqual(code, 0, out)
+
+    def test_the_commands_pass_on_the_unplanted_tree_so_each_case_can_fail(self):
+        controls = ["changed fence character", "orphan example key", "example key no test runs", "page removed, sidebar entry kept"]
+        code, out = self.run_named(controls, control=True)
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("the command exited 0"), len(controls), out)
 
 
 class PluginCases(unittest.TestCase):

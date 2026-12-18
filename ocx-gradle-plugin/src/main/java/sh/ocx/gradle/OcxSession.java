@@ -6,7 +6,9 @@ import sh.ocx.sdk.EnvName;
 /** Session settings: {@code OCX_*} values that every {@code ocx} call of the build carries. */
 public interface OcxSession {
     /**
-     * Sets a value. It passes to {@code ocx} unparsed. A secret name and the names the plugin owns are refused.
+     * Sets a value. It passes to {@code ocx} unparsed. A secret name and the names the plugin owns are refused. A
+     * session value is stored in the configuration cache entry and is part of the launcher's equality, so a
+     * credential never belongs in a non-secret name: a mirror or index URL with user info is the example.
      *
      * @param name the generated name of the variable
      * @param value the value

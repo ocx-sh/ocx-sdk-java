@@ -24,6 +24,12 @@ PLUGIN_TASKS = [
     "plugin:functional", "plugin:functional-deep", "plugin:check-publication",
 ]
 
+# The tasks of the docs site (C-416) that AGENTS.md must name.
+DOCS_TASKS = [
+    "docs:check", "docs:install", "docs:build", "docs:links", "docs:lighthouse", "docs:examples", "docs:bridge",
+    "docs:inventory", "docs:sources", "docs:serve", "docs:clean", "docs:record", "docs:render", "test:docs",
+]
+
 
 def listed_tasks():
     out = subprocess.run(["task", "--list-all", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -53,6 +59,14 @@ class AgentsMd(unittest.TestCase):
     @unittest.skipUnless(shutil.which("task"), "task is not installed")
     def test_every_plugin_task_exists(self):
         self.assertEqual([n for n in PLUGIN_TASKS if n not in listed_tasks()], [])
+
+    @unittest.skipUnless(shutil.which("task"), "task is not installed")
+    def test_names_every_docs_task_and_the_examples_module(self):
+        # C-416: each docs task is a task and AGENTS.md names it; the module and the template rule are stated.
+        self.assertEqual([n for n in DOCS_TASKS if n not in listed_tasks()], [])
+        self.assertEqual([n for n in DOCS_TASKS if n not in named_tasks()], [])
+        self.assertIn("ocx-docs-examples", TEXT)
+        self.assertIn("deploy-site.yml", TEXT)
 
     def test_names_the_hand_layer_tasks_and_packages(self):
         # C-258: each new root task is a bullet, each Gradle task is named in prose, never as a bullet lead.

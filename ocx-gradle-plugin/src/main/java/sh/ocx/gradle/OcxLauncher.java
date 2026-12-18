@@ -61,7 +61,9 @@ public interface OcxLauncher {
     List<File> getDeclarationFiles();
 
     /**
-     * The file {@code OCX_PATCH_SNAPSHOT} names, or empty.
+     * The file {@code OCX_PATCH_SNAPSHOT} names, or empty. The session value wins over the process environment. Gradle
+     * reads this getter while it builds the task graph, so the plugin reads the one variable by name and no other. Gradle
+     * then records that variable as a configuration input, and a change of it configures the build again.
      *
      * @return the files
      */
@@ -78,7 +80,12 @@ public interface OcxLauncher {
     String getHost();
 
     /**
-     * The result-class {@code OCX_*} values.
+     * The result-class {@code OCX_*} values, with the session values laid over the process environment. Gradle reads
+     * this getter when it fingerprints a task. A build script that reads it while the build is configured makes Gradle
+     * record every environment variable as a configuration input. An ambient name that the generated public
+     * environment manifest does not list, which may be a credential a newer {@code ocx} knows, holds {@code sha256:}
+     * and the lower-case hex SHA-256 of its value instead of the value, so a change of it still changes the key and
+     * the value never reaches the execution history. Listed names and session values keep their plain value.
      *
      * @return the settings
      */
@@ -94,7 +101,9 @@ public interface OcxLauncher {
     @Nullable String getDefaultExecutable();
 
     /**
-     * The session values of transport class; they change where bytes come from, never which bytes.
+     * The session values of transport class; they change where bytes come from, never which bytes. It reads no
+     * environment, because the child process inherits the ambient transport values when it starts. Secrets are never in
+     * it.
      *
      * @return the settings
      */

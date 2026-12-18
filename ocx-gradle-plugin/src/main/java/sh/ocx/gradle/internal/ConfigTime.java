@@ -102,7 +102,8 @@ public final class ConfigTime {
      * @param extension the extension
      * @param launcher a launcher provider the extension created
      * @return the provider of the report
-     * @throws IllegalArgumentException when the launcher is not one the extension created
+     * @throws IllegalArgumentException when the provider does not hold a launcher of {@code ocx.launcherFor(...)} or
+     *     {@code ocx.launcherForPackage(...)}
      */
     public static Provider<OcxEnvironment> environment(
             OcxExtension extension, Provider<OcxLauncher> launcher) {

@@ -29,7 +29,7 @@ public interface OcxCaptureSpec {
     ListProperty<String> getArgs();
 
     /**
-     * The variables of the child.
+     * The variables of the child. The values become stored parameters of the capture, so never put a secret here.
      *
      * @return the property
      */

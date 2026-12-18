@@ -1,6 +1,7 @@
 package sh.ocx.gradle.internal;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +29,8 @@ public final class LauncherFactory {
     private static final String PACKAGE = "package";
     private static final String LOCK_NAME = "ocx.lock";
 
-    private static final Map<OcxExtension, LauncherFactory> FACTORIES = new WeakHashMap<>();
+    private static final Map<OcxExtension, WeakReference<LauncherFactory>> FACTORIES =
+            new WeakHashMap<>();
 
     private final ProviderFactory providers;
     private final ObjectFactory objects;
@@ -50,7 +52,7 @@ public final class LauncherFactory {
             OcxExtension extension, ProviderFactory providers, ObjectFactory objects) {
         LauncherFactory factory = new LauncherFactory(providers, objects);
         synchronized (FACTORIES) {
-            FACTORIES.put(extension, factory);
+            FACTORIES.put(extension, new WeakReference<>(factory));
         }
         return factory;
     }
@@ -64,7 +66,8 @@ public final class LauncherFactory {
      */
     public static LauncherFactory of(OcxExtension extension) {
         synchronized (FACTORIES) {
-            LauncherFactory factory = FACTORIES.get(extension);
+            WeakReference<LauncherFactory> ref = FACTORIES.get(extension);
+            LauncherFactory factory = ref == null ? null : ref.get();
             if (factory == null) {
                 throw new IllegalStateException("the extension has no launcher factory");
             }
@@ -152,12 +155,13 @@ public final class LauncherFactory {
     }
 
     /**
-     * Returns the launcher a provider holds, as the view value sources and the service build their calls from. The
-     * launcher holds no ambient value, so reading it while the build is configured is safe.
+     * Returns the launcher a provider holds, as the view value sources and the service build their calls from. It
+     * checks only that the value is a launcher of this plugin.
      *
      * @param launcher a provider of a launcher the extension created, mapped or not
      * @return the view
-     * @throws IllegalArgumentException when the launcher is not one the extension created
+     * @throws IllegalArgumentException when the provider does not hold a launcher of {@code ocx.launcherFor(...)} or
+     *     {@code ocx.launcherForPackage(...)}
      */
     public OcxLauncherView viewOf(Provider<OcxLauncher> launcher) {
         if (launcher.get() instanceof OcxLauncherView view) {

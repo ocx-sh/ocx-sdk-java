@@ -66,6 +66,7 @@ tasks:
       - task: test:basic
       - task: test:integration
       - task: plugin:functional
+      - task: test:docs
 
   ci:build:
     desc: Assemble the artifacts
@@ -74,11 +75,15 @@ tasks:
         vars: {CLI_ARGS: assemble}
 
   ci:docs:
-    desc: Docs checks; the Lighthouse budget does not apply to this repository
+    desc: Docs checks, site build and layout check, link check, then the Lighthouse gate
     cmds:
-      - cmd: echo "Lighthouse does not apply here; the docs-quality gate (docs:check) stands in until T6"
-        silent: true
       - task: docs:check
+      - task: docs:sources
+      - task: docs:inventory
+      - task: docs:bridge
+      - task: docs:build
+      - task: docs:links
+      - task: docs:lighthouse
 
   ci:deep:
     desc: Deep tier (nightly verify-deep); JUnit XML goes to target/reports/junit/

@@ -126,12 +126,14 @@ class Main(unittest.TestCase):
         self.collected = []
         self.extra_env = {"PLUGIN_RUN_LOG": str(self.log)}
 
-    def go(self, argv, docker=True, environ=None, registry_events=None):
+    def go(self, argv, docker=True, environ=None, registry_events=None, host="linux", registry_error=None, verify=None):
         events = registry_events if registry_events is not None else []
 
         @contextlib.contextmanager
         def registry():
             events.append("up")
+            if registry_error:
+                raise registry_error
             try:
                 yield {"OCX_SDK_TEST_REGISTRY": "localhost:5999"}
             finally:
@@ -149,7 +151,8 @@ class Main(unittest.TestCase):
             code = plugin_run.main(
                 argv, root=self.root, environ={"PATH": os.environ["PATH"], **self.extra_env, **(environ or {})},
                 binary_for=lambda task, binding: f"/bin/{binding}", collect=collect, docker_up=lambda: docker,
-                registry=registry, fetch=fetch, host=lambda: "linux", warm=lambda root, store: None,
+                registry=registry, fetch=fetch, host=lambda: host,
+                **({"verify": verify} if verify else {}), warm=lambda root, store: None,
             )
         calls = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
         return code, calls, err.getvalue()
@@ -191,6 +194,35 @@ class Main(unittest.TestCase):
     def test_no_registry_under_ci_needs_no_docker(self):
         code, calls, _ = self.go(["--tier", "basic", "--no-registry"], docker=False, environ={"CI": "true"})
         self.assertEqual((code, len(calls)), (0, 4))
+
+    def test_off_linux_no_registry_starts_and_no_docker_is_needed_even_under_ci(self):
+        for host in ("macos", "windows"):
+            events = []
+            before = len(self.log.read_text().splitlines()) if self.log.exists() else 0
+            code, calls, err = self.go(
+                ["--tier", "deep", "--rows", "floor"], docker=False, environ={"CI": "true"}, host=host, registry_events=events
+            )
+            self.assertEqual((code, events), (0, []), host)
+            ran = calls[before:]
+            self.assertTrue(ran, host)
+            self.assertEqual({c["registry"] for c in ran}, {None}, host)
+            self.assertEqual(err.count(plugin_run.OS_SKIP), 1, host)
+            self.assertNotIn("docker", err, host)
+
+    def test_a_failed_registry_start_is_one_line_and_exit_1(self):
+        code, calls, err = self.go(
+            ["--tier", "basic"], registry_error=plugin_run.plugin_fixtures.FixtureError("docker run failed")
+        )
+        self.assertEqual((code, calls), (1, []))
+        self.assertEqual(err.strip(), "plugin_run: docker run failed")
+
+    def test_no_fetch_checks_the_zips_and_a_mismatch_fails_before_any_row(self):
+        def verify(matrix, versions, dest):
+            raise plugin_run.plugin_matrix.MatrixError("sha256 mismatch")
+
+        code, calls, err = self.go(["--tier", "basic", "--no-fetch"], verify=verify)
+        self.assertEqual((code, calls), (1, []))
+        self.assertIn("sha256 mismatch", err)
 
     def test_a_failed_row_does_not_stop_the_next_and_the_exit_code_is_1(self):
         self.extra_env["PLUGIN_RUN_FAIL"] = "8.14.9"

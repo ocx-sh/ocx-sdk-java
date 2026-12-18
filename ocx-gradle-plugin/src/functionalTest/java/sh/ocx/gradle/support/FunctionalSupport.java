@@ -26,6 +26,18 @@ import org.gradle.testkit.runner.TaskOutcome;
  */
 public final class FunctionalSupport {
 
+    /**
+     * Gradle encrypts a configuration cache entry by default, which would make every search of it pass. The switch is
+     * internal and a boolean: {@code false} stores the entry as plain bytes. Gradle 9.5 renamed it, so a build passes
+     * both spellings and each Gradle reads the one it knows.
+     */
+    public static final String PLAIN_ENTRY =
+            "-Dorg.gradle.internal.configuration-cache.encryption=false";
+
+    /** The spelling of {@link #PLAIN_ENTRY} that Gradle 8.14 and 9.0 to 9.4 read. */
+    public static final String PLAIN_ENTRY_BEFORE_9_5 =
+            "-Dorg.gradle.configuration-cache.internal.encryption=false";
+
     private static final String DIST = "ocx.plugin.dist";
     private static final String GRADLE = "ocx.plugin.gradle";
 
