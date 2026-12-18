@@ -1,28 +1,6 @@
 // The page model of the API routes: what each page lists and how a signature reads, as plain functions so a test can
 // reach them. The Astro files only lay the result out. Every URL comes from data.mjs.
-import { existsSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { API_ROOT, loadData, plain, refUrl } from './data.mjs';
-
-// ---- the data directory ----
-
-let warned = false;
-
-/**
- * The loaded data, or null when the data directory is absent or holds no module directory. A branch without generated
- * data still builds the guides then, and the landing page says why there is nothing to read. A directory with content
- * is loaded strictly: any problem in it throws.
- */
-export function optionalData(dir = process.env.API_DATA_DIR || 'api-data') {
-  const root = resolve(dir);
-  const present = existsSync(root) && readdirSync(root, { withFileTypes: true }).some((e) => e.isDirectory());
-  if (present) return loadData(root);
-  if (!warned) {
-    warned = true;
-    console.warn(`api: ${root} is absent or empty, so no API pages are built; run \`ocx exec -- task api:generate\``);
-  }
-  return null;
-}
+import { API_ROOT, plain, refUrl } from './data.mjs';
 
 // ---- names ----
 

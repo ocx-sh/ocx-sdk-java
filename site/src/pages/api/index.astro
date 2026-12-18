@@ -1,26 +1,20 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { moduleUrl } from '../../../api/data.mjs';
-import { PAGE, countTypes, moduleLabel, optionalData } from '../../../api/pages.mjs';
+import { loadData, moduleUrl } from '../../../api/data.mjs';
+import { PAGE, countTypes, moduleLabel } from '../../../api/pages.mjs';
 import SummaryTable from '../../components/api/SummaryTable.astro';
 
-const data = optionalData();
+const data = loadData();
 ---
 <StarlightPage frontmatter={{ ...PAGE, title: 'API reference', description: 'The public API of the ocx-sdk library and the sh.ocx Gradle plugin, by module, package and type.', tableOfContents: false }}>
-  {data ? (
-    <>
-      <p>The public classes, interfaces, enums and records of each module, as the Javadoc comments in the source describe them.</p>
-      <SummaryTable columns={['Module', 'Packages', 'Types']} label="Modules">
-        {data.modules.map((m) => (
-          <tr>
-            <td><code><a href={moduleUrl(m.name, data)}>{moduleLabel(m.name)}</a></code></td>
-            <td data-label="Packages">{m.packages.length}</td>
-            <td data-label="Types">{countTypes(m)}</td>
-          </tr>
-        ))}
-      </SummaryTable>
-    </>
-  ) : (
-    <p>No API data is present, so there is nothing to list. Generate it with <code>ocx exec -- task api:generate</code>.</p>
-  )}
+  <p>The public classes, interfaces, enums and records of each module, as the Javadoc comments in the source describe them.</p>
+  <SummaryTable columns={['Module', 'Packages', 'Types']} label="Modules">
+    {data.modules.map((m) => (
+      <tr>
+        <td><code><a href={moduleUrl(m.name, data)}>{moduleLabel(m.name)}</a></code></td>
+        <td data-label="Packages">{m.packages.length}</td>
+        <td data-label="Types">{countTypes(m)}</td>
+      </tr>
+    ))}
+  </SummaryTable>
 </StarlightPage>

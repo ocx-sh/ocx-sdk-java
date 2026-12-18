@@ -305,7 +305,8 @@ the fixture run declares no `-tag` option, and the contract test covers the fiel
 
 `site/api/data.mjs` is the only reader of the data. It resolves the directory from `API_DATA_DIR`, then `api-data`,
 against `process.cwd()`, which is `site/` for every site command. It never uses `import.meta.url`, which breaks in
-Astro's prerender bundle. The directory holds one subdirectory per module.
+Astro's prerender bundle. The directory holds one subdirectory per module. It is committed and required: a missing
+directory fails the content generator, the build and the Lighthouse run, and no page degrades to an empty state.
 
 `loadData(dir?)` returns `{ dir, modules, types, members }` and throws one line, `<file>: <what>`, on the first problem:
 

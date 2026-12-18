@@ -1,14 +1,14 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { frag, moduleUrl, typeUrl } from '../../../../../api/data.mjs';
-import { PAGE, describe, kindWord, moduleLabel, optionalData, packagePaths } from '../../../../../api/pages.mjs';
+import { frag, loadData, moduleUrl, typeUrl } from '../../../../../api/data.mjs';
+import { PAGE, describe, kindWord, moduleLabel, packagePaths } from '../../../../../api/pages.mjs';
 import SummaryTable from '../../../../components/api/SummaryTable.astro';
 
 export function getStaticPaths() {
-  const data = optionalData();
-  return data ? packagePaths(data) : [];
+  const data = loadData();
+  return packagePaths(data);
 }
-const data = optionalData();
+const data = loadData();
 const { module } = Astro.params;
 const { pkg } = Astro.props;
 ---
