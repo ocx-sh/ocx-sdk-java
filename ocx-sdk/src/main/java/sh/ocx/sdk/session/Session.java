@@ -3,6 +3,7 @@ package sh.ocx.sdk.session;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.StringJoiner;
 import sh.ocx.sdk.EnvName;
 import sh.ocx.sdk.Ocx;
 
@@ -76,7 +77,14 @@ public final class Session {
      */
     public Ocx applyTo(Ocx ocx) {
         Objects.requireNonNull(ocx, "ocx");
-        throw new UnsupportedOperationException("not implemented: P1 (" + pairs.size() + " pairs)");
+        Ocx result = ocx;
+        for (Pair pair : pairs) {
+            result =
+                    pair.secret()
+                            ? result.withSecretEnv(pair.name(), pair.value())
+                            : result.withEnv(pair.name(), pair.value());
+        }
+        return result;
     }
 
     /**
@@ -87,6 +95,10 @@ public final class Session {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("not implemented: P1");
+        StringJoiner joined = new StringJoiner(", ", "[", "]");
+        for (Pair pair : pairs) {
+            joined.add(pair.name() + "=" + (pair.redact() ? "<redacted>" : pair.value()));
+        }
+        return joined.toString();
     }
 }
