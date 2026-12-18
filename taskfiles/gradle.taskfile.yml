@@ -1,0 +1,23 @@
+version: '3'
+
+tasks:
+  run:
+    desc: Run Gradle on the JDKs of ocx.toml (task gradle:run -- <gradle args>); --legs 25 by default
+    cmds:
+      - "{{.PYTHON}} scripts/gradle_run.py --legs 25 {{.CLI_ARGS}}"
+  format:
+    desc: Apply the formatter (spotlessApply)
+    cmds:
+      - task: run
+        vars: {CLI_ARGS: spotlessApply}
+  lock:
+    desc: Regenerate gradle.lockfile and verification-metadata.xml; review the diff by hand
+    cmds:
+      - task: run
+        vars: {CLI_ARGS: "--write-locks help"}
+      - task: run
+        vars: {CLI_ARGS: "--write-verification-metadata sha256,pgp help"}
+  wrapper-check:
+    desc: Fail unless the Gradle wrapper properties pin a checksum and the wrapper jar matches the table
+    cmds:
+      - "{{.PYTHON}} scripts/wrapper_check.py"
