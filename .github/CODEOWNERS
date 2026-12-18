@@ -1,0 +1,4 @@
+gradle.lockfile @michael-herwig
+buildscript-gradle.lockfile @michael-herwig
+gradle/verification-metadata.xml @michael-herwig
+build-logic/ @michael-herwig
