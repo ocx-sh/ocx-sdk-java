@@ -28,6 +28,10 @@ temurin-21 = "ocx.sh/adoptium/temurin:21.0.13"
 temurin-25 = "ocx.sh/adoptium/temurin:25.0.5"
 temurin-26 = "ocx.sh/adoptium/temurin:26.0.2"
 corretto-21 = "ocx.sh/amazon/corretto:21.0.13"
+# The functional tests of the Gradle plugin (T5): `jq` is a small tool they run, and `temurin-11` is the daemon of the floor
+# refusal. Only `scripts/gradle_run.py --legs 11` resolves `temurin-11`; `--legs all` leaves it out.
+jq = "ocx.sh/jqlang/jq:1.8.2"
+temurin-11 = "ocx.sh/adoptium/temurin:11.0.33"
 
 [group.docs.tools]
 node = "ocx.sh/nodejs/node:24.21.0"

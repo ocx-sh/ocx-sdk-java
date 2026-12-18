@@ -1,0 +1,119 @@
+package sh.ocx.gradle;
+
+import java.io.File;
+import java.util.List;
+import java.util.Map;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
+import org.gradle.api.tasks.PathSensitive;
+import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.work.NormalizeLineEndings;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A tool as a task input, the counterpart of a Java launcher. Obtain one from {@link OcxExtension}; do not implement it.
+ * The implementation is an immutable, serializable final class of the plugin.
+ */
+public interface OcxLauncher {
+    /**
+     * The mode: {@code "project"} or {@code "package"}.
+     *
+     * @return the mode
+     */
+    @Input
+    String getMode();
+
+    /**
+     * The bindings of {@code ocx.toml}; empty in package mode.
+     *
+     * @return the bindings
+     */
+    @Input
+    List<String> getBindings();
+
+    /**
+     * The groups of {@code ocx.toml}; empty means the default group.
+     *
+     * @return the groups
+     */
+    @Input
+    List<String> getGroups();
+
+    /**
+     * The digest-pinned identifier; package mode only.
+     *
+     * @return the identifier, or null in project mode
+     */
+    @Input
+    @Optional
+    @Nullable String getIdentifier();
+
+    /**
+     * {@code ocx.toml} and its sibling {@code ocx.lock}; empty in package mode.
+     *
+     * @return the files
+     */
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    @NormalizeLineEndings
+    List<File> getDeclarationFiles();
+
+    /**
+     * The file {@code OCX_PATCH_SNAPSHOT} names, or empty.
+     *
+     * @return the files
+     */
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    List<File> getPatchSnapshot();
+
+    /**
+     * The host as {@code <os.name>/<os.arch>}, or empty when the launcher is host-independent.
+     *
+     * @return the host key
+     */
+    @Input
+    String getHost();
+
+    /**
+     * The result-class {@code OCX_*} values.
+     *
+     * @return the settings
+     */
+    @Input
+    Map<String, String> getSettings();
+
+    /**
+     * The binding name when the launcher has exactly one, else null.
+     *
+     * @return the default executable
+     */
+    @Internal
+    @Nullable String getDefaultExecutable();
+
+    /**
+     * The session values of transport class; they change where bytes come from, never which bytes.
+     *
+     * @return the settings
+     */
+    @Internal
+    Map<String, String> getTransportSettings();
+
+    /**
+     * The absolute path of {@code ocx.toml}; never a key.
+     *
+     * @return the file, or null in package mode
+     */
+    @Internal
+    @Nullable File getProjectFile();
+
+    /**
+     * A short text for messages, such as {@code jq (ocx.toml, group default)}.
+     *
+     * @return the display name
+     */
+    @Internal
+    String getDisplayName();
+}

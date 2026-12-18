@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "snippets": [
+    {
+      "key": "adhoc",
+      "language": "groovy",
+      "file": "groovy/adhoc.gradle"
+    },
+    {
+      "key": "adhoc",
+      "language": "kotlin",
+      "file": "kotlin/adhoc.kts"
+    },
+    {
+      "key": "apply",
+      "language": "groovy",
+      "file": "groovy/apply.gradle"
+    },
+    {
+      "key": "apply",
+      "language": "kotlin",
+      "file": "kotlin/apply.kts"
+    },
+    {
+      "key": "binary-properties",
+      "language": "properties",
+      "file": "properties/binary-properties.properties"
+    },
+    {
+      "key": "capture",
+      "language": "groovy",
+      "file": "groovy/capture.gradle"
+    },
+    {
+      "key": "capture",
+      "language": "kotlin",
+      "file": "kotlin/capture.kts"
+    },
+    {
+      "key": "custom-task",
+      "language": "groovy",
+      "file": "groovy/custom-task.gradle"
+    },
+    {
+      "key": "custom-task",
+      "language": "java",
+      "file": "java/custom-task.java"
+    },
+    {
+      "key": "custom-task",
+      "language": "kotlin",
+      "file": "kotlin/custom-task.kts"
+    },
+    {
+      "key": "environment",
+      "language": "groovy",
+      "file": "groovy/environment.gradle"
+    },
+    {
+      "key": "environment",
+      "language": "kotlin",
+      "file": "kotlin/environment.kts"
+    },
+    {
+      "key": "exec-task",
+      "language": "groovy",
+      "file": "groovy/exec-task.gradle"
+    },
+    {
+      "key": "exec-task",
+      "language": "kotlin",
+      "file": "kotlin/exec-task.kts"
+    },
+    {
+      "key": "host-independent",
+      "language": "groovy",
+      "file": "groovy/host-independent.gradle"
+    },
+    {
+      "key": "host-independent",
+      "language": "kotlin",
+      "file": "kotlin/host-independent.kts"
+    },
+    {
+      "key": "project-mode",
+      "language": "groovy",
+      "file": "groovy/project-mode.gradle"
+    },
+    {
+      "key": "project-mode",
+      "language": "kotlin",
+      "file": "kotlin/project-mode.kts"
+    },
+    {
+      "key": "session",
+      "language": "groovy",
+      "file": "groovy/session.gradle"
+    },
+    {
+      "key": "session",
+      "language": "kotlin",
+      "file": "kotlin/session.kts"
+    },
+    {
+      "key": "worker",
+      "language": "java",
+      "file": "java/worker.java"
+    }
+  ]
+}

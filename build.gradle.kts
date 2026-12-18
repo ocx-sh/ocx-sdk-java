@@ -22,7 +22,14 @@ spotless {
         target("ocx-sdk/src/**/*.java", "ocx-sdk-consumers/src/**/*.java", "ocx-gradle-plugin/src/**/*.java")
         // JAVA-LINT-03: generated code is the generator's output, never hand-formatted (ADR 0001, JAVA-CORE-01).
         // The regenerate-and-diff gate is its format gate; a reformat would turn that gate red.
-        targetExclude("ocx-sdk/src/generated/**", "ocx-sdk/${generatedDir.get()}/**")
+        // The functional-test fixtures and snippets hold verbatim guide text, some of it a fragment that is no compilation
+        // unit; the formatter would rewrite text that a test compares byte for byte.
+        targetExclude(
+            "ocx-sdk/src/generated/**",
+            "ocx-sdk/${generatedDir.get()}/**",
+            "ocx-gradle-plugin/src/functionalTest/fixtures/**",
+            "ocx-gradle-plugin/src/functionalTest/snippets/**",
+        )
         // AOSP style keeps the four-space indent the generated layer and the hand-written code share.
         // cleanup(false) is written out because google-java-format 2.0.0 turned on non-whitespace rewrites by
         // default (redundant semicolons, empty annotation parentheses, lambda parentheses): the formatter stays a

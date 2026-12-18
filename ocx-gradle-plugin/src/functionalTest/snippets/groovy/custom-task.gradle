@@ -1,0 +1,24 @@
+import sh.ocx.gradle.OcxLauncher
+import sh.ocx.gradle.OcxService
+
+@CacheableTask
+abstract class FormatJson extends DefaultTask {
+    @Nested abstract Property<OcxLauncher> getTool()
+    @ServiceReference('sh.ocx') abstract Property<OcxService> getOcxService()
+    @InputFile @PathSensitive(PathSensitivity.RELATIVE) abstract RegularFileProperty getSource()
+    @OutputFile abstract RegularFileProperty getTarget()
+
+    @TaskAction void format() {
+        target.get().asFile.withOutputStream { out ->
+            ocxService.get().exec(tool.get()) { spec ->
+                spec.args('-S', '.', source.get().asFile.path)
+                spec.standardOutput = out
+            }
+        }
+    }
+}
+tasks.register('formatJson', FormatJson) {
+    tool = ocx.launcherFor('jq')
+    source = layout.projectDirectory.file('src/data.json')
+    target = layout.buildDirectory.file('data.json')
+}

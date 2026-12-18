@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "floor": "8.14.9",
+  "current": "9.9.4",
+  "lines": [
+    {
+      "version": "8.14.9",
+      "maxJdk": 24,
+      "sha256": "a74b0d619ee5e00f660528209c00d653b176ff2bdd98f449573c5817c74cb8ff",
+      "url": "https://services.gradle.org/distributions/gradle-8.14.9-bin.zip"
+    },
+    {
+      "version": "9.0.0",
+      "maxJdk": 24,
+      "sha256": "8fad3d78296ca518113f3d29016617c7f9367dc005f932bd9d93bf45ba46072b",
+      "url": "https://services.gradle.org/distributions/gradle-9.0.0-bin.zip"
+    },
+    {
+      "version": "9.1.0",
+      "maxJdk": 25,
+      "sha256": "a17ddd85a26b6a7f5ddb71ff8b05fc5104c0202c6e64782429790c933686c806",
+      "url": "https://services.gradle.org/distributions/gradle-9.1.0-bin.zip"
+    },
+    {
+      "version": "9.2.1",
+      "maxJdk": 25,
+      "sha256": "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f",
+      "url": "https://services.gradle.org/distributions/gradle-9.2.1-bin.zip"
+    },
+    {
+      "version": "9.3.1",
+      "maxJdk": 25,
+      "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
+      "url": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip"
+    },
+    {
+      "version": "9.4.1",
+      "maxJdk": 26,
+      "sha256": "2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb",
+      "url": "https://services.gradle.org/distributions/gradle-9.4.1-bin.zip"
+    },
+    {
+      "version": "9.5.1",
+      "maxJdk": 26,
+      "sha256": "bafc141b619ad6350fd975fc903156dd5c151998cc8b058e8c1044ab5f7b031f",
+      "url": "https://services.gradle.org/distributions/gradle-9.5.1-bin.zip"
+    },
+    {
+      "version": "9.6.1",
+      "maxJdk": 26,
+      "sha256": "9c0f7faeeb306cb14e4279a3e084ca6b596894089a0638e68a07c945a32c9e14",
+      "url": "https://services.gradle.org/distributions/gradle-9.6.1-bin.zip"
+    },
+    {
+      "version": "9.7.1",
+      "maxJdk": 26,
+      "sha256": "acd53f1edaf02f1a8ff99879f8a34b302661a057d9b063ae9e35b552f804d20a",
+      "url": "https://services.gradle.org/distributions/gradle-9.7.1-bin.zip"
+    },
+    {
+      "version": "9.8.2",
+      "maxJdk": 27,
+      "sha256": "21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607",
+      "url": "https://services.gradle.org/distributions/gradle-9.8.2-bin.zip"
+    },
+    {
+      "version": "9.9.4",
+      "maxJdk": 27,
+      "sha256": "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b",
+      "url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip"
+    }
+  ],
+  "rows": {
+    "linux": {
+      "basic": [
+        "8.14.9 17",
+        "9.9.4 17",
+        "8.14.9 21 tags=configuration-cache",
+        "9.9.4 21 tags=configuration-cache"
+      ],
+      "deep": [
+        "8.14.9 17",
+        "8.14.9 21",
+        "9.0.0 17",
+        "9.1.0 17",
+        "9.2.1 17",
+        "9.3.1 17",
+        "9.4.1 17",
+        "9.5.1 17",
+        "9.6.1 17",
+        "9.7.1 17",
+        "9.8.2 17",
+        "9.9.4 17",
+        "9.9.4 21",
+        "9.9.4 25",
+        "9.9.4 26",
+        "9.9.4 corretto-21",
+        "8.14.9 17 +11 tags=floor"
+      ]
+    },
+    "macos": {
+      "basic": [],
+      "deep": [
+        "8.14.9 17",
+        "9.9.4 21"
+      ]
+    },
+    "windows": {
+      "basic": [],
+      "deep": [
+        "8.14.9 17",
+        "9.9.4 21",
+        "8.14.9 21 tags=configuration-cache"
+      ]
+    }
+  }
+}

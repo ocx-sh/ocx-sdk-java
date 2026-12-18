@@ -9,6 +9,8 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 // that is neither a module nor a project, such as files(...), cannot be classified and fails the gate. The one exception
 // is the Gradle API (gradleApi(), gradleTestKit()) on a module that applies java-gradle-plugin: a plugin compiles
 // against Gradle itself and ships nothing of it, so it is no runtime dependency. Elsewhere it fails like any file set.
+// A module can name the project paths and the unclassified entries it is allowed to hold (`allowedProjects`,
+// `allowedUnclassified`); the Gradle plugin module allows its one project dependency, the library. Both default to empty.
 abstract class VerifyNoRuntimeDependencies : DefaultTask() {
     @get:Input
     abstract val resolved: SetProperty<String>
@@ -16,9 +18,21 @@ abstract class VerifyNoRuntimeDependencies : DefaultTask() {
     @get:Input
     abstract val declared: SetProperty<String>
 
+    /** Project paths a module may depend on, such as `:ocx-sdk`; empty by default, so every project dependency fails. */
+    @get:Input
+    abstract val allowedProjects: SetProperty<String>
+
+    /** Names of the gate's own `unclassified <type>` entries a module may declare; empty by default. */
+    @get:Input
+    abstract val allowedUnclassified: SetProperty<String>
+
     @TaskAction
     fun verify() {
-        val found = declared.get().sorted() + resolved.get().sorted()
+        // An entry reads `<configuration>:<kind> <name>`; the allowances compare with the part after the first colon.
+        // A resolved project reads `project ':path'`, with quotes, and a declared one `project :path`.
+        val allowed =
+            allowedProjects.get().flatMap { listOf("project $it", "project '$it'") }.toSet() + allowedUnclassified.get()
+        val found = (declared.get().sorted() + resolved.get().sorted()).filterNot { it.substringAfter(':') in allowed }
         check(found.isEmpty()) {
             "A runtime dependency is forbidden, found: ${found.joinToString(", ")}"
         }

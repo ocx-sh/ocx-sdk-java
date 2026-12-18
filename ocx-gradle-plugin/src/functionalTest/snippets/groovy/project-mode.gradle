@@ -1,0 +1,8 @@
+ocx {
+    groups = ['codegen']
+}
+def jq = ocx.launcherFor('jq')
+def web = ocx.launcherFor {
+    bindings = ['node', 'pnpm']
+    groups = ['web']
+}

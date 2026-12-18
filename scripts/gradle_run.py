@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Start Gradle with the JDKs of the `test` group of ocx.toml, handed over by `ocx`.
 
-Usage: python3 scripts/gradle_run.py [--legs 25|all|KEY,KEY,...] <gradle args>
+Usage: python3 scripts/gradle_run.py [--legs 25|all|11|KEY,KEY,...] <gradle args>
+
+`all` is the five test legs; `temurin-11` joins only when named, as `--legs 25,11` or `--legs temurin-11`.
 
 Finding (experiment of step CW.4, `ocx` 0.6.8 on PATH, linux/amd64):
 
@@ -42,6 +44,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOST_JDK = "temurin-25"
+# Pulled only when asked for by name (`--legs 11`): it runs the Gradle floor's second JDK and is no test leg of the library.
+OPT_IN_LEGS = frozenset({"temurin-11"})
 JDK_KEY = re.compile(r"^(temurin|corretto)-\d+$")
 
 
@@ -61,7 +65,7 @@ def jdk_refs(root: Path) -> dict[str, str]:
 
 def select_legs(spec: str, refs: dict[str, str]) -> list[str]:
     if spec == "all":
-        return list(refs)
+        return [key for key in refs if key not in OPT_IN_LEGS]
     legs = [s if s in refs else f"temurin-{s}" for s in (p.strip() for p in spec.split(",")) if s]
     for leg in legs:
         if leg not in refs:
