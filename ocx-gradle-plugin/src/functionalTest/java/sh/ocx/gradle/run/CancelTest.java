@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -39,7 +40,8 @@ import sh.ocx.gradle.support.FunctionalSupport;
  *
  * <p>The tool is the {@code jq} of the warm store with a filter that computes for hours. The build runs through the
  * Tooling API, because TestKit has no cancel call. A process counts as the tool when its executable lies below the store
- * of the test, and the test judges only the processes that were not there before the build.
+ * of the test, and the test judges only the processes that were not there before the build. When the test fails, it
+ * destroys the tool: the processes it found, and the children of the daemon whose pid the fixture build wrote.
  */
 @Timeout(1800)
 class CancelTest {
@@ -74,76 +76,90 @@ class CancelTest {
         ByteArrayOutputStream log = new ByteArrayOutputStream();
         CompletableFuture<Throwable> done = new CompletableFuture<>();
         Set<ProcessHandle> started = new HashSet<>();
-        try (ProjectConnection connection = connector.connect()) {
-            connection
-                    .newBuild()
-                    .forTasks("hold")
-                    .withArguments(reference.getArguments())
-                    .setJavaHome(new File(System.getProperty("java.home")))
-                    .setEnvironmentVariables(reference.getEnvironment())
-                    .setJvmArguments("-Dorg.gradle.daemon.idletimeout=120000")
-                    .setStandardOutput(log)
-                    .setStandardError(log)
-                    .withCancellationToken(source.token())
-                    .run(
-                            new ResultHandler<Void>() {
-                                @Override
-                                public void onComplete(Void result) {
-                                    done.complete(null);
-                                }
+        Set<ProcessHandle> daemonChildren = new HashSet<>();
+        boolean passed = false;
+        try {
+            try (ProjectConnection connection = connector.connect()) {
+                connection
+                        .newBuild()
+                        .forTasks("hold")
+                        .withArguments(reference.getArguments())
+                        .setJavaHome(new File(System.getProperty("java.home")))
+                        .setEnvironmentVariables(reference.getEnvironment())
+                        .setJvmArguments("-Dorg.gradle.daemon.idletimeout=120000")
+                        .setStandardOutput(log)
+                        .setStandardError(log)
+                        .withCancellationToken(source.token())
+                        .run(
+                                new ResultHandler<Void>() {
+                                    @Override
+                                    public void onComplete(Void result) {
+                                        done.complete(null);
+                                    }
 
-                                @Override
-                                public void onFailure(GradleConnectionException failure) {
-                                    done.complete(failure);
-                                }
-                            });
-            try {
-                started.addAll(awaitNewProcesses(store, before, done, log));
-                assertFalse(
-                        started.isEmpty(), "the control: the tool runs from the store " + store);
+                                    @Override
+                                    public void onFailure(GradleConnectionException failure) {
+                                        done.complete(failure);
+                                    }
+                                });
+                try {
+                    started.addAll(awaitNewProcesses(store, before, done, log));
+                    assertFalse(
+                            started.isEmpty(),
+                            "the control: the tool runs from the store " + store);
 
-                long cancelledAt = System.nanoTime();
-                source.cancel();
-                if (!interrupts) {
-                    // Gradle does not reach the tool, so the cancel alone never ends the build.
-                    // This wait cannot
-                    // fail on a machine that is slow; it fails when a cancel does end the build,
-                    // which is the other
-                    // branch.
-                    try {
-                        Throwable early = done.get(OBSERVE_SECONDS, TimeUnit.SECONDS);
-                        throw new AssertionError(
-                                "the cancel ended the build although the record says Gradle does not interrupt: "
-                                        + early
-                                        + log);
-                    } catch (TimeoutException expected) {
-                        // The build still waits for the tool; the tool ends and the build must
-                        // follow.
+                    long cancelledAt = System.nanoTime();
+                    source.cancel();
+                    if (!interrupts) {
+                        // Only runs when branch.properties says interrupts=false: Gradle does not
+                        // reach the tool, so a cancel alone must not end the build. The wait ends
+                        // the test only if the cancel does end the build, never by being slow.
+                        try {
+                            Throwable early = done.get(OBSERVE_SECONDS, TimeUnit.SECONDS);
+                            throw new AssertionError(
+                                    "the cancel ended the build although the record says Gradle does not interrupt: "
+                                            + early
+                                            + log);
+                        } catch (TimeoutException expected) {
+                            // The build still waits for the tool; once the tool ends the build must
+                            // too.
+                        }
+                        started.forEach(ProcessHandle::destroy);
                     }
-                    started.forEach(ProcessHandle::destroy);
+                    Throwable failure = done.get(GENEROUS_SECONDS, TimeUnit.SECONDS);
+                    long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - cancelledAt);
+                    assertNotNull(failure, "the cancelled build succeeded: " + log);
+                    if (interrupts) {
+                        assertTrue(
+                                seconds < CANCEL_RETURN_SECONDS,
+                                "the cancelled build took " + seconds + " s to return: " + log);
+                    }
+                } finally {
+                    Path pidFile = project.path("build/daemon.pid");
+                    daemonChildren.addAll(daemonDescendants(pidFile));
+                    stopDaemon(pidFile);
                 }
-                Throwable failure = done.get(GENEROUS_SECONDS, TimeUnit.SECONDS);
-                long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - cancelledAt);
-                assertNotNull(failure, "the cancelled build succeeded: " + log);
-                if (interrupts) {
-                    assertTrue(
-                            seconds < CANCEL_RETURN_SECONDS,
-                            "the cancelled build took " + seconds + " s to return: " + log);
+            }
+            for (ProcessHandle handle : started) {
+                try {
+                    handle.onExit().get(GENEROUS_SECONDS, TimeUnit.SECONDS);
+                } catch (TimeoutException e) {
+                    throw new AssertionError(
+                            "the tool " + handle.pid() + " is still alive: " + log, e);
                 }
-            } finally {
-                stopDaemon(project.path("build/daemon.pid"));
+            }
+            Set<ProcessHandle> left = processesIn(store);
+            left.retainAll(started);
+            assertTrue(left.isEmpty(), "processes of the tool after the cancel: " + left);
+
+            passed = true;
+        } finally {
+            if (!passed) {
+                // A failed test must not leave the tool computing for hours.
+                started.forEach(ProcessHandle::destroyForcibly);
+                daemonChildren.forEach(ProcessHandle::destroyForcibly);
             }
         }
-        for (ProcessHandle handle : started) {
-            try {
-                handle.onExit().get(GENEROUS_SECONDS, TimeUnit.SECONDS);
-            } catch (TimeoutException e) {
-                throw new AssertionError("the tool " + handle.pid() + " is still alive: " + log, e);
-            }
-        }
-        Set<ProcessHandle> left = processesIn(store);
-        left.retainAll(started);
-        assertTrue(left.isEmpty(), "processes of the tool after the cancel: " + left);
     }
 
     /** Reads the record of the R1 spike; a missing or unreadable record fails the test. */
@@ -181,13 +197,23 @@ class CancelTest {
         throw new AssertionError("the tool never started: " + log);
     }
 
-    /** Stops the daemon the test started, so no tool outlives the test; the daemon is the test's own. */
-    private static void stopDaemon(Path pidFile) throws Exception {
+    /** The daemon the fixture build announced in its pid file; empty when the build never got that far. */
+    private static Optional<ProcessHandle> daemonOf(Path pidFile) throws IOException {
         if (!Files.isRegularFile(pidFile)) {
-            return;
+            return Optional.empty();
         }
         long pid = Long.parseLong(Files.readString(pidFile, StandardCharsets.UTF_8).trim());
-        ProcessHandle daemon = ProcessHandle.of(pid).orElse(null);
+        return ProcessHandle.of(pid);
+    }
+
+    /** The processes below the daemon, read before the daemon stops and its children are reparented. */
+    private static List<ProcessHandle> daemonDescendants(Path pidFile) throws IOException {
+        return daemonOf(pidFile).map(daemon -> daemon.descendants().toList()).orElse(List.of());
+    }
+
+    /** Stops the daemon the test started, so no tool outlives the test; the daemon is the test's own. */
+    private static void stopDaemon(Path pidFile) throws Exception {
+        ProcessHandle daemon = daemonOf(pidFile).orElse(null);
         if (daemon == null) {
             return;
         }

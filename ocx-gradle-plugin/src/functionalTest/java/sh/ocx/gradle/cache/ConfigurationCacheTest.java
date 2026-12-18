@@ -4,8 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import org.gradle.testkit.runner.BuildResult;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -16,8 +25,10 @@ import sh.ocx.gradle.support.FunctionalSupport;
 /**
  * The configuration cache entry of a build that runs {@code pretty} survives an edit of {@code ocx.lock} and a change
  * of an ambient {@code OCX_*} variable: both reuse the entry and rerun the task. A changed auth token reuses it too and
- * leaves the task up to date and cacheable. The rows tagged
- * {@code configuration-cache} run it on both build script languages.
+ * leaves the task up to date and cacheable, and its value is in neither cache directory nor in the log of an
+ * {@code --info} run. The search of the directories runs on an unencrypted configuration cache entry, and it must find
+ * a planted value and a string the entries hold. The rows tagged {@code configuration-cache} run the first case on
+ * both build script languages.
  */
 @Tag("configuration-cache")
 @Timeout(1800)
@@ -27,6 +38,17 @@ class ConfigurationCacheTest {
     private static final String REUSED = "Reusing configuration cache.";
     private static final String PROBLEMS = "Configuration cache problems";
     private static final String TOKEN = "OCX_AUTH_PATCHES_INVALID_TOKEN";
+    private static final String FIRST = "first-secret";
+    private static final String SECOND = "second-secret";
+    private static final String THIRD = "third-secret";
+    private static final List<String> SECRETS = List.of(FIRST, SECOND, THIRD);
+    // Gradle encrypts the entry by default, which would make every search of it pass. The options
+    // are
+    // internal, and Gradle 8.14 spells the name differently from Gradle 9.
+    private static final String PLAIN_ENTRY =
+            "-Dorg.gradle.internal.configuration-cache.encryption=none";
+    private static final String PLAIN_ENTRY_FLOOR =
+            "-Dorg.gradle.configuration-cache.internal.encryption=false";
     private static final String PATCHES = "{\"registry\": \"patches.invalid/rules\"}";
 
     @Test
@@ -50,6 +72,7 @@ class ConfigurationCacheTest {
         assertFalse(first.getOutput().contains(REUSED), "the first run has no entry to reuse");
         FunctionalSupport.assertExecuted(first, PRETTY);
         assertReused(second, "second run, nothing changed");
+        FunctionalSupport.assertUpToDate(second, PRETTY);
         assertReused(third, "third run, after the edit of ocx.lock");
         assertReused(fourth, "fourth run, after the change of OCX_PATCHES");
         FunctionalSupport.assertExecuted(third, PRETTY);
@@ -65,24 +88,17 @@ class ConfigurationCacheTest {
 
     @Test
     void anAuthTokenChangeKeepsTheEntryAndTheTaskUpToDate() {
-        FixtureProject project = FixtureProject.create("kts-basic");
-        project.write(
-                "build.gradle.kts",
-                project.read("build.gradle.kts") + "\napply(plugin = \"base\")\n");
+        FixtureProject project = baseProject();
         String args = "--configuration-cache";
 
         BuildResult first = FunctionalSupport.build(project.dir(), "pretty", args, "--build-cache");
         BuildResult second =
                 FunctionalSupport.build(
-                        project.dir(),
-                        Map.of(TOKEN, "first-secret"),
-                        "pretty",
-                        args,
-                        "--build-cache");
+                        project.dir(), Map.of(TOKEN, FIRST), "pretty", args, "--build-cache");
         BuildResult third =
                 FunctionalSupport.build(
                         project.dir(),
-                        Map.of(TOKEN, "second-secret"),
+                        Map.of(TOKEN, SECOND),
                         "clean",
                         "pretty",
                         args,
@@ -94,7 +110,142 @@ class ConfigurationCacheTest {
         FunctionalSupport.assertFromCache(third, PRETTY);
         for (BuildResult result : List.of(first, second, third)) {
             assertFalse(result.getOutput().contains(PROBLEMS), result.getOutput());
-            assertFalse(result.getOutput().contains("secret"), "the token is never printed");
+        }
+    }
+
+    @Test
+    void anAuthTokenStaysOutOfTheCachesAndTheLog() throws IOException {
+        FixtureProject project = baseProject();
+        String args = "--configuration-cache";
+
+        BuildResult first =
+                FunctionalSupport.build(
+                        project.dir(),
+                        "pretty",
+                        args,
+                        PLAIN_ENTRY,
+                        PLAIN_ENTRY_FLOOR,
+                        "--build-cache");
+        BuildResult second =
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of(TOKEN, FIRST),
+                        "pretty",
+                        args,
+                        PLAIN_ENTRY,
+                        PLAIN_ENTRY_FLOOR,
+                        "--build-cache",
+                        "--info");
+        BuildResult third =
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of(TOKEN, SECOND),
+                        "clean",
+                        "pretty",
+                        args,
+                        PLAIN_ENTRY,
+                        PLAIN_ENTRY_FLOOR,
+                        "--build-cache",
+                        "--info");
+        BuildResult fourth =
+                FunctionalSupport.build(
+                        project.dir(),
+                        Map.of(TOKEN, THIRD),
+                        "pretty",
+                        args,
+                        PLAIN_ENTRY,
+                        PLAIN_ENTRY_FLOOR,
+                        "--build-cache",
+                        "--rerun-tasks",
+                        "--info");
+
+        FunctionalSupport.assertExecuted(fourth, PRETTY);
+        assertTrue(
+                fourth.getOutput().contains("sh.ocx: using ocx"),
+                "the run that executes the tool logs at info level: " + fourth.getOutput());
+        for (BuildResult result : List.of(first, second, third, fourth)) {
+            for (String secret : SECRETS) {
+                assertFalse(result.getOutput().contains(secret), "the token is never printed");
+            }
+        }
+
+        Path entries = project.path(".gradle/configuration-cache");
+        Path outputs = project.path("build-cache");
+        assertFalse(
+                filesHolding(entries, "data.json").isEmpty(),
+                "the control: the search reads a string the entry holds");
+        assertFalse(
+                filesHolding(outputs, "\"z\": null").isEmpty(),
+                "the control: the search reads the output a cache entry holds");
+        for (Path directory : List.of(entries, outputs)) {
+            assertSearchFindsPlantedValues(directory);
+            for (String secret : SECRETS) {
+                assertEquals(
+                        List.of(),
+                        filesHolding(directory, withoutLastCharacter(secret)),
+                        "files below " + directory + " hold the token " + secret);
+            }
+        }
+    }
+
+    /** The {@code kts-basic} fixture with the {@code base} plugin, which brings {@code clean}. */
+    private static FixtureProject baseProject() {
+        FixtureProject project = FixtureProject.create("kts-basic");
+        project.write(
+                "build.gradle.kts",
+                project.read("build.gradle.kts") + "\napply(plugin = \"base\")\n");
+        return project;
+    }
+
+    /** Plants the token in a plain and a gzip file below the directory and expects the search to find both. */
+    private static void assertSearchFindsPlantedValues(Path directory) throws IOException {
+        Path plain = directory.resolve("planted.bin");
+        Path packed = directory.resolve("planted.gz");
+        Files.writeString(plain, "xx" + FIRST + "yy", StandardCharsets.UTF_8);
+        try (GZIPOutputStream out = new GZIPOutputStream(Files.newOutputStream(packed))) {
+            out.write(("xx" + FIRST + "yy").getBytes(StandardCharsets.UTF_8));
+        }
+        try {
+            assertEquals(
+                    List.of(plain, packed),
+                    filesHolding(directory, withoutLastCharacter(FIRST)),
+                    "the search must find a planted value below " + directory);
+        } finally {
+            Files.delete(plain);
+            Files.delete(packed);
+        }
+    }
+
+    /** The value without its last character, because a serialized string may carry a flag in its last byte. */
+    private static String withoutLastCharacter(String value) {
+        return value.substring(0, value.length() - 1);
+    }
+
+    /** The files below a directory whose bytes, or whose gunzipped bytes, hold the text. */
+    private static List<Path> filesHolding(Path directory, String needle) throws IOException {
+        try (Stream<Path> files = Files.walk(directory)) {
+            return files.filter(Files::isRegularFile)
+                    .filter(file -> holds(file, needle))
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    private static boolean holds(Path file, String needle) {
+        try {
+            byte[] bytes = Files.readAllBytes(file);
+            if (new String(bytes, StandardCharsets.ISO_8859_1).contains(needle)) {
+                return true;
+            }
+            try (GZIPInputStream in = new GZIPInputStream(Files.newInputStream(file))) {
+                ByteArrayOutputStream unpacked = new ByteArrayOutputStream();
+                in.transferTo(unpacked);
+                return unpacked.toString(StandardCharsets.ISO_8859_1).contains(needle);
+            } catch (IOException notGzip) {
+                return false;
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

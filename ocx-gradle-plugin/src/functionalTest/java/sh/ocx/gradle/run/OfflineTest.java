@@ -37,7 +37,7 @@ class OfflineTest {
                         .buildAndFail();
         String output = refused.getOutput();
         assertTrue(output.contains("sh.ocx.gradle.OcxCommandException"), output);
-        assertTrue(output.contains("79"), "the exit code 79 is missing: " + output);
+        assertTrue(output.contains("(ocx exit 79,"), "the exit code 79 is missing: " + output);
         assertTrue(output.contains("ocxPull"), "the hint does not name ocxPull: " + output);
         Path out = project.path("build/pretty.json");
         assertEquals(
