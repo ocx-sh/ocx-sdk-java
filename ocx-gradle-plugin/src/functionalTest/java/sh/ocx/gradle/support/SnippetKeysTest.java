@@ -34,6 +34,8 @@ class SnippetKeysTest {
                             Map.entry("apply", List.of("groovy", "kotlin")),
                             Map.entry("binary-properties", List.of("properties")),
                             Map.entry("project-mode", List.of("groovy", "kotlin")),
+                            Map.entry("project-file", List.of("groovy", "kotlin")),
+                            Map.entry("launcher-project-file", List.of("groovy", "kotlin")),
                             Map.entry("adhoc", List.of("groovy", "kotlin")),
                             Map.entry("session", List.of("groovy", "kotlin")),
                             Map.entry("exec-task", List.of("groovy", "kotlin")),

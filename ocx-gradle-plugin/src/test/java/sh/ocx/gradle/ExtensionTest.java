@@ -76,6 +76,29 @@ class ExtensionTest {
     }
 
     @Test
+    void aLauncherReadsItsOwnProjectFileAndInheritsTheExtensionOne() {
+        OcxExtension ocx = extension(dir);
+        File own = new File(dir, "tools/ocx.toml");
+        OcxLauncher tools =
+                ocx.launcherFor(
+                                spec -> {
+                                    spec.getBindings().add("task");
+                                    spec.getProjectFile().set(own);
+                                })
+                        .get();
+        OcxLauncher plain = ocx.launcherFor("jq").get();
+        OcxLauncher inherited = ocx.launcherFor(spec -> spec.getBindings().add("jq")).get();
+
+        assertEquals(own, tools.getProjectFile());
+        assertEquals(
+                List.of(own, new File(own.getParentFile(), "ocx.lock")),
+                tools.getDeclarationFiles());
+        assertEquals(ocx.getProjectFile().get().getAsFile(), plain.getProjectFile());
+        assertEquals(plain.getProjectFile(), inherited.getProjectFile());
+        assertEquals(plain.getDeclarationFiles(), inherited.getDeclarationFiles());
+    }
+
+    @Test
     void aLauncherWithoutBindingsFailsNamingBindings() {
         OcxExtension ocx = extension(dir);
         for (Runnable call :
