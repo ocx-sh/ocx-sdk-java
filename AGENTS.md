@@ -24,11 +24,11 @@ The gate `verify-basic` runs, in its order: `ci:lint`, `lock:check`, `baseline:c
 
 Tasks in `taskfile.yml` and `taskfiles/`:
 
-- `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata` and `sdkgen:additive-proof`.
-- `ci:test`: `test:basic`, then `test:integration`; JUnit XML to `target/reports/junit/`.
+- `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata`, `sdkgen:additive-proof`, `lint:knobs` and `lint:err`. The Gradle `lint` task carries `spotbugsMain` over the three hand packages, `apiCompat` and `japicmpSelfTest`.
+- `ci:test`: `test:basic`, then `test:integration`, which runs the hand-layer tiers; JUnit XML to `target/reports/junit/`.
 - `ci:build`: Gradle `assemble`.
 - `ci:docs`: `docs:check`; the Lighthouse budget does not apply here.
-- `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, the JUnit collection, then `gates:prove`.
+- `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, `test:integration`, the JUnit collection, then `gates:prove`.
 - `setup`: pulls the default group, installs the grim client files and arms the hooks.
 - `hooks:install`: installs the prek pre-commit and commit-msg hooks.
 - `lock:check`: fails when `ocx.lock` or `grimoire.lock` is stale.
@@ -37,7 +37,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `baseline:check`: fails on a hand-edited template file or a broken baseline contract.
 - `release:prepare`: prepares a release; never tags or pushes.
 - `copier:update`: updates the repo to a newer baseline.
-- `gradle:run`: runs Gradle on the JDKs of `ocx.toml` (`task gradle:run -- <gradle args>`).
+- `gradle:run`: runs Gradle on the JDKs of `ocx.toml` (`task gradle:run -- <gradle args>`), for example `spotbugsMain` or `japicmpSelfTest`.
 - `gradle:format`: applies the formatter (`spotlessApply`).
 - `gradle:lock`: regenerates the lockfiles and `gradle/verification-metadata.xml`; review the diff by hand.
 - `gradle:wrapper-check`: fails unless the wrapper pins a checksum and the jar matches.
@@ -52,7 +52,9 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `lint:wrap`: advisory grep for OCX logic (`MessageDigest`, `HexFormat`) in the generated tree; a hit is printed and never fails.
 - `publish:check-metadata`: publishes to a temporary Maven local repository and checks the POM and the Gradle module metadata.
 - `test:basic`: unit tests on JDK 25 and 17 plus the coverage gate.
-- `test:integration`: runs `:ocx-sdk:realBinaryTest` once per `ocx.sh/ocx/cli` binding of the `test` group; no registry is needed.
+- `lint:knobs`: compares the vendored knob rows with the installer sources of `www-setup` (`WWW_SETUP_DIR`, default `../www-setup`); skips with one line when the directory is absent.
+- `lint:err`: fails on a `getMessage()` or `getLocalizedMessage()` call in the hand-written main sources (SDK-ERR-01).
+- `test:integration`: runs `:ocx-sdk:realBinaryTest`, `provisionTest` and `integrationTest` once per `ocx.sh/ocx/cli` binding of the `test` group, then `consumerTest` of `ocx-sdk-consumers`; no registry is needed. These tiers are not attached to Gradle `check`, because only this task resolves the binding binaries.
 - `test:binary`: prints the absolute path of a binding's binary (`task test:binary BINDING=ocx`).
 - `gates:prove`: plants one violation per gate in a scratch copy and fails unless each is caught (Linux only).
 - `test:windows`: the scripts tests on the Windows host from WSL, staged under `OCX_WINTEST_DIR`; skips when it is unset.
@@ -75,7 +77,8 @@ Rule G: Spotless, Checkstyle and JaCoCo skip the generated tree, and `sdkgen:che
 
 ## Layout
 
-- `ocx-sdk/` holds the SDK library: `src/main` and `src/test`.
+- `ocx-sdk/` holds the SDK library: `src/main` and `src/test`. The hand-written layer lives in `sh.ocx.sdk.session`, `sh.ocx.sdk.retry` and `sh.ocx.sdk.provision`.
+- `ocx-sdk-consumers/` holds caller samples in Java, Kotlin and Groovy that compile against the SDK jar; it is never published.
 - `ocx-gradle-plugin/` holds the `sh.ocx` Gradle plugin.
 - `build-logic/` holds the convention plugins shared by the builds. Changes need the owner's review (`.github/CODEOWNERS`).
 - `config/` holds tool configuration such as `checkstyle/`.

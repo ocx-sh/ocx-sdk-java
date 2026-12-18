@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Run `:ocx-sdk:realBinaryTest` once per `ocx.sh/ocx/cli` binding of `[group.test.tools]` (C-167).
+"""Run the binary tiers once per `ocx.sh/ocx/cli` binding of `[group.test.tools]` (C-167, C-257).
 
 Usage: run_bindings.py [--task <task executable>]
 
-Each run resolves the binding's binary with `task test:binary` and starts
-`scripts/gradle_run.py --legs 25 :ocx-sdk:realBinaryTest` with:
+Each binding resolves its binary with `task test:binary` and starts
+`scripts/gradle_run.py --legs 25 :ocx-sdk:realBinaryTest :ocx-sdk:integrationTest` with:
   OCX_SDK_TEST_BINARY  the binding's binary
   OCX_SDK_TEST_EXPECT  accept or refuse (see binding_plan.py)
   OCX_SDK_TEST_CORE    the tested core version of gradle.properties
+The accepted binding also runs `:ocx-sdk:provisionTest :ocx-sdk-consumers:consumerTest` with
+  OCX_SDK_TEST_REFUSED_BINARY  the binary of the binding the plan marks refuse
 For an accepted binding the binary's directory also leads PATH and OCX_BINARY_PIN names the binary:
 `ocx exec -- task ...` runs under an outer ocx that pins itself, and the SDK reads the pin before PATH.
 No registry is needed. Every run writes the same Gradle results directory, so it is emptied before a run and its
-JUnit files are collected into target/reports/junit/<binding>/ right after it, also after a failure; only the realBinaryTest files are collected.
+JUnit files are collected right after it, also after a failure, as flat files target/reports/junit/<binding>-<module>-<task>.xml (CI reads no subdirectory); only the files of the run's own test tasks are collected.
 Exit 0 when every run passed, 1 otherwise, and 1 when the plan lacks an accept row or a refuse row (SDK-VER-01).
 """
 from __future__ import annotations
@@ -31,8 +33,12 @@ import junit_collect  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = Path("ocx-sdk")
-RESULTS = MODULE / "build" / "test-results" / "realBinaryTest"
-GRADLE_ARGS = ["--legs", "25", ":ocx-sdk:realBinaryTest"]
+CONSUMERS = Path("ocx-sdk-consumers")
+# Each run lists its Gradle tasks and the results directory of each; a directory is emptied before the run.
+FIRST_RESULTS = [MODULE / "build" / "test-results" / "realBinaryTest", MODULE / "build" / "test-results" / "integrationTest"]
+SECOND_RESULTS = [MODULE / "build" / "test-results" / "provisionTest", CONSUMERS / "build" / "test-results" / "consumerTest"]
+FIRST_ARGS = ["--legs", "25", ":ocx-sdk:realBinaryTest", ":ocx-sdk:integrationTest"]
+SECOND_ARGS = ["--legs", "25", ":ocx-sdk:provisionTest", ":ocx-sdk-consumers:consumerTest"]
 
 
 def environment(base: dict, binary: str, expect: str, core: str) -> dict:
@@ -51,12 +57,28 @@ def binary_of(task: str, binding: str) -> str:
     return done.stdout.strip().splitlines()[-1]
 
 
-def collect_run(collect: Callable[[list[str]], int], root: Path, binding: str) -> int:
-    """Collect only the results of the run that just ended: a staged copy keeps the other test tasks' files out."""
-    with tempfile.TemporaryDirectory() as stage:
-        if (root / RESULTS).is_dir():
-            shutil.copytree(root / RESULTS, Path(stage) / RESULTS)
-        return collect([stage, str(root / "target" / "reports" / "junit" / binding)])
+def collect_run(collect: Callable[[list[str]], int], root: Path, binding: str, results: list[Path]) -> int:
+    """Collect only the results of the run that just ended into flat `<binding>-<module>-<task>.xml` files: CI reads no subdirectory."""
+    with tempfile.TemporaryDirectory() as stage, tempfile.TemporaryDirectory() as merged:
+        for rel in results:
+            if (root / rel).is_dir():
+                shutil.copytree(root / rel, Path(stage) / rel)
+        code = collect([stage, merged])
+        out = root / "target" / "reports" / "junit"
+        out.mkdir(parents=True, exist_ok=True)
+        for xml in sorted(Path(merged).glob("*.xml")):
+            shutil.move(xml, out / f"{binding}-{xml.name}")
+        return code
+
+
+def run_once(root: Path, env: dict, args: list[str], results: list[Path], collect: Callable[[list[str]], int], binding: str) -> int:
+    for rel in results:
+        shutil.rmtree(root / rel, ignore_errors=True)
+    try:
+        code = subprocess.run([sys.executable, str(root / "scripts" / "gradle_run.py"), *args], cwd=root, env=env).returncode
+    finally:
+        collected = collect_run(collect, root, binding, results)
+    return 1 if code or collected else 0
 
 
 def main(
@@ -76,17 +98,17 @@ def main(
         print(f"run_bindings: {problem}", file=sys.stderr)
         return 1
     core = binding_plan.tested_core(root)
+    refused_binary = binary_for(args.task, binding_plan.refused(rows))
     status = 0
     for binding, expect in rows:
         binary = binary_for(args.task, binding)
         print(f"== run_bindings: binding={binding} expect={expect} binary={binary}", flush=True)
         env = environment(os.environ, binary, expect, core)
-        shutil.rmtree(root / RESULTS, ignore_errors=True)
-        try:
-            code = subprocess.run([sys.executable, str(root / "scripts" / "gradle_run.py"), *GRADLE_ARGS], cwd=root, env=env).returncode
-        finally:
-            collected = collect_run(collect, root, binding)
-        status = status or (1 if code or collected else 0)
+        status = run_once(root, env, FIRST_ARGS, FIRST_RESULTS, collect, binding) or status
+        if expect == "accept":
+            print(f"== run_bindings: binding={binding} provision and consumers, refused binary={refused_binary}", flush=True)
+            second = {**env, "OCX_SDK_TEST_REFUSED_BINARY": refused_binary}
+            status = run_once(root, second, SECOND_ARGS, SECOND_RESULTS, collect, binding) or status
     return status
 
 

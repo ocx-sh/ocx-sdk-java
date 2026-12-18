@@ -52,6 +52,11 @@ def missing_side(rows: list[tuple[str, str]], root: Path = ROOT) -> str | None:
     return None
 
 
+def refused(rows: list[tuple[str, str]]) -> str:
+    """The binding the plan marks `refuse`; the first one when there are several."""
+    return next(name for name, expect in rows if expect == "refuse")
+
+
 def main(argv: list[str], root: Path = ROOT) -> int:
     if argv == ["--tested"]:
         print(tested_core(root))

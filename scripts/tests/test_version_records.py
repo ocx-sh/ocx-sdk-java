@@ -7,6 +7,16 @@ from scripts import version_records
 
 FIXTURES = Path(__file__).parent / "fixtures" / "records"
 NAMES = ("gradle.properties", "ocx.toml", "README.md")
+PROVISION = "ocx-sdk/src/main/java/sh/ocx/sdk/provision/Provision.java"
+PROVISION_SOURCE = """package sh.ocx.sdk.provision;
+
+public final class Provision {
+    /** Returns the tested version. */
+    public static String testedOcx() {
+        return "0.7.0";
+    }
+}
+"""
 
 
 class Records(unittest.TestCase):
@@ -19,6 +29,9 @@ class Records(unittest.TestCase):
             text = (FIXTURES / name).read_text()
             old, new = edits.get(name.replace(".", "_"), ("", ""))
             (root / name).write_text(text.replace(old, new) if old else text)
+        old, new = edits.get("provision", ("", ""))
+        (root / PROVISION).parent.mkdir(parents=True)
+        (root / PROVISION).write_text(PROVISION_SOURCE.replace(old, new) if old else PROVISION_SOURCE)
         return root
 
     def test_all_agree(self):
@@ -26,9 +39,24 @@ class Records(unittest.TestCase):
 
     def test_records_disagree_when_tested_ocx_differs(self):
         problems, _ = version_records.check(self.tree(gradle_properties=("tested-ocx=0.7.0", "tested-ocx=0.7.1")))
-        self.assertEqual(len(problems), 2)
+        self.assertEqual(len(problems), 3)
         self.assertTrue(any(p.startswith("ocx.toml ocx binding") for p in problems))
         self.assertTrue(any(p.startswith("README.md") for p in problems))
+        self.assertTrue(any(p.startswith("Provision.testedOcx()") for p in problems))
+
+    def test_a_provision_literal_that_differs_is_named(self):
+        problems, _ = version_records.check(self.tree(provision=('"0.7.0"', '"0.7.1"')))
+        self.assertEqual(problems, ["Provision.testedOcx(): 0.7.1 differs from gradle.properties ocx-sdk.tested-ocx 0.7.0"])
+
+    def test_a_provision_method_that_is_gone_is_named(self):
+        problems, _ = version_records.check(self.tree(provision=("testedOcx", "renamed")))
+        self.assertEqual(problems, ["Provision.testedOcx(): no version found"])
+
+    def test_a_missing_provision_file_is_named(self):
+        root = self.tree()
+        (root / PROVISION).unlink()
+        problems, _ = version_records.check(root)
+        self.assertEqual(problems, ["Provision.testedOcx(): no version found"])
 
     def test_empty_sdkgen_is_loud_and_green(self):
         root = self.tree()

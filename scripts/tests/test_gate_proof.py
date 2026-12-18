@@ -1,6 +1,7 @@
 """Contract tests for scripts/gate_proof.py (C-032), over a throwaway git tree and `python -c` commands."""
 import contextlib
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -76,6 +77,42 @@ class RealCases(unittest.TestCase):
                     shutil.copy2(gate_proof.ROOT / path, tree / path)
                 gate_proof.plant(gate_proof.Case("base", [], "", adds=base), tree)
                 gate_proof.plant(c, tree)
+
+
+class HandLayerCases(unittest.TestCase):
+    """C-259: one case per hand-layer gate, each with the marker of the gate that must catch it."""
+
+    EXPECTED = {
+        "hand getMessage": "GateProbeHand.java",
+        "hand ProcessBuilder": "handSourcesUseOnlyAllowedCalls() FAILED",
+        "hand org.apache import": "handImportsStayInTheAllowlist() FAILED",
+        "ignored knob in a provision source": "everyKnobHasAClassThatHolds() FAILED",
+        "dropped hand export": "exportsEveryGeneratedAndHandPackage() FAILED",
+        "hand MD5 call": "SECMD5: This API MD5",
+        "failOnModification off": "removed-method (binary only): the comparison should fail",
+    }
+
+    def test_the_seven_cases_carry_their_marker(self):
+        markers = {c.name: c.marker for c in gate_proof.CASES}
+        for name, marker in self.EXPECTED.items():
+            with self.subTest(name):
+                self.assertEqual(markers.get(name), marker)
+
+    def test_every_case_has_a_marker_and_a_gradle_case_runs_on_leg_25(self):
+        for c in gate_proof.CASES:
+            with self.subTest(c.name):
+                self.assertTrue(c.marker.strip())
+                if "gradle_run.py" in " ".join(c.cmd):
+                    self.assertEqual(c.cmd[c.cmd.index("--legs") + 1], "25")
+
+    def test_a_case_whose_marker_is_not_in_the_output_is_missed(self):
+        """The red proof of C-259: the err case is caught with its marker and missed with another."""
+        c = next(c for c in gate_proof.CASES if c.name == "hand getMessage")
+        wrong = gate_proof.Case(c.name, c.cmd, "no such marker", c.subs, c.adds, c.flip)
+        files = [p for p in gate_proof.tracked(gate_proof.ROOT) if p.startswith(("scripts/", "ocx-sdk/src/main/java/sh/ocx/sdk/"))]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(gate_proof.run_case(c, gate_proof.ROOT, files, Path(tmp), dict(os.environ)), "")
+            self.assertIn("without 'no such marker'", gate_proof.run_case(wrong, gate_proof.ROOT, files, Path(tmp), dict(os.environ)))
 
 
 class Wiring(unittest.TestCase):

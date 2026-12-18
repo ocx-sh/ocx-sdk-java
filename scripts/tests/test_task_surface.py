@@ -20,6 +20,9 @@ T3_NAMES = [
     "lint:wrap", "publish:check-metadata", "test:basic", "test:binary", "test:integration",
 ]
 
+# The tasks of the hand layer (C-258): the two gates ci:lint runs after its T3 content.
+T4_NAMES = ["lint:knobs", "lint:err"]
+
 
 def listed_names():
     out = subprocess.run(["task", "--list-all", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -35,6 +38,25 @@ class TaskSurface(unittest.TestCase):
     def test_task_list_all_names_every_t3_task(self):
         listed = listed_names()
         self.assertEqual([n for n in T3_NAMES if n not in listed], [])
+
+    def test_task_list_all_names_every_t4_task(self):
+        # ev-t4-tasks
+        listed = listed_names()
+        self.assertEqual([n for n in T4_NAMES if n not in listed], [])
+
+    def summary_commands(self, name):
+        out = subprocess.run(["task", "--summary", name, "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        return [line.strip().removeprefix("- Task: ") for line in out.splitlines() if line.strip().startswith("- Task: ")]
+
+    def test_ci_lint_runs_the_t4_gates_after_the_t3_content_and_ci_deep_runs_the_integration_tier_after_the_deep_tests(self):
+        for name, wanted in (
+            ("ci:lint", ["sdkgen:additive-proof", "lint:knobs", "lint:err"]),
+            ("ci:deep", ["gradle:test-deep", "test:integration", "gates:prove"]),
+        ):
+            commands = self.summary_commands(name)
+            self.assertEqual([c for c in wanted if c not in commands], [], f"{name} runs {commands}")
+            positions = [commands.index(task) for task in wanted]
+            self.assertEqual(positions, sorted(positions), f"{name} runs {commands}")
 
     def test_ci_lint_and_ci_test_run_the_t3_tasks_in_order(self):
         for name, wanted in (

@@ -28,6 +28,15 @@ class AgentsMd(unittest.TestCase):
         listed = {line.split()[1].rstrip(":") for line in out.splitlines() if line.startswith("* ")}
         self.assertEqual(sorted(named_tasks() - listed), [])
 
+    def test_names_the_hand_layer_tasks_and_packages(self):
+        # C-258: each new root task is a bullet, each Gradle task is named in prose, never as a bullet lead.
+        self.assertTrue({"lint:knobs", "lint:err"} <= named_tasks())
+        for gradle_task in ("provisionTest", "integrationTest", "consumerTest", "spotbugsMain", "japicmpSelfTest"):
+            self.assertIn(f"`{gradle_task}`", TEXT)
+            self.assertNotIn(f"- `{gradle_task}`", TEXT)
+        for package in ("sh.ocx.sdk.session", "sh.ocx.sdk.retry", "sh.ocx.sdk.provision"):
+            self.assertIn(package, TEXT)
+
     def test_codeowners_assigns_the_lock_files(self):
         text = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
         for path in ("gradle.lockfile", "buildscript-gradle.lockfile", "gradle/verification-metadata.xml", "build-logic/"):
