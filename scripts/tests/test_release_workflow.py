@@ -242,5 +242,68 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertTrue(any(not SHA_USES.match(l) for l in lines))
 
 
+class ReleasingRunbookTest(unittest.TestCase):
+    """RELEASING.md names what release.yml reads, and nothing the code does not read (C-520)."""
+
+    ENV_NAME = re.compile(r"`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+        cls.path = ROOT / "RELEASING.md"
+        cls.runbook = cls.path.read_text(encoding="utf-8") if cls.path.exists() else ""
+
+    def test_runbook_exists_and_is_declared(self):
+        self.assertTrue(self.runbook, "RELEASING.md is missing or empty")
+        self.assertIn("<!-- doc_type: runbook -->", self.runbook.splitlines()[:12])
+
+    def test_every_secret_of_the_workflow_is_named(self):
+        secrets = set(re.findall(r"secrets\.(\w+)", self.workflow))
+        self.assertGreaterEqual(len(secrets), 7)
+        for name in secrets:
+            self.assertIn(f"`{name}`", self.runbook, name)
+
+    def test_every_environment_of_the_workflow_is_named(self):
+        envs = set(re.findall(r"(?m)^    environment: (\S+)$", self.workflow))
+        self.assertEqual({"maven-central", "gradle-plugin-portal"}, envs)
+        for name in envs:
+            self.assertIn(f"`{name}`", self.runbook, name)
+
+    def test_every_variable_of_the_runbook_is_read_by_the_code(self):
+        corpus = self.workflow + "".join(
+            p.read_text(encoding="utf-8")
+            for p in [*(ROOT / "taskfiles").glob("*.yml"), *(ROOT / "scripts").glob("*.py")]
+        )
+        names = set(self.ENV_NAME.findall(self.runbook))
+        self.assertGreaterEqual(len(names), 7)
+        for name in names:
+            self.assertIn(name, corpus, f"{name} is named in RELEASING.md and read nowhere")
+
+    def test_every_release_task_of_the_runbook_exists(self):
+        taskfile = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
+        baseline = (ROOT / "taskfiles" / "baseline.taskfile.yml").read_text(encoding="utf-8")
+        defined = {f"release:{n}" for n in re.findall(r"(?m)^  ([a-z][\w-]*):\s*$", taskfile)}
+        defined |= set(re.findall(r"(?m)^  (release:[\w-]+):\s*$", baseline))
+        called = set(re.findall(r"\btask (release:[\w-]+)", self.runbook))
+        self.assertTrue(called)
+        for t in called:
+            self.assertIn(t, defined, t)
+
+    def test_runbook_keeps_the_required_sections_in_order(self):
+        text = self.runbook.lower()
+        ordered = ["dns txt", "central_portal_username", "signing_key_id", "gradle_publish_key", "required reviewer",
+                   "publisher tier", "release:prepare", "dry_run", "api-baseline"]
+        pos = -1
+        for marker in ordered:
+            idx = text.find(marker, pos + 1)
+            self.assertGreater(idx, pos, f"{marker} is missing or out of order")
+            pos = idx
+        for marker in ("gradle-plug-19", "user_managed", "never re-dispatch", "codeowners", "cannot prove"):
+            self.assertIn(marker, text, marker)
+
+    def test_runbook_names_the_residual_gap(self):
+        self.assertIn("no step exercises a publish job before the first real run", self.runbook.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
