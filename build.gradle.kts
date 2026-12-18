@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
-val modules = listOf(":ocx-sdk", ":ocx-sdk-consumers", ":ocx-gradle-plugin")
+val modules = listOf(":ocx-sdk", ":ocx-sdk-consumers", ":ocx-gradle-plugin", ":ocx-docs-examples")
 
 // The generated tree of :ocx-sdk; the property swaps it for a proof run (C-160), so the formatter skips wherever it points.
 val generatedDir = providers.gradleProperty("ocx.generated.dir").orElse("src/generated/java")
@@ -48,11 +48,13 @@ spotless {
             "ocx-sdk/*.gradle.kts",
             "ocx-sdk-consumers/*.gradle.kts",
             "ocx-gradle-plugin/*.gradle.kts",
+            "ocx-docs-examples/*.gradle.kts",
         )
         targetExclude("**/build/**")
         ktlint(libs.versions.ktlint.get())
     }
     // The Kotlin callers of :ocx-sdk-consumers (C-166); Groovy sources have no formatter (agentic/rules/java-library.md).
+    // The examples of :ocx-docs-examples are guide text that a test compares byte for byte: no formatter touches them.
     kotlin {
         target("ocx-sdk-consumers/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())

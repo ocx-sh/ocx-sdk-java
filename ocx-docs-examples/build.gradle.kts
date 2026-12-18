@@ -59,7 +59,12 @@ kotlin {
 // C-405: the tests tagged `docs` run the examples and need the binary; no other Test task runs them.
 tasks.withType<Test>().configureEach {
     useJUnitPlatform { excludeTags("docs") }
-    systemProperty("ocx.docs.dir", rootProject.layout.projectDirectory.dir("docs").asFile.path)
+    systemProperty(
+        "ocx.docs.dir",
+        rootProject.layout.projectDirectory
+            .dir("docs")
+            .asFile.path,
+    )
 }
 
 val docsTest =
