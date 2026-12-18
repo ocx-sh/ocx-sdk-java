@@ -42,8 +42,13 @@ class OcxExecTest {
     }
 
     @Test
-    void conventionsAreSet() {
-        assertEquals(dir.toFile(), task.getWorkingDir().get().getAsFile());
+    void conventionsAreSet() throws Exception {
+        // Gradle resolves the project directory itself (macOS /var to /private/var, Windows 8.3
+        // names); the
+        // plugin promises the project directory, so both sides go through toRealPath to name one
+        // directory.
+        assertEquals(
+                dir.toRealPath(), task.getWorkingDir().get().getAsFile().toPath().toRealPath());
         assertFalse(task.getIgnoreExitValue().get());
         assertFalse(task.getExecutable().isPresent(), "no launcher, no default executable");
         assertFalse(task.getExecutionResult().isPresent());
