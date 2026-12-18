@@ -32,13 +32,17 @@ object KotlinCaller {
     }
 
     /** Required arguments in the constructor, optional ones in setters, and a typed report read by property. */
-    fun installPaths(ocx: Ocx, packages: List<String>): List<String> =
-        ocx.packageInstall(PackageInstallArgs(packages).withSelect(true)).items.mapNotNull { it.path }
+    fun installPaths(
+        ocx: Ocx,
+        packages: List<String>,
+    ): List<String> = ocx.packageInstall(PackageInstallArgs(packages).withSelect(true)).items.mapNotNull { it.path }
 
     /** The failure of a command, branched on the category and the detail, never the message. */
     fun failure(ocx: Ocx): String =
         try {
-            ocx.configUpdate(ConfigUpdateArgs()).report.status.value
+            ocx
+                .configUpdate(ConfigUpdateArgs())
+                .report.status.value
         } catch (e: OcxFailedException) {
             e.detail?.value ?: e.category.value
         }

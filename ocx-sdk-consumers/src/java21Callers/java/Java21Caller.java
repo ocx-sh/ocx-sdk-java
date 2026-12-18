@@ -1,6 +1,6 @@
+import sh.ocx.sdk.types.EntrySource;
 import sh.ocx.sdk.types.ErrorCategory;
 import sh.ocx.sdk.types.ErrorDetail;
-import sh.ocx.sdk.types.EntrySource;
 
 /**
  * A caller that switches over an open union and an open enum as the guide shows: a pattern switch with a
@@ -13,7 +13,8 @@ public final class Java21Caller {
     public static String describe(EntrySource source) {
         return switch (source) {
             case EntrySource.Package p -> "package";
-            case EntrySource.Patch patch -> "patch " + patch.getRule() + " from " + patch.getCompanion();
+            case EntrySource.Patch patch ->
+                    "patch " + patch.getRule() + " from " + patch.getCompanion();
             default -> "other " + source.getType();
         };
     }
@@ -23,7 +24,10 @@ public final class Java21Caller {
         return switch (category.getValue()) {
             case "not_found" -> "missing";
             case "temp_fail" -> "again later";
-            default -> category.isKnown() ? "known " + category.getValue() : "unknown " + category.getValue();
+            default ->
+                    category.isKnown()
+                            ? "known " + category.getValue()
+                            : "unknown " + category.getValue();
         };
     }
 

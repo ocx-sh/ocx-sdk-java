@@ -56,7 +56,9 @@ public final class Java17Caller {
 
     /** A typed report from a command with arguments: required ones in the constructor, optional ones in setters. */
     public static int installCount(Ocx ocx, List<String> packages) {
-        Installs installs = ocx.packageInstall(new PackageInstallArgs(packages).withSelect(true).withPlatform("any"));
+        Installs installs =
+                ocx.packageInstall(
+                        new PackageInstallArgs(packages).withSelect(true).withPlatform("any"));
         int withPath = 0;
         for (InstallEntry entry : installs.getItems()) {
             if (entry.getPath() != null) {
@@ -68,7 +70,8 @@ public final class Java17Caller {
 
     /** A command whose report arrives with a success or a failure exit. */
     public static boolean updateSucceeded(Ocx ocx) {
-        Outcome<ConfigUpdateData> outcome = ocx.configUpdate(new ConfigUpdateArgs().withCheck(true));
+        Outcome<ConfigUpdateData> outcome =
+                ocx.configUpdate(new ConfigUpdateArgs().withCheck(true));
         ConfigUpdateData report = outcome.getReport();
         return outcome.isSuccess() && report.getStatus().isKnown() && !report.getDrift();
     }
@@ -84,7 +87,10 @@ public final class Java17Caller {
     public static long streamed(Ocx ocx) {
         ByteArrayOutputStream stdout = new ByteArrayOutputStream();
         ByteArrayOutputStream stderr = new ByteArrayOutputStream();
-        Streamed run = ocx.exec(new ExecArgs(List.of("echo", "hi")).withClean(true), new Stdio(stdout, stderr));
+        Streamed run =
+                ocx.exec(
+                        new ExecArgs(List.of("echo", "hi")).withClean(true),
+                        new Stdio(stdout, stderr));
         ExitCode exit = run.getExitCode();
         return exit.getValue() + stdout.size() + stderr.size();
     }
