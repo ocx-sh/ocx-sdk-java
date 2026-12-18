@@ -329,7 +329,12 @@ final class Cache {
 
     /** Removes {@code .tmp-*} and {@code .trash-*} children older than one hour; every error is ignored. */
     void sweep() {
-        Instant cutoff = Instant.now().minus(LEFTOVER_AGE);
+        sweep(Instant.now());
+    }
+
+    /** As {@link #sweep()}, with {@code now} as the clock: a leftover is old when it is an hour older than {@code now}. */
+    void sweep(Instant now) {
+        Instant cutoff = now.minus(LEFTOVER_AGE);
         for (Path child : children(versions)) {
             String name = nameOf(child);
             if (name.startsWith(".tmp-") || name.startsWith(".trash-")) {

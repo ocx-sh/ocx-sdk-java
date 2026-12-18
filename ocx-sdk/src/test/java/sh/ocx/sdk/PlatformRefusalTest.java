@@ -25,6 +25,8 @@ class PlatformRefusalTest {
             System.getProperty("os.name", "")
                     .toLowerCase(java.util.Locale.ROOT)
                     .startsWith("windows");
+    private static final boolean MAC =
+            System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("mac");
     private static final Path BINARY = Path.of(WINDOWS ? "C:\\opt\\ocx.exe" : "/opt/ocx");
     private static final String EURO = "\u20ac";
 
@@ -45,6 +47,9 @@ class PlatformRefusalTest {
     @Test
     void asciiLocaleRefusesNonAsciiTokens() throws Exception {
         Assumptions.assumeFalse(WINDOWS, "the LANG=C charset legs are Unix rules");
+        Assumptions.assumeFalse(
+                MAC,
+                "macOS encodes arguments as UTF-8 whatever the locale, so no JVM there is ASCII");
         // A JVM under LANG=C encodes tokens as ASCII: a non-ASCII token or caller pair is
         // refused.
         assertEquals("REFUSED:0", fork(List.of(), "C", "argv", EURO));

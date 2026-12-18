@@ -19,6 +19,7 @@ import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -43,7 +44,15 @@ import sh.ocx.sdk.provision.support.TlsServer;
         disabledReason = "the cache is built with POSIX modes; verify-deep covers Windows")
 @Timeout(value = 120, unit = TimeUnit.SECONDS)
 class DiscoveryTest {
-    @TempDir Path temp;
+    @TempDir Path rawTemp;
+
+    /** The real path of the temp directory: macOS keeps it under a link, and the cache reports real paths. */
+    Path temp;
+
+    @BeforeEach
+    void realTemp() throws IOException {
+        temp = rawTemp.toRealPath();
+    }
 
     private static ProvisionOptions options(
             Map<String, String> environment, Path cacheRoot, @Nullable Path explicit) {
@@ -155,9 +164,10 @@ class DiscoveryTest {
     @Test
     void batchFileIsRefusedBeforeSpawn() throws IOException {
         // a copy of the accepted binary under a batch name: only the name rule can refuse it
-        Path batchDir = Files.createDirectories(temp.resolve("batch"));
+        // one directory per name: macOS file systems fold case, so ocx.cmd and OCX.CMD are one file
+        int index = 0;
         for (String name : List.of("ocx.cmd", "ocx.bat", "OCX.CMD")) {
-            Path batch = batchDir.resolve(name);
+            Path batch = Files.createDirectories(temp.resolve("batch-" + index++)).resolve(name);
             Files.copy(Binaries.accept(), batch);
             assertTrue(batch.toFile().setExecutable(true));
             OcxProvisionException failure = refusal(options(env(batch.toString(), null)));
