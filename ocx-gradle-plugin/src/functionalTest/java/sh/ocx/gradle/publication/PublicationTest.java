@@ -34,20 +34,20 @@ class PublicationTest {
     private static final Pattern DEPENDENCY =
             Pattern.compile("<dependency>(.*?)</dependency>", Pattern.DOTALL);
 
-    /** Returns the version of the plugin, read from the one version directory of the module. */
+    /** Returns the version of the plugin, read from {@code gradle.properties} and found in the repository. */
     private static String version() throws IOException {
-        Path module = module(PLUGIN, null);
-        try (var versions = Files.list(module)) {
-            List<String> names =
-                    versions.filter(Files::isDirectory)
-                            .map(p -> p.getFileName().toString())
-                            .toList();
-            assertEquals(
-                    1,
-                    names.size(),
-                    "the plugin repository holds one version of " + PLUGIN + ": " + names);
-            return names.get(0);
+        Path properties =
+                Paths.get(FunctionalSupport.property("ocx.root.dir")).resolve("gradle.properties");
+        for (String line : Files.readAllLines(properties, StandardCharsets.UTF_8)) {
+            if (line.startsWith("version=")) {
+                String version = line.substring("version=".length()).trim();
+                assertTrue(
+                        Files.isDirectory(module(PLUGIN, version)),
+                        "the plugin repository holds no " + PLUGIN + " " + version);
+                return version;
+            }
         }
+        throw new IllegalStateException(properties + " has no version= line");
     }
 
     private static Path module(String artifact, String version) {

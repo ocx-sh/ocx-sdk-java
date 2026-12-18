@@ -18,6 +18,8 @@ import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import sh.ocx.gradle.support.FixtureProject;
 import sh.ocx.gradle.support.FunctionalSupport;
 
@@ -26,18 +28,22 @@ import sh.ocx.gradle.support.FunctionalSupport;
  * second run is up to date, a run after {@code clean} comes from the cache, a copy of the project whose {@code ocx.lock}
  * has other line endings hits the same cache entry, and a task without {@code outputs.cacheIf} never does. A copy at
  * another path with a cold {@code OCX_HOME} hits it too, each edit of a declaration or a result setting reruns the task,
- * and a change of a transport setting leaves it up to date. The tool's output is read from the files the task writes,
- * and the verdicts are task outcomes.
+ * and a change of a transport setting leaves it up to date. The up-to-date, lock edit, build cache and relocation cases
+ * run on both build script languages. The tool's output is read from the files the task writes, and the verdicts are
+ * task outcomes.
  */
 @Timeout(1800)
 class CacheTest {
 
+    private static final String KTS = "kts-basic";
+    private static final String GROOVY = "groovy-basic";
     private static final String PRETTY = ":pretty";
     private static final String CACHE_IF = "    outputs.cacheIf { true }\n";
 
-    @Test
-    void secondRunIsUpToDate() {
-        FixtureProject project = prettyProject();
+    @ParameterizedTest
+    @ValueSource(strings = {KTS, GROOVY})
+    void secondRunIsUpToDate(String fixture) {
+        FixtureProject project = prettyProject(fixture);
 
         BuildResult first = FunctionalSupport.build(project.dir(), "pretty", "--build-cache");
         String output = project.read("build/pretty.json");
@@ -53,6 +59,21 @@ class CacheTest {
         FunctionalSupport.assertFromCache(third, PRETTY);
         assertEquals(
                 output, project.read("build/pretty.json"), "the cache restores the same bytes");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {KTS, GROOVY})
+    void aLockEditReruns(String fixture) {
+        FixtureProject project = prettyProject(fixture);
+        FunctionalSupport.assertExecuted(
+                FunctionalSupport.build(project.dir(), "pretty", "--build-cache"), PRETTY);
+        FunctionalSupport.assertUpToDate(
+                FunctionalSupport.build(project.dir(), "pretty", "--build-cache"), PRETTY);
+
+        project.write("ocx.lock", project.read("ocx.lock") + "# edited\n");
+        BuildResult edited = FunctionalSupport.build(project.dir(), "pretty", "--build-cache");
+
+        FunctionalSupport.assertExecuted(edited, PRETTY);
     }
 
     @Test
@@ -94,13 +115,14 @@ class CacheTest {
         FunctionalSupport.assertExecuted(result, PRETTY);
     }
 
-    @Test
-    void relocatedCheckoutHitsCache(@TempDir Path coldHome) {
-        FixtureProject a = prettyProject();
+    @ParameterizedTest
+    @ValueSource(strings = {KTS, GROOVY})
+    void relocatedCheckoutHitsCache(String fixture, @TempDir Path coldHome) {
+        FixtureProject a = prettyProject(fixture);
         FunctionalSupport.assertExecuted(
                 FunctionalSupport.build(a.dir(), "pretty", "--build-cache"), PRETTY);
 
-        FixtureProject b = prettyProject();
+        FixtureProject b = prettyProject(fixture);
         shareCache(a, b);
         assertNotEquals(a.dir(), b.dir(), "the two copies live at different paths");
 
@@ -198,7 +220,7 @@ class CacheTest {
                 "OCX_MIRRORS",
                 FunctionalSupport.build(
                         project.dir(),
-                        Map.of("OCX_MIRRORS", "mirror.invalid=mirror2.invalid"),
+                        Map.of("OCX_MIRRORS", "{\"mirror.invalid\": \"mirror2.invalid\"}"),
                         "pretty"));
         results.put(
                 "OCX_HOME",
@@ -233,21 +255,33 @@ class CacheTest {
 
     /** The {@code kts-basic} fixture with the {@code base} plugin, which brings {@code clean}. */
     private static FixtureProject prettyProject() {
-        FixtureProject project = FixtureProject.create("kts-basic");
+        return prettyProject(KTS);
+    }
+
+    /** A {@code *-basic} fixture with the {@code base} plugin, which brings {@code clean}. */
+    private static FixtureProject prettyProject(String fixture) {
+        boolean kotlin = KTS.equals(fixture);
+        FixtureProject project = FixtureProject.create(fixture);
+        String script = kotlin ? "build.gradle.kts" : "build.gradle";
         project.write(
-                "build.gradle.kts",
-                project.read("build.gradle.kts") + "\napply(plugin = \"base\")\n");
+                script,
+                project.read(script)
+                        + (kotlin ? "\napply(plugin = \"base\")\n" : "\napply plugin: 'base'\n"));
         return project;
     }
 
     /** Points the build cache of {@code to} at the one of {@code from}, so both builds share their entries. */
     private static void shareCache(FixtureProject from, FixtureProject to) {
-        String relative = "file(\"build-cache\")";
-        String settings = to.read("settings.gradle.kts");
+        boolean kotlin = Files.exists(to.path("settings.gradle.kts"));
+        String settingsFile = kotlin ? "settings.gradle.kts" : "settings.gradle";
+        String quote = kotlin ? "\"" : "'";
+        String relative = "file(" + quote + "build-cache" + quote + ")";
+        String settings = to.read(settingsFile);
         assertTrue(
                 settings.contains(relative), "the generated settings name the cache: " + settings);
         String absolute = from.path("build-cache").toString().replace('\\', '/');
-        to.write("settings.gradle.kts", settings.replace(relative, "file(\"" + absolute + "\")"));
+        to.write(
+                settingsFile, settings.replace(relative, "file(" + quote + absolute + quote + ")"));
         try (Stream<Path> entries = Files.list(from.path("build-cache"))) {
             assertTrue(entries.findAny().isPresent(), "the first build stored an entry");
         } catch (IOException e) {

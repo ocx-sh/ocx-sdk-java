@@ -1,5 +1,6 @@
 package sh.ocx.gradle.internal;
 
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,10 +13,11 @@ public final class HintTable {
     private static final String LOCK_MISSING = "No ocx.lock. Run ./gradlew ocxLock and commit it.";
     private static final String COLD_STORE =
             "Not in the local ocx store. Run ./gradlew ocxPull once without --offline.";
-    private static final String COMMAND_NOT_FOUND =
-            "'<cmd>' is not on the tool's PATH. Check executable and the binding's binaries.";
-    private static final String BINDING_NOT_SELECTED =
-            "'<binding>' is not in groups <groups>. Check ocx.groups or the launcher's groups.";
+    private static final String COLD_STORE_AD_HOC =
+            "Not in the local ocx store. Run the tool once without --offline.";
+    private static final String CHECK_BINARIES =
+            " is not on the tool's PATH. Check executable and the binding's binaries.";
+    private static final String CHECK_GROUPS = " Check ocx.groups or the launcher's groups.";
     private static final String REGISTRY =
             "Registry unreachable or credentials missing; check OCX_MIRRORS and OCX_AUTH_* in the"
                     + " environment.";
@@ -29,6 +31,23 @@ public final class HintTable {
     private HintTable() {}
 
     /**
+     * What a hint may name: the executable of the run and the bindings and groups of its launcher.
+     *
+     * @param executable the executable of the run, or null when the caller has none
+     * @param bindings the bindings of the launcher; empty in package mode
+     * @param groups the groups of the launcher; empty means the default group
+     * @param adHoc whether the launcher runs one pinned package, which {@code ocxPull} does not pull
+     */
+    public record Subject(
+            @Nullable String executable,
+            List<String> bindings,
+            List<String> groups,
+            boolean adHoc) {
+        /** A run the caller knows nothing about. */
+        public static final Subject NONE = new Subject(null, List.of(), List.of(), false);
+    }
+
+    /**
      * Returns the hint of a failure. It never reads a message.
      *
      * @param slug the detail slug, or null
@@ -39,7 +58,27 @@ public final class HintTable {
      */
     public static String hint(
             @Nullable String slug, int exitCode, String category, boolean offline) {
-        String bySlug = bySlug(slug, offline);
+        return hint(slug, exitCode, category, offline, Subject.NONE);
+    }
+
+    /**
+     * Returns the hint of a failure and names the executable, the bindings and the groups where the hint speaks of
+     * them. It never reads a message.
+     *
+     * @param slug the detail slug, or null
+     * @param exitCode the exit code of {@code ocx}
+     * @param category the exit category
+     * @param offline whether Gradle runs with {@code --offline}
+     * @param subject what the hint may name
+     * @return the hint line
+     */
+    public static String hint(
+            @Nullable String slug,
+            int exitCode,
+            String category,
+            boolean offline,
+            Subject subject) {
+        String bySlug = bySlug(slug, offline, subject);
         if (bySlug != null) {
             return bySlug;
         }
@@ -86,21 +125,50 @@ public final class HintTable {
                 + ocxMessage;
     }
 
-    private static @Nullable String bySlug(@Nullable String slug, boolean offline) {
+    private static @Nullable String bySlug(
+            @Nullable String slug, boolean offline, Subject subject) {
         if (slug == null) {
             return null;
         }
         return switch (slug) {
             case "lock_stale" -> LOCK_STALE;
             case "lock_missing" -> LOCK_MISSING;
-            case "package_not_found" -> offline ? COLD_STORE : null;
-            case "offline_mode", "offline_manifest_missing" -> COLD_STORE;
-            case "command_not_found" -> COMMAND_NOT_FOUND;
-            case "binding_not_selected" -> BINDING_NOT_SELECTED;
+            case "package_not_found" -> offline ? coldStore(subject) : null;
+            case "offline_mode", "offline_manifest_missing" -> coldStore(subject);
+            case "command_not_found" -> commandNotFound(subject);
+            case "binding_not_selected" -> bindingNotSelected(subject);
             case "registry_unreachable" -> REGISTRY;
             case "project_locked" -> PROJECT_LOCKED;
             default -> null;
         };
+    }
+
+    private static String coldStore(Subject subject) {
+        return subject.adHoc() ? COLD_STORE_AD_HOC : COLD_STORE;
+    }
+
+    private static String commandNotFound(Subject subject) {
+        String executable = subject.executable();
+        return (executable == null || executable.isEmpty()
+                        ? "The executable"
+                        : "'" + executable + "'")
+                + CHECK_BINARIES;
+    }
+
+    private static String bindingNotSelected(Subject subject) {
+        String bindings = String.join(", ", subject.bindings());
+        String groups = String.join(", ", subject.groups());
+        String named =
+                switch (subject.bindings().size()) {
+                    case 0 -> "The binding";
+                    case 1 -> "'" + bindings + "'";
+                    default -> "One of the bindings '" + bindings + "'";
+                };
+        String where =
+                subject.groups().isEmpty()
+                        ? "the default group"
+                        : (subject.groups().size() == 1 ? "group " : "groups ") + groups;
+        return named + " is not in " + where + "." + CHECK_GROUPS;
     }
 
     private static String byCategory(String category) {

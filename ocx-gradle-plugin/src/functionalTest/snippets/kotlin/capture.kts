@@ -1,6 +1,6 @@
-val protocVersion = ocx.capture {
-    launcher = ocx.launcherFor("protoc")
-    args("--version")
+val jqVersion = ocx.capture {
+    launcher = ocx.launcherFor("jq")
+    args = listOf("--version")
 }.standardOutput.asText.map { it.trim() }
 
-version = protocVersion.get()          // read at configuration: runs protoc on every build
+version = jqVersion.get()              // read at configuration: runs jq on every build

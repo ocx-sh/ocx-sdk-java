@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,10 +18,12 @@ import java.util.Set;
 import org.gradle.api.BuildCancelledException;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.OcxCommandException;
 import sh.ocx.sdk.OcxCancelledException;
 import sh.ocx.sdk.OcxFailedException;
 import sh.ocx.sdk.json.Json;
+import sh.ocx.sdk.provision.OcxProvisionException;
 import sh.ocx.sdk.types.ErrorDocument;
 
 /** The argv of a tool run (C-310) as the log shows it, and the classification of a failure of the run. */
@@ -359,6 +364,45 @@ class ExecArgvTest {
     }
 
     @Test
+    void onWindowsAMixedCasePathIsTheComposedPathAndABaseNameIsNotRepeated() {
+        Map<String, String> environment = new LinkedHashMap<>();
+        environment.put("temp", "x");
+        String rendering =
+                render(
+                        FakeLauncher.project(List.of("jq"), List.of()),
+                        inputs(environment, Set.of("Path")),
+                        false,
+                        true,
+                        "C:/a;C:/b");
+
+        assertTrue(rendering.contains("--env=PATH:list:;=C:/a;C:/b "), rendering);
+        assertFalse(rendering.contains("--env=Path"), rendering);
+        assertTrue(rendering.contains("--env=temp "), rendering);
+        assertFalse(rendering.contains("--env=TEMP "), rendering);
+    }
+
+    @Test
+    void aMixedCasePathInEnvironmentAndAMalformedNameAreRefusedOnWindows() {
+        FakeLauncher launcher = FakeLauncher.project(List.of("jq"), List.of());
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> render(launcher, inputs(Map.of("Path", "x"), Set.of()), false, true, null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        render(
+                                launcher,
+                                inputs(Map.of(), Set.of("PATH=C:\\x")),
+                                false,
+                                false,
+                                "/bin"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> render(launcher, inputs(Map.of(), Set.of("ocx_mirrors")), false, true, null));
+    }
+
+    @Test
     void aRefusedNameFailsTheCallBeforeAnyArgvExists() {
         FakeLauncher launcher = FakeLauncher.project(List.of("jq"), List.of());
 
@@ -454,6 +498,78 @@ class ExecArgvTest {
                 String.valueOf(command.getMessage())
                         .contains("A package, tag or file ocx needs does not exist"),
                 command.getMessage());
+    }
+
+    @Test
+    void aCommandNotFoundHintNamesTheExecutableOfTheRun() {
+        OcxFailedException library = failure("65", "data_error", "command_not_found");
+        HintTable.Subject subject = new HintTable.Subject("jqq", List.of("jq"), List.of(), false);
+
+        RuntimeException mapped =
+                ExecRunner.classify(library, "jq", ":pretty", false, null, subject);
+
+        String message = String.valueOf(mapped.getMessage());
+        assertTrue(message.contains("'jqq' is not on the tool's PATH"), message);
+        assertFalse(message.contains("<cmd>"), message);
+    }
+
+    @Test
+    void aBinaryTheLibraryRefusedGetsTheSameHintOnEveryPath(@TempDir Path temp) throws IOException {
+        Path notABinary = Files.writeString(temp.resolve("ocx"), "not a binary");
+        OcxProvisionException refused =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () ->
+                                BinarySource.adopt(
+                                        notABinary.toString(), null, null, Map.of("PATH", "")));
+        assertEquals(OcxProvisionException.Kind.PIN_REJECTED, refused.getKind());
+
+        RuntimeException mapped = ExecRunner.classify(refused, "jq", ":t", false, null);
+
+        String message = String.valueOf(mapped.getMessage());
+        assertTrue(message.contains("cannot be used"), message);
+        assertTrue(message.contains("Check the path " + notABinary), message);
+        assertFalse(message.contains("download failed"), message);
+    }
+
+    @Test
+    void aDownloadedBinaryThatFailsAcceptanceIsBlamedOnTheDownloadSwitch() throws Exception {
+        java.lang.reflect.Method factory =
+                OcxProvisionException.class.getDeclaredMethod(
+                        "incompatible", Path.class, String.class, Throwable.class);
+        factory.setAccessible(true);
+        OcxProvisionException refused =
+                (OcxProvisionException)
+                        factory.invoke(null, Path.of("/cache/ocx"), "the acceptance failed", null);
+        assertEquals(OcxProvisionException.Kind.INCOMPATIBLE, refused.getKind());
+
+        String downloaded =
+                String.valueOf(
+                        ExecRunner.classifyDownload(refused, "jq", ":ocxProvision", false)
+                                .getMessage());
+        String pinned =
+                String.valueOf(ExecRunner.classify(refused, "jq", ":t", false, null).getMessage());
+
+        assertTrue(downloaded.contains("sh.ocx.download"), downloaded);
+        assertTrue(downloaded.contains("Check the path " + Path.of("/cache/ocx")), downloaded);
+        assertFalse(downloaded.contains("sh.ocx.binary"), downloaded);
+        assertFalse(downloaded.contains("OCX_BINARY_PIN"), downloaded);
+        assertTrue(pinned.contains("sh.ocx.binary or OCX_BINARY_PIN"), pinned);
+    }
+
+    @Test
+    void aMissingBinaryFromDiscoveryIsNotADownloadFailure() {
+        OcxProvisionException missing =
+                assertThrows(
+                        OcxProvisionException.class,
+                        () -> BinarySource.adopt(null, null, null, Map.of("PATH", "")));
+        assertEquals(OcxProvisionException.Kind.NOT_FOUND, missing.getKind());
+
+        RuntimeException mapped = ExecRunner.classify(missing, "jq", ":t", false, null);
+
+        String message = String.valueOf(mapped.getMessage());
+        assertTrue(message.contains("no ocx binary was found"), message);
+        assertFalse(message.contains("download failed"), message);
     }
 
     @Test

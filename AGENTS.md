@@ -41,7 +41,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `gradle:format`: applies the formatter (`spotlessApply`).
 - `gradle:lock`: regenerates the lockfiles and `gradle/verification-metadata.xml`; review the diff by hand.
 - `gradle:wrapper-check`: fails unless the wrapper pins a checksum and the jar matches.
-- `gradle:test-deep`: `testDeep` on all five JDK legs.
+- `gradle:test-deep`: `testDeep` on all five JDK legs (the opt-in `temurin-11` leg is not one of them).
 - `scripts:test`: unit tests of the gate scripts in `scripts/tests/`.
 - `scripts:records`: fails unless the tested `ocx` version and generator records agree.
 - `scripts:structure`: fails on a layout rule a file read proves, such as the `gradle.properties` keys and one `-Werror` home.
@@ -99,7 +99,7 @@ The plugin tests run through TestKit, once per row of `ocx-gradle-plugin/gradle-
 - `scripts/plugin_fixtures.py`: warms the fixture tools, checks the fixture locks and starts the local `registry:2`.
 - `scripts/plugin_run.py`: runs one Gradle build per row and collects the JUnit files into `target/reports/junit/plugin-*.xml`.
 
-On Linux the tests need docker for the registry fixture; without it the registry tests print one skip line, and under `CI` a missing docker fails the run. The first run pulls Gradle zips and fixture packages from the network.
+The registry fixture runs on Linux only and needs docker there; without it the registry tests print one skip line, and under `CI` a missing docker fails the run. On macOS and Windows the driver starts no registry, prints one skip line and leaves `OCX_SDK_TEST_REGISTRY` unset. With `--no-fetch` a Gradle zip in `build/gradle-dists` is still checked against its sha256. The first run pulls Gradle zips and fixture packages from the network.
 
 Gradle properties set by `plugin_run.py`: `ocx.plugin.jdk`, `ocx.plugin.gradle`, `ocx.plugin.dist`, `ocx.plugin.tier` and `ocx.plugin.tags`. The key `ocx-gradle-plugin.api-baseline` of `gradle.properties` is empty until the first release, so `apiCompat` prints a `SKIPPED` line for the plugin.
 
@@ -109,7 +109,7 @@ Rule G holds for the plugin too: a defect in `ocx-sdk` or its generated tree is 
 
 ## JDKs
 
-`scripts/gradle_run.py` is the single entry point to Gradle. The five JDK packages of the `test` group cannot compose in one `ocx` environment (exit 65, `dependency_conflict`). The script runs `ocx --format json package env <ref>` once per requested leg and reads the `JAVA_HOME` row. It exports `JDK_TEMURIN_17`, `JDK_TEMURIN_21`, `JDK_TEMURIN_25`, `JDK_TEMURIN_26` and `JDK_CORRETTO_21`, and sets `JAVA_HOME` to Temurin 25 for Gradle itself. `gradle.properties` lists the variables in `org.gradle.java.installations.fromEnv` and turns auto-detect and auto-download off. `--legs 25` (the default) pulls only Temurin 25. A leg with no build for the platform prints `SKIPPED`. The script computes no store path.
+`scripts/gradle_run.py` is the single entry point to Gradle. The five JDK packages of the `test` group cannot compose in one `ocx` environment (exit 65, `dependency_conflict`). The script runs `ocx --format json package env <ref>` once per requested leg and reads the `JAVA_HOME` row. It exports `JDK_TEMURIN_17`, `JDK_TEMURIN_21`, `JDK_TEMURIN_25`, `JDK_TEMURIN_26` and `JDK_CORRETTO_21`, and sets `JAVA_HOME` to Temurin 25 for Gradle itself. The opt-in leg `temurin-11` (`--legs 11`) exports `JDK_TEMURIN_11`, is never part of `all`, and exists for the Gradle floor refusal test. `gradle.properties` lists the variables in `org.gradle.java.installations.fromEnv` and turns auto-detect and auto-download off. `--legs 25` (the default) pulls only Temurin 25. A leg with no build for the platform prints `SKIPPED`. The script computes no store path.
 
 ## Layout
 

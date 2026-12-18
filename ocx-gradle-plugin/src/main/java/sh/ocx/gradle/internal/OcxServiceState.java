@@ -24,9 +24,6 @@ import sh.ocx.sdk.EnvArgs;
 import sh.ocx.sdk.GlobalOptions;
 import sh.ocx.sdk.LockArgs;
 import sh.ocx.sdk.Ocx;
-import sh.ocx.sdk.OcxContractMismatchException;
-import sh.ocx.sdk.OcxException;
-import sh.ocx.sdk.OcxUnsupportedException;
 import sh.ocx.sdk.PackageEnvArgs;
 import sh.ocx.sdk.PullArgs;
 import sh.ocx.sdk.Raw;
@@ -35,7 +32,6 @@ import sh.ocx.sdk.provision.Found;
 import sh.ocx.sdk.provision.OcxProvisionException;
 import sh.ocx.sdk.provision.Provision;
 import sh.ocx.sdk.provision.ProvisionOptions;
-import sh.ocx.sdk.provision.Rejection;
 import sh.ocx.sdk.retry.RetryPolicy;
 import sh.ocx.sdk.types.BinaryAttribution;
 import sh.ocx.sdk.types.EnvEntry;
@@ -57,6 +53,9 @@ public final class OcxServiceState {
     private static final String PROVISION_TASK = ":ocxProvision";
     private static final String NO_OCX_FOUND =
             "No ocx found. Install ocx 0.7, set sh.ocx.binary, or set sh.ocx.download=true.";
+    private static final String DOWNLOAD_OFF =
+            "ocxProvision downloads ocx only when sh.ocx.download=true. Set it, or install ocx and set"
+                    + " sh.ocx.binary.";
     private static final String OFFLINE_NO_OCX =
             "Gradle is offline and no ocx is installed. Run ./gradlew ocxProvision online once.";
     private static final String RUN_PROVISION =
@@ -219,15 +218,7 @@ public final class OcxServiceState {
         if (offline()) {
             globals = globals.withOffline(true);
         }
-        Ocx child =
-                ExecRunner.childClient(base, view, Map.of())
-                        .withCancel(token)
-                        .withStderrHandler((command, stderr) -> {
-                            String text = new String(stderr, StandardCharsets.UTF_8).strip();
-                            if (!text.isEmpty()) {
-                                logger.warn(text);
-                            }
-                        });
+        Ocx child = logStderr(ExecRunner.childClient(base, view, Map.of()).withCancel(token));
         Raw done;
         try {
             if ("package".equals(view.getMode())) {
@@ -264,6 +255,20 @@ public final class OcxServiceState {
         return EnvironmentCopy.of(done.decode(Roots.ENV_VARS));
     }
 
+    /**
+     * Logs what a command wrote to stderr at info, unfiltered. The library calls the handler whenever stderr is not
+     * empty, before it looks at the exit code: so also for a failed attempt, and once per retry attempt. A failure
+     * quotes the same stderr in its exception.
+     */
+    private Ocx logStderr(Ocx client) {
+        return client.withStderrHandler((command, stderr) -> {
+            String text = new String(stderr, StandardCharsets.UTF_8).strip();
+            if (!text.isEmpty()) {
+                logger.info(text);
+            }
+        });
+    }
+
     private static OcxLauncherView viewOf(OcxLauncher launcher) {
         if (launcher instanceof OcxLauncherView view) {
             return view;
@@ -288,12 +293,14 @@ public final class OcxServiceState {
      * Runs {@code ocx lock --check}. Exit 88 and a missing {@code ocx.lock} become an {@link OcxCommandException}.
      *
      * @param projectFile the {@code ocx.toml}
+     * @param session the session values by variable name, which {@code ocx} sees as a tool run does
      */
-    public void lockCheck(File projectFile) {
+    public void lockCheck(File projectFile, Map<String, String> session) {
         run(
                 VERIFY_TASK,
                 "ocx lock --check",
                 projectFile,
+                session,
                 ocx -> ocx.lock(new LockArgs().withCheck(true)));
     }
 
@@ -301,9 +308,10 @@ public final class OcxServiceState {
      * Runs {@code ocx lock}.
      *
      * @param projectFile the {@code ocx.toml}
+     * @param session the session values by variable name, which {@code ocx} sees as a tool run does
      */
-    public void lock(File projectFile) {
-        run(LOCK_TASK, "ocx lock", projectFile, ocx -> ocx.lock(new LockArgs()));
+    public void lock(File projectFile, Map<String, String> session) {
+        run(LOCK_TASK, "ocx lock", projectFile, session, ocx -> ocx.lock(new LockArgs()));
     }
 
     /**
@@ -311,12 +319,14 @@ public final class OcxServiceState {
      *
      * @param projectFile the {@code ocx.toml}
      * @param groups the groups to pull; empty means the default group
+     * @param session the session values by variable name, which {@code ocx} sees as a tool run does
      */
-    public void pull(File projectFile, List<String> groups) {
+    public void pull(File projectFile, List<String> groups, Map<String, String> session) {
         run(
                 PULL_TASK,
                 "ocx pull",
                 projectFile,
+                session,
                 ocx ->
                         ocx.pull(
                                 new PullArgs()
@@ -331,7 +341,7 @@ public final class OcxServiceState {
      */
     public Path provision() {
         if (!download()) {
-            throw setup(PROVISION_TASK, "the ocx download is off", NO_OCX_FOUND, null);
+            throw setup(PROVISION_TASK, "the ocx download is off", DOWNLOAD_OFF, null);
         }
         if (offline()) {
             throw setup(
@@ -348,7 +358,7 @@ public final class OcxServiceState {
         try {
             return Provision.download(options).getPath();
         } catch (RuntimeException failure) {
-            throw ExecRunner.classify(failure, DISPLAY, PROVISION_TASK, offline(), null);
+            throw ExecRunner.classifyDownload(failure, DISPLAY, PROVISION_TASK, offline());
         }
     }
 
@@ -358,7 +368,11 @@ public final class OcxServiceState {
     }
 
     private void run(
-            String taskPath, String display, File projectFile, Function<Ocx, Raw> command) {
+            String taskPath,
+            String display,
+            File projectFile,
+            Map<String, String> session,
+            Function<Ocx, Raw> command) {
         Ocx base = baseClient(taskPath);
         Raw done;
         try {
@@ -371,10 +385,12 @@ public final class OcxServiceState {
                 globals = globals.withOffline(true);
             }
             Ocx child =
-                    base.withGlobals(globals)
-                            .withCancel(token)
-                            .withoutEnv("OCX_PROJECT")
-                            .withoutEnv("OCX_NO_PROJECT");
+                    logStderr(
+                            ExecRunner.withSession(base, session)
+                                    .withGlobals(globals)
+                                    .withCancel(token)
+                                    .withoutEnv("OCX_PROJECT")
+                                    .withoutEnv("OCX_NO_PROJECT"));
             done = RetryPolicy.defaults().withCancel(token).call(() -> command.apply(child));
         } catch (RuntimeException failure) {
             throw ExecRunner.classify(failure, display, taskPath, offline(), sourceText());
@@ -406,53 +422,22 @@ public final class OcxServiceState {
                 false);
     }
 
-    /** Maps a discovery failure; a version refusal keeps the data of the exception the library carries. */
+    /** Maps a discovery failure; the shared mapping of {@link ExecRunner} gives a refusal of a binary its hint. */
     private RuntimeException refusal(OcxProvisionException failure, String taskPath) {
-        Path cache = cacheDir();
-        OcxException typed = failure.getCause() instanceof OcxException own ? own : null;
         String label = binary() != null ? "sh.ocx.binary" : "OCX_BINARY_PIN";
-        if (!isRefusal(typed)) {
-            typed = null;
-            for (Rejection rejection : failure.getRejected()) {
-                OcxException cause = rejection.getCause();
-                if (isRefusal(cause)) {
-                    typed = cause;
-                    label =
-                            cache != null && rejection.getPath().startsWith(cache)
-                                    ? "the ocx cache"
-                                    : "PATH";
-                    break;
-                }
-            }
+        RuntimeException refused =
+                ExecRunner.refusal(failure, DISPLAY, taskPath, offline(), label, cacheDir());
+        if (refused != null) {
+            return refused;
         }
-        if (typed != null) {
-            return ExecRunner.classify(
-                    (RuntimeException) typed, DISPLAY, taskPath, offline(), label);
+        if (failure.getKind() == OcxProvisionException.Kind.NOT_FOUND) {
+            return setup(
+                    taskPath,
+                    "no ocx binary was found",
+                    !download() ? NO_OCX_FOUND : offline() ? OFFLINE_NO_OCX : RUN_PROVISION,
+                    failure);
         }
-        return switch (failure.getKind()) {
-            case NOT_FOUND ->
-                    setup(
-                            taskPath,
-                            "no ocx binary was found",
-                            !download() ? NO_OCX_FOUND : offline() ? OFFLINE_NO_OCX : RUN_PROVISION,
-                            failure);
-            case PIN_REJECTED, INCOMPATIBLE ->
-                    setup(
-                            taskPath,
-                            "the ocx binary from " + label + " cannot be used",
-                            "Check the path "
-                                    + failure.getPath()
-                                    + ", or unset "
-                                    + label
-                                    + " to let ocx be found elsewhere.",
-                            failure);
-            default -> ExecRunner.classify(failure, DISPLAY, taskPath, offline(), label);
-        };
-    }
-
-    private static boolean isRefusal(@Nullable OcxException cause) {
-        return cause instanceof OcxContractMismatchException
-                || cause instanceof OcxUnsupportedException;
+        return ExecRunner.classify(failure, DISPLAY, taskPath, offline(), label);
     }
 
     private static OcxCommandException setup(

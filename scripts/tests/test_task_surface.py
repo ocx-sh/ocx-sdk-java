@@ -1,3 +1,5 @@
+import os
+import platform
 import shutil
 import subprocess
 import unittest
@@ -98,6 +100,20 @@ class TaskSurface(unittest.TestCase):
             commands = [line.strip().removeprefix("- Task: ") for line in out.splitlines() if line.strip().startswith("- Task: ")]
             positions = [commands.index(task) for task in wanted]
             self.assertEqual(positions, sorted(positions), f"{name} runs {commands}")
+
+    def test_plugin_dists_takes_the_os_and_tier_from_the_command_line(self):
+        def command(*args, env=None):
+            return subprocess.run(
+                ["task", "--dry", "plugin:dists", *args, "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True,
+                env={**os.environ, **(env or {})},
+            ).stderr
+        self.assertIn("--os macos --tier deep", command("OS=macos", "TIER=deep"))
+        host = {"linux": "linux", "darwin": "macos", "windows": "windows"}[platform.system().lower()]
+        self.assertIn(f"--os {host} --tier basic", command())
+        self.assertIn(f"--os {host} --tier deep", command("TIER=deep"))
+        # Windows sets OS=Windows_NT in every shell; it is not a matrix name and must not reach the script.
+        self.assertIn(f"--os {host} --tier basic", command(env={"OS": "Windows_NT"}))
+        self.assertIn("--os macos --tier basic", command("OS=macos", env={"OS": "Windows_NT"}))
 
     def test_ci_docs_summary_names_lighthouse(self):
         out = subprocess.run(["task", "--summary", "ci:docs", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout

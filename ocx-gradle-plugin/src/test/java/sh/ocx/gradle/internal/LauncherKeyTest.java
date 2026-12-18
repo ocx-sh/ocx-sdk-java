@@ -13,21 +13,30 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.ObjectStreamClass;
 import java.io.ObjectStreamField;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.gradle.api.Project;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.testfixtures.ProjectBuilder;
+import org.gradle.work.NormalizeLineEndings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.OcxLauncher;
@@ -51,7 +60,7 @@ class LauncherKeyTest {
         }
 
         List<File> patchSnapshot() {
-            return launcher.patchSnapshotFrom(ambient);
+            return launcher.patchSnapshotFrom(() -> ambient.get("OCX_PATCH_SNAPSHOT"));
         }
     }
 
@@ -226,10 +235,114 @@ class LauncherKeyTest {
         ambient.put("OCX_SOMETHING_NEW", "y");
         ambient.put("PATH", "/bin");
         Built built = launcher(temp.resolve("a"), ambient, Map.of(), false);
-        assertEquals(Map.of("OCX_PATCHES", "x", "OCX_SOMETHING_NEW", "y"), built.settings());
+        assertEquals(
+                Map.of("OCX_PATCHES", "x", "OCX_SOMETHING_NEW", "sha256:" + sha256("y")),
+                built.settings());
         assertEquals(List.of(new File("/snap.json")), built.patchSnapshot());
         assertEquals(
                 built.launcher().settingsFrom(System.getenv()), built.launcher().getSettings());
+    }
+
+    /** The transport getter holds the session values of that class and reads no ambient value. */
+    @Test
+    void theTransportSettingsAreTheSessionValuesOnly() throws Exception {
+        Map<String, String> session =
+                Map.of("OCX_JOBS", "2", "OCX_PATCHES", "x", "OCX_AUTH_GHCR_IO_TYPE", "basic");
+        LauncherImpl none = build(temp.resolve("a"), Map.of(), false);
+        LauncherImpl some = build(temp.resolve("b"), session, false);
+
+        // the child inherits the ambient transport values, so none of them is here, whatever the
+        // JVM holds
+        assertEquals(Map.of(), none.getTransportSettings());
+        assertEquals(
+                Map.of("OCX_JOBS", "2", "OCX_AUTH_GHCR_IO_TYPE", "basic"),
+                some.getTransportSettings());
+    }
+
+    /** The patch snapshot is one name: the session value wins over the ambient one, and an empty value is no file. */
+    @Test
+    void thePatchSnapshotReadsOneNameAndTheSessionValueWins() throws Exception {
+        LauncherImpl none = build(temp.resolve("a"), Map.of(), false);
+        LauncherImpl session =
+                build(temp.resolve("b"), Map.of("OCX_PATCH_SNAPSHOT", "/session.json"), false);
+        LauncherImpl emptySession =
+                build(temp.resolve("c"), Map.of("OCX_PATCH_SNAPSHOT", ""), false);
+
+        assertEquals(List.of(), none.patchSnapshotFrom(() -> null));
+        assertEquals(
+                List.of(new File("/ambient.json")), none.patchSnapshotFrom(() -> "/ambient.json"));
+        assertEquals(
+                List.of(new File("/session.json")),
+                session.patchSnapshotFrom(() -> "/ambient.json"));
+        assertEquals(List.of(), emptySession.patchSnapshotFrom(() -> "/ambient.json"));
+    }
+
+    /** The ambient variable is read only when no session value decides, so it is no configuration input then. */
+    @Test
+    void theAmbientPatchSnapshotIsNotReadWhenTheSessionHoldsOne() throws Exception {
+        AtomicInteger reads = new AtomicInteger();
+        LauncherImpl none = build(temp.resolve("a"), Map.of(), false);
+        LauncherImpl session =
+                build(temp.resolve("b"), Map.of("OCX_PATCH_SNAPSHOT", "/session.json"), false);
+
+        session.patchSnapshotFrom(() -> String.valueOf(reads.incrementAndGet()));
+        assertEquals(0, reads.get());
+        none.patchSnapshotFrom(() -> String.valueOf(reads.incrementAndGet()));
+        assertEquals(1, reads.get());
+    }
+
+    /** An ambient name the manifest does not list is keyed by the hash of its value, never by the value. */
+    @Test
+    void anUnknownAmbientNameEntersTheKeyAsAHashOnly() throws Exception {
+        Built one =
+                launcher(temp.resolve("a"), Map.of("OCX_DEPLOY_TOKEN", "abc123"), Map.of(), false);
+        Built two =
+                launcher(temp.resolve("b"), Map.of("OCX_DEPLOY_TOKEN", "abc124"), Map.of(), false);
+
+        Map<String, String> settings = one.settings();
+
+        assertEquals(Map.of("OCX_DEPLOY_TOKEN", "sha256:" + sha256("abc123")), settings);
+        assertFalse(settings.toString().contains("abc123"), settings.toString());
+        assertNotEquals(settings, two.settings());
+        assertNotEquals(settings.get("OCX_DEPLOY_TOKEN"), two.settings().get("OCX_DEPLOY_TOKEN"));
+    }
+
+    /** A name the manifest lists keeps its plain value, and a session value stays as it was declared. */
+    @Test
+    void aListedNameAndASessionValueStayPlain() throws Exception {
+        Built built =
+                launcher(
+                        temp.resolve("a"),
+                        Map.of("OCX_PATCHES", "ambient", "OCX_SOMETHING_NEW", "z"),
+                        Map.of("OCX_PATCHES", "declared"),
+                        false);
+
+        assertEquals(
+                Map.of("OCX_PATCHES", "declared", "OCX_SOMETHING_NEW", "sha256:" + sha256("z")),
+                built.settings());
+        assertEquals(
+                Map.of("OCX_PATCHES", "ambient"),
+                launcher(temp.resolve("b"), Map.of("OCX_PATCHES", "ambient"), Map.of(), false)
+                        .settings());
+    }
+
+    private static String sha256(String value) throws NoSuchAlgorithmException {
+        return HexFormat.of()
+                .formatHex(
+                        MessageDigest.getInstance("SHA-256")
+                                .digest(value.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    /** On Windows a mixed-case name is the same variable, so it enters the key; elsewhere it is another variable. */
+    @Test
+    void anAmbientNameIsFoldedOnlyWhereTheSystemFoldsIt() throws Exception {
+        Map<String, String> ambient =
+                Map.of("ocx_patches", "x", "Ocx_Config", "y", "OCX_JOBS", "2");
+        Built built = launcher(temp.resolve("a"), ambient, Map.of(), false);
+        assertEquals(
+                Map.of("OCX_PATCHES", "x", "OCX_CONFIG", "y"),
+                built.launcher().settingsFrom(ambient, true));
+        assertEquals(Map.of(), built.launcher().settingsFrom(ambient, false));
     }
 
     /** No ambient value is part of the stored launcher: its serialized fields are the declared state. */
@@ -271,6 +384,28 @@ class LauncherKeyTest {
         assertEquals(one, back);
         assertEquals(one.hashCode(), back.hashCode());
         assertNotEquals(one, build(temp.resolve("a"), Map.of("OCX_PATCHES", "y"), false));
+    }
+
+    /** Gradle reads the annotations of the implementation, so they must agree with the interface. */
+    @Test
+    void theImplementationCarriesTheAnnotationsOfTheInterface() throws Exception {
+        List<Class<? extends Annotation>> kinds =
+                List.of(
+                        Input.class,
+                        InputFiles.class,
+                        Internal.class,
+                        Optional.class,
+                        PathSensitive.class,
+                        NormalizeLineEndings.class);
+        for (Method declared : OcxLauncher.class.getDeclaredMethods()) {
+            Method impl = LauncherImpl.class.getMethod(declared.getName());
+            for (Class<? extends Annotation> kind : kinds) {
+                assertEquals(
+                        declared.getAnnotation(kind),
+                        impl.getAnnotation(kind),
+                        declared.getName() + " @" + kind.getSimpleName());
+            }
+        }
     }
 
     @Test

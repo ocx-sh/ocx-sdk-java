@@ -3,6 +3,7 @@ package sh.ocx.gradle.internal;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +36,7 @@ import sh.ocx.sdk.Raw;
 import sh.ocx.sdk.Stdio;
 import sh.ocx.sdk.Streamed;
 import sh.ocx.sdk.provision.OcxProvisionException;
+import sh.ocx.sdk.provision.Rejection;
 import sh.ocx.sdk.session.Session;
 import sh.ocx.sdk.types.ErrorCategory;
 import sh.ocx.sdk.types.ErrorDetail;
@@ -119,8 +121,17 @@ public final class ExecRunner {
                     launcher.getDisplayName(),
                     context.taskPath(),
                     context.offline(),
-                    context.binarySource());
+                    context.binarySource(),
+                    subjectOf(launcher, inputs.getExecutable()));
         }
+    }
+
+    private static HintTable.Subject subjectOf(OcxLauncherView launcher, String executable) {
+        return new HintTable.Subject(
+                executable,
+                launcher.getBindings(),
+                launcher.getGroups(),
+                "package".equals(launcher.getMode()));
     }
 
     /**
@@ -216,7 +227,8 @@ public final class ExecRunner {
                     launcher.getDisplayName(),
                     context.taskPath(),
                     context.offline(),
-                    context.binarySource());
+                    context.binarySource(),
+                    subjectOf(launcher, inputs.getExecutable()));
         }
         if (exit != 0 && !spec.isIgnoreExitValue()) {
             throw new OcxToolException(
@@ -337,22 +349,22 @@ public final class ExecRunner {
         Set<String> present = new TreeSet<>();
         List<String> tokens = new ArrayList<>();
         for (String name : inputs.getEnvironment().keySet()) {
-            EnvRules.checkEnvironmentName(name);
-            present.add(name);
+            EnvRules.checkEnvironmentName(name, windows);
+            present.add(SettingClasses.foldCase(name, windows));
             tokens.add(name);
         }
         boolean passPath = false;
         for (String name : inputs.getPassEnvironment()) {
-            EnvRules.checkPassName(name);
-            if (name.equals("PATH")) {
+            EnvRules.checkPassName(name, windows);
+            if (EnvRules.isPath(name, windows)) {
                 passPath = true;
-            } else if (present.add(name)) {
+            } else if (present.add(SettingClasses.foldCase(name, windows))) {
                 tokens.add(name);
             }
         }
         if (windows) {
             for (String name : new TreeSet<>(EnvRules.windowsBase())) {
-                if (present.add(name)) {
+                if (present.add(SettingClasses.foldCase(name, windows))) {
                     tokens.add(name);
                 }
             }
@@ -380,20 +392,43 @@ public final class ExecRunner {
      * @throws IllegalArgumentException when a session name is unknown to the library
      */
     static Ocx childClient(Ocx client, OcxLauncherView launcher, Map<String, String> environment) {
+        Ocx child = withSession(client, launcher.getSessionValues());
+        for (Map.Entry<String, String> variable : environment.entrySet()) {
+            EnvRules.checkEnvironmentName(variable.getKey());
+            child = child.withEnv(variable.getKey(), variable.getValue());
+        }
+        return child.withoutEnv(OCX_PROJECT).withoutEnv(OCX_NO_PROJECT);
+    }
+
+    /**
+     * Applies session values to a client, in the order they were set. A secret and an owned name are dropped, because
+     * {@code ocx} or the library owns them. The lifecycle commands and the tool runs use it alike.
+     *
+     * @param client the client of the binary
+     * @param values the session values by variable name
+     * @return the client with the values set
+     * @throws IllegalArgumentException when a name is unknown to the library
+     */
+    static Ocx withSession(Ocx client, Map<String, String> values) {
         Session session = Session.empty();
-        for (Map.Entry<String, String> value : launcher.getSessionValues().entrySet()) {
+        for (Map.Entry<String, String> value : values.entrySet()) {
             String name = value.getKey();
             if (PublicEnv.isSecret(name) || isOwned(name)) {
                 continue;
             }
             session = session.withVar(SessionNames.lookup(name), value.getValue());
         }
-        Ocx child = session.applyTo(client);
-        for (Map.Entry<String, String> variable : environment.entrySet()) {
-            EnvRules.checkEnvironmentName(variable.getKey());
-            child = child.withEnv(variable.getKey(), variable.getValue());
-        }
-        return child.withoutEnv(OCX_PROJECT).withoutEnv(OCX_NO_PROJECT);
+        return session.applyTo(client);
+    }
+
+    /**
+     * Whether the generated public environment manifest lists a name, a filled pattern name included.
+     *
+     * @param name the variable name
+     * @return true when this SDK knows the name
+     */
+    static boolean isListed(String name) {
+        return SessionNames.find(name) != null;
     }
 
     private static boolean isOwned(String name) {
@@ -426,6 +461,17 @@ public final class ExecRunner {
         }
 
         static EnvName lookup(String name) {
+            EnvName known = find(name);
+            if (known != null) {
+                return known;
+            }
+            throw new IllegalArgumentException(
+                    "session variable '"
+                            + name
+                            + "' is not a name of the ocx environment manifest");
+        }
+
+        static @Nullable EnvName find(String name) {
             EnvName known = BY_NAME.get(name);
             if (known != null) {
                 return known;
@@ -446,10 +492,7 @@ public final class ExecRunner {
                             name.substring(head.length(), name.length() - tail.length()));
                 }
             }
-            throw new IllegalArgumentException(
-                    "session variable '"
-                            + name
-                            + "' is not a name of the ocx environment manifest");
+            return null;
         }
     }
 
@@ -470,15 +513,52 @@ public final class ExecRunner {
             String taskPath,
             boolean offline,
             @Nullable String source) {
+        return classify(failure, display, taskPath, offline, source, HintTable.Subject.NONE);
+    }
+
+    /**
+     * Maps a failure of the download of {@code ocx}. A downloaded binary that fails acceptance is blamed on
+     * {@code sh.ocx.download}, the knob that chose it, never on a pin nobody set.
+     *
+     * @param failure what the library threw
+     * @param display the display name of the launcher
+     * @param taskPath the path of the task
+     * @param offline whether Gradle runs with {@code --offline}
+     * @return the exception to throw
+     */
+    public static RuntimeException classifyDownload(
+            RuntimeException failure, String display, String taskPath, boolean offline) {
+        return classify(failure, display, taskPath, offline, "sh.ocx.download");
+    }
+
+    /**
+     * Maps a failure of a run as {@link #classify(RuntimeException, String, String, boolean, String)} does, and lets
+     * the hint name the executable, the bindings and the groups of the run.
+     *
+     * @param failure what the library threw
+     * @param display the display name of the launcher
+     * @param taskPath the path of the task
+     * @param offline whether Gradle runs with {@code --offline}
+     * @param source where the binary came from, or null
+     * @param subject what the hint may name
+     * @return the exception to throw
+     */
+    public static RuntimeException classify(
+            RuntimeException failure,
+            String display,
+            String taskPath,
+            boolean offline,
+            @Nullable String source,
+            HintTable.Subject subject) {
         if (failure instanceof OcxCancelledException) {
             return new BuildCancelledException(
                     "The ocx tool '" + display + "' was cancelled.", failure);
         }
         if (failure instanceof OcxFailedException failed) {
-            return failed(failed, display, taskPath, offline);
+            return failed(failed, display, taskPath, offline, subject);
         }
         if (failure instanceof OcxExitedException exited) {
-            return exited(exited, display, taskPath, offline);
+            return exited(exited, display, taskPath, offline, subject);
         }
         if (failure instanceof OcxContractMismatchException mismatch) {
             return setup(
@@ -512,16 +592,23 @@ public final class ExecRunner {
                             + ". Install a newer ocx, or set sh.ocx.binary.");
         }
         if (failure instanceof OcxBinaryNotFoundException) {
-            return setup(
-                    failure,
-                    display,
-                    taskPath,
-                    "no ocx binary was found",
-                    offline
-                            ? "Gradle is offline and no ocx is installed. Run ./gradlew ocxProvision online once."
-                            : "No ocx found. Install ocx 0.7, set sh.ocx.binary, or set sh.ocx.download=true.");
+            return noBinary(failure, display, taskPath, offline);
         }
         if (failure instanceof OcxProvisionException provision) {
+            RuntimeException refused =
+                    refusal(
+                            provision,
+                            display,
+                            taskPath,
+                            offline,
+                            source == null ? "sh.ocx.binary or OCX_BINARY_PIN" : source,
+                            null);
+            if (refused != null) {
+                return refused;
+            }
+            if (provision.getKind() == OcxProvisionException.Kind.NOT_FOUND) {
+                return noBinary(provision, display, taskPath, offline);
+            }
             return provisionFailure(provision, display, taskPath);
         }
         if (failure instanceof OcxException other) {
@@ -544,17 +631,93 @@ public final class ExecRunner {
         return failure;
     }
 
+    private static OcxCommandException noBinary(
+            RuntimeException failure, String display, String taskPath, boolean offline) {
+        return setup(
+                failure,
+                display,
+                taskPath,
+                "no ocx binary was found",
+                offline
+                        ? "Gradle is offline and no ocx is installed. Run ./gradlew ocxProvision online once."
+                        : "No ocx found. Install ocx 0.7, set sh.ocx.binary, or set sh.ocx.download=true.");
+    }
+
+    /**
+     * Maps a discovery failure that a binary caused: a version or contract refusal the library carries, or a binary
+     * that was pinned or found and cannot be used. It decides on the type and the reason of the failure, never on a
+     * message. Both the service and {@link #classify} use it.
+     *
+     * @param failure the failure of discovery
+     * @param display the display name of the launcher
+     * @param taskPath the path of the task
+     * @param offline whether Gradle runs with {@code --offline}
+     * @param label the knob that chose the binary, named in a message
+     * @param cache the cache directory of discovery, or null; a refused binary under it is named as the cache
+     * @return the exception to throw, or null when the failure is no refusal of a binary
+     */
+    public static @Nullable RuntimeException refusal(
+            OcxProvisionException failure,
+            String display,
+            String taskPath,
+            boolean offline,
+            String label,
+            @Nullable Path cache) {
+        OcxException typed = failure.getCause() instanceof OcxException own ? own : null;
+        String from = label;
+        if (!isRefusal(typed)) {
+            typed = null;
+            for (Rejection rejection : failure.getRejected()) {
+                OcxException cause = rejection.getCause();
+                if (isRefusal(cause)) {
+                    typed = cause;
+                    from =
+                            cache != null && rejection.getPath().startsWith(cache)
+                                    ? "the ocx cache"
+                                    : "PATH";
+                    break;
+                }
+            }
+        }
+        if (typed != null) {
+            return classify(typed, display, taskPath, offline, from);
+        }
+        return switch (failure.getKind()) {
+            case PIN_REJECTED, INCOMPATIBLE ->
+                    setup(
+                            failure,
+                            display,
+                            taskPath,
+                            "the ocx binary from " + label + " cannot be used",
+                            "Check the path "
+                                    + failure.getPath()
+                                    + ", or unset "
+                                    + label
+                                    + " to let ocx be found elsewhere.");
+            default -> null;
+        };
+    }
+
+    private static boolean isRefusal(@Nullable OcxException cause) {
+        return cause instanceof OcxContractMismatchException
+                || cause instanceof OcxUnsupportedException;
+    }
+
     private static String named(@Nullable String source) {
         return source == null ? "the ocx binary" : source;
     }
 
     private static OcxCommandException failed(
-            OcxFailedException failure, String display, String taskPath, boolean offline) {
+            OcxFailedException failure,
+            String display,
+            String taskPath,
+            boolean offline,
+            HintTable.Subject subject) {
         int exit = (int) failure.getExitCode().getValue();
         ErrorDetail detail = failure.getDetail();
         String slug = detail == null ? null : detail.getValue();
         String category = failure.getCategory().getValue();
-        String hint = HintTable.hint(slug, exit, category, offline);
+        String hint = HintTable.hint(slug, exit, category, offline, subject);
         return new OcxCommandException(
                 HintTable.message(
                         display,
@@ -573,12 +736,16 @@ public final class ExecRunner {
     }
 
     private static OcxCommandException exited(
-            OcxExitedException failure, String display, String taskPath, boolean offline) {
+            OcxExitedException failure,
+            String display,
+            String taskPath,
+            boolean offline,
+            HintTable.Subject subject) {
         Integer status = failure.getStatus();
         int exit = status == null ? -1 : status;
         ErrorCategory known = status == null ? null : ExitCode.of(status).getCategory();
         String category = known == null ? "unknown" : known.getValue();
-        String hint = HintTable.hint(null, exit, category, offline);
+        String hint = HintTable.hint(null, exit, category, offline, subject);
         String stderr = new String(failure.getStderr(), StandardCharsets.UTF_8).strip();
         return new OcxCommandException(
                 HintTable.message(display, taskPath, null, exit, category, hint, stderr),

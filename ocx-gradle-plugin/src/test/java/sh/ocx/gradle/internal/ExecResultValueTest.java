@@ -70,4 +70,16 @@ class ExecResultValueTest {
                         () -> new ExecResultValue(5).assertNormalExitValue());
         assertEquals(5, failed.getExitValue());
     }
+
+    @Test
+    void theFailureOfAResultNamesNoToolAndItsMessageHasNoEmptyName() {
+        OcxToolException failed =
+                assertThrows(
+                        OcxToolException.class,
+                        () -> new ExecResultValue(3).assertNormalExitValue());
+
+        assertEquals("", failed.getExecutable());
+        assertEquals("", failed.getToolDisplayName());
+        assertEquals("The tool finished with non-zero exit value 3.", failed.getMessage());
+    }
 }
