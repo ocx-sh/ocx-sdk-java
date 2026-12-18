@@ -430,12 +430,6 @@ Findings file: `FINDINGS/p1.md`. Pages: UC-01, UC-02 and the landing page. The c
   - Check: `ocx exec -- task docs:check PAGES="docs/index.md"`; `ocx exec -- task docs:build` exits 0 with every page of P1.
   - Acceptance: both quickstarts are one link from the landing page; the site builds with the P1 pages.
 
-- [ ] **Step P1.4:** Persona fixes (runs after Step I.4, outside the wave order)
-  - Files: `docs/start/library.mdx`, `docs/start/plugin.mdx`, `.agents/plans/t6_findings/p1.md`
-  - Covers: S-418
-  - Details: apply each stumble recorded in `.agents/plans/t6_findings/p7.md` by Step I.4 to the two quickstarts, changing only the sentences, fences or links the stumble names; a fence change goes into its source file by a finding for the orchestrator, never by an edit here (rule G and the freeze of `EX`). Write `No stumbles.` into `p1.md` when `p7.md` records none.
-  - Check: `ocx exec -- task docs:check PAGES="docs/start/library.mdx docs/start/plugin.mdx"` exits 0; `ocx exec -- task docs:build` exits 0.
-  - Acceptance: every recorded stumble is fixed or listed as a finding.
 
 #### P2 Library guides
 
@@ -601,9 +595,15 @@ Findings file: `FINDINGS/p7.md`. Every composing file. Starts from the tips of P
 - [ ] **Step I.4 (P7.4):** Full gate, persona run, hand-offs
   - Files: `.agents/plans/t6_findings/p7.md`
   - Covers: C-401, C-415, C-417, C-419, S-401, S-414, S-415, S-418, S-419
-  - Details: run `ocx exec -- task verify` once; it must be green, including `docs:lighthouse` and `docs:links`, and `git status --porcelain` must list nothing afterwards (no generated file is untracked or unignored). Plant a dead heading link and 900 list items once in a scratch copy and watch `docs:links` and `docs:lighthouse` go red; revert. Run the new script tests once on the Windows host (`task test:windows` with `OCX_WINTEST_DIR` set; record "not run: <reason>" when no Windows host exists). Then the persona run: open only `site/dist` and `ocx version` output, follow each quickstart from a clean directory with no repository checkout, using the staged local Maven repository (the `ocx-sdk` jar and the plugin published by `publishPluginToTestRepo` and `:ocx-sdk:publishToMavenLocal`-style staging into a scratch directory, passed to the run as a path) in place of the unpublished artifact, since the page's local-build route (`task gradle:run -- :ocx-sdk:jar`) needs the checkout and is verified by P1 and P6 only, write each stumble into `p7.md` as observed output (page, step, observed result, wanted result); if the harness offers a subagent without repository access, delegate this run to it and say so. This step edits no page: P1 owns the two quickstarts, and the fixes are Step P1.4, dispatched to P1's builder after this step, so the pipelines stay file-disjoint. Write the hand-offs in `p7.md`: the template and workflow needs, the theme release, the owner acts.
+  - Details: run `ocx exec -- task verify` once; it must be green, including `docs:lighthouse` and `docs:links`, and `git status --porcelain` must list nothing afterwards (no generated file is untracked or unignored). Plant a dead heading link and 900 list items once in a scratch copy and watch `docs:links` and `docs:lighthouse` go red; revert. Run the new script tests once on the Windows host (`task test:windows` with `OCX_WINTEST_DIR` set; record "not run: <reason>" when no Windows host exists). Then the persona run: open only `site/dist` and `ocx version` output, follow each quickstart from a clean directory with no repository checkout, using the staged local Maven repository (the `ocx-sdk` jar and the plugin published by `publishPluginToTestRepo` and `:ocx-sdk:publishToMavenLocal`-style staging into a scratch directory, passed to the run as a path) in place of the unpublished artifact, since the page's local-build route (`task gradle:run -- :ocx-sdk:jar`) needs the checkout and is verified by P1 and P6 only, write each stumble into `p7.md` as observed output (page, step, observed result, wanted result); if the harness offers a subagent without repository access, delegate this run to it and say so. This step edits no page: P1 owns the two quickstarts, and the fixes are Step I.5, made in the P1 worktree after this step, so the pipelines stay file-disjoint. Write the hand-offs in `p7.md`: the template and workflow needs, the theme release, the owner acts.
   - Check: `ocx exec -- task verify` exits 0; `git diff --stat <start>..HEAD -- .github taskfiles/baseline.taskfile.yml` is empty.
   - Acceptance: green gate, planted reds seen once, findings and hand-offs written.
+- [ ] **Step I.5 (P7.5):** Persona fixes (was Step P1.4; it reads what Step I.4 writes, so it cannot run before P7)
+  - Files: `docs/start/library.mdx`, `docs/start/plugin.mdx`, `.agents/plans/t6_findings/p1.md`, changed in the P1 worktree and merged into P7
+  - Covers: S-418
+  - Details: apply each stumble recorded in `.agents/plans/t6_findings/p7.md` by Step I.4 to the two quickstarts, changing only the sentences, fences or links the stumble names. The edits are made and committed in the P1 worktree, which owns the two pages, and the P1 branch is then merged into P7. A fence change goes into its source file by a finding for the orchestrator, never by an edit here (rule G and the freeze of `EX`). Write `No stumbles.` into `p1.md` when `p7.md` records none.
+  - Check: `ocx exec -- task docs:check PAGES="docs/start/library.mdx docs/start/plugin.mdx"` exits 0; `ocx exec -- task docs:build` exits 0.
+  - Acceptance: every recorded stumble is fixed or listed as a finding.
 
 ### Integration and review
 
