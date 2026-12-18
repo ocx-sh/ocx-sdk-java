@@ -46,9 +46,8 @@ tasks:
   ci:test:
     desc: Tests (JUnit XML goes to target/reports/junit/)
     cmds:
-      - cmd: echo "ci:test is not wired yet"
-        silent: true
-      - exit 1
+      - mkdir -p target/reports/junit
+      - task: test:basic
 
   ci:build:
     desc: Assemble the artifacts
@@ -59,12 +58,15 @@ tasks:
   ci:docs:
     desc: Docs checks; the Lighthouse budget does not apply to this repository
     cmds:
-      - cmd: echo "lighthouse does not apply here; docs:check stands in once it lands"
+      - cmd: echo "Lighthouse does not apply here; the docs-quality gate (docs:check) stands in until T6"
         silent: true
+      - task: docs:check
 
   ci:deep:
     desc: Deep tier (nightly verify-deep); JUnit XML goes to target/reports/junit/
     cmds:
-      - cmd: echo "ci:deep is not wired yet"
-        silent: true
-      - exit 1
+      - mkdir -p target/reports/junit
+      - task: gradle:test-deep
+      - "{{.PYTHON}} scripts/junit_collect.py"
+      # A tool of another group goes through `ocx exec -g <group>`; the deep job installs only default,test.
+      - task: gates:prove

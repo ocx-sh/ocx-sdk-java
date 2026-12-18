@@ -21,3 +21,7 @@ tasks:
     desc: Fail unless the Gradle wrapper properties pin a checksum and the wrapper jar matches the table
     cmds:
       - "{{.PYTHON}} scripts/wrapper_check.py"
+  test-deep:
+    desc: testDeep on all five JDK legs (the deep job installs default,test, so no ocx exec hop)
+    cmds:
+      - "{{.PYTHON}} scripts/gradle_run.py --legs all testDeep"
