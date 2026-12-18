@@ -11,8 +11,6 @@ import org.gradle.api.tasks.UntrackedTask;
 import sh.ocx.gradle.OcxService;
 
 /** {@code ocxLock}: runs {@code ocx lock}, which resolves and writes {@code ocx.lock}. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 @UntrackedTask(because = "the lock is written in the source tree and is never implicit")
 public abstract class OcxLockTask extends DefaultTask {
     /** Creates the task; Gradle instantiates it. */
@@ -38,6 +36,6 @@ public abstract class OcxLockTask extends DefaultTask {
     /** Runs the command. */
     @TaskAction
     public void lock() {
-        throw new UnsupportedOperationException("not implemented: P3");
+        getOcxService().get().internalState().lock(getProjectFile().get().getAsFile());
     }
 }
