@@ -27,6 +27,15 @@ environment values.
 `RetryPolicy` in `sh.ocx.sdk.retry` retries a read command whose error the wire
 marks as retryable.
 
+## Documentation
+
+The guides start with two quickstarts:
+[call `ocx` from a JVM program](docs/start/library.mdx) and
+[run a pinned tool from a Gradle build](docs/start/plugin.mdx).
+The site is mounted at `/integrations/java/` once the owner deploys it.
+
+![A terminal runs the Gradle task pretty three times. The first run executes it, the second is UP-TO-DATE and the third restores the output FROM-CACHE.](docs/assets/plugin-incremental.gif)
+
 ## Contribute
 
 Set up the toolchain, then run every check:
