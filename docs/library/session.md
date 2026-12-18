@@ -90,10 +90,13 @@ The token does not appear in the output.
   written.
 - Values pass through unparsed. The session never trims, checks or converts a
   value. The client refuses a value that holds a NUL when you apply the session.
-- `withSecret` hides the value in `toString` and in the client the session is
-  applied to. A variable that `ocx` declares secret, such as
+- `withSecret` hides the value in `toString` and in the `toString` of the client
+  the session is applied to. A variable that `ocx` declares secret, such as
   `OCX_IDENTITY_TOKEN`, is hidden in `toString` even when you set it with
   `withVar`.
+- The redaction covers only those renderings. `applyTo` sets a secret with
+  `Ocx.withSecretEnv`, so the child still gets the real value as an environment
+  variable. Hand a token only to a client whose children may read it.
 - A name set twice keeps the last value.
 - A session is immutable. Each `with` method returns a new session and leaves
   the receiver as it was.
