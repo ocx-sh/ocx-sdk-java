@@ -2,7 +2,7 @@
 // reach them. The Astro files only lay the result out. Every URL comes from data.mjs.
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadData, plain, refUrl } from './data.mjs';
+import { API_ROOT, loadData, plain, refUrl } from './data.mjs';
 
 // ---- the data directory ----
 
@@ -176,6 +176,68 @@ export function memberSignature(m, group, owner, data) {
   broken.push(text(')'));
   if (throwsParts.length > 0) broken.push(text('\n    '), ...throwsParts);
   return merged(broken);
+}
+
+// ---- member labels ----
+
+/** A type as written without its annotations, `List<String>...` for a varargs parameter. */
+function typeText(p) {
+  const text = p.type.map((t) => (typeof t === 'string' ? t : t.t)).filter((t) => !t.startsWith('@')).join('').trim();
+  return p.varargs && text.endsWith('[]') ? `${text.slice(0, -2)}...` : text;
+}
+
+/**
+ * The heading of a member, `name(ParamType, ...)` for a method or a constructor, so two overloads read differently in
+ * the page, the outline and a search result. A field or a constant is its name.
+ */
+export function memberLabel(m, group, owner) {
+  if (group !== 'methods' && group !== 'constructors') return m.name;
+  return `${group === 'constructors' ? simpleName(owner.name) : m.name}(${m.params.map(typeText).join(', ')})`;
+}
+
+/** A page with more members than this gets a list of them at its top, linking to each. */
+export const OVERVIEW_FROM = 10;
+
+/**
+ * The member overview of a type page: one group per member group that renders as sections, each member as its heading
+ * label and anchor. Empty for a page short enough to read, and a compact table is its own overview.
+ */
+export function memberOverview(type) {
+  const groups = typeSections(type).filter((s) => s.members && !s.compact);
+  const total = groups.reduce((n, g) => n + g.members.length, 0);
+  if (total <= OVERVIEW_FROM) return [];
+  return groups.map((g) => ({ label: g.label, items: g.members.map((m) => ({ id: m.id, label: memberLabel(m, g.key, type) })) }));
+}
+
+// ---- breadcrumbs ----
+
+/**
+ * The crumbs between the hub link and the title of an API page, from its path alone: the API landing, the module, the
+ * package. Each is a link, so a guide-style trail reads as a path up to the page. Null for a path outside the API.
+ */
+export function apiTrail(pathname) {
+  if (!pathname.startsWith(API_ROOT)) return null;
+  const [module, pkg] = pathname.slice(API_ROOT.length).split('/').filter(Boolean);
+  const crumbs = [{ label: 'API reference', href: API_ROOT }];
+  if (module) crumbs.push({ label: moduleLabel(module), href: `${API_ROOT}${module}/` });
+  if (module && pkg) crumbs.push({ label: pkg, href: `${API_ROOT}${module}/${pkg}/` });
+  return crumbs;
+}
+
+const sidebarLinks = (entries, href) => entries.flatMap((e) => (e.type === 'group' ? sidebarLinks(e.entries, href) : e.href === href ? [e] : []));
+
+/**
+ * Rewrites the route data of an API page in place: the trail leads through the landing page, the module and the package,
+ * and the module entry of the sidebar stands for a package or type page, which has no entry of its own. No-op outside the API.
+ * `route` is the Starlight route data, with the theme's `ocxTrail`.
+ */
+export function applyApiRoute(route, pathname, title) {
+  const crumbs = apiTrail(pathname);
+  if (!crumbs) return;
+  const path = crumbs.filter((c) => c.href !== pathname);
+  route.ocxTrail = [...(route.ocxTrail ?? []).filter((c) => c.href), ...path, { label: title }];
+  const module = crumbs[1];
+  if (module && module.href !== pathname) for (const e of sidebarLinks(route.sidebar, module.href)) e.isCurrent = true;
 }
 
 // ---- doc details ----

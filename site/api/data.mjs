@@ -230,12 +230,25 @@ export function refUrl(ref, data = loadData()) {
   return `${typeUrl(type.id, data)}${member === undefined ? '' : `#${member}`}`;
 }
 
+/**
+ * The page a guide links to: a type id, `typeId#memberId`, a package name or a module name. A package or a module
+ * has no member, so `pkg#x` is an unknown type id like any other.
+ */
+export function pageUrl(ref, data = loadData()) {
+  for (const m of data.modules) {
+    if (m.name === ref) return moduleUrl(ref, data);
+    if (m.packages.some((p) => p.name === ref)) return packageUrl(m.name, ref, data);
+  }
+  return refUrl(ref, data);
+}
+
 /** URL of the Markdown twin of a page URL: the trailing slash becomes `.md`, so the landing page is `<base>api.md`. */
 export const twinOf = (pageUrl) => `${pageUrl.replace(/\/$/, '')}.md`;
 
 /** Twin of the type a reference names; the member part is checked and dropped, as a twin has no member anchors. */
 export function twinUrl(ref, data = loadData()) {
-  return twinOf(typeUrl(resolveRef(ref, data).type.id, data));
+  const page = pageUrl(ref, data);
+  return twinOf(page.slice(0, page.includes('#') ? page.indexOf('#') : undefined));
 }
 
 export function moduleUrl(module, data = loadData()) {

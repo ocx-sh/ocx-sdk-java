@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadData } from '../api/data.mjs';
-import { WRAP_AT, flat, memberSignature, optionalData, sectionId, tokenParts, typePaths, typeSections, typeSignature } from '../api/pages.mjs';
+import { WRAP_AT, applyApiRoute, apiTrail, flat, memberLabel, memberOverview, memberSignature, optionalData, sectionId, tokenParts, typePaths, typeSections, typeSignature } from '../api/pages.mjs';
 import { apiSidebar } from '../api/sidebar.mjs';
 import { checkApi, expectedPages, scanPage } from './check-api.mjs';
 
@@ -95,11 +95,8 @@ test('the table of contents lists h2 groups only, and a group with more than 20 
   assert.deepEqual(typeSections(type('fx.Circle')).at(-1), { key: 'inherited', label: 'Inherited methods', id: 'section-inherited' });
 });
 
-test('apiSidebar gives the module link and then the package link of the fixture', () => {
-  assert.deepEqual(apiSidebar(data), [
-    { label: 'fixture', link: '/api/fixture/' },
-    { label: 'fx', link: '/api/fixture/fx/' },
-  ]);
+test('apiSidebar gives one link per module, and no package and no type', () => {
+  assert.deepEqual(apiSidebar(data), [{ label: 'fixture', link: '/api/fixture/' }]);
 });
 
 test('apiSidebar is empty without data, and an absent or empty directory is no data', () => {
@@ -149,4 +146,58 @@ test('implied modifiers stay out of a signature, and a constant is its name', ()
   const mode = type('fx.Mode');
   assert.equal(flat(memberSignature(mode.constants[0], 'constants', mode, data)), 'EAGER');
   assert.equal(flat(memberSignature(type('fx.Box').constructors[0], 'constructors', type('fx.Box'), data)), 'public Box()');
+});
+
+test('overloads read differently in their heading, with the parameter types and no annotations', () => {
+  const box = type('fx.Box');
+  const label = (id) => memberLabel(box.methods.find((m) => m.id === id), 'methods', box);
+  assert.deepEqual([label('add-int'), label('add-long')], ['add(int)', 'add(long)']);
+  const hostile = type('fx.Hostile');
+  assert.equal(memberLabel(hostile.methods.find((m) => m.name === 'pick'), 'methods', hostile), 'pick(List<? extends E>, E...)');
+  assert.equal(memberLabel(box.constructors[0], 'constructors', box), 'Box()');
+  assert.equal(memberLabel(type('fx.Mode').constants[0], 'constants', type('fx.Mode')), 'EAGER');
+  const circle = type('fx.Circle');
+  const annotated = circle.constructors.find((c) => c.params.some((p) => p.type.some((t) => typeof t === 'string' && t.startsWith('@'))));
+  assert.ok(annotated && !memberLabel(annotated, 'constructors', circle).includes('@'));
+});
+
+test('a type page of more than ten members lists them, linking each anchor; a short one and a table do not', () => {
+  const box = structuredClone(type('fx.Box'));
+  assert.deepEqual(memberOverview(box), []);
+  const method = box.methods[0];
+  const methods = (n) => Array.from({ length: n }, (_, i) => ({ ...method, name: `m${i}`, id: `m${i}`, params: [] }));
+  box.methods = methods(10 - box.fields.length - box.constructors.length);
+  assert.deepEqual(memberOverview(box), [], 'ten members are read in place');
+  box.methods = methods(11 - box.fields.length - box.constructors.length);
+  const [group] = memberOverview(box).filter((g) => g.label === 'Methods');
+  assert.equal(group.items.length, 11 - box.fields.length - box.constructors.length);
+  assert.deepEqual(group.items[0], { id: 'm0', label: 'm0()' });
+  box.fields = Array.from({ length: 21 }, (_, i) => ({ ...box.fields[0], name: `F${i}`, id: `F${i}` }));
+  assert.ok(!memberOverview(box).some((g) => g.label === 'Fields'));
+});
+
+test('the trail of an API page leads through the landing page, the module and the package', () => {
+  assert.equal(apiTrail('/integrations/java/guide/'), null);
+  assert.deepEqual(apiTrail('/integrations/java/api/fixture/fx/Box/').map((c) => [c.label, c.href]), [
+    ['API reference', '/integrations/java/api/'],
+    ['fixture', '/integrations/java/api/fixture/'],
+    ['fx', '/integrations/java/api/fixture/fx/'],
+  ]);
+  const route = (sidebar) => ({ ocxTrail: [{ label: 'integrations', href: '/integrations/' }, { label: 'Box' }], sidebar });
+  const sidebar = () => [{ type: 'group', label: 'API', entries: [{ type: 'link', href: '/integrations/java/api/fixture/', isCurrent: false }] }];
+  const type = route(sidebar());
+  applyApiRoute(type, '/integrations/java/api/fixture/fx/Box/', 'Box');
+  assert.deepEqual(type.ocxTrail.map((c) => c.label), ['integrations', 'API reference', 'fixture', 'fx', 'Box']);
+  assert.equal(type.sidebar[0].entries[0].isCurrent, true);
+  const pkg = route(sidebar());
+  applyApiRoute(pkg, '/integrations/java/api/fixture/fx/', 'fx');
+  assert.deepEqual(pkg.ocxTrail.map((c) => c.label), ['integrations', 'API reference', 'fixture', 'fx']);
+  assert.equal(pkg.sidebar[0].entries[0].isCurrent, true);
+  const module = route(sidebar());
+  applyApiRoute(module, '/integrations/java/api/fixture/', 'fixture API');
+  assert.deepEqual(module.ocxTrail.map((c) => c.label), ['integrations', 'API reference', 'fixture API']);
+  assert.equal(module.sidebar[0].entries[0].isCurrent, false);
+  const other = route(sidebar());
+  applyApiRoute(other, '/integrations/java/start/', 'Start');
+  assert.equal(other.ocxTrail.length, 2);
 });

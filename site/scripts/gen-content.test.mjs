@@ -157,6 +157,13 @@ test('the api: link becomes a relative site URL in the page and a relative twin 
   assert.ok(!site.includes('api:') && !twin.includes('api:fx'));
 });
 
+test('an api: link names a package or a module as well as a type, and an unknown one fails', () => {
+  const g = run((docs) => apiPage(docs, 'library/linked.md', 'The [package](api:fx) and the [module](api:fixture).\n'));
+  assert.ok(g.site('library/linked.md').includes('[package](../../api/fixture/fx/) and the [module](../../api/fixture/)'));
+  assert.ok(g.twin('library/linked.md').includes('[package](../api/fixture/fx.md) and the [module](../api/fixture.md)'));
+  assert.throws(() => run((docs) => apiPage(docs, 'library/linked.md', '[x](api:fx.nope)\n')), /library\/linked.md.*api:fx.nope/);
+});
+
 test('an api: link inside a fence is left alone', () => {
   const g = run((docs) => apiPage(docs, 'library/fenced.md', '```text\n[x](api:no.Such)\n```\n'));
   assert.ok(g.site('library/fenced.md').includes('[x](api:no.Such)'));

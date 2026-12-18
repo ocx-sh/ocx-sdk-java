@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { frag, packageUrl, typeUrl } from '../../../../../api/data.mjs';
-import { PAGE, describe, kindWord, optionalData, simpleName, tocOf, tokenParts, typePaths, typeSections, typeSignature } from '../../../../../api/pages.mjs';
+import { PAGE, describe, kindWord, memberOverview, optionalData, simpleName, tocOf, tokenParts, typePaths, typeSections, typeSignature } from '../../../../../api/pages.mjs';
 import DocBlock from '../../../../components/api/DocBlock.astro';
 import Member from '../../../../components/api/Member.astro';
 import Signature from '../../../../components/api/Signature.astro';
@@ -15,6 +15,7 @@ export function getStaticPaths() {
 const data = optionalData();
 const { type } = Astro.props;
 const sections = typeSections(type);
+const overview = memberOverview(type);
 const word = kindWord(type.kind);
 const record = type.recordComponents.filter((c) => type.doc?.params[c.name] !== undefined);
 ---
@@ -36,6 +37,18 @@ const record = type.recordComponents.filter((c) => type.doc?.params[c.name] !== 
       {type.nested.length > 0 && <><dt>Nested types</dt><dd><ul class="api-tags">{type.nested.map((id) => <li><code><a href={typeUrl(id, data)}>{simpleName(data.types.get(id).name)}</a></code></li>)}</ul></dd></>}
       {type.subtypes.length > 0 && <><dt>Subtypes</dt><dd><ul class="api-tags">{type.subtypes.map((id) => <li><code><a href={typeUrl(id, data)}>{data.types.get(id).name}</a></code></li>)}</ul></dd></>}
     </dl>
+  )}
+  {overview.length > 0 && (
+    <nav class="api-overview" aria-label="Members">
+      <dl class="api-facts">
+        {overview.map((g) => (
+          <>
+            <dt>{g.label}</dt>
+            <dd><ul class="api-tags">{g.items.map((i) => <li><code><a href={`#${i.id}`}>{i.label}</a></code></li>)}</ul></dd>
+          </>
+        ))}
+      </dl>
+    </nav>
   )}
   {sections.map((s) => (
     <>

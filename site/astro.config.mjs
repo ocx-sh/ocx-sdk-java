@@ -16,6 +16,7 @@ export default defineConfig({
     starlight({
       title: 'ocx-sdk-java',
       customCss: ['./src/styles/site.css'],
+      routeMiddleware: './src/api-route.mjs',
       description: 'Java SDK for OCX and the sh.ocx Gradle plugin.',
       // shortcut: the theme header already links "GitHub" to the org, so this link needs its own name; remove when the theme names it.
       social: [{ icon: 'github', label: 'ocx-sdk-java on GitHub', href: 'https://github.com/ocx-sh/ocx-sdk-java' }],

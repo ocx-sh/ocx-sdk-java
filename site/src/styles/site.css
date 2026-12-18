@@ -2,6 +2,9 @@
 
 /* ── API pages: signature boxes, member blocks, tag lists and summary tables, from theme tokens only ── */
 
+/* The theme lowercases the trail, which would misspell a class name; a page with a kicker line names a type or a package. */
+main:has(.api-kicker) .ocx-page-trail { text-transform: none; }
+
 /* The kind and location line above a declaration. */
 .api-kicker { margin: 0 0 var(--ocx-space-3); font-family: var(--ocx-font-mono); font-size: var(--ocx-text-sm); color: var(--ocx-color-fg-muted); }
 .api-kicker .k { color: var(--ocx-color-keyword); font-weight: var(--ocx-font-weight-semibold); }
@@ -31,7 +34,7 @@
 /* One member: a rule above, the name in mono. */
 .api-member { padding-block-start: var(--ocx-space-5); margin-block-start: var(--ocx-space-5); border-block-start: var(--ocx-border-width) solid var(--ocx-color-border); }
 .api-member:is(h2 + *) { padding-block-start: 0; margin-block-start: 0; border-block-start: 0; }
-.api-member > h3 { margin-block: 0; font-family: var(--ocx-font-mono); font-size: var(--ocx-prose-h3); }
+.api-member > h3 { margin-block: 0; font-family: var(--ocx-font-mono); font-size: var(--ocx-prose-h3); overflow-wrap: anywhere; }
 .api-member > .api-sig { margin-block-start: var(--ocx-space-3); }
 
 /* Labelled blocks under a comment: Parameters, Returns, Throws, See also, Since. */
@@ -53,6 +56,11 @@
 /* A list of names that link: subtypes, nested types. */
 .api-tags { display: flex; flex-wrap: wrap; gap: var(--ocx-space-2); margin: 0; padding: 0; list-style: none; }
 .api-tags > li { margin: 0; padding: 0; }
+.api-tags code, .api-inherited code { overflow-wrap: anywhere; }
+
+/* The member overview at the top of a long type page: the same tag list, under a label like the notes blocks. */
+.api-overview { margin-block: var(--ocx-space-5); }
+.api-overview > .api-facts { margin: 0; }
 
 /* Inherited methods: one line per declaring type. */
 .api-inherited { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ocx-space-2); margin-block: var(--ocx-space-3); }

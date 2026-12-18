@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadData, refUrl, twinUrl } from '../api/data.mjs';
+import { loadData, pageUrl, twinUrl } from '../api/data.mjs';
 import { writeApiTwins } from './api-twin.mjs';
 
 export const BASE = '/integrations/java/';
@@ -80,7 +80,7 @@ function rewriteLinks(body, rel, to) {
 const API_LINK = /\]\(api:([^)\s]+)\)/g;
 
 /**
- * Rewrites `[text](api:<type id>[#<member id>])` outside fences. `to` maps the resolved reference to the new target
+ * Rewrites `[text](api:<type id>[#<member id>])`, or `api:<package>` and `api:<module>`, outside fences. `to` maps the resolved reference to the new target
  * and throws on an unknown type or member, which this names with the page and the link: a dead API link fails the build.
  */
 function rewriteApiLinks(body, rel, to) {
@@ -100,7 +100,7 @@ export function siteBody(rel, body, data) {
   const from = posix.join('/', urlOf(rel));
   const pages = rewriteLinks(body, rel, (abs) => `${posix.relative(from, posix.join('/', urlOf(abs))) || '.'}/`);
   return rewriteApiLinks(pages, rel, (ref) => {
-    const [target, member] = refUrl(ref, data).slice(BASE.length - 1).split('#');
+    const [target, member] = pageUrl(ref, data).slice(BASE.length - 1).split('#');
     return `${posix.relative(from, target)}/${member === undefined ? '' : `#${member}`}`;
   });
 }

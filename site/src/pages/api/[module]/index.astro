@@ -1,6 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { frag, packageUrl } from '../../../../api/data.mjs';
+import { API_ROOT, frag, packageUrl } from '../../../../api/data.mjs';
 import { PAGE, moduleLabel, modulePaths, optionalData } from '../../../../api/pages.mjs';
 import SummaryTable from '../../../components/api/SummaryTable.astro';
 
@@ -13,6 +13,7 @@ const { module } = Astro.props;
 const label = moduleLabel(module.name);
 ---
 <StarlightPage frontmatter={{ ...PAGE, title: `${label} API`, description: `The packages of the ${label.toLowerCase()} API.`, tableOfContents: false }}>
+  <p class="api-kicker"><span class="k">Module</span> in <a href={API_ROOT}>API reference</a></p>
   <SummaryTable columns={['Package', 'Types', 'Summary']} label={`Packages of ${label}`}>
     {module.packages.map((p) => (
       <tr>
