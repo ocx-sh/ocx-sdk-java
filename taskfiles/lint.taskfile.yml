@@ -7,7 +7,7 @@ tasks:
       - "{{.PYTHON}} scripts/wrap_check.py"
 
   knobs:
-    desc: Compare the vendored knob rows with the installer sources of www-setup (WWW_SETUP_DIR, default ../www-setup); skips with one line when the directory is absent
+    desc: Check the vendored knob files against PROVENANCE, and compare the knob rows with the installer sources of www-setup (WWW_SETUP_DIR, default ../www-setup); only the comparison skips, with one line, when the directory is absent
     cmds:
       - "{{.PYTHON}} scripts/knob_parity.py"
 
