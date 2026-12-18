@@ -290,6 +290,12 @@ final class Fetch {
                 && t.getCause() != null) {
             t = t.getCause();
         }
+        // JDK 26 wraps a sink failure that is no IOException into an IOException.
+        Throwable inner = t.getCause();
+        if (t instanceof IOException
+                && (inner instanceof CapExceeded || inner instanceof SinkFailure)) {
+            return inner;
+        }
         return t;
     }
 
