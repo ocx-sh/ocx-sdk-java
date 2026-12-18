@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import sh.ocx.sdk.Contract;
@@ -115,5 +116,69 @@ class RetryPolicyTest {
         assertFalse(
                 OPT_IN.shouldRetry(new java.io.UncheckedIOException(new java.io.IOException("x"))));
         assertFalse(OPT_IN.shouldRetry(new OutOfMemoryError()));
+    }
+
+    @Test
+    void defaultsMatchTheSharedSchedule() {
+        assertEquals(3, POLICY.getAttempts());
+        assertEquals(Duration.ofSeconds(1), POLICY.getInitialDelay());
+        assertEquals(Duration.ofSeconds(30), POLICY.getMaxDelay());
+        assertTrue(POLICY.isJitter());
+        assertFalse(POLICY.isMutating());
+    }
+
+    @Test
+    void delayWithoutJitterIsTheBound() {
+        RetryPolicy exact = POLICY.withJitter(false);
+        long[] seconds = {1, 2, 4, 8, 16, 30, 30, 30};
+        for (int retry = 1; retry <= seconds.length; retry++) {
+            assertEquals(
+                    Duration.ofSeconds(seconds[retry - 1]), exact.delay(retry), "retry " + retry);
+        }
+    }
+
+    @Test
+    void delayWithJitterStaysInsideTheBound() {
+        long max = Duration.ofSeconds(4).toNanos();
+        long below = 0;
+        for (int i = 0; i < 10_000; i++) {
+            long nanos = POLICY.delay(3).toNanos();
+            assertTrue(nanos >= 0 && nanos <= max, "draw " + nanos);
+            if (nanos < max) {
+                below++;
+            }
+        }
+        assertTrue(below > 0, "the draws are spread, not pinned to the bound");
+    }
+
+    @Test
+    void extremeValuesSaturate() {
+        RetryPolicy exact = POLICY.withJitter(false);
+        assertEquals(exact.delay(1), exact.delay(0));
+        assertEquals(exact.delay(1), exact.delay(-1));
+        assertEquals(exact.delay(1), exact.delay(Integer.MIN_VALUE));
+        Duration huge = Duration.ofDays(200_000);
+        for (boolean jitter : new boolean[] {false, true}) {
+            RetryPolicy wide = POLICY.withJitter(jitter).withInitialDelay(huge).withMaxDelay(huge);
+            for (int retry : new int[] {1, 2, 63, 64, 1000, Integer.MAX_VALUE}) {
+                long nanos = wide.delay(retry).toNanos();
+                assertTrue(nanos >= 0, "jitter " + jitter + " retry " + retry + ": " + nanos);
+            }
+        }
+        RetryPolicy capped = exact.withMaxDelay(huge);
+        assertEquals(Long.MAX_VALUE, capped.delay(Integer.MAX_VALUE).toNanos());
+        assertEquals(Duration.ofSeconds(30), exact.delay(Integer.MAX_VALUE));
+        assertEquals(
+                Duration.ofSeconds(5),
+                exact.withInitialDelay(Duration.ofSeconds(60))
+                        .withMaxDelay(Duration.ofSeconds(5))
+                        .delay(1));
+        assertEquals(Duration.ZERO, exact.withInitialDelay(Duration.ZERO).delay(Integer.MAX_VALUE));
+    }
+
+    @Test
+    void attemptsAreKeptAsGiven() {
+        assertEquals(0, POLICY.withAttempts(0).getAttempts());
+        assertEquals(-5, POLICY.withAttempts(-5).getAttempts());
     }
 }

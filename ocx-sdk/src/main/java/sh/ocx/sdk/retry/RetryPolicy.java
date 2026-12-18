@@ -2,6 +2,7 @@ package sh.ocx.sdk.retry;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.sdk.CancelToken;
@@ -207,10 +208,38 @@ public final class RetryPolicy {
      * @return the wait
      */
     public Duration delay(int retry) {
-        if (retry < 1) {
-            throw new UnsupportedOperationException("not implemented: P2");
+        long bound = boundNanos(retry);
+        if (!jitter || bound == 0) {
+            return Duration.ofNanos(bound);
         }
-        throw new UnsupportedOperationException("not implemented: P2 (" + retry + ")");
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        // + 1 would wrap at Long.MAX_VALUE; masking the sign bit is a uniform draw over [0,
+        // Long.MAX_VALUE].
+        return Duration.ofNanos(
+                bound == Long.MAX_VALUE
+                        ? random.nextLong() & Long.MAX_VALUE
+                        : random.nextLong(0, bound + 1));
+    }
+
+    private long boundNanos(int retry) {
+        long max = saturatedNanos(maxDelay);
+        long start = Math.min(saturatedNanos(initialDelay), max);
+        int shift = Math.max(retry, 1) - 1;
+        if (start == 0) {
+            return 0;
+        }
+        if (shift >= Long.SIZE - 1 || start > (Long.MAX_VALUE >> shift)) {
+            return max;
+        }
+        return Math.min(start << shift, max);
+    }
+
+    private static long saturatedNanos(Duration duration) {
+        try {
+            return duration.toNanos();
+        } catch (ArithmeticException tooLong) {
+            return Long.MAX_VALUE;
+        }
     }
 
     /**
