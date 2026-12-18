@@ -18,6 +18,10 @@ against the `ExitCode` constants. Each fence starts at the call. Above it,
 `ocx` is `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
 `Ocx.discover()`.
 
+The whole file, with its imports, is
+`ocx-docs-examples/src/docs/java/ErrorsCall.java` in this repository. The
+Kotlin and Groovy files sit beside it, in `kotlin/` and `groovy/`.
+
 ### Branch in Java
 
 ```java-run
@@ -92,7 +96,9 @@ off](../troubleshooting/lock-and-offline.md).
 ## Rules {#rules}
 
 - Branch on the exit code and the detail slug. Never branch on the message,
-  because its words can change in any release.
+  because its words can change in any release. `getDetail()` returns the
+  slug as an `ErrorDetail`, or null when the error has none. Compare it with
+  `getDetail().getValue()` or with a constant such as `ErrorDetail.LOCK_STALE`.
 - Tolerate an unknown exit code or detail slug. `ExitCode.of` keeps a value that
   the SDK does not know, so an unknown code does not break your code.
 - `isRetryable()` says whether `ocx` marks the failure retryable. For what to

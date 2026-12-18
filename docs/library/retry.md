@@ -19,6 +19,10 @@ and counts how often it ran. Each fence starts at the counter. Above it, `ocx`
 is `Session.empty().withVar(PublicEnv.OCX_OFFLINE, "1")` applied to
 `Ocx.discover()`.
 
+The whole file, with its imports, is
+`ocx-docs-examples/src/docs/java/ErrorsRetry.java` in this repository. The
+Kotlin and Groovy files sit beside it, in `kotlin/` and `groovy/`.
+
 ### Retry in Java
 
 ```java-run
@@ -70,16 +74,20 @@ The output is one line:
 ran 1 time, retryable false
 ```
 
-The call ran once. The error is not marked retryable, so the policy rethrows it
-at once.
+The call ran once. The contract does not list `package install` as mutating, so
+the retryable flag alone decides. The error is not marked retryable, so the
+policy rethrows it at once.
 
 ## Rules {#rules}
 
 - Retry only an error that `ocx` marks retryable. `isRetryable()` tells you.
-- A policy never retries a mutating command by default. `packageInstall` is one.
+- A policy never retries a mutating command by default. The contract lists
+  which commands mutate, for example `packagePush` and `packageUninstall`.
   `withMutating(true)` lifts this for a call you know is safe to repeat.
 - Never retry a child run through exec or spawn. The child may have changed
   state, and the policy never retries such a passthrough command.
-- A cancelled call is not retried. Cancellation ends a wait and throws
-  `OcxCancelledException`. To stop a running call, see [Bound the output of a
-  call and cancel it](stream-and-cancel.md).
+- A cancelled call is not retried. A token set with `RetryPolicy.withCancel`
+  or a thread interrupt ends a wait and throws `OcxCancelledException`. A token
+  on the client, set with `Ocx.withCancel`, does not end the wait, so pass the
+  same token to both. To stop a running call, see [Bound the output of a call
+  and cancel it](stream-and-cancel.md).

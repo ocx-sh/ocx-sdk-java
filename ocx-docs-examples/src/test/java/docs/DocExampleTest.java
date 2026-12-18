@@ -15,7 +15,7 @@ class DocExampleTest {
 
     @Test
     void aFailingBodyNamesTheKeyAndThePageFoundUnderDocs() {
-        // The page of the first example is the quickstart; until it cites the key the message says so.
+        // The quickstart cites the key on the first body line of its Java fence, so the lookup must find it.
         AssertionError error =
                 assertThrows(
                         AssertionError.class,
@@ -27,10 +27,7 @@ class DocExampleTest {
                                         }));
         assertTrue(error.getMessage().contains("start-library-java"), error.getMessage());
         assertTrue(error.getMessage().contains("boom"), error.getMessage());
-        assertTrue(
-                error.getMessage().contains("docs/start/library.mdx")
-                        || error.getMessage().contains("no page cites this key"),
-                error.getMessage());
+        assertTrue(error.getMessage().contains("(docs/start/library.mdx)"), error.getMessage());
     }
 
     @Test
