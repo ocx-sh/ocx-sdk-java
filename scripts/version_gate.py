@@ -9,8 +9,7 @@ Usage:
 `tag` fails unless V is `X.Y.Z` and `gradle.properties` carries `version=V`; with `--sha` it also compares the commit of
 the tag `vV` with the sha (C-515). `validate` checks the CHANGELOG heading and the API baselines (C-515). `bump` rewrites
 only the `version=` line of `gradle.properties` (C-516). With `--dry-run` an absent tag and a missing CHANGELOG heading
-are notices. Exit status: 0 clean, 1 findings, 2 usage. `bump` prints `not implemented: P3` on stderr and exits 1 until
-step P3.2 lands.
+are notices. Exit status: 0 clean, 1 findings, 2 usage.
 """
 from __future__ import annotations
 
@@ -20,7 +19,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-NOT_IMPLEMENTED = "not implemented: P3"
 ROOT = Path(__file__).resolve().parents[1]
 SEMVER = re.compile(r"\d+\.\d+\.\d+")
 BASELINES = ("ocx-sdk.api-baseline", "ocx-gradle-plugin.api-baseline")
@@ -87,8 +85,15 @@ def check_validate(root: Path, version: str, dry_run: bool) -> list[str]:
 
 
 def bump(root: Path, version: str) -> None:
-    """Rewrite the `version=` line of gradle.properties and nothing else."""
-    raise NotImplementedError(NOT_IMPLEMENTED)
+    """Rewrite the `version=` line of gradle.properties and nothing else; raise ValueError on a bad version or no line."""
+    if not SEMVER.fullmatch(version):
+        raise ValueError(f"version {version} is not of the form X.Y.Z")
+    path = root / "gradle.properties"
+    text = path.read_bytes().decode("utf-8")
+    text, count = re.subn(r"^version=[^\r\n]*", f"version={version}", text, count=1, flags=re.MULTILINE)
+    if count == 0:
+        raise ValueError(f"gradle.properties: no version= line to set to {version}")
+    path.write_bytes(text.encode("utf-8"))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -116,9 +121,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             bump(ROOT, args.version)
             findings = []
-    except NotImplementedError:
-        print(NOT_IMPLEMENTED, file=sys.stderr)
-        return 1
+    except ValueError as error:
+        findings = [str(error)]
     for line in findings:
         print(f"version_gate: {line}", file=sys.stderr)
     return 1 if findings else 0

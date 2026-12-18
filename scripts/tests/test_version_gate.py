@@ -125,6 +125,25 @@ class Gate(unittest.TestCase):
         findings, _ = self.validate(self.repo(), "0.2.0")
         self.assertIn("gradle.properties", findings[0])
 
+    def test_bump_rewrites_only_the_version_line(self):  # C-516
+        props = "# head\r\nversion=0.1.0\r\nocx-sdk.api-baseline=0.0.9\nother.version=0.1.0\nno-newline=1"
+        root = self.repo(props=props)
+        version_gate.bump(root, "9.9.9")
+        self.assertEqual((root / "gradle.properties").read_bytes(), props.replace("\nversion=0.1.0", "\nversion=9.9.9").encode())
+
+    def test_bump_fails_without_a_version_line(self):
+        root = self.repo(props="other.version=0.1.0\n")
+        with self.assertRaises(ValueError) as caught:
+            version_gate.bump(root, "9.9.9")
+        self.assertIn("gradle.properties", str(caught.exception))
+        self.assertEqual((root / "gradle.properties").read_text(), "other.version=0.1.0\n")
+
+    def test_bump_rejects_malformed_version(self):
+        root = self.repo()
+        with self.assertRaises(ValueError):
+            version_gate.bump(root, "9.9")
+        self.assertEqual((root / "gradle.properties").read_text(), PROPS)
+
 
 if __name__ == "__main__":
     unittest.main()
