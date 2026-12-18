@@ -273,6 +273,12 @@ public abstract class BadTask extends DefaultTask {
          adds=((HAND_PROBE, hand_class('        return java.security.MessageDigest.getInstance("MD5");')),)),
     Case("failOnModification off", gradle(":ocx-sdk:japicmpSelfTest"), "removed-method (binary only): the comparison should fail",
          subs=((API_COMPAT, "    failOnModification = true\n", "    failOnModification = false\n"),)),
+    # The plugin module allows `:ocx-sdk` and nothing else; a second project dependency must be named by the gate.
+    Case("second plugin dependency", gradle(":ocx-gradle-plugin:verifyNoRuntimeDependencies"), "implementation:project :ocx-sdk-consumers",
+         subs=(("ocx-gradle-plugin/build.gradle.kts", "dependencies {\n", 'dependencies {\n    implementation(project(":ocx-sdk-consumers"))\n'),)),
+    # Gradle 8.14.9 runs on JDK 24 at most (`maxJdk` of its line); the deep linux row `8.14.9 21` becomes JDK 25.
+    Case("matrix row above a JDK maximum", [sys.executable, "scripts/plugin_matrix.py", "check"], "above its highest JDK 24",
+         subs=(("ocx-gradle-plugin/gradle-matrix.json", '"8.14.9 21",', '"8.14.9 25",'),)),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),
 ]

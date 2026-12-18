@@ -24,11 +24,11 @@ The gate `verify-basic` runs, in its order: `ci:lint`, `lock:check`, `baseline:c
 
 Tasks in `taskfile.yml` and `taskfiles/`:
 
-- `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata`, `sdkgen:additive-proof`, `lint:knobs` and `lint:err`. The Gradle `lint` task carries `spotbugsMain` over the three hand packages, `apiCompat` and `japicmpSelfTest`.
-- `ci:test`: `test:basic`, then `test:integration`, which runs the hand-layer tiers; JUnit XML to `target/reports/junit/`.
+- `ci:lint`: `scripts:test`, `scripts:records`, `scripts:structure`, `gradle:wrapper-check`, Gradle `lint` on JDK 25, then `sdkgen:check`, `sdkgen:corpus-check`, `lint:wrap`, `publish:check-metadata`, `sdkgen:additive-proof`, `lint:knobs`, `lint:err`, `plugin:matrix-check` and `plugin:check-publication`. The Gradle `lint` task carries `spotbugsMain` over the three hand packages, `apiCompat` and `japicmpSelfTest`.
+- `ci:test`: `test:basic`, then `test:integration`, which runs the hand-layer tiers, then `plugin:functional`; JUnit XML to `target/reports/junit/`.
 - `ci:build`: Gradle `assemble`.
 - `ci:docs`: `docs:check`; the Lighthouse budget does not apply here.
-- `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, `test:integration`, the JUnit collection, then `gates:prove`.
+- `ci:deep`: nightly `verify-deep` tier: `gradle:test-deep`, `test:integration`, `plugin:functional-deep`, the JUnit collection, then `gates:prove`.
 - `setup`: pulls the default group, installs the grim client files and arms the hooks.
 - `hooks:install`: installs the prek pre-commit and commit-msg hooks.
 - `lock:check`: fails when `ocx.lock` or `grimoire.lock` is stale.
@@ -56,8 +56,15 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `lint:err`: fails on a `getMessage()` or `getLocalizedMessage()` call in the hand-written main sources (SDK-ERR-01).
 - `test:integration`: runs `:ocx-sdk:realBinaryTest`, `provisionTest` and `integrationTest` once per `ocx.sh/ocx/cli` binding of the `test` group, then `consumerTest` of `ocx-sdk-consumers`; no registry is needed. These tiers are not attached to Gradle `check`, because only this task resolves the binding binaries.
 - `test:binary`: prints the absolute path of a binding's binary (`task test:binary BINDING=ocx`).
-- `gates:prove`: plants one violation per gate in a scratch copy and fails unless each is caught (Linux only).
+- `gates:prove`: plants one violation per gate in a scratch copy and fails unless each is caught, among them a second runtime dependency of `:ocx-gradle-plugin` and a matrix row above a JDK maximum (Linux only).
 - `test:windows`: the scripts tests on the Windows host from WSL, staged under `OCX_WINTEST_DIR`; skips when it is unset.
+- `plugin:matrix-check`: fails unless `ocx-gradle-plugin/gradle-matrix.json` is sound (JDK maxima, the floor, the current Gradle is the wrapper, the rows) and the fixture locks agree with `ocx.lock`; reads no network.
+- `plugin:matrix-refresh`: rewrites `gradle-matrix.json` from the Gradle version service and the compatibility pages; needs the network.
+- `plugin:dists`: downloads the Gradle zips of one OS and tier into `build/gradle-dists`, sha256 checked (`task plugin:dists OS=linux TIER=basic`).
+- `plugin:warm`: pulls the `jq` and `task` packages of the fixtures into the plugin store, by the digests of `ocx.lock`.
+- `plugin:functional`: basic tier of the plugin functional tests, one Gradle run per matrix row (`task plugin:functional -- --rows current`).
+- `plugin:functional-deep`: deep tier for the host OS, one Gradle run per row.
+- `plugin:check-publication`: publishes the plugin to a test repository and checks the JDK, the markers and the dependencies of the published metadata.
 - `docs:check`: docs-quality scripts, then markdownlint, over `README.md` and `CHANGELOG.md`.
 
 ## Generated layer
@@ -70,6 +77,22 @@ Two variables point the gates at a local build:
 - `SDKGEN_CORPUS`: path of the generator's conformance corpus; the build reads it instead of the vendored copy, and `sdkgen:corpus-check` compares the vendored copy with it.
 
 Rule G: Spotless, Checkstyle and JaCoCo skip the generated tree, and `sdkgen:check` guards its bytes. javac `-Werror`, Error Prone, NullAway and javadoc doclint still cover it, with no suppression.
+
+## Gradle plugin tests
+
+The plugin tests run through TestKit, once per row of `ocx-gradle-plugin/gradle-matrix.json`. Three scripts own the work:
+
+- `scripts/plugin_matrix.py`: checks the matrix, prints its rows, fetches the Gradle zips by sha256 and refreshes the file.
+- `scripts/plugin_fixtures.py`: warms the fixture tools, checks the fixture locks and starts the local `registry:2`.
+- `scripts/plugin_run.py`: runs one Gradle build per row and collects the JUnit files into `target/reports/junit/plugin-*.xml`.
+
+On Linux the tests need docker for the registry fixture; without it the registry tests print one skip line, and under `CI` a missing docker fails the run. The first run pulls Gradle zips and fixture packages from the network.
+
+Gradle properties set by `plugin_run.py`: `ocx.plugin.jdk`, `ocx.plugin.gradle`, `ocx.plugin.dist`, `ocx.plugin.tier` and `ocx.plugin.tags`. The key `ocx-gradle-plugin.api-baseline` of `gradle.properties` is empty until the first release, so `apiCompat` prints a `SKIPPED` line for the plugin.
+
+Environment variables of the driver: `OCX_SDK_TEST_BINARY` (the accepted binary), `OCX_SDK_TEST_PREVIOUS_BINARY` (the refused one), `OCX_SDK_TEST_OCX_HOME` (the warm store), `OCX_SDK_TEST_REGISTRY` (the local registry) and `OCX_PLUGIN_HOME` (overrides `build/plugin-ocx-home`, a short path on Windows).
+
+Rule G holds for the plugin too: a defect in `ocx-sdk` or its generated tree is fixed in the library or the generator. The plugin never works around it.
 
 ## JDKs
 
