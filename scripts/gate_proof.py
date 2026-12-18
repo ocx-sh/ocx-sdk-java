@@ -187,7 +187,7 @@ public abstract class BadTask extends DefaultTask {
          subs=((SDK, "    private Placeholder() {}", "\tprivate Placeholder() {}"),)),
     Case("missing javadoc", gradle(":ocx-sdk:checkstyleMain"), "Missing a Javadoc comment",
          subs=((SDK, "    /**\n     * Returns the SDK name.\n     *\n     * @return the constant {@code \"ocx-sdk\"}\n     */\n", ""),)),
-    Case("spotless unused import", gradle("spotlessCheck"), "had format violations",
+    Case("spotless unused import", gradle(":spotlessCheck"), "had format violations",
          subs=((SDK, "package sh.ocx.sdk;\n", "package sh.ocx.sdk;\n\nimport java.util.List;\n"),)),
     Case("skewed tested-ocx", [sys.executable, "scripts/version_records.py"], "differs from gradle.properties",
          subs=(("gradle.properties", "ocx-sdk.tested-ocx=0.7.0", "ocx-sdk.tested-ocx=0.7.1"),)),

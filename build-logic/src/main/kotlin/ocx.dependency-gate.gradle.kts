@@ -6,7 +6,9 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
 // The default build has no runtime dependency (SDK-IDIOM-01, C-020). The task takes lazy providers of plain strings,
 // so its action reads no Project or Configuration object and stays configuration-cache safe (C-011). A dependency
-// that is neither a module nor a project, such as files(...) or gradleApi(), cannot be classified and fails the gate.
+// that is neither a module nor a project, such as files(...), cannot be classified and fails the gate. The one exception
+// is the Gradle API (gradleApi(), gradleTestKit()) on a module that applies java-gradle-plugin: a plugin compiles
+// against Gradle itself and ships nothing of it, so it is no runtime dependency. Elsewhere it fails like any file set.
 abstract class VerifyNoRuntimeDependencies : DefaultTask() {
     @get:Input
     abstract val resolved: SetProperty<String>
@@ -24,6 +26,9 @@ abstract class VerifyNoRuntimeDependencies : DefaultTask() {
 }
 
 val declaredConfigurations = listOf("api", "implementation", "runtimeOnly")
+
+// Gradle names these two file collections itself; files(...) and fileTree(...) never carry these display names.
+val gradleApiNames = setOf("Gradle API files", "Gradle TestKit files")
 
 val verifyNoRuntimeDependencies =
     tasks.register<VerifyNoRuntimeDependencies>("verifyNoRuntimeDependencies") {
@@ -49,11 +54,17 @@ val verifyNoRuntimeDependencies =
         )
         declared.set(
             provider {
+                val isGradlePlugin = plugins.hasPlugin("java-gradle-plugin")
                 declaredConfigurations.flatMap { name ->
-                    configurations.getByName(name).dependencies.map { dependency ->
-                        when (dependency) {
-                            is ExternalModuleDependency -> "$name:${dependency.group}:${dependency.name}:${dependency.version}"
-                            is ProjectDependency -> "$name:project ${dependency.path}"
+                    configurations.getByName(name).dependencies.mapNotNull { dependency ->
+                        when {
+                            isGradlePlugin && dependency is FileCollectionDependency &&
+                                dependency.files.toString() in gradleApiNames -> null
+
+                            dependency is ExternalModuleDependency -> "$name:${dependency.group}:${dependency.name}:${dependency.version}"
+
+                            dependency is ProjectDependency -> "$name:project ${dependency.path}"
+
                             else -> "$name:unclassified ${dependency.javaClass.simpleName.removeSuffix("_Decorated")}"
                         }
                     }
