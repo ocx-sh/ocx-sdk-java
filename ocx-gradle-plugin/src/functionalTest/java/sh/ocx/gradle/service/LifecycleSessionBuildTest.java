@@ -1,14 +1,21 @@
 package sh.ocx.gradle.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import org.gradle.testkit.runner.BuildResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import sh.ocx.gradle.support.FixtureProject;
 import sh.ocx.gradle.support.FunctionalSupport;
+import sh.ocx.gradle.support.RecordingOcx;
 
 /** A session of the extension reaches the lifecycle tasks of a real build, and the configuration cache keeps it. */
 @Timeout(1800)
@@ -43,18 +50,42 @@ class LifecycleSessionBuildTest {
         assertTrue(Files.isDirectory(project.dir().resolve(".session-store")), failed.getOutput());
     }
 
+    /**
+     * The run restored from the configuration cache entry executes the child, because {@code ocxPull} is untracked,
+     * and the call of that run carries the session value. A session lost from the entry leaves the variable unset.
+     */
     @Test
-    void theSessionOfALifecycleTaskSurvivesTheConfigurationCache() {
+    @EnabledOnOs(value = OS.LINUX, disabledReason = "RecordingOcx is a sh script")
+    void theSessionOfALifecycleTaskSurvivesTheConfigurationCache(@TempDir Path recordingDir) {
         FixtureProject project = projectWithSession();
+        String store = project.dir().resolve(".session-store").toString();
+        RecordingOcx recording =
+                RecordingOcx.create(
+                        recordingDir,
+                        Path.of(FunctionalSupport.environment("OCX_SDK_TEST_BINARY")),
+                        List.of("OCX_HOME"));
+        String binary = "-Psh.ocx.binary=" + recording.binary();
 
         BuildResult first =
-                FunctionalSupport.build(project.dir(), "ocxVerify", "--configuration-cache");
+                FunctionalSupport.buildAndFail(
+                        project.dir(), "ocxPull", "--configuration-cache", binary);
+        assertFalse(first.getOutput().contains(REUSED), first.getOutput());
+        recording.clear();
         BuildResult second =
-                FunctionalSupport.build(project.dir(), "ocxVerify", "--configuration-cache");
+                FunctionalSupport.buildAndFail(
+                        project.dir(), "ocxPull", "--configuration-cache", binary);
 
-        for (BuildResult result : new BuildResult[] {first, second}) {
-            assertFalse(result.getOutput().contains(PROBLEMS), result.getOutput());
-        }
         assertTrue(second.getOutput().contains(REUSED), second.getOutput());
+        assertFalse(second.getOutput().contains(PROBLEMS), second.getOutput());
+        List<String> calls = recording.calls();
+        List<String> environments = recording.environments();
+        int pulls = 0;
+        for (int i = 0; i < calls.size(); i++) {
+            if (calls.get(i).contains("pull")) {
+                pulls++;
+                assertEquals("OCX_HOME=" + store, environments.get(i), calls.get(i));
+            }
+        }
+        assertTrue(pulls > 0, "the restored run did not run pull: " + calls);
     }
 }
