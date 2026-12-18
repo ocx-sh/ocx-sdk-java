@@ -1,8 +1,16 @@
 package sh.ocx.sdk.provision;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.HexFormat;
+import org.jspecify.annotations.Nullable;
 
 /** The download pipeline of design 6: manifest, archive, extraction, seal, smoke test, one atomic placement. */
 final class Installer {
@@ -66,17 +74,56 @@ final class Installer {
         void sleep(Duration delay) throws InterruptedException;
     }
 
+    private static final long MANIFEST_CAP = 1L << 20;
+    private static final String LATEST = "latest";
+    private static final String LATEST_NEXT = "latest-next";
+
+    private final Resolved resolved;
+    private final Smoke smoke;
+    private final CallerIdentity identity;
+    private final Fetch.Waits fetchWaits;
+    private final Fetch.Deadlines deadlines;
+
     Installer(Resolved resolved, Smoke smoke, Moves moves, Waits waits) {
-        String pipeline = "P8";
-        throw Provision.notImplemented(pipeline);
+        this(
+                resolved,
+                smoke,
+                moves,
+                waits,
+                CallerIdentity.current(),
+                delay -> Thread.sleep(delay.toMillis()),
+                Fetch.Deadlines.defaults());
+    }
+
+    /** The constructor of a test: the process identity, the waits of the transport retry and its deadlines are seams. */
+    Installer(
+            Resolved resolved,
+            Smoke smoke,
+            Moves moves,
+            Waits waits,
+            CallerIdentity identity,
+            Fetch.Waits fetchWaits,
+            Fetch.Deadlines deadlines) {
+        this.resolved = resolved;
+        this.smoke = smoke;
+        this.identity = identity;
+        this.fetchWaits = fetchWaits;
+        this.deadlines = deadlines;
     }
 
     /**
      * Runs the sweep of step 5 when the cache is trusted; any failure is ignored.
      */
     void sweepIfTrusted() {
-        String pipeline = "P8";
-        throw Provision.notImplemented(pipeline);
+        try {
+            Path root = Cache.defaultRoot(resolved);
+            Cache cache = root == null ? null : Cache.openForRead(root, identity);
+            if (cache != null) {
+                cache.sweep();
+            }
+        } catch (RuntimeException ignored) {
+            // the sweep is best effort: a cache it cannot read is left as it is
+        }
     }
 
     /**
@@ -86,6 +133,135 @@ final class Installer {
      * @throws OcxProvisionException every kind except {@code NOT_FOUND} and {@code PIN_REJECTED}
      */
     Found download() {
+        String exact = wantedVersion();
+        Channel channel = wantedChannel();
+        ProvisionOptions options = resolved.options();
+        Targets targets = Targets.host(options);
+        if (targets == null) {
+            throw OcxProvisionException.unsupportedPlatform(options.osName(), options.osArch());
+        }
+        Path root = Cache.defaultRoot(resolved);
+        if (root == null) {
+            throw OcxProvisionException.cache(
+                    "no cache directory could be resolved: name one with withCacheDir", null, null);
+        }
+        Cache cache = Cache.openForWrite(root, identity);
+        cache.sweep();
+        try (Transport transport = Transport.create(resolved, fetchWaits, deadlines)) {
+            URI dist = URI.create(resolved.distUrl());
+            Manifest manifest = Manifest.parse(Fetch.toBytes(transport, dist, MANIFEST_CAP), dist);
+            Row row = manifest.pick(exact, channel, targets);
+            Path entry = cache.entry(row.version(), targets.cacheTarget());
+            Found reused = reuse(cache, entry, row, targets);
+            if (reused != null) {
+                return reused;
+            }
+            return stageAndPlace();
+        }
+    }
+
+    /** The exact version of design 6 step 2, or null when the channel decides. */
+    private @Nullable String wantedVersion() {
+        String named = resolved.version();
+        String exact;
+        if (named != null) {
+            if (named.equals(LATEST) || named.equals(LATEST_NEXT)) {
+                return null;
+            }
+            exact = named;
+        } else if (resolved.channel() != null) {
+            return null;
+        } else {
+            exact = Provision.testedOcx();
+        }
+        if (!Cache.plainVersion(exact)) {
+            throw OcxProvisionException.cache(
+                    "the version `"
+                            + exact
+                            + "` is not a version name: use only 0-9, A-Z, a-z, `.`, `+` and `-`",
+                    null,
+                    null);
+        }
+        return exact;
+    }
+
+    /** The channel that follows the pointer when no exact version is wanted; stable for an exact version. */
+    private Channel wantedChannel() {
+        String named = resolved.version();
+        if (LATEST_NEXT.equals(named)) {
+            return Channel.NEXT;
+        }
+        if (named == null && resolved.channel() != null) {
+            return resolved.channel();
+        }
+        return Channel.STABLE;
+    }
+
+    /**
+     * Step 9: the entry is reused when it was built from the archive of the row, holds the binary it recorded and the
+     * acceptance passes; an entry that fails is moved aside. A forced install leaves it for the placement.
+     */
+    private @Nullable Found reuse(Cache cache, Path entry, Row row, Targets targets) {
+        if (resolved.force() || !Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
+            return null;
+        }
+        cache.recheck();
+        Path binary = entry.resolve(targets.binaryName());
+        if (usable(entry, binary, row)) {
+            try {
+                Found accepted =
+                        smoke.accept(
+                                binary,
+                                new Smoke.Requirement(row.version(), resolved.minVersion()),
+                                Source.CACHE);
+                return new Found(
+                        accepted.getPath(),
+                        accepted.getVersion(),
+                        accepted.getSource(),
+                        accepted.toOcx(),
+                        resolved.caHandoff());
+            } catch (OcxProvisionException rejected) {
+                // an entry the acceptance refuses is moved aside like any other unusable one
+            }
+        }
+        cache.moveAside(entry);
+        return null;
+    }
+
+    private boolean usable(Path entry, Path binary, Row row) {
+        Path versionDir = entry.getParent();
+        if (versionDir == null
+                || Trusted.problem(versionDir, identity, Trusted.Level.OWNED) != null
+                || Trusted.problem(entry, identity, Trusted.Level.OWNED) != null
+                || !Files.isRegularFile(binary, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        SourceRecord record = SourceRecord.read(entry.resolve("source.json"));
+        if (record == null || !record.archiveSha256().equals(row.sha256())) {
+            return false;
+        }
+        try {
+            return record.binarySha256().equals(sha256(binary));
+        } catch (IOException unreadable) {
+            return false;
+        }
+    }
+
+    private static String sha256(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {
+                digest.update(buffer, 0, read);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException missing) {
+            throw new IllegalStateException(missing);
+        }
+    }
+
+    /** Steps 10 to 17, filled by the next steps of the pipeline. */
+    private Found stageAndPlace() {
         String pipeline = "P8";
         throw Provision.notImplemented(pipeline);
     }
