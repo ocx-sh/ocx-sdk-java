@@ -11,8 +11,6 @@ import org.gradle.api.tasks.UntrackedTask;
 import sh.ocx.gradle.OcxService;
 
 /** {@code ocxProvision}: downloads {@code ocx} into the cache directory when {@code sh.ocx.download} is true. */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
 @UntrackedTask(because = "the library keys the skip on the sha256 and never on presence")
 public abstract class OcxProvisionTask extends DefaultTask {
     /** Creates the task; Gradle instantiates it. */
@@ -38,6 +36,6 @@ public abstract class OcxProvisionTask extends DefaultTask {
     /** Runs the command. */
     @TaskAction
     public void provision() {
-        throw new UnsupportedOperationException("not implemented: P3");
+        getOcxService().get().internalState().provision();
     }
 }
