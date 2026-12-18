@@ -58,6 +58,7 @@ class ProvisionTest {
         try (LoopbackDist dist =
                 LoopbackDist.start(
                         Files.createDirectories(work.resolve("dist")), binary, versionOf(binary))) {
+            toolTaskNeverDownloads(work, dist);
             mismatchFailsFirst(work, dist);
             downloadsOnce(work, dist);
         }
@@ -125,6 +126,32 @@ class ProvisionTest {
                 failed.getOutput());
         assertTrue(failed.getOutput().contains("sh.ocx.binary"), failed.getOutput());
         assertTrue(failed.getOutput().contains("sh.ocx.download"), failed.getOutput());
+    }
+
+    /** With the download switch on and no binary, a tool task fails with the hint and fetches nothing. */
+    private static void toolTaskNeverDownloads(Path work, LoopbackDist dist) {
+        int archivesBefore = dist.archiveRequests();
+        try (ConnectProxy proxy = ConnectProxy.start()) {
+            FixtureProject project = proxied("kts-lifecycle", proxy, null);
+
+            BuildResult failed =
+                    runner(
+                                    project,
+                                    work.resolve("testkit-tool-no-download"),
+                                    false,
+                                    downloadEnvironment(dist),
+                                    "ocxVerify")
+                            .buildAndFail();
+
+            assertEquals(
+                    TaskOutcome.FAILED,
+                    FunctionalSupport.outcomeOf(failed, ":ocxVerify"),
+                    failed.getOutput());
+            assertTrue(failed.getOutput().contains("ocxProvision"), failed.getOutput());
+            assertEquals(archivesBefore, dist.archiveRequests(), "a tool task fetched the archive");
+            assertTrue(
+                    proxy.tunnels().isEmpty(), "a tool task opened a tunnel: " + proxy.tunnels());
+        }
     }
 
     /** A digest that differs from the archive fails {@code ocxProvision}, so the next task never runs. */
