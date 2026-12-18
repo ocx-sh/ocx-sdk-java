@@ -9,21 +9,87 @@ Usage:
 `check` publishes unsigned to the staging repository and runs `central_bundle.py check --allow-unsigned`; it needs no key
 and no gpg (C-517). `bundle` reads the three signing properties from the environment, publishes signed and packs the
 bundle. `dry-run` runs a throwaway key through `bundle`, verifies the signatures and compares a second build with
-`repro_check.py` (C-517, C-518). Exit status: 0 clean, 1 findings, 2 usage. Until P4 lands every command prints
-`not implemented: P4` on stderr and exits 1.
+`repro_check.py` (C-517, C-518). Exit status: 0 clean, 1 findings, 2 usage. `check` is
+implemented; `bundle` and `dry-run` print `not implemented: P4` on stderr and exit 1 until their steps land.
 """
 from __future__ import annotations
 
 import argparse
+import os
+import re
+import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 NOT_IMPLEMENTED = "not implemented: P4"
+SCRIPTS = Path(__file__).resolve().parent
+ROOT = SCRIPTS.parent
+DRY_RUN_MARKER = "OCX_RELEASE_DRY_RUN"
+SIGNING_PREFIX = "ORG_GRADLE_PROJECT_signing"
+VERSION_LINE = re.compile(r"^version=(\S+)\s*$", re.MULTILINE)
 
 
-def publish_to_staging(root: Path, env: dict[str, str]) -> int:
+def child_env(base: Mapping[str, str], dry_run: bool) -> dict[str, str]:
+    """Return the environment of a child: the dry-run marker is set in `dry-run` and absent everywhere else."""
+    env = {k: v for k, v in base.items() if k != DRY_RUN_MARKER}
+    if dry_run:
+        env[DRY_RUN_MARKER] = "1"
+    return env
+
+
+def gradle_command(args: list[str], root: Path = ROOT) -> list[str]:
+    """Return the command line that runs Gradle; `OCX_RELEASE_GRADLE` names a stub and is used by the tests only."""
+    stub = os.environ.get("OCX_RELEASE_GRADLE")
+    if stub:
+        return [stub, *args]
+    return [sys.executable, str(root / "scripts" / "gradle_run.py"), "--legs", "25", *args]
+
+
+def run_gradle(args: list[str], env: Mapping[str, str], root: Path = ROOT) -> int:
+    """Run Gradle through scripts/gradle_run.py on JDK 25 from `root` and return its exit status."""
+    return subprocess.run(gradle_command(args, root), cwd=root, env=dict(env)).returncode
+
+
+def stage(name: str, cmd: list[str], env: Mapping[str, str] | None = None, cwd: Path | None = None) -> int:
+    """Run one stage, print its `ok` or `FAILED` line and return its exit status."""
+    # The child output is relayed line by line through sys.stdout, so a caller can capture it.
+    with subprocess.Popen(cmd, env=None if env is None else dict(env), cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as child:
+        for line in child.stdout:
+            print(line, end="", flush=True)
+    status = child.returncode
+    print(f"release dry run: {name} ok" if status == 0 else f"release dry run FAILED at {name}", flush=True)
+    return status
+
+
+def read_version(root: Path) -> str | None:
+    """Return the `version=` value of gradle.properties, or None when the line is absent."""
+    match = VERSION_LINE.search((root / "gradle.properties").read_text())
+    return match.group(1) if match else None
+
+
+def staging_dir(root: Path) -> Path:
+    return root / "build" / "central-staging"
+
+
+def publish_to_staging(root: Path, env: Mapping[str, str]) -> int:
     """Run `publishToStaging` through scripts/gradle_run.py and return its exit status."""
-    raise NotImplementedError(NOT_IMPLEMENTED)
+    return run_gradle(["publishToStaging"], env, root)
+
+
+def check(root: Path) -> int:
+    """Publish unsigned to staging and validate the bundle without a key; needs no gpg."""
+    version = read_version(root)
+    if version is None:
+        print("gradle.properties has no version= line", file=sys.stderr)
+        return 1
+    # An inherited key would sign the build; `check` promises an unsigned one.
+    env = {k: v for k, v in child_env(os.environ, dry_run=False).items() if not k.startswith(SIGNING_PREFIX)}
+    status = stage("publish", gradle_command(["publishToStaging"], root), env, root)
+    if status == 0:
+        validate = [sys.executable, str(SCRIPTS / "central_bundle.py"), "check", str(staging_dir(root)), "--version", version, "--allow-unsigned"]
+        status = stage("check", validate, env, root)
+    return 0 if status == 0 else 1
 
 
 def throwaway_key(home: Path) -> tuple[str, str]:
@@ -40,8 +106,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    build_parser().parse_args(argv)
+def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
+    args = build_parser().parse_args(argv)
+    if args.command == "check":
+        return check(root)
     print(NOT_IMPLEMENTED, file=sys.stderr)
     return 1
 
