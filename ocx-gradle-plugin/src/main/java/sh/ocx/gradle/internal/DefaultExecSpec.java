@@ -22,7 +22,7 @@ public final class DefaultExecSpec implements OcxExecSpec {
     private final List<String> args = new ArrayList<>();
     private final Map<String, String> environment = new LinkedHashMap<>();
     private final Set<String> passEnvironment = new LinkedHashSet<>();
-    private File workingDir = new File(System.getProperty("user.dir", ".")).getAbsoluteFile();
+    private @Nullable File workingDir;
     private InputStream standardInput = InputStream.nullInputStream();
     private OutputStream standardOutput = OutputStream.nullOutputStream();
     private OutputStream errorOutput = OutputStream.nullOutputStream();
@@ -92,7 +92,13 @@ public final class DefaultExecSpec implements OcxExecSpec {
 
     @Override
     public File getWorkingDir() {
-        return workingDir;
+        File dir = workingDir;
+        if (dir == null) {
+            throw new IllegalStateException(
+                    "workingDir is not set: set the workingDir property of the spec, or use a launcher"
+                            + " from ocx.launcherFor or ocx.launcherForPackage, which brings the project directory");
+        }
+        return dir;
     }
 
     @Override

@@ -66,4 +66,14 @@ public interface OcxLauncherView extends Serializable {
      * @return the values
      */
     Map<String, String> getSessionValues();
+
+    /**
+     * The directory of the project whose extension created the launcher. It seeds the working directory of a service
+     * run and is no part of the key.
+     *
+     * @return the directory, or null when the launcher knows none
+     */
+    default @Nullable File getProjectDir() {
+        return null;
+    }
 }

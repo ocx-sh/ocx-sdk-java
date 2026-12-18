@@ -156,6 +156,13 @@ key relocatable; `@NormalizeLineEndings` (since 7.2) removes the CRLF miss of a 
 `<projectFile dir>/ocx.lock`, because `ocx` has no lock-path option (`cli.json` root args: only `--project`) and
 writes and reads the lock beside the project file.
 
+`LauncherImpl` also holds the project directory of the extension that created it, through `LauncherImpl#getProjectDir`
+(`@Internal`, declared on the internal `OcxLauncherView`, not on the public interface). It is no task input and no
+part of the key, so the key stays relocatable. It is a serialized field, so the configuration cache entry keeps it.
+`OcxServiceState.exec` seeds the spec's working directory from it. `DefaultExecSpec` has no default of its own: a
+spec without a working directory throws an `IllegalStateException` that names `workingDir`, and the daemon's
+`user.dir` is never used. `OcxExec` keeps its own convention, the project directory of the task.
+
 `getHost()` is the raw `os.name` and `os.arch` through `providers.systemProperty`, with no mapping to an `ocx`
 platform (SDK-WRAP-01). The lock lists one digest per platform and the host runs its own leaf, so equal lock bytes
 run different binaries on Linux and Windows, or on amd64 and arm64; jq on Windows writes CRLF unless given `-b`.
@@ -250,7 +257,12 @@ package launcher, so Gradle's missing-value validation names `executable`.
 public abstract class OcxService implements BuildService<OcxService.Parameters>, AutoCloseable {
     public static final String NAME = "sh.ocx";
 
-    /** Runs a tool through ocx exec or ocx package exec. Thread-safe. Throws OcxToolException or OcxCommandException. */
+    /**
+     * Runs a tool through ocx exec or ocx package exec. Thread-safe. Throws OcxToolException or OcxCommandException.
+     * The spec's working directory starts as the project directory of the launcher (internal state of `LauncherImpl`,
+     * no task input and no part of the key, stored with the configuration cache entry); the daemon directory is
+     * never a default. A failure of this call names no task path, because it has none.
+     */
     public OcxExecResult exec(OcxLauncher launcher, Action<? super OcxExecSpec> spec);
     /** The ocx env --pinned (or package env) report at execution time. */
     public OcxEnvironment environment(OcxLauncher launcher);
@@ -970,7 +982,8 @@ The plugin branches only on the exit code and the detail slug (SDK-ERR-01). The 
 | `ocxVerify` | exit 88 | `OcxCommandException` | "ocx.lock is stale. Run ./gradlew ocxLock and commit it." |
 | Any | unknown slug or code | `OcxCommandException` | the hint of the exit category from the generated table |
 
-Message layout of `OcxCommandException`:
+Message layout of `OcxCommandException`. `OcxExec` passes its own task path, as in the sample. A run through the
+public `OcxService.exec` has no task path, and its message says `for task 'ocx.exec'`:
 
 ```text
 Could not run ocx tool 'jq' for task ':pretty': lock_stale (ocx exit 65, data_error).

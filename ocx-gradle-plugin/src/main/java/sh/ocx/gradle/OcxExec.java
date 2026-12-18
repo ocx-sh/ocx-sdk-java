@@ -294,22 +294,24 @@ public abstract class OcxExec extends DefaultTask {
                             getErrorOutputFile(),
                             new LineLogStream(getLogger(), LogLevel.ERROR));
             result.set(
-                    service.exec(
-                            getLauncher().get(),
-                            spec -> {
-                                spec.setExecutable(getExecutable().get());
-                                spec.args(arguments);
-                                getEnvironment().get().forEach(spec::environment);
-                                spec.passEnvironment(
-                                        getPassEnvironment().get().toArray(String[]::new));
-                                spec.setWorkingDir(getWorkingDir().get().getAsFile());
-                                if (in != null) {
-                                    spec.setStandardInput(in);
-                                }
-                                spec.setStandardOutput(out);
-                                spec.setErrorOutput(err);
-                                spec.setIgnoreExitValue(getIgnoreExitValue().get());
-                            }));
+                    service.internalState()
+                            .exec(
+                                    getLauncher().get(),
+                                    spec -> {
+                                        spec.setExecutable(getExecutable().get());
+                                        spec.args(arguments);
+                                        getEnvironment().get().forEach(spec::environment);
+                                        spec.passEnvironment(
+                                                getPassEnvironment().get().toArray(String[]::new));
+                                        spec.setWorkingDir(getWorkingDir().get().getAsFile());
+                                        if (in != null) {
+                                            spec.setStandardInput(in);
+                                        }
+                                        spec.setStandardOutput(out);
+                                        spec.setErrorOutput(err);
+                                        spec.setIgnoreExitValue(getIgnoreExitValue().get());
+                                    },
+                                    getPath()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

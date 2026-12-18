@@ -35,7 +35,9 @@ public abstract class OcxExtension {
     public OcxExtension(ProjectLayout layout, ProviderFactory providers, ObjectFactory objects) {
         this.objects = objects;
         this.session = new DefaultSession(providers);
-        this.factory = LauncherFactory.register(this, providers, objects);
+        this.factory =
+                LauncherFactory.register(
+                        this, providers, objects, layout.getProjectDirectory().getAsFile());
         getProjectFile().convention(layout.getSettingsDirectory().file("ocx.toml"));
         getGroups().convention(List.of());
         getHostIndependent().convention(false);

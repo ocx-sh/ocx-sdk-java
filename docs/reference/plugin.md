@@ -104,7 +104,10 @@ without regard to case.
 custom task or a worker reaches it with `@ServiceReference(OcxService.NAME)`.
 
 - `exec(launcher, action)`: runs a tool. The block is an `OcxExecSpec` with
-  the same settings as `OcxExec`, as getters and setters. It is thread-safe.
+  the same settings as `OcxExec`, and the call is thread-safe. The `workingDir`
+  starts as the project directory of the launcher, not the directory Gradle
+  started in. A failed run names no task, because the call has none, while
+  `OcxExec` names its own.
 - `environment(launcher)`: reads the `ocx` environment report at execution
   time and returns an `OcxEnvironment`.
 

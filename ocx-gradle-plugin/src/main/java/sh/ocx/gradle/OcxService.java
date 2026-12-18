@@ -23,7 +23,10 @@ public abstract class OcxService implements BuildService<OcxService.Parameters>,
     public OcxService() {}
 
     /**
-     * Runs a tool through {@code ocx exec} or {@code ocx package exec}. Thread-safe.
+     * Runs a tool through {@code ocx exec} or {@code ocx package exec}. Thread-safe. The working directory of the spec
+     * starts as the directory of the project whose extension created the launcher, so the run does not depend on the
+     * directory Gradle was started in. A failure names no task path, because this call has none; {@link OcxExec} names
+     * its own.
      *
      * @param launcher the launcher that composes the tool
      * @param spec the settings of the run

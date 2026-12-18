@@ -172,6 +172,12 @@ class ServiceRunTest {
             return "project".equals(mode) ? "jq" : null;
         }
 
+        // the tools of these tests read no relative path, so the directory only has to exist
+        @Override
+        public @Nullable File getProjectDir() {
+            return new File(System.getProperty("user.dir", "."));
+        }
+
         @Override
         public Map<String, String> getTransportSettings() {
             return Map.of();
