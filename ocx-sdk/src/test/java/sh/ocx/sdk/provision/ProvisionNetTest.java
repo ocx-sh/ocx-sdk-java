@@ -172,10 +172,34 @@ class ProvisionNetTest {
                 }
             };
 
+    /** Real renames and deletes, and a stop at the first move: the placement of a forced install on Windows. */
+    private static Installer.Moves stopAtTheMove() {
+        Installer.Moves real = Installer.Moves.real();
+        return new Installer.Moves() {
+            @Override
+            public void atomicMove(Path source, Path target) {
+                throw new ReachedPlacement();
+            }
+
+            @Override
+            public void rename(Path from, Path to) throws IOException {
+                real.rename(from, to);
+            }
+
+            @Override
+            public void delete(Path path) throws IOException {
+                real.delete(path);
+            }
+        };
+    }
+
     private static final Installer.Waits NO_WAITS =
             delay -> {
                 throw new AssertionError("no placement wait is expected before step 15");
             };
+
+    /** The seams of the next installer; a forced install on Windows replaces in place and so needs real renames. */
+    private Installer.Moves moves = NO_MOVES;
 
     private Path cacheRoot() {
         return temp.resolve("cache");
@@ -195,7 +219,7 @@ class ProvisionNetTest {
             CallerIdentity identity,
             Fetch.Deadlines deadlines) {
         return new Installer(
-                Resolved.of(options), smoke, NO_MOVES, NO_WAITS, identity, waited::add, deadlines);
+                Resolved.of(options), smoke, moves, NO_WAITS, identity, waited::add, deadlines);
     }
 
     private Installer installer(ProvisionOptions options, Smoke smoke, CallerIdentity identity) {
@@ -864,8 +888,17 @@ class ProvisionNetTest {
             server.body("/dist.json", manifestOf(server, "0.7.0")).body(ARCHIVE_PATH, ARCHIVE);
             Path entry = seed("0.7.0", ROW_DIGEST, BINARY);
             TestSmoke smoke = new TestSmoke(true);
+            if (hostTargets().windows()) {
+                moves = stopAtTheMove();
+            }
             pastStep9(installer(options(server).withForce(true), smoke));
-            assertFalse(Files.exists(entry), "the placement moved the old entry aside first");
+            if (hostTargets().windows()) {
+                assertFalse(
+                        Files.exists(entry.resolve(hostTargets().binaryName())),
+                        "the placement replaced the old binary in place first");
+            } else {
+                assertFalse(Files.exists(entry), "the placement moved the old entry aside first");
+            }
             assertEquals(List.of(), smoke.cached());
         }
     }
