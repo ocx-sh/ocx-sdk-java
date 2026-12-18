@@ -7,6 +7,9 @@ import { test } from 'node:test';
 import { BASE, BUDGET, CATEGORIES, SCRIPT_CAPS, assertMatrix, assertions, pages } from '../lighthouse.budgets.mjs';
 import {
   ASSERT_MATRIX,
+  BrowserLaunchError,
+  INSTALL_COMMAND,
+  LAUNCH_EXIT,
   DEFAULT_LANES,
   HEADROOM_BYTES,
   LANE_BYTES,
@@ -14,6 +17,7 @@ import {
   cachedKey,
   judgedRun,
   laneCount,
+  launchBrowser,
   pageKey,
   pending,
   pool,
@@ -49,6 +53,22 @@ test('assertMatrix: a capped page gets its cap, any other page the default, and 
   assert.deepEqual(limits(`${BASE}library/session/`), [BUDGET.scriptBytes]);
   assert.deepEqual(limits(`${BASE}`), [BUDGET.scriptBytes]);
   assert.equal(assertMatrix(BUDGET, {}).length, 1);
+});
+
+test('browser launch failure: one line that names the install command', async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    await assert.rejects(
+      launchBrowser(() => Promise.reject(new Error('libnss3.so: cannot open shared object file')), {}),
+      (err) => err instanceof BrowserLaunchError && !err.message.includes('\n') && err.message.includes(INSTALL_COMMAND),
+    );
+    assert.equal(await launchBrowser(() => Promise.resolve('up'), {}), 'up');
+  } finally {
+    console.error = quiet;
+  }
+  assert.equal(INSTALL_COMMAND, 'ocx exec -g docs -- pnpm exec playwright-core install --with-deps chromium');
+  assert.equal(LAUNCH_EXIT, 70);
 });
 
 test('assertions: four categories at 1 plus every budget', () => {

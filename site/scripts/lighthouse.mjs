@@ -59,6 +59,35 @@ const PROFILES = join(SITE, '.tmp/lhci-profiles');
 export const REPORTS = join(SITE, '..', 'target', 'reports', 'lighthouse');
 export const ASSERT_MATRIX = assertMatrix();
 
+/** What a machine without the browser needs (plan scenario S-415). */
+export const INSTALL_COMMAND = 'ocx exec -g docs -- pnpm exec playwright-core install --with-deps chromium';
+/** Exit code of a lane whose browser did not start; the parent turns it into one line naming `INSTALL_COMMAND`. */
+export const LAUNCH_EXIT = 70;
+
+/** The browser did not start: the one line the run fails with. */
+export class BrowserLaunchError extends Error {
+  constructor() {
+    super(`the browser did not start. Install it with: ${INSTALL_COMMAND}`);
+    this.name = 'BrowserLaunchError';
+  }
+}
+
+/**
+ * Starts the browser through `launch`; a failure to start is a `BrowserLaunchError`, the cause goes to stderr.
+ * @template T
+ * @param {(options: object) => Promise<T>} launch
+ * @param {object} options
+ * @returns {Promise<T>}
+ */
+export async function launchBrowser(launch, options) {
+  try {
+    return await launch(options);
+  } catch (err) {
+    console.error(`lighthouse lane: ${String(err instanceof Error ? err.message : err).split('\n')[0]}`);
+    throw new BrowserLaunchError();
+  }
+}
+
 /** Runs a failing URL gets in total; it is judged on the median of them. */
 export const RETRY_RUNS = 3;
 /** Lanes when `LH_SHARDS` is unset. */
@@ -316,6 +345,7 @@ async function audit(todo, n, preset, chromePath, keep) {
   rmSync(PROFILES, { recursive: true, force: true }); // left by a killed run
   /** @type {import('node:child_process').ChildProcess[]} */
   let children = [];
+  let launchFailed = false;
 
   /**
    * `runs` audits of `path` on one lane (one, when `from` is 1); report files number from `from`.
@@ -330,7 +360,10 @@ async function audit(todo, n, preset, chromePath, keep) {
       /** @type {(failure: string) => void} */
       const fail = (failure) => resolve({ path, ms: 0, runs: [{ failures: [failure] }] });
       if (!child.connected) return fail('lane is gone');
-      const onExit = (/** @type {number | null} */ code) => fail(`lane exited (${code}) mid-audit`);
+      const onExit = (/** @type {number | null} */ code) => {
+        if (code === LAUNCH_EXIT) launchFailed = true;
+        fail(`lane exited (${code}) mid-audit`);
+      };
       child.once('exit', onExit);
       child.once('message', (m) => {
         child.off('exit', onExit);
@@ -355,6 +388,7 @@ async function audit(todo, n, preset, chromePath, keep) {
       return r;
     });
 
+    if (launchFailed) throw new BrowserLaunchError();
     const failedFirst = first.filter(failedOf);
     // ponytail: serial retry pass; per-URL CPU pinning if contention still shows. Above MANY_FAILED it is a
     // regression, not noise, so every lane retries or the job crawls.
@@ -404,14 +438,20 @@ async function lane() {
   const start = () => {
     fresh();
     mkdirSync(profile, { recursive: true });
-    return launch({
+    return launchBrowser(launch, {
       chromePath: process.env.LH_CHROME,
       chromeFlags: ['--headless=new', '--no-sandbox'],
       userDataDir: profile,
       handleSIGINT: false,
     });
   };
-  let chrome = await start();
+  /** @type {Awaited<ReturnType<typeof start>>} */
+  let chrome;
+  try {
+    chrome = await start();
+  } catch {
+    process.exit(LAUNCH_EXIT); // the parent names the install command
+  }
   const stop = () => {
     chrome.kill();
     fresh();
@@ -492,7 +532,7 @@ async function lane() {
 if (process.argv[1] === SELF) {
   const isLane = process.argv.includes('--lane');
   (isLane ? lane() : main()).catch((/** @type {unknown} */ err) => {
-    console.error(`lighthouse: FAILED - ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
+    console.error(`lighthouse: FAILED - ${err instanceof BrowserLaunchError ? err.message : err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
     process.exitCode = 1;
     // A lane's IPC channel keeps it alive; drop it so the lane ends and the parent sees it gone.
     if (isLane) process.disconnect?.();
