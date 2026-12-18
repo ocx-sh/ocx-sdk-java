@@ -8,7 +8,7 @@
   "modifiers": ["public", "final"],
   "doc": {
     "summary": "The name of one public environment variable.",
-    "body": "A value comes only from the constants of <code><a data-ref=\"sh.ocx.sdk.PublicEnv\">PublicEnv</a></code> and\nfrom <code><a data-ref=\"sh.ocx.sdk.EnvPattern#fill-String\">EnvPattern#fill</a></code>, so a name the contract does not publish cannot be written by accident."
+    "body": "A value comes only from the constants of <code><a data-ref=\"sh.ocx.sdk.PublicEnv\">PublicEnv</a></code> and\nfrom <code><a data-ref=\"sh.ocx.sdk.EnvPattern#fill-String\">EnvPattern.fill</a></code>, so a name the contract does not publish cannot be written by accident."
   },
   "methods": [
     {

@@ -251,10 +251,26 @@ final class Fragments {
             return b.toString();
         }
 
+        /**
+         * The label of a link with no label of its own, as the standard doclet writes it: a type by its name, a member
+         * of this comment's own type by {@code member(Params)}, a member of another type by {@code Type.member(Params)}.
+         */
         private String referenceText(ReferenceTree r) {
+            var target = element(r);
+            if (target instanceof TypeElement t) return walk.name(t);
             var signature = r.getSignature();
-            if (element(r) instanceof TypeElement t) return walk.name(t);
-            return signature.startsWith("#") ? signature.substring(1) : signature;
+            int hash = signature.indexOf('#');
+            if (hash < 0) return signature;
+            var member = signature.substring(hash + 1);
+            if (signature.startsWith("#") || target != null && target.getEnclosingElement().equals(ownType())) return member;
+            var type = target != null && target.getEnclosingElement() instanceof TypeElement o ? walk.name(o) : signature.substring(0, hash);
+            return type + "." + member;
+        }
+
+        /** The type the comment sits on, or the type that holds the member it sits on. */
+        private Element ownType() {
+            var e = walk.trees.getElement(path);
+            return e instanceof TypeElement ? e : e.getEnclosingElement();
         }
     }
 

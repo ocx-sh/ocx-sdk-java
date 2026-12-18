@@ -72,7 +72,7 @@
           }
         ],
         "see": [
-          "<code><a data-ref=\"fx.Hostile#pick-List-ComparableArray\">Hostile#pick(List, Comparable...)</a></code>"
+          "<code><a data-ref=\"fx.Hostile#pick-List-ComparableArray\">pick(List, Comparable...)</a></code>"
         ]
       }
     },

@@ -7,7 +7,7 @@
   "kind": "INTERFACE",
   "modifiers": ["public", "abstract"],
   "doc": {
-    "summary": "The settings of one <code><a data-ref=\"sh.ocx.gradle.OcxService#exec-OcxLauncher-Action\">OcxService#exec</a></code> call.",
+    "summary": "The settings of one <code><a data-ref=\"sh.ocx.gradle.OcxService#exec-OcxLauncher-Action\">OcxService.exec</a></code> call.",
     "body": "The environment rules are those of <code><a data-ref=\"sh.ocx.gradle.OcxExec\">OcxExec</a></code>."
   },
   "methods": [
@@ -168,7 +168,7 @@
       "returns": [{"t": "File", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html"}],
       "doc": {
         "summary": "Returns the working directory.",
-        "body": "<code><a data-ref=\"sh.ocx.gradle.OcxService#exec-OcxLauncher-Action\">OcxService#exec</a></code> sets it to the directory of the project whose extension\ncreated the launcher, never to the directory Gradle was started in. A relative argument resolves against it.",
+        "body": "<code><a data-ref=\"sh.ocx.gradle.OcxService#exec-OcxLauncher-Action\">OcxService.exec</a></code> sets it to the directory of the project whose extension\ncreated the launcher, never to the directory Gradle was started in. A relative argument resolves against it.",
         "returns": "the directory",
         "throws": [
           {

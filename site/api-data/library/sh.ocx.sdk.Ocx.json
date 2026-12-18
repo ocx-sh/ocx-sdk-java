@@ -295,7 +295,7 @@
       "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
       "doc": {
         "summary": "The binary, the global options and the caller's environment.",
-        "body": "A value shows as <code>&lt;redacted&gt;</code>\nwhen <code><a data-ref=\"sh.ocx.sdk.Ocx#withSecretEnv-String-String\">withSecretEnv</a></code> marked it or <code><a data-ref=\"sh.ocx.sdk.PublicEnv#isSecret-String\">PublicEnv#isSecret</a></code> holds for its name. A <code><a data-ref=\"sh.ocx.sdk.Ocx#withEnv-String-String\">withEnv</a></code>\nvalue under any other name shows verbatim, so this form is for debugging and never a log line."
+        "body": "A value shows as <code>&lt;redacted&gt;</code>\nwhen <code><a data-ref=\"sh.ocx.sdk.Ocx#withSecretEnv-String-String\">withSecretEnv</a></code> marked it or <code><a data-ref=\"sh.ocx.sdk.PublicEnv#isSecret-String\">PublicEnv.isSecret</a></code> holds for its name. A <code><a data-ref=\"sh.ocx.sdk.Ocx#withEnv-String-String\">withEnv</a></code>\nvalue under any other name shows verbatim, so this form is for debugging and never a log line."
       }
     },
     {

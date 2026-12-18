@@ -63,7 +63,7 @@
         "params": {
           "key": "the member name"
         },
-        "returns": "the member; <code>null</code> when absent, <code><a data-ref=\"sh.ocx.sdk.json.JsonNull#INSTANCE\">JsonNull#INSTANCE</a></code> when <code>null</code> on the wire"
+        "returns": "the member; <code>null</code> when absent, <code><a data-ref=\"sh.ocx.sdk.json.JsonNull#INSTANCE\">JsonNull.INSTANCE</a></code> when <code>null</code> on the wire"
       }
     },
     {

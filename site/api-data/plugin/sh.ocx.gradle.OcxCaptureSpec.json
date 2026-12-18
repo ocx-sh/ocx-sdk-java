@@ -7,7 +7,7 @@
   "kind": "INTERFACE",
   "modifiers": ["public", "abstract"],
   "doc": {
-    "summary": "The settings of one <code><a data-ref=\"sh.ocx.gradle.OcxExtension#capture-Action\">OcxExtension#capture</a></code> call.",
+    "summary": "The settings of one <code><a data-ref=\"sh.ocx.gradle.OcxExtension#capture-Action\">OcxExtension.capture</a></code> call.",
     "body": ""
   },
   "methods": [

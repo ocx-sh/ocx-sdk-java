@@ -75,7 +75,10 @@
       "doc": {
         "summary": "Tells whether the mode defers work.",
         "body": "",
-        "returns": "<code>true</code> for <code><a data-ref=\"fx.Mode#LAZY\">LAZY</a></code>"
+        "returns": "<code>true</code> for <code><a data-ref=\"fx.Mode#LAZY\">LAZY</a></code>",
+        "see": [
+          "<code><a data-ref=\"fx.Hostile#pick-List-ComparableArray\">Hostile.pick(List, Comparable...)</a></code>"
+        ]
       }
     }
   ]
