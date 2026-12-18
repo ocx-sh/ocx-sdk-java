@@ -25,6 +25,8 @@ class ConformanceTest {
     /** Fewer cases than this means the walk read a different directory than the corpus. */
     private static final int DECODE_FLOOR = 35;
 
+    private static final int CAPTURED_FLOOR = 25;
+
     @Test
     void decodeCorpus() throws IOException {
         List<CorpusCases.Case> cases = CorpusCases.load();
@@ -40,6 +42,72 @@ class ConformanceTest {
         if (!failures.isEmpty()) {
             fail(failures.size() + " of " + cases.size() + " cases disagree:\n" + String.join("\n", failures));
         }
+    }
+
+    /** C-110, S-113: every captured case survives decode, encode and decode, and encodes back to its own tree. */
+    @Test
+    void capturedCasesRoundTrip() throws IOException {
+        List<String> failures = new ArrayList<>();
+        int checked = 0;
+        for (CorpusCases.Case c : CorpusCases.load()) {
+            if (!c.name().startsWith("captured_") || !"ok".equals(text(c.expect(), "decode"))) {
+                continue;
+            }
+            checked++;
+            String rootName = text(c.expect(), "root");
+            JsonObject instance = (JsonObject) Json.parse(c.instance());
+            Model decoded = Contract.decodeRoot(rootName, instance);
+            JsonValue encoded = decoded.toJson();
+            // The model does not keep the envelope version, so the re-decode gets the instance's back.
+            Map<String, JsonValue> versioned = new java.util.LinkedHashMap<>(((JsonObject) encoded).members());
+            versioned.put("schema_version", instance.get("schema_version"));
+            if (!Contract.decodeRoot(rootName, new JsonObject(versioned)).equals(decoded)) {
+                failures.add(c.name() + ": fromJson(toJson(m)) does not equal m");
+            }
+            Map<String, JsonValue> expected = new java.util.LinkedHashMap<>(instance.members());
+            expected.remove("schema_version");
+            if (!(encoded instanceof JsonObject out)) {
+                failures.add(c.name() + ": the root encodes to " + encoded);
+                continue;
+            }
+            Map<String, JsonValue> actual = new java.util.LinkedHashMap<>(out.members());
+            actual.remove("schema_version");
+            if (!expected.equals(actual)) {
+                failures.add(c.name() + ": " + firstDifference("", new JsonObject(expected), new JsonObject(actual)));
+            }
+        }
+        assertTrue(checked >= CAPTURED_FLOOR, "checked " + checked + " captured cases, expected at least " + CAPTURED_FLOOR);
+        if (!failures.isEmpty()) {
+            fail(failures.size() + " captured cases do not round-trip:\n" + String.join("\n", failures));
+        }
+    }
+
+    /** The RFC 6901 pointer of the first place where two trees differ, with both sides. */
+    private static String firstDifference(String pointer, JsonValue expected, JsonValue actual) {
+        if (expected instanceof JsonObject e && actual instanceof JsonObject a) {
+            for (Map.Entry<String, JsonValue> member : e.members().entrySet()) {
+                String child = pointer + "/" + member.getKey().replace("~", "~0").replace("/", "~1");
+                JsonValue other = a.get(member.getKey());
+                if (other == null) {
+                    return child + " is dropped, expected " + member.getValue();
+                }
+                if (!member.getValue().equals(other)) {
+                    return firstDifference(child, member.getValue(), other);
+                }
+            }
+            for (String key : a.members().keySet()) {
+                if (e.get(key) == null) {
+                    return pointer + "/" + key.replace("~", "~0").replace("/", "~1") + " is added";
+                }
+            }
+        } else if (expected instanceof JsonArray e && actual instanceof JsonArray a && e.items().size() == a.items().size()) {
+            for (int i = 0; i < e.items().size(); i++) {
+                if (!e.items().get(i).equals(a.items().get(i))) {
+                    return firstDifference(pointer + "/" + i, e.items().get(i), a.items().get(i));
+                }
+            }
+        }
+        return (pointer.isEmpty() ? "/" : pointer) + " is " + actual + ", expected " + expected;
     }
 
     private static JsonValue required(JsonObject expect, String key) {
