@@ -23,7 +23,8 @@ Three parts matter:
   `OcxService.NAME` is `sh.ocx`. The plugin registers the service, and Gradle
   fills the property.
 - `exec(launcher, spec)` on the service, in the task action. It runs the tool
-  and returns the result.
+  and returns the result. The working directory is the project directory, set
+  by the launcher, so a relative argument is the same wherever Gradle started.
 
 Declare the source with `@InputFile` and the target with `@OutputFile`, as in
 any cacheable task.

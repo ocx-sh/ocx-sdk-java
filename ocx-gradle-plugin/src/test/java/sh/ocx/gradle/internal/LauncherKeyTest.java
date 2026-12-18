@@ -361,6 +361,7 @@ class LauncherKeyTest {
                         "host",
                         "identifier",
                         "mode",
+                        "projectDir",
                         "projectFile",
                         "sessionValues"),
                 fields.stream().sorted().toList());

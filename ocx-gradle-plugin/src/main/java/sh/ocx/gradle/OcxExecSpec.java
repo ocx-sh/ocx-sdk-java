@@ -78,9 +78,11 @@ public interface OcxExecSpec {
     OcxExecSpec passEnvironment(String... names);
 
     /**
-     * Returns the working directory.
+     * Returns the working directory. {@link OcxService#exec} sets it to the directory of the project whose extension
+     * created the launcher, never to the directory Gradle was started in. A relative argument resolves against it.
      *
      * @return the directory
+     * @throws IllegalStateException when no working directory is set
      */
     File getWorkingDir();
 

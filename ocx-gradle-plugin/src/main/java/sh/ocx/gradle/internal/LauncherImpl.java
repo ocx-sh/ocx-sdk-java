@@ -32,10 +32,11 @@ import sh.ocx.sdk.PublicEnv;
  * {@link #getSettings()} reads the whole environment, and Gradle calls it when it fingerprints a task.
  * {@link #getPatchSnapshot()} reads one name, because Gradle also calls it while it builds the task graph, and a read
  * of the whole environment there would store every variable in the configuration cache. {@link
- * #getTransportSettings()} reads no environment. Two launchers are equal when all their declared content is equal.
+ * #getTransportSettings()} reads no environment. {@link #getProjectDir()} is internal state: no getter of the key
+ * returns it, so the key stays the same when the project moves. Two launchers are equal when all their declared content is equal.
  */
 public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 3L;
     private static final String PREFIX = "OCX_";
     private static final String PATCH_SNAPSHOT = PublicEnv.OCX_PATCH_SNAPSHOT.getName();
     private static final boolean WINDOWS =
@@ -50,6 +51,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
     private final @Nullable File projectFile;
     private final String displayName;
     private final Map<String, String> sessionValues;
+    private final @Nullable File projectDir;
 
     LauncherImpl(
             String mode,
@@ -60,7 +62,8 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
             String host,
             @Nullable File projectFile,
             String displayName,
-            Map<String, String> sessionValues) {
+            Map<String, String> sessionValues,
+            @Nullable File projectDir) {
         this.mode = mode;
         this.bindings = frozen(bindings);
         this.groups = frozen(groups);
@@ -70,6 +73,7 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
         this.projectFile = projectFile;
         this.displayName = displayName;
         this.sessionValues = Collections.unmodifiableMap(new LinkedHashMap<>(sessionValues));
+        this.projectDir = projectDir;
     }
 
     // Gradle 8.14 cannot load a List.copyOf list from the configuration cache ("null array"), so
@@ -160,6 +164,12 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
         return sessionValues;
     }
 
+    @Override
+    @Internal
+    public @Nullable File getProjectDir() {
+        return projectDir;
+    }
+
     /**
      * The result-class values of an environment with the session values laid over it.
      *
@@ -233,7 +243,8 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
                 && host.equals(that.host)
                 && Objects.equals(projectFile, that.projectFile)
                 && displayName.equals(that.displayName)
-                && sessionValues.equals(that.sessionValues);
+                && sessionValues.equals(that.sessionValues)
+                && Objects.equals(projectDir, that.projectDir);
     }
 
     @Override
@@ -247,7 +258,8 @@ public final class LauncherImpl implements OcxLauncher, OcxLauncherView {
                 host,
                 projectFile,
                 displayName,
-                sessionValues);
+                sessionValues,
+                projectDir);
     }
 
     @Override

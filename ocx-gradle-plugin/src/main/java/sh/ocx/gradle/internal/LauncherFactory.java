@@ -34,10 +34,16 @@ public final class LauncherFactory {
 
     private final ProviderFactory providers;
     private final ObjectFactory objects;
+    private final @Nullable File projectDir;
 
     LauncherFactory(ProviderFactory providers, ObjectFactory objects) {
+        this(providers, objects, null);
+    }
+
+    LauncherFactory(ProviderFactory providers, ObjectFactory objects, @Nullable File projectDir) {
         this.providers = providers;
         this.objects = objects;
+        this.projectDir = projectDir;
     }
 
     /**
@@ -46,11 +52,15 @@ public final class LauncherFactory {
      * @param extension the extension
      * @param providers the provider factory of the build
      * @param objects the object factory of the project
+     * @param projectDir the directory of the project; its launchers carry it as internal state
      * @return the new factory
      */
     public static LauncherFactory register(
-            OcxExtension extension, ProviderFactory providers, ObjectFactory objects) {
-        LauncherFactory factory = new LauncherFactory(providers, objects);
+            OcxExtension extension,
+            ProviderFactory providers,
+            ObjectFactory objects,
+            File projectDir) {
+        LauncherFactory factory = new LauncherFactory(providers, objects, projectDir);
         synchronized (FACTORIES) {
             FACTORIES.put(extension, new WeakReference<>(factory));
         }
@@ -145,7 +155,7 @@ public final class LauncherFactory {
             Provider<Boolean> hostIndependent,
             Provider<Map<String, String>> session) {
         Provider<Placed> placed = place.zip(hostKey(hostIndependent), new ToPlaced());
-        return placed.zip(session, new Build(plan));
+        return placed.zip(session, new Build(plan, projectDir));
     }
 
     private Provider<String> hostKey(Provider<Boolean> hostIndependent) {
@@ -214,9 +224,11 @@ public final class LauncherFactory {
     private static final class Build
             implements BiFunction<Placed, Map<String, String>, OcxLauncher> {
         private final Plan plan;
+        private final @Nullable File projectDir;
 
-        Build(Plan plan) {
+        Build(Plan plan, @Nullable File projectDir) {
             this.plan = plan;
+            this.projectDir = projectDir;
         }
 
         @Override
@@ -243,7 +255,8 @@ public final class LauncherFactory {
                     placed.host(),
                     projectFile,
                     displayName(plan, projectFile, placed.place().groups()),
-                    sessionValues);
+                    sessionValues,
+                    projectDir);
         }
 
         private static String displayName(

@@ -186,6 +186,10 @@ public final class OcxServiceState {
         if (executable != null) {
             settings.setExecutable(executable);
         }
+        File projectDir = view.getProjectDir();
+        if (projectDir != null) {
+            settings.setWorkingDir(projectDir);
+        }
         settings.setStandardOutput(out);
         settings.setErrorOutput(err);
         spec.execute(settings);
