@@ -1,6 +1,11 @@
 package sh.ocx.gradle.internal;
 
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
@@ -8,12 +13,27 @@ import org.gradle.api.provider.SetProperty;
 import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
 import org.jspecify.annotations.Nullable;
+import sh.ocx.gradle.OcxCommandException;
+import sh.ocx.gradle.OcxToolException;
+import sh.ocx.sdk.Ocx;
+import sh.ocx.sdk.provision.Found;
+import sh.ocx.sdk.provision.OcxProvisionException;
 
-/** Runs a tool at configuration time and returns one part of its output; the part is a parameter (P4). */
-// Stub: the bodies throw until the pipeline named in the message fills them.
-@SuppressWarnings("DoNotCallSuggester")
+/**
+ * Runs a tool at configuration time and returns one part of its output; the part is a parameter. It adopts a binary and
+ * never downloads or hashes one, and it reads no build service. Gradle compares the returned value with the stored one,
+ * so a part that is not read never invalidates the configuration cache.
+ */
 public abstract class CaptureValueSource
         implements ValueSource<Serializable, CaptureValueSource.Parameters> {
+    private static final String TASK = "ocx.capture";
+    private static final String NO_OCX_FOUND =
+            "No ocx found. Install ocx 0.7, set sh.ocx.binary, or set sh.ocx.download=true.";
+    private static final String OFFLINE_NO_OCX =
+            "Gradle is offline and no ocx is installed. Run ./gradlew ocxProvision online once.";
+    private static final String RUN_PROVISION =
+            "No ocx found. Run ./gradlew ocxProvision to download it, or install ocx and set sh.ocx.binary.";
+
     /** Creates the value source; Gradle instantiates it. */
     public CaptureValueSource() {}
 
@@ -49,6 +69,14 @@ public abstract class CaptureValueSource
          * @return the property
          */
         Property<Boolean> getOffline();
+
+        /**
+         * The value of {@code sh.ocx.download}; it only shapes the message of a missing binary, because a capture
+         * never downloads.
+         *
+         * @return the property
+         */
+        Property<Boolean> getDownload();
 
         /**
          * The ambient-free view of the launcher.
@@ -102,6 +130,86 @@ public abstract class CaptureValueSource
 
     @Override
     public @Nullable Serializable obtain() {
-        throw new UnsupportedOperationException("not implemented: P4");
+        Parameters parameters = getParameters();
+        boolean offline = parameters.getOffline().getOrElse(false);
+        OcxLauncherView launcher = parameters.getLauncher().get();
+        Found found = adopt(parameters, offline, launcher.getDisplayName());
+        String source = BinarySource.describe(found.getSource());
+        Ocx client;
+        try {
+            client = BinarySource.clientFor(found);
+        } catch (RuntimeException failure) {
+            throw ExecRunner.classify(failure, launcher.getDisplayName(), TASK, offline, source);
+        }
+        ExecInputs inputs =
+                new ExecInputs(
+                        parameters.getExecutable().get(),
+                        parameters.getArgs().getOrElse(List.of()),
+                        parameters.getEnvironment().getOrElse(Map.of()),
+                        parameters.getPassEnvironment().getOrElse(Set.of()));
+        // The daemon PATH is read here, inside the value source, so no provider of the build
+        // records it.
+        BufferedRun run =
+                ExecRunner.buffered(
+                        client,
+                        launcher,
+                        inputs,
+                        new ExecRunner.Context(offline, TASK, System.getenv("PATH"), source));
+        if (run.exitValue() != 0 && !parameters.getIgnoreExitValue().getOrElse(false)) {
+            throw failed(launcher, inputs, run);
+        }
+        return switch (parameters.getPart().get()) {
+            case STDOUT -> new CapturedBytes(run.stdout());
+            case STDERR -> new CapturedBytes(run.stderr());
+            case RESULT -> new ExecResultValue(run.exitValue());
+        };
+    }
+
+    private static Found adopt(Parameters parameters, boolean offline, String display) {
+        String cacheDir = parameters.getCacheDir().getOrNull();
+        try {
+            return BinarySource.adopt(
+                    parameters.getBinary().getOrNull(),
+                    null,
+                    cacheDir == null ? null : Path.of(cacheDir));
+        } catch (OcxProvisionException failure) {
+            if (failure.getKind() != OcxProvisionException.Kind.NOT_FOUND) {
+                throw ExecRunner.classify(failure, display, TASK, offline, null);
+            }
+            String hint =
+                    !parameters.getDownload().getOrElse(false)
+                            ? NO_OCX_FOUND
+                            : offline ? OFFLINE_NO_OCX : RUN_PROVISION;
+            throw new OcxCommandException(
+                    "Could not run ocx tool '"
+                            + display
+                            + "' for task '"
+                            + TASK
+                            + "': no ocx binary was found.\n"
+                            + hint,
+                    failure,
+                    null,
+                    -1,
+                    null,
+                    null,
+                    false);
+        }
+    }
+
+    private static OcxToolException failed(
+            OcxLauncherView launcher, ExecInputs inputs, BufferedRun run) {
+        String stderr = new String(run.stderr(), StandardCharsets.UTF_8).strip();
+        return new OcxToolException(
+                "Tool '"
+                        + launcher.getDisplayName()
+                        + "' (via ocx "
+                        + ("package".equals(launcher.getMode()) ? "package exec" : "exec")
+                        + ") finished with non-zero exit value "
+                        + run.exitValue()
+                        + "."
+                        + (stderr.isEmpty() ? "" : "\n" + stderr),
+                run.exitValue(),
+                inputs.getExecutable(),
+                launcher.getDisplayName());
     }
 }
