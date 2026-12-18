@@ -262,8 +262,8 @@ public final class ExecRunner {
     /**
      * Plans a call: the global options and the {@code exec} or {@code package exec} arguments of C-310. The
      * {@code --env} tokens come in a fixed order: the keys of {@code environment}, then the passed names other than
-     * {@code PATH}, then the Windows base names not already present, then {@code PATH:list=<daemon PATH>} when
-     * {@code PATH} is passed.
+     * {@code PATH}, then the Windows base names not already present, then {@code PATH:list:<path separator>=<daemon PATH>}
+     * when {@code PATH} is passed.
      *
      * @param launcher the ambient-free view of the launcher
      * @param inputs the executable, arguments and variables
@@ -347,7 +347,8 @@ public final class ExecRunner {
                 throw new IllegalStateException(
                         "passEnvironment(\"PATH\") needs the PATH of the Gradle daemon, and this call has none");
             }
-            tokens.add("PATH:list=" + daemonPath);
+            // The default separator of a list is a space, so the path separator is named.
+            tokens.add("PATH:list:" + (windows ? ";" : ":") + "=" + daemonPath);
         }
         return tokens;
     }

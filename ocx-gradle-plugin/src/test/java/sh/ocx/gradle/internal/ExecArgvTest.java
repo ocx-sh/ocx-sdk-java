@@ -282,7 +282,7 @@ class ExecArgvTest {
                         "--env=TEMP",
                         "--env=TMP",
                         "--env=USERPROFILE",
-                        "--env=PATH:list=/usr/bin:/bin",
+                        "--env=PATH:list:;=/usr/bin:/bin",
                         "--lazy-mode=never",
                         "--pinned",
                         "--no-consent",
@@ -292,6 +292,27 @@ class ExecArgvTest {
                         ".",
                         "x.json"),
                 rendering);
+    }
+
+    @Test
+    void theDaemonPathIsAppendedWithThePathSeparatorOfItsSystem() {
+        String posix =
+                render(
+                        FakeLauncher.project(List.of("jq"), List.of()),
+                        inputs(Map.of(), Set.of("PATH")),
+                        false,
+                        false,
+                        "/usr/bin:/bin");
+        String windows =
+                render(
+                        FakeLauncher.project(List.of("jq"), List.of()),
+                        inputs(Map.of(), Set.of("PATH")),
+                        false,
+                        true,
+                        "C:/a;C:/b");
+
+        assertTrue(posix.contains("--env=PATH:list::=/usr/bin:/bin "), posix);
+        assertTrue(windows.contains("--env=PATH:list:;=C:/a;C:/b "), windows);
     }
 
     @Test
