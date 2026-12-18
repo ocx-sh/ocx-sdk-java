@@ -9,4 +9,6 @@ description = "Repo-local allowlist for gitleaks false positives"
 # The Discord user id in ocx-mirror-generated workflows is a ping target, not a credential.
 regexTarget = "line"
 regexes = ['''OCX_MIRROR_DISCORD_USER_ID: "\d+"''']
-paths = []
+# Vendored data, not source: the conformance corpus and contract documents (CW.2), JSONTestSuite and the serde_json fixture (P2).
+# They hold token-like sample strings and arbitrary bytes. P6.2 tightens this to the directories a vendored file needs.
+paths = ['''ocx-sdk/src/test/resources/(conformance|contract|JSONTestSuite|serde)/''']

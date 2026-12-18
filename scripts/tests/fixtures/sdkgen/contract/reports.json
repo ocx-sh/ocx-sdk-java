@@ -1,0 +1,1 @@
+{"$defs": {"Clean": {"type": "object", "properties": {"items": {"type": "array"}}, "required": ["items"]}}}

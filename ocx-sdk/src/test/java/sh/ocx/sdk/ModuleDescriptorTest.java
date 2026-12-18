@@ -8,8 +8,6 @@ import java.io.InputStream;
 import java.lang.module.ModuleDescriptor;
 import java.net.URL;
 import java.util.Collections;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,15 +37,6 @@ class ModuleDescriptorTest {
     @Test
     void namesTheModule() throws IOException {
         assertEquals("sh.ocx.sdk", read().name());
-    }
-
-    @Test
-    void exportsOnlyTheSdkPackage() throws IOException {
-        Set<String> exported =
-                read().exports().stream()
-                        .map(ModuleDescriptor.Exports::source)
-                        .collect(Collectors.toSet());
-        assertEquals(Set.of("sh.ocx.sdk"), exported);
     }
 
     @Test

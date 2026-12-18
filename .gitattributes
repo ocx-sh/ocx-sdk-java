@@ -2,3 +2,8 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 gradle/wrapper/gradle-wrapper.jar binary
+
+# Vendored data is compared byte for byte; JSONTestSuite holds CRLF, a BOM and invalid bytes on purpose, and `text=auto` would rewrite them.
+ocx-sdk/src/test/resources/** -text
+# The regenerate-and-diff gate compares bytes, so a Windows checkout keeps LF.
+ocx-sdk/src/generated/** text eol=lf

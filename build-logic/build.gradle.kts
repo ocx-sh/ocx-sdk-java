@@ -9,11 +9,13 @@ plugins {
     `kotlin-dsl`
 }
 
-// build-logic has no catalog of its own, so the two plugin versions live here and nowhere else.
-// Both are the newest releases without a pre-release qualifier on the plugin portal.
+// build-logic has no catalog of its own, so the plugin versions live here and nowhere else.
+// Each is the newest release without a pre-release qualifier on the plugin portal.
 dependencies {
     implementation("net.ltgt.gradle:gradle-errorprone-plugin:5.2.0")
     implementation("net.ltgt.gradle:gradle-nullaway-plugin:3.3.0")
+    // ocx.api-compat; newest release without a pre-release qualifier on the plugin portal (2026-12-18).
+    implementation("me.champeau.gradle:japicmp-gradle-plugin:0.4.6")
 }
 
 // The convention plugin cannot lock the build that holds it, so build-logic locks its own classpaths (C-021).

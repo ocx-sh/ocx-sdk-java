@@ -94,6 +94,8 @@ tasks.withType<JavaCompile>().configureEach {
         "BanJNDI",
         "DefaultCharset",
     )
+    // The generated union arm EntrySource.Package is a public API name that keeps its spelling (ADR 0001, design section 4).
+    options.errorprone.disable("AvoidCommonTypeNames")
 }
 
 // Checkstyle is a style gate and never a substitute for Error Prone (JAVA-LINT-01). The ruleset is a committed,
@@ -104,10 +106,14 @@ checkstyle {
     maxWarnings = 0
 }
 
-// JAVA-LINT-03: generated code is emitted by ocx-sdkgen, so a finding there is fixed in the generator and not
-// here (ADR 0001, JAVA-CORE-01). Its formatter and Checkstyle both skip the tree; Error Prone still compiles it.
-tasks.withType<Checkstyle>().configureEach {
-    exclude { it.file.invariantSeparatorsPath.contains("/src/generated/") }
+// Javadoc doclint runs the groups syntax, html, reference and accessibility under -Werror (ADR 0001, section 11).
+// `missing` is off: generated getters carry a summary and no @return, and a missing-comment warning is no defect in
+// code that ocx-sdkgen owns. Hand-written code is held to the comment rules by Checkstyle and code review instead.
+tasks.javadoc {
+    (options as StandardJavadocDocletOptions).apply {
+        addBooleanOption("Xdoclint:syntax,html,reference,accessibility", true)
+        addBooleanOption("Werror", true)
+    }
 }
 
 // One Test task per JDK leg. Gradle 9 does not wire a custom Test task to the test source set, so each leg reuses the

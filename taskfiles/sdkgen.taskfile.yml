@@ -1,0 +1,19 @@
+version: '3'
+
+tasks:
+  generate:
+    desc: Regenerate ocx-sdk/src/generated/java from the generator the ocx-sdk.sdkgen record names (SDKGEN_SOURCE=<built ocx-sdkgen> overrides)
+    cmds:
+      - "{{.PYTHON}} scripts/sdkgen_check.py generate"
+  check:
+    desc: Regenerate into an empty directory and diff -r against ocx-sdk/src/generated/java
+    cmds:
+      - "{{.PYTHON}} scripts/sdkgen_check.py check"
+  corpus-check:
+    desc: Compare the vendored corpus and contract documents with their PROVENANCE and the generator corpus (SDKGEN_CORPUS, else the recorded package)
+    cmds:
+      - "{{.PYTHON}} scripts/corpus_check.py"
+  additive-proof:
+    desc: Prove an additive contract change regenerates to a non-breaking release and a breaking one is caught (stub until P5.3)
+    cmds:
+      - "{{.PYTHON}} scripts/additive_contract.py"

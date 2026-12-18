@@ -27,13 +27,18 @@ abstract class VerifyNoRuntimeDependencies : DefaultTask() {
 
 val declaredConfigurations = listOf("api", "implementation", "runtimeOnly")
 
+// compileOnlyApi puts an annotation jar on the callers' compile classpath and on no runtime classpath (C-161, JAVA-API-15).
+// The one coordinate allowed there is JSpecify; any other fails the gate by name, as a declaration in api would.
+val compileOnlyApiAllowed = setOf("org.jspecify:jspecify")
+
 // Gradle names these two file collections itself; files(...) and fileTree(...) never carry these display names.
 val gradleApiNames = setOf("Gradle API files", "Gradle TestKit files")
 
 val verifyNoRuntimeDependencies =
     tasks.register<VerifyNoRuntimeDependencies>("verifyNoRuntimeDependencies") {
         group = "verification"
-        description = "Fails when the runtime classpath or the api, implementation and runtimeOnly declarations hold a module or a project."
+        description =
+            "Fails when the runtime classpath or the api, implementation and runtimeOnly declarations hold a module or a project, or compileOnlyApi holds anything but JSpecify."
         val runtimeClasspath = configurations.named("runtimeClasspath")
         resolved.set(
             runtimeClasspath.flatMap { it.incoming.resolutionResult.rootComponent }.map { root ->
@@ -55,20 +60,35 @@ val verifyNoRuntimeDependencies =
         declared.set(
             provider {
                 val isGradlePlugin = plugins.hasPlugin("java-gradle-plugin")
-                declaredConfigurations.flatMap { name ->
-                    configurations.getByName(name).dependencies.mapNotNull { dependency ->
-                        when {
-                            isGradlePlugin && dependency is FileCollectionDependency &&
-                                dependency.files.toString() in gradleApiNames -> null
 
-                            dependency is ExternalModuleDependency -> "$name:${dependency.group}:${dependency.name}:${dependency.version}"
+                // java-gradle-plugin adds gradleApi() to compileOnlyApi as well as to api.
+                fun isGradleApi(dependency: Dependency) =
+                    isGradlePlugin && dependency is FileCollectionDependency && dependency.files.toString() in gradleApiNames
 
-                            dependency is ProjectDependency -> "$name:project ${dependency.path}"
-
-                            else -> "$name:unclassified ${dependency.javaClass.simpleName.removeSuffix("_Decorated")}"
-                        }
+                fun describe(
+                    name: String,
+                    dependency: Dependency,
+                ): String =
+                    when (dependency) {
+                        is ExternalModuleDependency -> "$name:${dependency.group}:${dependency.name}:${dependency.version}"
+                        is ProjectDependency -> "$name:project ${dependency.path}"
+                        else -> "$name:unclassified ${dependency.javaClass.simpleName.removeSuffix("_Decorated")}"
                     }
-                }
+                val runtimeFacing =
+                    declaredConfigurations.flatMap { name ->
+                        configurations
+                            .getByName(name)
+                            .dependencies
+                            .filterNot(::isGradleApi)
+                            .map { describe(name, it) }
+                    }
+                val compileOnlyApi =
+                    configurations.getByName("compileOnlyApi").dependencies.filterNot(::isGradleApi).mapNotNull { dependency ->
+                        val allowed =
+                            dependency is ExternalModuleDependency && "${dependency.group}:${dependency.name}" in compileOnlyApiAllowed
+                        if (allowed) null else describe("compileOnlyApi", dependency)
+                    }
+                runtimeFacing + compileOnlyApi
             },
         )
     }
