@@ -3,9 +3,15 @@ package sh.ocx.sdk.provision;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.channels.FileChannel;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -75,6 +81,7 @@ final class Installer {
     }
 
     private static final long MANIFEST_CAP = 1L << 20;
+    private static final long ARCHIVE_CAP = 256L << 20;
     private static final String LATEST = "latest";
     private static final String LATEST_NEXT = "latest-next";
 
@@ -156,7 +163,7 @@ final class Installer {
             if (reused != null) {
                 return reused;
             }
-            return stageAndPlace();
+            return stageAndPlace(cache, transport, row, targets);
         }
     }
 
@@ -260,9 +267,117 @@ final class Installer {
         }
     }
 
-    /** Steps 10 to 17, filled by the next steps of the pipeline. */
-    private Found stageAndPlace() {
+    /**
+     * Steps 10 to 17: the staged directory is removed on every failure path, so no step leaves a staging directory
+     * behind.
+     */
+    private Found stageAndPlace(Cache cache, Transport transport, Row row, Targets targets) {
+        Path staging = cache.newStaging();
+        try {
+            stage(cache, transport, staging, row, targets);
+            return place();
+        } catch (RuntimeException failure) {
+            removeTree(staging);
+            throw failure;
+        }
+    }
+
+    /** Steps 11 to 14: fetch, extract, seal and smoke-test the binary inside the staging directory. */
+    private void stage(Cache cache, Transport transport, Path staging, Row row, Targets targets) {
+        String url = row.archiveUrl(resolved.mirrorUrl());
+        Path download = staging.resolve("ocx.download");
+        Fetch.Result fetched = Fetch.toFile(transport, URI.create(url), download, ARCHIVE_CAP);
+        if (!fetched.sha256().equals(row.sha256())) {
+            throw OcxProvisionException.checksumMismatch(url, row.sha256(), fetched.sha256());
+        }
+        Path binary = staging.resolve(targets.binaryName());
+        if (row.filename().endsWith(".zip")) {
+            ZipMember.extract(download, binary, targets.acceptedNames(row.target()));
+        } else {
+            TarGzMember.extract(download, binary, targets.acceptedNames(row.target()));
+        }
+        delete(download);
+        seal(cache, staging, binary, row, url);
+        try {
+            smoke.accept(
+                    binary,
+                    new Smoke.Requirement(row.version(), resolved.minVersion()),
+                    Source.DOWNLOAD);
+        } catch (OcxProvisionException refused) {
+            if (refused.getKind() == OcxProvisionException.Kind.INCOMPATIBLE) {
+                throw refused;
+            }
+            throw OcxProvisionException.incompatible(binary, "the acceptance failed", refused);
+        } catch (RuntimeException failed) {
+            throw OcxProvisionException.incompatible(binary, "the acceptance failed", failed);
+        }
+    }
+
+    /** Step 13: the binary and its record reach the disk, and the trusted directories are checked again. */
+    private void seal(Cache cache, Path staging, Path binary, Row row, String url) {
+        try {
+            if (Files.getFileStore(binary).supportsFileAttributeView("posix")) {
+                Files.setPosixFilePermissions(binary, PosixFilePermissions.fromString("rwxr-xr-x"));
+            }
+            try (FileChannel channel = FileChannel.open(binary, StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
+            new SourceRecord(row.sha256(), sha256(binary), url)
+                    .write(staging.resolve("source.json"));
+        } catch (IOException e) {
+            throw OcxProvisionException.io("cannot seal the staged binary: " + e, binary, e);
+        }
+        cache.recheck();
+    }
+
+    /** Steps 15 to 17, filled by the next step of the pipeline. */
+    private Found place() {
         String pipeline = "P8";
         throw Provision.notImplemented(pipeline);
+    }
+
+    private static void delete(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            throw OcxProvisionException.io(
+                    "cannot delete " + file.getFileName() + ": " + e, file, e);
+        }
+    }
+
+    /** Removes a directory tree; a link is deleted and never entered, and every failure is ignored. */
+    private static void removeTree(Path root) {
+        try {
+            Files.walkFileTree(
+                    root,
+                    new SimpleFileVisitor<>() {
+                        @Override
+                        public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                            return deleteQuietly(file);
+                        }
+
+                        @Override
+                        public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                            return FileVisitResult.CONTINUE;
+                        }
+
+                        @Override
+                        public FileVisitResult postVisitDirectory(
+                                Path dir, @Nullable IOException exc) {
+                            return deleteQuietly(dir);
+                        }
+                    });
+        } catch (IOException ignored) {
+            // best effort: the next sweep removes what is left
+        }
+    }
+
+    private static FileVisitResult deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ignored) {
+            // best effort
+        }
+        return FileVisitResult.CONTINUE;
     }
 }
