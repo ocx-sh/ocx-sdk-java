@@ -117,7 +117,7 @@ Rule G holds for the plugin too: a defect in `ocx-sdk` or its generated tree is 
 - `ocx-sdk-consumers/` holds caller samples in Java, Kotlin and Groovy that compile against the SDK jar; it is never published.
 - `ocx-gradle-plugin/` holds the `sh.ocx` Gradle plugin.
 - `ocx-docs-examples/` holds the guide examples in Java, Kotlin and Groovy under `src/docs`, one file per example in the default package, and their tests under `src/test/java/docs`. It is never published. A page shows the region of a file between `// doc-begin` and `// doc-end`, and `doc_examples_jvm.py --verbatim` fails when the two differ.
-- `docs/` holds the 24 pages of the documentation site, as `.md` and `.mdx` files with a `doc_type` declaration. `site/` holds the Starlight project that builds them under the base `/integrations/java/`; `site/scripts/gen-content.mjs` copies the pages into `site/src/content/docs` and writes a Markdown twin of every page and `llms.txt`.
+- `docs/` holds the 25 pages of the documentation site, as `.md` and `.mdx` files with a `doc_type` declaration. `site/` holds the Starlight project that builds them under the base `/integrations/java/`; `site/scripts/gen-content.mjs` copies the pages into `site/src/content/docs` and writes a Markdown twin of every page and `llms.txt`.
 - `build-logic/` holds the convention plugins shared by the builds. Changes need the owner's review (`.github/CODEOWNERS`).
 - `config/` holds tool configuration such as `checkstyle/`. `config/markdownlint/docs.jsonc` is the markdownlint config of the docs: the vendored rules of the docs-quality skill plus the fence tags `java`, `kotlin`, `groovy` and `properties`.
 - `gradle/` holds the wrapper and `verification-metadata.xml`. The lockfiles sit beside each build.

@@ -40,7 +40,7 @@ export default defineConfig({
         { label: 'Start', items: ['start/library', 'start/plugin'] },
         {
           label: 'Library guides',
-          items: ['library/provide-ocx', 'library/session', 'library/errors-and-retry', 'library/stream-and-cancel'],
+          items: ['library/provide-ocx', 'library/session', 'library/errors', 'library/retry', 'library/stream-and-cancel'],
         },
         {
           label: 'Plugin guides',

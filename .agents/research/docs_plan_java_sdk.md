@@ -266,7 +266,7 @@ tasks:
     existing_page: missing
     page_word_count: 0
     page_status: missing
-    action: write                 # docs/library/errors-and-retry.md
+    action: write                 # docs/library/errors.md and docs/library/retry.md (split 2026-12-18, D2)
   - id: UC-06
     task: "read the output of a long call as it arrives and stop it"
     source: entry-point
@@ -467,7 +467,7 @@ README, which stays a `readme` page and routes to the landing page.
 | UC-02 pinned tool in a build | docs/start/plugin.md | write |
 | UC-03 ocx binary on a clean machine | docs/library/provide-ocx.md | write |
 | UC-04 session | docs/library/session.md | write |
-| UC-05 failure and retry | docs/library/errors-and-retry.md | write |
+| UC-05 failure and retry | docs/library/errors.md, docs/library/retry.md | write |
 | UC-06 stream and cancel | docs/library/stream-and-cancel.md | write |
 | UC-07 declare tools | docs/plugin/tools.md | write |
 | UC-08 cacheable tool task | docs/plugin/exec-task.md | write |
@@ -497,7 +497,8 @@ Prose words come from `strip_prose.py`. Every page below `docs/` is new; the tre
 | docs/start/plugin.md | 0 | how-to | nav label Start | first-steps | UC-02 |
 | docs/library/provide-ocx.md | 0 | how-to | nav label Library guides | everyday | UC-03 |
 | docs/library/session.md | 0 | how-to | nav label Library guides | everyday | UC-04 |
-| docs/library/errors-and-retry.md | 0 | how-to | nav label Library guides | everyday | UC-05 |
+| docs/library/errors.md | 0 | how-to | nav label Library guides | everyday | UC-05 |
+| docs/library/retry.md | 0 | how-to | nav label Library guides | everyday | UC-05 |
 | docs/library/stream-and-cancel.md | 0 | how-to | nav label Library guides | everyday | UC-06 |
 | docs/plugin/tools.md | 0 | how-to | nav label Plugin guides | everyday | UC-07 |
 | docs/plugin/exec-task.md | 0 | how-to | nav label Plugin guides | everyday | UC-08 |
@@ -543,7 +544,8 @@ ia_plan:
       pages:
         - {path: docs/library/provide-ocx.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-03]}
         - {path: docs/library/session.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-04]}
-        - {path: docs/library/errors-and-retry.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
+        - {path: docs/library/errors.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
+        - {path: docs/library/retry.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-05]}
         - {path: docs/library/stream-and-cancel.md, doc_type: how-to, doc_tier: everyday, action: write, serves: [UC-06]}
     - label: "Plugin guides"
       tier: everyday
@@ -577,7 +579,7 @@ ia_plan:
   deletes: []
 ```
 
-Nav depth is two levels (group, page), under the three-level cap. Nine of the 24 pages sit in the two guide
+Nav depth is two levels (group, page), under the three-level cap. Ten of the 25 pages sit in the two guide
 groups, which is under the grouping floor per group. The first-steps group and the everyday groups are different
 top-level groups.
 

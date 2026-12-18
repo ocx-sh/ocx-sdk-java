@@ -117,5 +117,5 @@ stopped: cancelled before the call
   `OcxTimedOutException`.
 - `CancelToken.cancel()` is safe to call twice and from any thread. A running
   process gets an interrupt. It is killed when it outlasts `withCancelGrace`.
-- A cancelled call is never retried. See [React to a failed call and retry only
-  what is safe](errors-and-retry.md).
+- A cancelled call is never retried. See [Retry a call that is safe to
+  repeat](retry.md).
