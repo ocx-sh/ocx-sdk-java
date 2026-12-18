@@ -1,0 +1,246 @@
+"""Text tests over .github/workflows/release.yml (C-519, S-515). No YAML parser: the file is read as lines."""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOWS = ROOT / ".github" / "workflows"
+PUBLISH_JOBS = ("publish-central", "publish-plugin-portal")
+UPLOAD_TASKS = {"release:publish-central", "release:publish-plugin"}
+SHA_USES = re.compile(r"^\s*(?:- )?uses: \S+@[0-9a-f]{40} # v\d")
+
+
+def split_jobs(text):
+    """Return {job name: list of lines} for the jobs: block (jobs sit at two-space indent)."""
+    lines = text.splitlines()
+    start = lines.index("jobs:") + 1
+    jobs, name = {}, None
+    for line in lines[start:]:
+        m = re.match(r"^  ([a-z][\w-]*):\s*$", line)
+        if m:
+            name = m.group(1)
+            jobs[name] = []
+        elif name is not None:
+            jobs[name].append(line)
+    return jobs
+
+
+def split_steps(job_lines):
+    steps, cur = [], None
+    for line in job_lines:
+        if re.match(r"^      - ", line):
+            cur = [line]
+            steps.append(cur)
+        elif cur is not None:
+            cur.append(line)
+    return steps
+
+
+def step_runs(step):
+    return "\n".join(step)
+
+
+def task_calls(lines):
+    return re.findall(r"\btask (release:[\w-]+)", "\n".join(lines))
+
+
+def env_block_lines(step):
+    """Lines of the step's env: mapping (deeper indent than the env key)."""
+    out, inside = [], False
+    for line in step:
+        if re.match(r"^        env:\s*$", line):
+            inside = True
+        elif inside and re.match(r"^          \S", line):
+            out.append(line)
+        elif inside:
+            inside = False
+    return out
+
+
+def action_pins(text):
+    return {m.group(1): m.group(2) for m in re.finditer(r"uses: (\S+?)@([0-9a-f]{40})", text)}
+
+
+class ReleaseWorkflowTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.path = WORKFLOWS / "release.yml"
+        cls.text = cls.path.read_text(encoding="utf-8")
+        cls.jobs = split_jobs(cls.text)
+
+    def test_jobs_found(self):
+        self.assertEqual({"verify", *PUBLISH_JOBS}, set(self.jobs))
+
+    def test_every_uses_is_sha_pinned_with_version_comment(self):
+        uses = [l for l in self.text.splitlines() if re.match(r"^\s*(?:- )?uses:", l)]
+        self.assertGreaterEqual(len(uses), 5)
+        for line in uses:
+            self.assertRegex(line, SHA_USES, f"unpinned action: {line.strip()}")
+
+    def test_top_permissions_empty_and_concurrency(self):
+        self.assertRegex(self.text, r"(?m)^permissions: \{\}$")
+        self.assertRegex(self.text, r"(?m)^concurrency:\n  group: release$")
+
+    def test_inputs(self):
+        for name in ("version", "dry_run", "publishing_type"):
+            self.assertRegex(self.text, rf"(?m)^      {name}:$")
+        self.assertIn("options: [USER_MANAGED, AUTOMATIC]", self.text)
+
+    def test_every_job_has_timeout(self):
+        for name, lines in self.jobs.items():
+            self.assertTrue(any(l.startswith("    timeout-minutes:") for l in lines), name)
+
+    def test_secrets_only_in_publish_jobs(self):
+        self.assertGreaterEqual(len([l for l in self.text.splitlines() if "secrets." in l]), 7)
+        for name, lines in self.jobs.items():
+            hit = any("secrets." in l for l in lines)
+            self.assertEqual(hit, name in PUBLISH_JOBS, name)
+        header = self.text.split("\njobs:")[0]
+        self.assertNotIn("${{ secrets.", header)
+
+    def test_each_secret_only_in_env_of_its_task_step(self):
+        owner = {
+            "SIGNING_KEY": "release:bundle",
+            "SIGNING_KEY_ID": "release:bundle",
+            "SIGNING_KEY_PASSWORD": "release:bundle",
+            "CENTRAL_PORTAL_USERNAME": "release:publish-central",
+            "CENTRAL_PORTAL_PASSWORD": "release:publish-central",
+            "GRADLE_PUBLISH_KEY": "release:publish-plugin",
+            "GRADLE_PUBLISH_SECRET": "release:publish-plugin",
+        }
+        seen = set()
+        for name in PUBLISH_JOBS:
+            for step in split_steps(self.jobs[name]):
+                for line in step:
+                    m = re.search(r"secrets\.(\w+)", line)
+                    if not m:
+                        continue
+                    secret = m.group(1)
+                    seen.add(secret)
+                    self.assertIn(line, env_block_lines(step), f"{secret} outside env:")
+                    self.assertIn(owner[secret], task_calls(step), f"{secret} in the wrong step")
+        self.assertEqual(set(owner), seen)
+
+    def test_signing_secrets_map_to_gradle_project_properties(self):
+        text = self.text
+        for suffix, secret in (("signingInMemoryKey", "SIGNING_KEY"), ("signingInMemoryKeyId", "SIGNING_KEY_ID"),
+                               ("signingInMemoryKeyPassword", "SIGNING_KEY_PASSWORD")):
+            self.assertRegex(text, rf"ORG_GRADLE_PROJECT_{suffix}: \$\{{\{{ secrets\.{secret} \}}\}}")
+
+    def test_publish_jobs_gate_and_environment(self):
+        for name in PUBLISH_JOBS:
+            lines = self.jobs[name]
+            self.assertTrue(any(l.startswith("    environment:") for l in lines), name)
+            cond = [l for l in lines if l.startswith("    if:")]
+            self.assertEqual(1, len(cond), name)
+            self.assertIn("!inputs.dry_run", cond[0])
+            self.assertIn("refs/heads/main", cond[0])
+            self.assertTrue(any(l.startswith("    needs:") for l in lines), name)
+        plugin_if = [l for l in self.jobs["publish-plugin-portal"] if l.startswith("    if:")][0]
+        self.assertIn("inputs.publishing_type == 'AUTOMATIC'", plugin_if)
+
+    def test_verify_has_no_environment_or_secret(self):
+        lines = self.jobs["verify"]
+        self.assertFalse(any("environment:" in l for l in lines))
+        self.assertFalse(any("secrets." in l for l in lines))
+        self.assertTrue(any(l.strip() == "contents: read" for l in lines))
+
+    def test_tag_gate_runs_first_then_verify(self):
+        steps = split_steps(self.jobs["verify"])
+        runs = [(i, s) for i, s in enumerate(steps) if "run:" in step_runs(s)]
+        first_task = [t for _, s in runs for t in task_calls(s)]
+        self.assertEqual(["release:check-tag", "release:verify"], first_task[:2])
+        first_run = runs[0][1]
+        self.assertIn("release:check-tag", step_runs(first_run))
+        uses = [i for i, s in enumerate(steps) if "uses:" in step_runs(s)]
+        self.assertLess(max(uses), runs[0][0], "checkout and setup come before the first run")
+
+    def test_check_tag_receives_dry_run_and_sha(self):
+        step = [s for s in split_steps(self.jobs["verify"]) if "release:check-tag" in step_runs(s)][0]
+        body = step_runs(step)
+        self.assertIn('DRY_RUN="$DRY_RUN"', body)
+        self.assertIn('SHA="$SHA"', body)
+        self.assertRegex(body, r"DRY_RUN: \$\{\{ inputs\.dry_run \}\}")
+
+    def test_dry_run_summary_text(self):
+        self.assertIn("dry run: validated locally, nothing uploaded, not published", self.text)
+
+    def test_no_inputs_inline_in_run(self):
+        for step in (s for j in self.jobs.values() for s in split_steps(j)):
+            in_run = False
+            for line in step:
+                if re.match(r"^        run:", line) or re.match(r"^      - run:", line):
+                    in_run = True
+                elif re.match(r"^        \w[\w-]*:", line) or re.match(r"^      - \w", line):
+                    in_run = False
+                if in_run:
+                    self.assertNotIn("${{", line, f"expression inline in run: {line.strip()}")
+
+    def test_every_release_task_exists(self):
+        taskfile = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
+        defined = set(re.findall(r"(?m)^  ([a-z][\w-]*):\s*$", taskfile))
+        called = {t for lines in self.jobs.values() for t in task_calls(lines)}
+        self.assertTrue(called)
+        for t in called:
+            self.assertIn(t.split(":", 1)[1], defined, t)
+
+    def test_publish_jobs_share_pins_and_groups(self):
+        def uses(lines, action):
+            return [m for l in lines for m in re.findall(rf"uses: ({action}\S*)@([0-9a-f]{{40}})", l)]
+
+        for name in PUBLISH_JOBS:
+            for action in ("actions/checkout", "ocx-sh/conventions/.github/actions/setup"):
+                self.assertEqual(set(uses(self.jobs["verify"], action)), set(uses(self.jobs[name], action)), name)
+            self.assertEqual(["default,test"], re.findall(r"groups: ([\w,]+)", "\n".join(self.jobs[name])))
+        deep = (WORKFLOWS / "verify-deep.yml").read_text(encoding="utf-8")
+        deep_groups = set(re.findall(r"groups: ([\w,]+)", deep))
+        self.assertTrue(deep_groups)
+        for name in PUBLISH_JOBS:
+            for g in re.findall(r"groups: ([\w,]+)", "\n".join(self.jobs[name])):
+                self.assertTrue(set(g.split(",")) <= set(",".join(deep_groups).split(",")), g)
+
+    def test_pins_match_verify_workflows(self):
+        ours = action_pins(self.text)
+        known = {}
+        for f in ("verify-basic.yml", "verify-deep.yml"):
+            known.update(action_pins((WORKFLOWS / f).read_text(encoding="utf-8")))
+        for action, sha in ours.items():
+            self.assertEqual(known.get(action), sha, action)
+
+    def test_publish_tasks_are_exercised_by_dry_run(self):
+        taskfile = (ROOT / "taskfiles" / "release.taskfile.yml").read_text(encoding="utf-8")
+        self.assertIn("release_build.py bundle", taskfile)
+        self.assertIn("release_build.py dry-run", taskfile)
+        for name in PUBLISH_JOBS:
+            extra = set(task_calls(self.jobs[name])) - UPLOAD_TASKS
+            self.assertLessEqual(extra, {"release:bundle"}, name)
+
+    def test_publishing_type_reaches_central_task(self):
+        step = [s for s in split_steps(self.jobs["publish-central"]) if "release:publish-central" in step_runs(s)][0]
+        body = step_runs(step)
+        self.assertRegex(body, r"PUBLISHING_TYPE: \$\{\{ inputs\.publishing_type \}\}")
+        self.assertIn('PUBLISHING_TYPE="$PUBLISHING_TYPE"', body)
+
+    def test_central_bundle_uploaded_as_artifact(self):
+        text = "\n".join(self.jobs["publish-central"])
+        self.assertIn("actions/upload-artifact@", text)
+        self.assertIn("path: build/central-bundle", text)
+
+    def test_checkout_settings(self):
+        for name, lines in self.jobs.items():
+            body = "\n".join(lines)
+            self.assertIn("persist-credentials: false", body, name)
+        self.assertIn("fetch-depth: 0", "\n".join(self.jobs["verify"]))
+
+    def test_residual_gap_named(self):
+        self.assertIn("no step runs a publish job before the owner's first real run", self.text)
+
+    def test_scratch_unpinned_copy_is_caught(self):
+        bad = re.sub(r"(uses: actions/checkout@)[0-9a-f]{40}", r"\1main", self.text, count=1)
+        lines = [l for l in bad.splitlines() if re.match(r"^\s*(?:- )?uses:", l)]
+        self.assertTrue(any(not SHA_USES.match(l) for l in lines))
+
+
+if __name__ == "__main__":
+    unittest.main()
