@@ -94,6 +94,7 @@ class SmokeCoverageTest {
         OcxProvisionException e = refused(new Smoke(), binary, Smoke.Requirement.none());
         assertEquals(OcxProvisionException.Kind.INCOMPATIBLE, e.getKind());
         assertInstanceOf(OcxException.class, e.getCause());
+        assertTrue(e.detail().contains("exited with code 3"), e.detail());
     }
 
     @Test
@@ -103,6 +104,7 @@ class SmokeCoverageTest {
         OcxProvisionException e = refused(smoke, notExecutable(), Smoke.Requirement.none());
         assertEquals(OcxProvisionException.Kind.INCOMPATIBLE, e.getKind());
         assertInstanceOf(OcxSpawnException.class, e.getCause());
+        assertTrue(e.detail().contains("could not be started"), e.detail());
         assertEquals(4, waits.get());
     }
 

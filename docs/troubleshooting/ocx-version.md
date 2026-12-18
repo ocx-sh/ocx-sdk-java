@@ -8,8 +8,9 @@ command. A word in angle brackets stands for a value that changes.
 
 ## Error: the ocx version is below the minimum {#too-old}
 
-This issue occurs when the binary is below the minimum version of the library
-(`ocx-sdk.minimum-ocx` in `gradle.properties`).
+This issue occurs when the `ocx version` answer of the binary carries no
+contract, as old releases do. The message names the minimum version of the
+library (`ocx-sdk.minimum-ocx` in `gradle.properties`).
 
 <!-- error: sdk:OcxUnsupportedException -->
 

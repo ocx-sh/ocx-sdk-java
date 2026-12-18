@@ -14,6 +14,8 @@ import sh.ocx.sdk.Limits;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.OcxContractMismatchException;
 import sh.ocx.sdk.OcxException;
+import sh.ocx.sdk.OcxExitedException;
+import sh.ocx.sdk.OcxFailedException;
 import sh.ocx.sdk.OcxSpawnException;
 import sh.ocx.sdk.OcxTimedOutException;
 import sh.ocx.sdk.OcxUnsupportedException;
@@ -137,6 +139,17 @@ class Smoke {
             return "did not answer the handshake within "
                     + timedOut.getTimeout().toMillis()
                     + " ms";
+        }
+        if (e instanceof OcxFailedException failed) {
+            return "exited with code " + failed.getExitCode().getValue();
+        }
+        if (e instanceof OcxExitedException exited) {
+            return exited.getStatus() == null
+                    ? "ended without an exit code"
+                    : "exited with code " + exited.getStatus();
+        }
+        if (e instanceof OcxSpawnException) {
+            return "could not be started";
         }
         return e.getClass().getSimpleName();
     }

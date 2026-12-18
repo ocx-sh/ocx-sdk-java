@@ -40,8 +40,10 @@ Provision.download
 ```
 
 Read the reason of each path. A reason can be a version below the minimum, see
-[the ocx binary is too old](ocx-version.md). Install a supported `ocx`, name a
-binary, or call `Provision.download`.
+[the ocx binary is too old](ocx-version.md). It can also be `could not be
+started`, or `exited with code <n>`. A set `OCX_INSTALL_VERSION` refuses every
+binary of another version, and `latest` refuses all of them. Install a
+supported `ocx`, name a binary, or call `Provision.download`.
 
 <!-- error: plugin:OcxCommandException -->
 

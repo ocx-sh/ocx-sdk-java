@@ -91,7 +91,9 @@ or converts a value.
 moment of the call. On Windows it looks names up without regard to letter case.
 
 - `OCX_BINARY_PIN`: the absolute path of the binary to use.
-- `OCX_INSTALL_VERSION`: the version to download.
+- `OCX_INSTALL_VERSION`: the version to download. Discovery accepts only a
+  binary of that version. `latest` and `latest-next` name channels that only a
+  download resolves, so discovery refuses every binary while one is set.
 - `OCX_INSTALL_DIST_URL`: the URL of the distribution.
 - `OCX_INSTALL_MIRROR_URL`: the URL of a mirror.
 - `OCX_INSTALL_CA_BUNDLE`: a CA bundle for the download.
