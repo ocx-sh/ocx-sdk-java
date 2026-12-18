@@ -76,7 +76,8 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `plugin:check-publication`: publishes the plugin to a test repository and checks the JDK, the markers and the dependencies of the published metadata.
 - `docs:check`: the docs-quality scripts, the example binding `docs:examples`, `links_raw.py` and markdownlint, over `README.md`, `RELEASING.md`, `CHANGELOG.md` and the pages under `docs/`. `PAGES="docs/a.md docs/b.md"` narrows it to those pages.
 - `docs:examples`: `doc_examples_jvm.py` in its four modes `--keys`, `--verbatim`, `--tests` and `--tags`. Narrowed with `PAGES`, it checks page to source only. Unnarrowed, it also fails on a source key no page cites.
-- `docs:sources`: `doc_errors.py check`, `doc_facts.py facts` over the reference pages, `doc_facts.py names` over `docs/`, `docs_record.py check` and the node tests of `site/`.
+- `docs:sources`: `doc_errors.py check`, `doc_facts.py facts` over the reference pages, `doc_facts.py names` over `docs/`, `doc_facts.py knobs`, `docs_record.py check` and the node tests of `site/`.
+- `doc_facts.py knobs` (a step of `docs:sources`): holds the options table and the ignored table of `docs/library/provide-ocx.mdx` to the two vendored knob files. The `Variable` column of the table under `{#options}` lists every knob of class `honoured` and the one under `{#ignored}` every knob of class `ignored`; a name with another class or no knob row fails.
 - `docs:inventory`: fails unless the pages on disk, the sidebar slugs and the inventory table of the docs plan are one set.
 - `docs:install`: installs the site dependencies from `site/pnpm-lock.yaml`. When pnpm fails on a patch, it runs `scripts/docs_bridge.py explain`; it exits 1 on any pnpm failure.
 - `docs:bridge`: fails once the installed theme carries the `/integrations/java/` claim itself, or the patch holds more than the claim.
@@ -88,7 +89,7 @@ Tasks in `taskfile.yml` and `taskfiles/`:
 - `docs:clean`: removes the generated site content, the build output and the Javadoc output of both modules.
 - `docs:record`: records one terminal cast of `scripts/recordings` with asciinema. It is part of no gate, and a recording is never edited by hand.
 - `docs:render`: renders the GIF of one committed cast with agg; `DOCS_FONT_DIR` names a font directory when the machine has no monospace font. It is part of no gate.
-- `test:docs`: runs `:ocx-docs-examples:docsTest` on Temurin 17 against the `ocx` binary of `test:binary BINDING=ocx`, and collects the JUnit XML.
+- `test:docs`: runs `:ocx-docs-examples:docsTest` on Temurin 17 against the `ocx` binary of `test:binary BINDING=ocx`, and collects the JUnit XML. The mirror example `ProvideMirror` downloads that binary from a local https server (`LoopbackDist` under `src/test/java/docs/support`, a certificate made with `keytool`); `docsTest` blanks the proxy variables so the loopback request stays local, and points `XDG_CACHE_HOME` and `LOCALAPPDATA` below the build directory so the adopt example leaves the real cache alone.
 
 ## Release
 
@@ -131,7 +132,7 @@ Rule G holds for the plugin too: a defect in `ocx-sdk` or its generated tree is 
 - `ocx-sdk-consumers/` holds caller samples in Java, Kotlin and Groovy that compile against the SDK jar; it is never published.
 - `ocx-gradle-plugin/` holds the `sh.ocx` Gradle plugin.
 - `ocx-docs-examples/` holds the guide examples in Java, Kotlin and Groovy under `src/docs`, one file per example in the default package, and their tests under `src/test/java/docs`. It is never published. A page shows the region of a file between `// doc-begin` and `// doc-end`, and `doc_examples_jvm.py --verbatim` fails when the two differ, after the region loses the leading whitespace all its non-blank lines share.
-- `docs/` holds the 27 pages of the documentation site, as `.md` and `.mdx` files with a `doc_type` declaration. A page is `.mdx` when it embeds a theme component: the nine guides that show one example in several languages and the two quickstarts. `site/` holds the Starlight project that builds them under the base `/integrations/java/`; `site/scripts/gen-content.mjs` copies the pages into `site/src/content/docs` and writes a Markdown twin of every page and `llms.txt`.
+- `docs/` holds the 27 pages of the documentation site, as `.md` and `.mdx` files with a `doc_type` declaration. A page is `.mdx` when it embeds a theme component: the guides that show one example in several languages and the two quickstarts. `site/` holds the Starlight project that builds them under the base `/integrations/java/`; `site/scripts/gen-content.mjs` copies the pages into `site/src/content/docs` and writes a Markdown twin of every page and `llms.txt`.
 - `build-logic/` holds the convention plugins shared by the builds. Changes need the owner's review (`.github/CODEOWNERS`).
 - `config/` holds tool configuration such as `checkstyle/`. `config/markdownlint/docs.jsonc` is the markdownlint config of the `.md` pages: the vendored rules of the docs-quality skill plus the fence tags `java`, `kotlin`, `groovy` and `properties`. `docs-mdx.jsonc` extends it for the `.mdx` pages: it allows the elements `Tabs`, `TabItem` and `Terminal` and turns off `MD013` and `MD037`, and `MD024` checks siblings only.
 - `gradle/` holds the wrapper and `verification-metadata.xml`. The lockfiles sit beside each build.
@@ -144,7 +145,7 @@ Rule G holds for the plugin too: a defect in `ocx-sdk` or its generated tree is 
 
 The pages live in `docs/`. The site in `site/` builds them with Starlight and the `@ocx-sh/theme` plugin under the base `/integrations/java/`. `deploy-site.yml` is template-owned and deploys it. Nothing in this repository edits that file.
 
-A page that shows code cites an example file by a `// doc: <key>` line in its first line of the fence. For a plugin snippet the key is `<index key>.<language>` and the file is listed in `ocx-gradle-plugin/src/functionalTest/snippets/index.json`. Never edit a fence by hand away from its file: `docs:examples` fails and names the page and the key. A fence starts at column 0: the source region loses its common indent before the comparison, and a fence that keeps a common indent fails. A fence that no test runs is marked `-no-run` with a paired `doc-norun` comment that states why, written `{/* doc-norun: reason */}` on an `.mdx` page, where an HTML comment is invalid.
+A page that shows code cites an example file by a `// doc: <key>` line in its first line of the fence. For a plugin snippet the key is `<index key>.<language>` and the file is listed in `ocx-gradle-plugin/src/functionalTest/snippets/index.json`. Never edit a fence by hand away from its file: `docs:examples` fails and names the page and the key. A fence starts at column 0: the source region loses its common indent before the comparison, and a fence that keeps a common indent fails. Language variants of one example sit in one `<Tabs syncKey="lang">` with the tabs `Java`, `Kotlin` and `Groovy` in that order (the plugin pages `Kotlin` and `Groovy`), so one choice holds on every page of the site. A fence that no test runs is marked `-no-run` with a paired `doc-norun` comment that states why, written `{/* doc-norun: reason */}` on an `.mdx` page, where an HTML comment is invalid.
 
 The HTML Javadoc of the library and the plugin is published under `/integrations/java/api/library/` and `/integrations/java/api/plugin/`. It is no page of the docs: `docs/` and the inventory do not list it, Lighthouse does not audit it, and the Markdown twin and `llms.txt` do not name it. The class `sh.ocx.sdk.Ocx` is at `api/library/sh.ocx.sdk/sh/ocx/sdk/Ocx.html`; `sh.ocx.gradle.OcxExec` is at `api/plugin/sh/ocx/gradle/OcxExec.html`.
 
@@ -152,7 +153,7 @@ Two site features are repo-local until the theme carries them. `site/src/groovy-
 
 The claim bridge: the installed theme release 0.8.0 does not list the claim `/integrations/java/`, so `site/patches/@ocx-sh__theme.patch` adds it to `src/nav.json`. `docs:bridge` fails when a theme release carries the claim itself. Then delete the patch, its entry under `patchedDependencies` in `site/pnpm-workspace.yaml` and the version pin note, and raise `@ocx-sh/theme` in `site/package.json`.
 
-Recordings are real runs: `docs:record` writes a cast under `site/public/casts/`, and `docs_record.py check` fails on a hand-edited cast or on one that shows a home path or a host name. The GIF in `docs/assets/` is rendered from a cast.
+Recordings are real runs: `docs:record` writes a cast under `site/public/casts/`, and `docs_record.py check` fails on a hand-edited cast or on one that shows a home path or a host name. The GIF in `docs/assets/` is rendered from a cast. One cast is left, `plugin-incremental`: a cast shows long, changing or non-text output, and the one-line quickstart output is text on the page.
 
 ## Baseline
 

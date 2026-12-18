@@ -44,37 +44,76 @@ A binary that is named and unusable is an error. The library does not fall
 back to a download then. This is the supported route for the plugin behind a
 proxy or a mirror.
 
-## Download from a mirror
+## Download from a mirror {#mirror}
 
-Point the download at your own copy of the release files. Each options setter
-and its variable do the same job. The setter wins.
+Point the download at your own copy of the release files. Three options do
+the job: the dist manifest URL, the mirror URL and the CA bundle of your
+organization. Each has a setter and a variable, and the setter wins. The table
+in [Choose where the binary comes from](../library/provide-ocx.mdx#options)
+lists them with every other option.
 
-- `withDistUrl` or `OCX_INSTALL_DIST_URL`: the URL of the dist manifest. The
-  default is `https://setup.ocx.sh/dist.json`.
-- `withMirrorUrl` or `OCX_INSTALL_MIRROR_URL`: archives come from
-  `<mirror>/<tag>/<filename>`.
-- `withCaBundle` or `OCX_INSTALL_CA_BUNDLE`: a PEM file path or PEM text. It
-  replaces the trust store for the download.
-- `withVersion` or `OCX_INSTALL_VERSION`: the version to install.
-- `withForce` or `OCX_INSTALL_FORCE`: install a fresh binary even when an
-  acceptable one exists.
+The recipe has three steps:
+
+1. Copy the archives of the release to `<mirror>/<tag>/<filename>`. The `tag`
+   and the `filename` come from the rows of the dist manifest.
+2. Publish a dist manifest that lists the rows. The `url` of a row may name
+   any https address, because the mirror replaces it. The `sha256` must be
+   the digest of the archive. [The dist manifest](../reference/library.md#dist-manifest)
+   gives the shape.
+3. Set `OCX_INSTALL_DIST_URL` and `OCX_INSTALL_MIRROR_URL`. Add
+   `OCX_INSTALL_CA_BUNDLE` when the mirror uses a certificate of your own
+   authority.
+
+The example sets the same three options with the setters. It reads the values
+from system properties. A test points them at a local https server, so the
+example runs for real. The manifest row of that server names an address that
+resolves nowhere, so the archive can only come from the mirror.
+
+```java-run
+// doc: provide-mirror-java
+import java.nio.file.Path;
+import sh.ocx.sdk.provision.Found;
+import sh.ocx.sdk.provision.Provision;
+import sh.ocx.sdk.provision.ProvisionOptions;
+
+public class ProvideMirror {
+    public static void main(String[] args) {
+        String dist = System.getProperty("docs.dist", "https://dist.example.com/dist.json");
+        String mirror = System.getProperty("docs.mirror", "https://mirror.example.com/ocx");
+        String ca = System.getProperty("docs.ca", "/etc/ssl/internal-ca.pem");
+        Path cache = Path.of(System.getProperty("docs.cache", "build/ocx-cache")).toAbsolutePath();
+        ProvisionOptions options = ProvisionOptions.defaults()
+                .withDistUrl(dist)
+                .withMirrorUrl(mirror)
+                .withCaBundle(ca)
+                .withCacheDir(cache);
+        Found found = Provision.download(options);
+        System.out.println(found.getSource() + " " + found.getVersion());
+    }
+}
+```
+
+Kotlin and Groovy call the same methods.
+
+The output has the source and the version:
+
+```text
+DOWNLOAD 0.7.0
+```
+
+The library checks the sha256 of the archive against the manifest. A mismatch
+installs nothing. [What the check covers](../reference/library.md#sha256) says
+which bytes the digest holds.
 
 Rules for every URL:
 
 - It must use `https`. Any other scheme fails before a connection opens.
 - It must carry no user name or password.
-- The library checks the sha256 of the archive against the manifest. A
-  mismatch installs nothing.
 
-After a download that trusted a CA bundle, the library hands the bundle to the
-`ocx` child as `OCX_EXTRA_CA_CERTS`. It does so unless your environment
-already sets that variable.
-
-The library reads no other `OCX_INSTALL_*` variable. The installer script
-accepts `OCX_INSTALL_QUIET`, `OCX_INSTALL_PRINT_PATH`,
-`OCX_INSTALL_NO_SMOKETEST`, `OCX_INSTALL_DOWNLOADER`, `OCX_INSTALL_REPO` and
-`OCX_INSTALL_NO_SETUP`, and they change nothing here. The library never runs
-`ocx self setup` and never edits `PATH` or a profile.
+The library never runs `ocx self setup` and never edits `PATH` or a profile.
+The installer variables it ignores are in [the second
+table](../library/provide-ocx.mdx#ignored). The managed config and the offline
+switch are session variables, and a download never reads them.
 
 For the plugin, export the variables in the environment of the Gradle daemon.
 `ocxProvision` reads them from there.

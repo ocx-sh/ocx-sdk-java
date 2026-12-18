@@ -122,5 +122,133 @@ class Names(unittest.TestCase):
         self.assertGreater(len(paths), 50)
 
 
+KNOB_WWW = """[[knob]]
+name = "OCX_INSTALL_VERSION"
+class = "honoured"
+
+[[knob]]
+name = "with_force"
+class = "honoured"
+
+[[knob]]
+name = "OCX_INSTALL_QUIET"
+class = "ignored"
+
+[[knob]]
+name = "OCX_HOME"
+class = "session"
+"""
+KNOB_JVM = """[[knob]]
+name = "https.proxyHost"
+class = "honoured"
+
+[[knob]]
+name = "user.name"
+class = "ignored"
+
+[[knob]]
+name = "jdk.http.auth.tunneling.disabledSchemes"
+class = "named"
+"""
+KNOB_PAGE_GOOD = """{/* doc_type: how-to */}
+
+# Provision
+
+## Download {#download}
+
+### Options {#options}
+
+Text with `OCX_HOME` outside any table.
+
+| Option | Variable | Default | Effect |
+| --- | --- | --- | --- |
+| `withVersion(String)` | `OCX_INSTALL_VERSION` | none | The version. |
+| none | `https.proxyHost`, `HOME_NOT_A_ROW_IN_EFFECT_ONLY` | none | The proxy. |
+
+### Ignored {#ignored}
+
+| Variable | Why |
+| --- | --- |
+| `OCX_INSTALL_QUIET` | Nothing is printed. |
+| `user.name` | Never the identity. |
+
+#### Session {#session}
+
+`OCX_HOME` is a session variable.
+"""
+KNOB_FILES = {
+    "ocx-sdk/src/test/resources/knobs/www-setup-knobs.toml": KNOB_WWW,
+    "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml": KNOB_JVM,
+}
+
+
+def knob_tree(page):
+    tmp, root = tree(files={**KNOB_FILES, "docs/library/provide-ocx.mdx": page})
+    return tmp, root
+
+
+def knob_run(root):
+    return run("knobs", "--root", str(root))
+
+
+class Knobs(unittest.TestCase):
+    def good(self):
+        return KNOB_PAGE_GOOD.replace(", `HOME_NOT_A_ROW_IN_EFFECT_ONLY`", "")
+
+    def test_a_page_whose_tables_equal_the_knob_files_is_clean(self):
+        tmp, root = knob_tree(self.good())
+        self.assertEqual(knob_run(root), (0, ""))
+
+    def test_a_setter_name_is_no_variable_and_a_session_row_needs_no_table(self):
+        tmp, root = knob_tree(self.good())
+        self.assertNotIn("with_force", knob_run(root)[1])
+        self.assertNotIn("OCX_HOME", knob_run(root)[1])
+
+    def test_an_honoured_knob_missing_from_the_options_table_names_it(self):
+        tmp, root = knob_tree(self.good().replace("`OCX_INSTALL_VERSION`", "none"))
+        code, out = knob_run(root)
+        self.assertEqual(code, 1)
+        self.assertIn("provide-ocx.mdx:7: DOC-KNOB-02: knob 'OCX_INSTALL_VERSION' is honoured and is missing from the options table", out)
+
+    def test_an_ignored_knob_missing_from_the_ignored_table_names_it(self):
+        tmp, root = knob_tree(self.good().replace("| `user.name` | Never the identity. |\n", ""))
+        self.assertIn("DOC-KNOB-02: knob 'user.name' is ignored and is missing from the ignored table", knob_run(root)[1])
+
+    def test_a_misspelled_variable_has_no_knob_row(self):
+        tmp, root = knob_tree(self.good().replace("`OCX_INSTALL_VERSION`", "`OCX_INSTALL_VERSON`"))
+        out = knob_run(root)[1]
+        self.assertIn("DOC-KNOB-03: 'OCX_INSTALL_VERSON' is in the options table, but no knob row names it", out)
+        self.assertIn("knob 'OCX_INSTALL_VERSION' is honoured and is missing", out)
+
+    def test_a_variable_in_the_table_of_the_wrong_class_is_named_with_its_class(self):
+        tmp, root = knob_tree(self.good().replace("| `user.name` |", "| `OCX_HOME` |").replace("| `OCX_INSTALL_QUIET` |", "| `OCX_INSTALL_VERSION` |"))
+        out = knob_run(root)[1]
+        self.assertIn("DOC-KNOB-03: 'OCX_HOME' is in the ignored table, but its knob row has the class session", out)
+        self.assertIn("DOC-KNOB-03: 'OCX_INSTALL_VERSION' is in the ignored table, but its knob row has the class honoured", out)
+
+    def test_a_section_without_a_table_or_a_variable_column_is_reported(self):
+        tmp, root = knob_tree(self.good().replace("| Variable | Why |", "| Name | Why |"))
+        self.assertIn("DOC-KNOB-01: no table with a column Variable after the heading {#ignored}", knob_run(root)[1])
+        tmp, root = knob_tree(self.good().replace("### Ignored {#ignored}", "### Ignored"))
+        self.assertIn("DOC-KNOB-01: no table with a column Variable after the heading {#ignored}", knob_run(root)[1])
+
+    def test_a_blank_line_inside_a_table_cuts_it(self):
+        tmp, root = knob_tree(self.good().replace("| `withVersion(String)`", "\n| `withVersion(String)`"))
+        self.assertIn("DOC-KNOB-01", knob_run(root)[1])
+
+    def test_a_fence_between_heading_and_table_hides_nothing_and_a_fenced_pipe_is_no_row(self):
+        page = self.good().replace("### Options {#options}\n", "### Options {#options}\n\n```text\n| Variable |\n| `X_Y` |\n```\n")
+        tmp, root = knob_tree(page)
+        self.assertEqual(knob_run(root), (0, ""))
+
+    def test_a_missing_knob_file_exits_2(self):
+        tmp, root = knob_tree(self.good())
+        (root / "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml").unlink()
+        self.assertEqual(knob_run(root)[0], 2)
+
+    def test_the_provision_page_of_the_repository_equals_the_vendored_knob_files(self):
+        self.assertEqual(run("knobs"), (0, ""))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -89,23 +89,68 @@ or converts a value.
 
 `Provision` reads only the variables of a fixed list. It copies them at the
 moment of the call. On Windows it looks names up without regard to letter case.
+A setter on `ProvisionOptions` wins over the variable of the same job.
 
-- `OCX_BINARY_PIN`: the absolute path of the binary to use.
-- `OCX_INSTALL_VERSION`: the version to download. Discovery accepts only a
-  binary of that version. `latest` and `latest-next` name channels that only a
-  download resolves, so discovery refuses every binary while one is set.
-- `OCX_INSTALL_DIST_URL`: the URL of the distribution.
-- `OCX_INSTALL_MIRROR_URL`: the URL of a mirror.
-- `OCX_INSTALL_CA_BUNDLE`: a CA bundle for the download.
-- `OCX_INSTALL_FORCE`: whether to download again.
-- `OCX_EXTRA_CA_CERTS`: not a trust source of the download. After a download
-  that trusted a CA bundle, the client passes the bundle to the `ocx` child under
-  this name, unless you set it.
+The list is the column Variable of the options table in [Choose where the
+binary comes from](../library/provide-ocx.mdx#options). The same table gives
+the setter, the default and the effect of each variable. [A second
+table](../library/provide-ocx.mdx#ignored) names the installer variables that
+the SDK ignores.
 
-The list also holds `PATH`, `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA`,
-`HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, and the lower case spellings of the
-proxy names. A setter on `ProvisionOptions` wins over the variable of the same
-job.
+## The dist manifest {#dist-manifest}
+
+A download reads one JSON document, the dist manifest, from the dist URL. The
+SDK reads schema 1 and ignores properties it does not know:
+
+```json
+{
+  "schema": 1,
+  "latest": { "version": "0.7.0" },
+  "latest_next": null,
+  "releases": [
+    {
+      "version": "0.7.0",
+      "target": "x86_64-unknown-linux-gnu",
+      "url": "https://downloads.example.com/v0.7.0/ocx-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "tag": "v0.7.0",
+      "filename": "ocx-x86_64-unknown-linux-gnu.tar.gz"
+    }
+  ]
+}
+```
+
+- A schema other than 1, a document that is no object and a `releases` value
+  that is no array fail with kind `MANIFEST`.
+- `latest` and `latest_next` hold an object with a `version`. A download with a
+  channel follows the pointer. A pointer that is null or missing fails with
+  kind `NO_RELEASE`.
+- A row is picked by its exact `version` and its `target`. The targets are
+  `x86_64` and `aarch64` with `unknown-linux-gnu`, `unknown-linux-musl`,
+  `apple-darwin` or `pc-windows-gnullvm`. On Windows, `pc-windows-msvc` is the
+  fallback.
+- A row needs the strings `target`, `url`, `sha256`, `tag` and `filename`. The
+  `url` uses https. The `sha256` has 64 hex characters. `tag` and `filename`
+  are plain names of letters, digits, `.`, `_`, `+` and `-`.
+- The `filename` ends in `.tar.gz` or `.zip`, or the download fails with kind
+  `UNSUPPORTED_ARCHIVE`. The archive holds one `ocx` file, or `ocx.exe` on
+  Windows, at the top or below `ocx-<target>/`.
+- The manifest may not pass 1 MiB and the archive may not pass 256 MiB.
+
+### What the sha256 check covers {#sha256}
+
+The SDK hashes the archive it downloaded and compares the digest with the
+`sha256` of the row. A difference fails with kind `CHECKSUM_MISMATCH` and
+installs nothing. The check holds for a mirror too, because the digest comes
+from the manifest and not from the mirror.
+
+The check does not cover the manifest. One case differs: a dist URL whose file
+name is `<sha256>.json`. The SDK hashes the body and compares it with the name,
+so the digests of its rows are pinned with it. Any other manifest is trusted as
+far as its https connection.
+
+A cache entry holds a record of the archive digest and of the binary digest.
+The SDK reuses the entry only when both still match.
 
 ## Stability policy {#stability}
 

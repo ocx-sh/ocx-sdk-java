@@ -13,6 +13,9 @@ Failures of finding a binary are on
 [the binary is not found](find-ocx.md). Version checks are on
 [the binary is too old](ocx-version.md).
 
+Every option and variable that a download reads is in the table [Choose where
+the binary comes from](../library/provide-ocx.mdx#options).
+
 <!-- error: sdk:OcxProvisionException -->
 
 Every failure of the library on this page is an `OcxProvisionException`. It
@@ -54,8 +57,8 @@ from the URL
 
 The kind is `NETWORK`. The network failed, for example by a refused
 connection, a timeout or a trust error. Check the connection, the proxy and
-the trust roots, then retry. A mirror can be set with
-`OCX_INSTALL_MIRROR_URL`. The message reads:
+the trust roots, then retry. A mirror can be set as [the mirror
+example](../ci/offline-and-mirrors.md#mirror) shows. The message reads:
 
 ```text
 the request to <url> failed: <reason>. Check the connection, the proxy and
@@ -116,7 +119,8 @@ what the library expects.
 
 The kind is `MANIFEST`. The manifest is malformed. The reason can be that it
 is not valid JSON, that its schema is not 1 or that a row has no sha256. Check
-`OCX_INSTALL_DIST_URL`. The message reads:
+the dist URL against [the shape the SDK reads](../reference/library.md#dist-manifest).
+The message reads:
 
 ```text
 the manifest at <url> is unusable: <reason>. Check the dist URL; the manifest
@@ -145,7 +149,8 @@ reads:
 what the manifest names; do not use it
 ```
 
-Check the distribution URL and the mirror.
+Check the distribution URL and the mirror. [What the check
+covers](../reference/library.md#sha256) says which bytes the digest holds.
 
 <!-- error: sdk:TOO_LARGE -->
 

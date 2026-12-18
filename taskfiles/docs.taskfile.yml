@@ -149,6 +149,8 @@ tasks:
       - '{{.PYTHON}} scripts/doc_errors.py check'
       - test -z "{{.REF_PAGES}}" || {{.PYTHON}} scripts/doc_facts.py facts {{.REF_PAGES}}
       - test -z "{{.DOC_PAGES}}" || {{.PYTHON}} scripts/doc_facts.py names {{.DOC_PAGES}}
+      # SDK-DOC-08: the options table of the provision page and the vendored knob files are one set.
+      - '{{.PYTHON}} scripts/doc_facts.py knobs'
       - '{{.PYTHON}} scripts/docs_record.py check'
       # The node tests of the generator and the Lighthouse budgets need no install.
       - ocx exec -g docs -- pnpm --dir site test
