@@ -301,12 +301,15 @@ final class Installer {
     /** Steps 10 to 14: a staging directory that holds the smoke-tested binary; it is removed when a step fails. */
     private Path staged(Cache cache, Transport transport, Row row, Targets targets) {
         Path staging = cache.newStaging();
+        boolean staged = false;
         try {
             stage(cache, transport, staging, row, targets);
+            staged = true;
             return staging;
-        } catch (RuntimeException failure) {
-            removeTree(staging);
-            throw failure;
+        } finally {
+            if (!staged) {
+                removeTree(staging);
+            }
         }
     }
 
