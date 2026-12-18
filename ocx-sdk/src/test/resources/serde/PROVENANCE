@@ -1,0 +1,5 @@
+writer: serde_json 1.0.154 (serde_json::to_vec, compact form), the version in Cargo.lock of OCXWT
+OCXWT commit: b05ea61f1308dcdb3917485475306204a4a1137c
+made by: a throwaway crate, cargo run --offline; not committed
+one document per line, in the order of JsonWriterTest.CASES
+6bb613fc5b6ec686ba21805f4736a4c3d09fd616edda7706dfeba3708eff0e0f  compact.jsonl

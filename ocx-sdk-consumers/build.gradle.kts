@@ -37,6 +37,8 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.groovy)
+    // A test fixture compiles Kotlin snippets in-process.
+    testImplementation(libs.kotlin.compiler.embeddable)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
