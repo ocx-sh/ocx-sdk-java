@@ -2,6 +2,7 @@ package sh.ocx.gradle.internal;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,6 +49,47 @@ class EnvRulesTest {
         assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("ocx_home"));
         // Only the prefix counts, so a name that merely contains OCX_ is ordinary.
         assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("MY_OCX_HOME"));
+    }
+
+    @Test
+    void onAnOperatingSystemThatFoldsCaseThePathAndOcxChecksFoldToo() {
+        IllegalArgumentException path =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> EnvRules.checkEnvironmentName("Path", true));
+        IllegalArgumentException ocx =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> EnvRules.checkPassName("ocx_auth_ghcr_io_token", true));
+
+        assertTrue(text(path).contains("environment") && text(path).contains("Path"), text(path));
+        assertTrue(text(ocx).contains("ocx_auth_ghcr_io_token"), text(ocx));
+        assertTrue(EnvRules.isPath("Path", true));
+        assertFalse(EnvRules.isPath("Path", false));
+        assertDoesNotThrow(() -> EnvRules.checkEnvironmentName("Path", false));
+        assertDoesNotThrow(() -> EnvRules.checkPassName("ocx_home", false));
+    }
+
+    @Test
+    void aNameThatChangesTheMeaningOfAnEnvTokenIsRefusedWithTheNameAndTheProperty() {
+        for (String name : new String[] {"", "A=B", "PATH=C:\\x", "FOO:list:;", "A\0B"}) {
+            IllegalArgumentException environment =
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> EnvRules.checkEnvironmentName(name),
+                            "environment " + name);
+            IllegalArgumentException pass =
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> EnvRules.checkPassName(name),
+                            "passEnvironment " + name);
+
+            assertTrue(text(environment).startsWith("environment name '"), text(environment));
+            assertTrue(text(pass).startsWith("passEnvironment name '"), text(pass));
+            String shown = name.replace("\0", "\\0");
+            assertTrue(text(environment).contains("'" + shown + "'"), text(environment));
+            assertTrue(text(pass).contains("'" + shown + "'"), text(pass));
+        }
     }
 
     @Test

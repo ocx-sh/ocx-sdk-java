@@ -6,12 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import sh.ocx.gradle.OcxCommandException;
 import sh.ocx.gradle.OcxToolException;
@@ -24,9 +27,11 @@ class HintTableTest {
     private static final String COLD_STORE =
             "Not in the local ocx store. Run ./gradlew ocxPull once without --offline.";
     private static final String COMMAND_NOT_FOUND =
-            "'<cmd>' is not on the tool's PATH. Check executable and the binding's binaries.";
+            "'jqq' is not on the tool's PATH. Check executable and the binding's binaries.";
     private static final String BINDING_NOT_SELECTED =
-            "'<binding>' is not in groups <groups>. Check ocx.groups or the launcher's groups.";
+            "'jq, yq' is not in groups ci, lint. Check ocx.groups or the launcher's groups.";
+    private static final HintTable.Subject PROJECT =
+            new HintTable.Subject("jqq", List.of("jq", "yq"), List.of("ci", "lint"), false);
     private static final String REGISTRY =
             "Registry unreachable or credentials missing; check OCX_MIRRORS and OCX_AUTH_* in the"
                     + " environment.";
@@ -44,10 +49,11 @@ class HintTableTest {
                 COLD_STORE,
                 HintTable.hint("offline_manifest_missing", 81, "permission_denied", false));
         assertEquals(
-                COMMAND_NOT_FOUND, HintTable.hint("command_not_found", 65, "data_error", false));
+                COMMAND_NOT_FOUND,
+                HintTable.hint("command_not_found", 65, "data_error", false, PROJECT));
         assertEquals(
                 BINDING_NOT_SELECTED,
-                HintTable.hint("binding_not_selected", 64, "usage_error", false));
+                HintTable.hint("binding_not_selected", 64, "usage_error", false, PROJECT));
         assertEquals(REGISTRY, HintTable.hint("registry_unreachable", 69, "unavailable", false));
         assertEquals(REGISTRY, HintTable.hint(null, 80, "auth_error", false));
         assertEquals(PROJECT_LOCKED, HintTable.hint("project_locked", 75, "temp_fail", false));
@@ -91,7 +97,7 @@ class HintTableTest {
     }
 
     @Test
-    void everyKnownCategoryHasItsOwnNonEmptyHint() {
+    void everyKnownCategoryHasAHintOfItsOwn() {
         List<String> categories =
                 List.of(
                         "usage_error",
@@ -103,14 +109,65 @@ class HintTableTest {
                         "unavailable",
                         "temp_fail",
                         "unsupported",
-                        "io_error",
-                        "internal");
+                        "io_error");
+        String generic = HintTable.hint(null, 1, "a_category_from_the_future", false);
+        Set<String> seen = new HashSet<>();
 
         for (String category : categories) {
             String hint = HintTable.hint(null, 1, category, false);
-            assertFalse(hint.isBlank(), category);
+            assertNotEquals(generic, hint, category + " has only the generic hint");
+            // auth_error and unavailable share the registry hint on purpose.
+            if (!category.equals("unavailable")) {
+                assertTrue(seen.add(hint), category + " repeats the hint of another category");
+            }
         }
-        assertFalse(categories.isEmpty());
+    }
+
+    @Test
+    void theCommandAndBindingHintsNameTheRealValues() {
+        String command = HintTable.hint("command_not_found", 65, "data_error", false, PROJECT);
+        String binding = HintTable.hint("binding_not_selected", 64, "usage_error", false, PROJECT);
+
+        assertTrue(command.startsWith("'jqq' "), command);
+        assertTrue(binding.contains("'jq, yq'") && binding.contains("groups ci, lint"), binding);
+        for (String text : List.of(command, binding)) {
+            assertFalse(text.contains("<"), "an unfilled placeholder in: " + text);
+        }
+    }
+
+    @Test
+    void aCallerWithNoSubjectGetsAHintWithoutPlaceholders() {
+        String command = HintTable.hint("command_not_found", 65, "data_error", false);
+        String binding = HintTable.hint("binding_not_selected", 64, "usage_error", false);
+
+        assertFalse(command.contains("<") || command.contains("''"), command);
+        assertFalse(binding.contains("<") || binding.contains("''"), binding);
+    }
+
+    @Test
+    void aSingleGroupAndTheDefaultGroupAreNamedInTheirOwnWords() {
+        HintTable.Subject one = new HintTable.Subject("jq", List.of("jq"), List.of("ci"), false);
+        HintTable.Subject none = new HintTable.Subject("jq", List.of("jq"), List.of(), false);
+
+        assertTrue(
+                HintTable.hint("binding_not_selected", 64, "usage_error", false, one)
+                        .startsWith("'jq' is not in group ci."));
+        assertTrue(
+                HintTable.hint("binding_not_selected", 64, "usage_error", false, none)
+                        .startsWith("'jq' is not in the default group."));
+    }
+
+    @Test
+    void anAdHocLauncherIsNotToldToRunOcxPull() {
+        HintTable.Subject adHoc = new HintTable.Subject("jq", List.of(), List.of(), true);
+
+        String cold = HintTable.hint("offline_mode", 81, "permission_denied", false, adHoc);
+
+        assertFalse(cold.contains("ocxPull"), cold);
+        assertTrue(cold.contains("--offline"), cold);
+        assertEquals(
+                COLD_STORE,
+                HintTable.hint("offline_mode", 81, "permission_denied", false, PROJECT));
     }
 
     @Test

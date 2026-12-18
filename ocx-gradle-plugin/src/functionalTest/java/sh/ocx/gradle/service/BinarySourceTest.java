@@ -272,7 +272,7 @@ class BinarySourceTest {
         OcxServiceState state = stateWithIsolatedHome();
         Path project = fixtureProject();
 
-        state.lockCheck(project.resolve("ocx.toml").toFile());
+        state.lockCheck(project.resolve("ocx.toml").toFile(), Map.of());
 
         Files.writeString(
                 project.resolve("ocx.toml"),
@@ -281,7 +281,7 @@ class BinarySourceTest {
         OcxCommandException stale =
                 assertThrows(
                         OcxCommandException.class,
-                        () -> state.lockCheck(project.resolve("ocx.toml").toFile()));
+                        () -> state.lockCheck(project.resolve("ocx.toml").toFile(), Map.of()));
 
         assertEquals(88, stale.getExitCode());
         assertTrue(stale.getMessage().contains("ocxLock"), stale.getMessage());
@@ -299,7 +299,7 @@ class BinarySourceTest {
         OcxCommandException missing =
                 assertThrows(
                         OcxCommandException.class,
-                        () -> state.lockCheck(project.resolve("ocx.toml").toFile()));
+                        () -> state.lockCheck(project.resolve("ocx.toml").toFile(), Map.of()));
 
         assertEquals("lock_missing", missing.getDetail());
         assertTrue(missing.getMessage().contains("No ocx.lock"), missing.getMessage());
@@ -318,7 +318,7 @@ class BinarySourceTest {
         assertTrue(state.cancelToken().isCancelled());
         assertThrows(
                 BuildCancelledException.class,
-                () -> state.lockCheck(project.resolve("ocx.toml").toFile()));
+                () -> state.lockCheck(project.resolve("ocx.toml").toFile(), Map.of()));
     }
 
     private OcxServiceState stateWithNoBinary(boolean download, boolean offline) {

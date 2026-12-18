@@ -1,6 +1,7 @@
 package sh.ocx.gradle.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
@@ -86,6 +87,38 @@ class LineLogStreamTest {
         stream.write("\n".getBytes(StandardCharsets.UTF_8));
 
         assertEquals(List.of("INFO:"), lines);
+    }
+
+    @Test
+    void aLineLongerThanTheCapIsLoggedInPiecesAndNothingIsLost() throws IOException {
+        LineLogStream stream = new LineLogStream(recorder(), LogLevel.INFO);
+        int total = 2 * LineLogStream.MAX_LINE + 10;
+        byte[] bytes = new byte[total];
+        java.util.Arrays.fill(bytes, (byte) 'a');
+
+        stream.write(bytes);
+
+        assertEquals(2, lines.size(), "two full pieces before any break");
+        stream.close();
+        assertEquals(3, lines.size());
+        int logged = 0;
+        for (String line : lines) {
+            assertTrue(line.startsWith("INFO:a"), line.substring(0, 6));
+            logged += line.length() - "INFO:".length();
+            assertTrue(line.length() - "INFO:".length() <= LineLogStream.MAX_LINE);
+        }
+        assertEquals(total, logged);
+    }
+
+    @Test
+    void aPieceNeverCutsAMultiByteCharacter() throws IOException {
+        LineLogStream stream = new LineLogStream(recorder(), LogLevel.INFO);
+        // One byte short of the cap, then a two-byte character that straddles it.
+        String text = "a".repeat(LineLogStream.MAX_LINE - 1) + "é\n";
+
+        stream.write(text.getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(List.of("INFO:" + "a".repeat(LineLogStream.MAX_LINE - 1), "INFO:é"), lines);
     }
 
     @Test
