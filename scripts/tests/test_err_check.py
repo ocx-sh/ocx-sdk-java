@@ -1,0 +1,51 @@
+"""Contract tests for scripts/err_check.py (C-254, SDK-ERR-01), over fixture trees."""
+import contextlib
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import err_check  # noqa: E402
+
+FIX = Path(__file__).resolve().parent / "fixtures" / "err"
+
+
+class ErrCheck(unittest.TestCase):
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = err_check.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_fixtures_exist(self):
+        for name in ("bad", "clean", "generated_only"):
+            self.assertTrue(any((FIX / name).rglob("*.java")), name)
+
+    def test_a_call_exits_1_naming_file_and_line(self):
+        code, out, _ = self.run_main(["--root", str(FIX / "bad")])
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), ["sh/Bad.java:6", "sh/Bad.java:11"])
+
+    def test_comments_strings_text_blocks_and_lookalikes_pass(self):
+        code, out, _ = self.run_main(["--root", str(FIX / "clean")])
+        self.assertEqual((code, out), (0, ""))
+
+    def test_the_generated_segment_is_skipped(self):
+        code, out, _ = self.run_main(["--root", str(FIX / "generated_only")])
+        self.assertEqual((code, out), (0, ""))
+
+    def test_a_missing_root_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, _, err = self.run_main(["--root", str(Path(tmp) / "nope")])
+        self.assertEqual(code, 2)
+        self.assertIn("missing", err)
+
+    def test_the_real_tree_is_scanned(self):
+        # Floor: the default root exists and holds hand-written files, so a clean run is a real scan.
+        self.assertTrue(any(err_check.MAIN.rglob("*.java")))
+
+
+if __name__ == "__main__":
+    unittest.main()
