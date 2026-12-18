@@ -128,11 +128,16 @@ final class Transport implements AutoCloseable {
     /** Closes the client when the JDK offers a close, and ignores any failure. */
     @Override
     public void close() {
-        if (client instanceof AutoCloseable closeable) {
+        // HttpClient is AutoCloseable from release 21 only, so the check goes through the class.
+        if (AutoCloseable.class.isInstance(client)) {
             try {
-                closeable.close();
-            } catch (Exception ignored) {
-                // A client that cannot close is left to the garbage collector.
+                ((AutoCloseable) client).close();
+            } catch (Exception e) {
+                // A client that cannot close is left to the garbage collector; only the interrupt
+                // is kept.
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
             }
         }
     }

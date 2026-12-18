@@ -62,11 +62,13 @@ final class Fetch {
     /** A failure the retry rule of design 9.4 may repeat; it carries the error to throw when the attempts are spent. */
     private static final class Transient extends RuntimeException {
         private static final long serialVersionUID = 1L;
-        private final transient OcxProvisionException failure;
 
         Transient(OcxProvisionException failure) {
-            super(null, null, false, false);
-            this.failure = failure;
+            super(null, failure, false, false);
+        }
+
+        OcxProvisionException failure() {
+            return (OcxProvisionException) Objects.requireNonNull(getCause());
         }
     }
 
@@ -122,6 +124,7 @@ final class Fetch {
     private static Sink retry(
             Transport transport, URI uri, Supplier<Sink> sinks, @Nullable Path target) {
         OcxProvisionException last = null;
+        boolean succeeded = false;
         try {
             for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
                 if (attempt > 0) {
@@ -131,19 +134,20 @@ final class Fetch {
                 try {
                     transfer(transport, uri, sink);
                     sink.finish();
+                    succeeded = true;
                     return sink;
                 } catch (Transient e) {
-                    last = e.failure;
+                    last = e.failure();
                 } finally {
                     sink.abort();
                 }
             }
-        } catch (RuntimeException e) {
-            deleteQuietly(target);
-            throw e;
+            throw Objects.requireNonNull(last);
+        } finally {
+            if (!succeeded) {
+                deleteQuietly(target);
+            }
         }
-        deleteQuietly(target);
-        throw Objects.requireNonNull(last);
     }
 
     private static void pause(Transport transport, URI uri, Duration delay) {
@@ -255,7 +259,12 @@ final class Fetch {
             Thread.currentThread().interrupt();
             throw OcxProvisionException.network(uri.toString(), "the transfer was interrupted", e);
         } catch (ExecutionException e) {
-            throw classify(uri, e);
+            Throwable cause = unwrap(e);
+            OcxProvisionException failure = classify(uri, cause);
+            if (isTransient(cause)) {
+                throw new Transient(failure);
+            }
+            throw failure;
         } finally {
             if (!future.isDone()) {
                 future.cancel(true);
@@ -275,12 +284,20 @@ final class Fetch {
 
     // Decided by type, never by message. Only a cause that holds no input URL rides along (design
     // 9.5).
-    private static RuntimeException classify(URI uri, Throwable raw) {
+    private static Throwable unwrap(Throwable raw) {
         Throwable t = raw;
         while ((t instanceof ExecutionException || t instanceof CompletionException)
                 && t.getCause() != null) {
             t = t.getCause();
         }
+        return t;
+    }
+
+    private static boolean isTransient(Throwable t) {
+        return t instanceof IOException && !isCertificateRefusal(t);
+    }
+
+    private static OcxProvisionException classify(URI uri, Throwable t) {
         String url = uri.toString();
         if (t instanceof CapExceeded exceeded) {
             return OcxProvisionException.tooLarge("the response body", exceeded.cap, url);
@@ -292,9 +309,8 @@ final class Fetch {
             return OcxProvisionException.network(url, "the server certificate was refused", t);
         }
         if (t instanceof IOException) {
-            return new Transient(
-                    OcxProvisionException.network(
-                            url, "the transfer failed (" + t.getClass().getSimpleName() + ")", t));
+            return OcxProvisionException.network(
+                    url, "the transfer failed (" + t.getClass().getSimpleName() + ")", t);
         }
         return OcxProvisionException.network(
                 url, "the client failed (" + t.getClass().getSimpleName() + ")", null);
@@ -319,6 +335,7 @@ final class Fetch {
         private final @Nullable ByteArrayOutputStream memory;
         private final MessageDigest digest;
         private final long cap;
+        private final Object lock = new Object();
         private final CompletableFuture<@Nullable Void> body = new CompletableFuture<>();
         private Flow.@Nullable Subscription subscription;
         private long count;
@@ -364,11 +381,15 @@ final class Fetch {
         }
 
         String sha256() {
-            return Objects.requireNonNull(sha256);
+            synchronized (lock) {
+                return Objects.requireNonNull(sha256);
+            }
         }
 
-        synchronized long size() {
-            return count;
+        long size() {
+            synchronized (lock) {
+                return count;
+            }
         }
 
         /** The time since the last delivered buffer, zero before the body starts. */
@@ -376,66 +397,74 @@ final class Fetch {
             return subscribed ? Duration.ofNanos(System.nanoTime() - lastProgress) : Duration.ZERO;
         }
 
-        synchronized void finish() {
-            closed = true;
-            try {
-                channel.close();
-            } catch (IOException e) {
-                throw OcxProvisionException.io("cannot write the download", null, e);
-            }
-            sha256 = HexFormat.of().formatHex(digest.digest());
-        }
-
-        synchronized void abort() {
-            if (!closed) {
+        void finish() {
+            synchronized (lock) {
                 closed = true;
-                if (subscription != null) {
-                    subscription.cancel();
-                }
                 try {
                     channel.close();
-                } catch (IOException ignored) {
-                    // Already failing; the original error is the one reported.
+                } catch (IOException e) {
+                    throw OcxProvisionException.io("cannot write the download", null, e);
+                }
+                sha256 = HexFormat.of().formatHex(digest.digest());
+            }
+        }
+
+        void abort() {
+            synchronized (lock) {
+                if (!closed) {
+                    closed = true;
+                    if (subscription != null) {
+                        subscription.cancel();
+                    }
+                    try {
+                        channel.close();
+                    } catch (IOException ignored) {
+                        // Already failing; the original error is the one reported.
+                    }
                 }
             }
         }
 
         @Override
-        public synchronized void onSubscribe(Flow.Subscription s) {
-            if (closed) {
-                s.cancel();
-                return;
+        public void onSubscribe(Flow.Subscription s) {
+            synchronized (lock) {
+                if (closed) {
+                    s.cancel();
+                    return;
+                }
+                subscription = s;
+                lastProgress = System.nanoTime();
+                subscribed = true;
+                s.request(1);
             }
-            subscription = s;
-            lastProgress = System.nanoTime();
-            subscribed = true;
-            s.request(1);
         }
 
         @Override
-        public synchronized void onNext(List<ByteBuffer> buffers) {
-            if (closed) {
-                return;
-            }
-            try {
-                for (ByteBuffer buffer : buffers) {
-                    int n = buffer.remaining();
-                    if (count + n > cap) {
-                        fail(new CapExceeded(cap));
-                        return;
-                    }
-                    count += n;
-                    digest.update(buffer.duplicate());
-                    while (buffer.hasRemaining()) {
-                        channel.write(buffer);
-                    }
+        public void onNext(List<ByteBuffer> buffers) {
+            synchronized (lock) {
+                if (closed) {
+                    return;
                 }
-            } catch (IOException e) {
-                fail(new SinkFailure(e));
-                return;
+                try {
+                    for (ByteBuffer buffer : buffers) {
+                        int n = buffer.remaining();
+                        if (count + n > cap) {
+                            fail(new CapExceeded(cap));
+                            return;
+                        }
+                        count += n;
+                        digest.update(buffer.duplicate());
+                        while (buffer.hasRemaining()) {
+                            channel.write(buffer);
+                        }
+                    }
+                } catch (IOException e) {
+                    fail(new SinkFailure(e));
+                    return;
+                }
+                lastProgress = System.nanoTime();
+                Objects.requireNonNull(subscription).request(1);
             }
-            lastProgress = System.nanoTime();
-            Objects.requireNonNull(subscription).request(1);
         }
 
         private void fail(Exception cause) {
@@ -450,12 +479,12 @@ final class Fetch {
         }
 
         @Override
-        public synchronized void onError(Throwable throwable) {
+        public void onError(Throwable throwable) {
             body.completeExceptionally(throwable);
         }
 
         @Override
-        public synchronized void onComplete() {
+        public void onComplete() {
             body.complete(null);
         }
 
