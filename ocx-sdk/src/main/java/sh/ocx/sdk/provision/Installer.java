@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.channels.FileChannel;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -16,6 +18,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /** The download pipeline of design 6: manifest, archive, extraction, seal, smoke test, one atomic placement. */
@@ -28,8 +31,22 @@ final class Installer {
          * @return the moves
          */
         static Moves real() {
-            String pipeline = "P8";
-            throw Provision.notImplemented(pipeline);
+            return new Moves() {
+                @Override
+                public void atomicMove(Path source, Path target) throws IOException {
+                    Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+                }
+
+                @Override
+                public void rename(Path from, Path to) throws IOException {
+                    Files.move(from, to);
+                }
+
+                @Override
+                public void delete(Path path) throws IOException {
+                    Files.deleteIfExists(path);
+                }
+            };
         }
 
         /**
@@ -67,8 +84,7 @@ final class Installer {
          * @return the waits
          */
         static Waits real() {
-            String pipeline = "P8";
-            throw Provision.notImplemented(pipeline);
+            return delay -> Thread.sleep(delay.toMillis());
         }
 
         /**
@@ -84,9 +100,15 @@ final class Installer {
     private static final long ARCHIVE_CAP = 256L << 20;
     private static final String LATEST = "latest";
     private static final String LATEST_NEXT = "latest-next";
+    private static final int PLACE_ATTEMPTS = 10;
+    private static final Duration FIRST_WAIT = Duration.ofMillis(50);
+    private static final Duration WAIT_CAP = Duration.ofSeconds(1);
+    private static final int ACCEPT_ROUNDS = 3;
 
     private final Resolved resolved;
     private final Smoke smoke;
+    private final Moves moves;
+    private final Waits waits;
     private final CallerIdentity identity;
     private final Fetch.Waits fetchWaits;
     private final Fetch.Deadlines deadlines;
@@ -113,6 +135,8 @@ final class Installer {
             Fetch.Deadlines deadlines) {
         this.resolved = resolved;
         this.smoke = smoke;
+        this.moves = moves;
+        this.waits = waits;
         this.identity = identity;
         this.fetchWaits = fetchWaits;
         this.deadlines = deadlines;
@@ -209,24 +233,26 @@ final class Installer {
      * acceptance passes; an entry that fails is moved aside. A forced install leaves it for the placement.
      */
     private @Nullable Found reuse(Cache cache, Path entry, Row row, Targets targets) {
-        if (resolved.force() || !Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
+        return resolved.force() ? null : adopt(cache, entry, row, targets);
+    }
+
+    /**
+     * Adopts the entry when it passes the checks of step 9 and the acceptance; an entry that fails is moved aside. Never
+     * forces: a lost race of step 15 and the accept loop of step 16 use it too.
+     */
+    private @Nullable Found adopt(Cache cache, Path entry, Row row, Targets targets) {
+        if (!Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
             return null;
         }
         cache.recheck();
         Path binary = entry.resolve(targets.binaryName());
         if (usable(entry, binary, row)) {
             try {
-                Found accepted =
+                return handOff(
                         smoke.accept(
                                 binary,
                                 new Smoke.Requirement(row.version(), resolved.minVersion()),
-                                Source.CACHE);
-                return new Found(
-                        accepted.getPath(),
-                        accepted.getVersion(),
-                        accepted.getSource(),
-                        accepted.toOcx(),
-                        resolved.caHandoff());
+                                Source.CACHE));
             } catch (OcxProvisionException rejected) {
                 // an entry the acceptance refuses is moved aside like any other unusable one
             }
@@ -267,19 +293,70 @@ final class Installer {
         }
     }
 
-    /**
-     * Steps 10 to 17: the staged directory is removed on every failure path, so no step leaves a staging directory
-     * behind.
-     */
+    /** Steps 10 to 17 with the real staging of steps 10 to 14. */
     private Found stageAndPlace(Cache cache, Transport transport, Row row, Targets targets) {
+        return placeAndAccept(cache, row, targets, () -> staged(cache, transport, row, targets));
+    }
+
+    /** Steps 10 to 14: a staging directory that holds the smoke-tested binary; it is removed when a step fails. */
+    private Path staged(Cache cache, Transport transport, Row row, Targets targets) {
         Path staging = cache.newStaging();
         try {
             stage(cache, transport, staging, row, targets);
-            return place();
+            return staging;
         } catch (RuntimeException failure) {
             removeTree(staging);
             throw failure;
         }
+    }
+
+    /**
+     * Steps 15 to 17: places the staged directory, accepts the placed binary and hands it off. When the entry changed
+     * between the placement and the acceptance, what is there is adopted or the install runs again, at most
+     * 3 rounds in all and with no force after the first. The staging directory is removed on
+     * every path.
+     *
+     * @param staged runs steps 10 to 14 and returns the staging directory
+     */
+    Found placeAndAccept(Cache cache, Row row, Targets targets, Supplier<Path> staged) {
+        boolean force = resolved.force();
+        Path entry = cache.entry(row.version(), targets.cacheTarget());
+        for (int round = 1; round <= ACCEPT_ROUNDS; round++) {
+            Path staging = staged.get();
+            try {
+                Found winner = place(cache, staging, entry, row, targets, force);
+                if (winner != null) {
+                    return winner;
+                }
+            } finally {
+                removeTree(staging);
+            }
+            force = false;
+            try {
+                cache.recheck();
+                return handOff(
+                        smoke.accept(
+                                entry.resolve(targets.binaryName()),
+                                new Smoke.Requirement(row.version(), resolved.minVersion()),
+                                Source.DOWNLOAD));
+            } catch (OcxProvisionException changed) {
+                Found now = adopt(cache, entry, row, targets);
+                if (now != null) {
+                    return now;
+                }
+            }
+        }
+        throw OcxProvisionException.cache("the cache entry kept changing; retry", entry, null);
+    }
+
+    /** Step 17: the acceptance result carries the CA bundle unless the snapshot names the variable. */
+    private Found handOff(Found accepted) {
+        return new Found(
+                accepted.getPath(),
+                accepted.getVersion(),
+                accepted.getSource(),
+                accepted.toOcx(),
+                resolved.caHandoff());
     }
 
     /** Steps 11 to 14: fetch, extract, seal and smoke-test the binary inside the staging directory. */
@@ -330,10 +407,97 @@ final class Installer {
         cache.recheck();
     }
 
-    /** Steps 15 to 17, filled by the next step of the pipeline. */
-    private Found place() {
-        String pipeline = "P8";
-        throw Provision.notImplemented(pipeline);
+    /**
+     * Step 15. Returns null when this call placed the entry, or the winner another installer placed first.
+     */
+    private @Nullable Found place(
+            Cache cache, Path staging, Path entry, Row row, Targets targets, boolean force) {
+        cache.createVersionDir(row.version());
+        if (force && Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
+            if (targets.windows()) {
+                replaceInPlace(staging, entry, targets);
+                return null;
+            }
+            cache.moveAside(entry);
+        }
+        if (move(staging, entry)) {
+            return null;
+        }
+        cache.recheck();
+        Found winner = adopt(cache, entry, row, targets);
+        if (winner != null) {
+            return winner;
+        }
+        if (move(staging, entry)) {
+            return null;
+        }
+        throw OcxProvisionException.cache(
+                "another installer placed the entry twice; retry", entry, null);
+    }
+
+    /**
+     * Moves the staging directory to the entry. Returns false when the entry exists afterwards, which means another
+     * installer won. Access denied with no entry (a scanner holds the directory) is retried, 50 ms doubling to a 1 s cap.
+     */
+    private boolean move(Path staging, Path entry) {
+        Duration delay = FIRST_WAIT;
+        IOException last = null;
+        for (int attempt = 1; attempt <= PLACE_ATTEMPTS; attempt++) {
+            try {
+                moves.atomicMove(staging, entry);
+                return true;
+            } catch (IOException failure) {
+                if (Files.exists(entry, LinkOption.NOFOLLOW_LINKS)) {
+                    return false;
+                }
+                if (!(failure instanceof AccessDeniedException)) {
+                    throw OcxProvisionException.cache(
+                            "cannot place the staged entry: " + failure, entry, failure);
+                }
+                last = failure;
+            }
+            if (attempt < PLACE_ATTEMPTS) {
+                pause(delay);
+                delay = Duration.ofMillis(Math.min(delay.toMillis() * 2, WAIT_CAP.toMillis()));
+            }
+        }
+        throw OcxProvisionException.cache(
+                "cannot place the staged entry after "
+                        + PLACE_ATTEMPTS
+                        + " attempts: "
+                        + last
+                        + ". Exclude the cache root from the antivirus scanner and the file indexer",
+                entry,
+                last);
+    }
+
+    private void pause(Duration delay) {
+        try {
+            waits.sleep(delay);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw OcxProvisionException.io(
+                    "interrupted while placing the entry", null, interrupted);
+        }
+    }
+
+    /**
+     * Windows with force: a running {@code ocx.exe} blocks the rename of the entry, so the files are replaced in place.
+     * The record goes first and last, so a reader sees no {@code source.json} until the new binary is in.
+     */
+    private void replaceInPlace(Path staging, Path entry, Targets targets) {
+        String name = targets.binaryName();
+        Path old = entry.resolve(name);
+        try {
+            moves.delete(entry.resolve("source.json"));
+            if (Files.exists(old, LinkOption.NOFOLLOW_LINKS)) {
+                moves.rename(old, entry.resolve(".trash-" + Cache.token() + "-" + name));
+            }
+            moves.atomicMove(staging.resolve(name), old);
+            moves.atomicMove(staging.resolve("source.json"), entry.resolve("source.json"));
+        } catch (IOException e) {
+            throw OcxProvisionException.cache("cannot replace the entry in place: " + e, entry, e);
+        }
     }
 
     private static void delete(Path file) {
