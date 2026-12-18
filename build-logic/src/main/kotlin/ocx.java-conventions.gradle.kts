@@ -3,6 +3,7 @@ import net.ltgt.gradle.errorprone.errorprone
 plugins {
     `java-library`
     checkstyle
+    jacoco
     id("net.ltgt.errorprone")
     id("net.ltgt.nullaway")
 }
@@ -123,6 +124,8 @@ fun Test.configureLeg(
         }
     systemProperty("ocx.expected.feature", feature)
     systemProperty("ocx.expected.vendor", vendorName)
+    // Coverage is measured on `test` alone (C-019); the other legs would only repeat it on another JVM.
+    extensions.configure<JacocoTaskExtension> { isEnabled = false }
 }
 
 tasks.test {
@@ -172,6 +175,28 @@ val lint =
         dependsOn(tasks.withType<Checkstyle>())
     }
 
+// The floor is 90 percent of lines and of branches (C-019). Release 0.8.15 is the first to officially support
+// Java 26, the newest JDK of the test matrix; 0.8.16 is current. JaCoCo skips `@Generated` code (ADR 0001,
+// JAVA-CORE-01), so the generated tree needs no exclusion here.
+jacoco {
+    toolVersion = "0.8.16"
+}
+
+tasks.jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.90".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                minimum = "0.90".toBigDecimal()
+            }
+        }
+    }
+}
+
 tasks.named("check") {
-    dependsOn(lint, testBasic)
+    dependsOn(lint, testBasic, tasks.jacocoTestCoverageVerification)
 }
