@@ -6,6 +6,13 @@ plugins {
     jacoco
     id("net.ltgt.errorprone")
     id("net.ltgt.nullaway")
+    id("ocx.dependency-gate")
+}
+
+// C-021: the default LENIENT mode keeps every build running while no lock state exists; P3.3 writes the lock files
+// and sets lockMode = LockMode.STRICT here and in build-logic/build.gradle.kts.
+dependencyLocking {
+    lockAllConfigurations()
 }
 
 // The convention plugin cannot use the generated `libs` accessor, so it reads the root catalog by name.

@@ -1,3 +1,10 @@
+// lockAllConfigurations() skips buildscript classpaths, so this one is locked by name (C-021).
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
 plugins {
     base
     alias(libs.plugins.spotless)
