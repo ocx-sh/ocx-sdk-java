@@ -3,6 +3,8 @@ package sh.ocx.gradle.capture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static sh.ocx.gradle.support.FunctionalSupport.PLAIN_ENTRY;
+import static sh.ocx.gradle.support.FunctionalSupport.PLAIN_ENTRY_BEFORE_9_5;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -25,13 +27,6 @@ import sh.ocx.gradle.support.FunctionalSupport;
 @Tag("configuration-cache")
 @Timeout(1800)
 class SecretsInCacheTest {
-    /** Gradle encrypts an entry by default, which hides every byte from the search; the name differs by version. */
-    private static final String PLAIN_ENTRY =
-            "-Dorg.gradle.internal.configuration-cache.encryption=false";
-
-    private static final String PLAIN_ENTRY_FLOOR =
-            "-Dorg.gradle.configuration-cache.internal.encryption=false";
-
     private static final String TOKEN_NAME = "OCX_AUTH_EXAMPLE_COM_TOKEN";
 
     private static final String CHECKS =
@@ -81,7 +76,7 @@ class SecretsInCacheTest {
                         "showEnv",
                         "--configuration-cache",
                         PLAIN_ENTRY,
-                        PLAIN_ENTRY_FLOOR);
+                        PLAIN_ENTRY_BEFORE_9_5);
 
         assertTrue(
                 built.getOutput().contains("Configuration cache entry stored."), built.getOutput());
@@ -117,7 +112,7 @@ class SecretsInCacheTest {
                         "help",
                         "--configuration-cache",
                         PLAIN_ENTRY,
-                        PLAIN_ENTRY_FLOOR);
+                        PLAIN_ENTRY_BEFORE_9_5);
 
         assertTrue(
                 built.getOutput().contains("Configuration cache entry stored."), built.getOutput());

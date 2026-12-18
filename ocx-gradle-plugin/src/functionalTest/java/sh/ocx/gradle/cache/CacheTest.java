@@ -220,7 +220,7 @@ class CacheTest {
                 "OCX_MIRRORS",
                 FunctionalSupport.build(
                         project.dir(),
-                        Map.of("OCX_MIRRORS", "mirror.invalid=mirror2.invalid"),
+                        Map.of("OCX_MIRRORS", "{\"mirror.invalid\": \"mirror2.invalid\"}"),
                         "pretty"));
         results.put(
                 "OCX_HOME",

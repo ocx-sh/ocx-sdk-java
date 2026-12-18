@@ -3,6 +3,8 @@ package sh.ocx.gradle.cache;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static sh.ocx.gradle.support.FunctionalSupport.PLAIN_ENTRY;
+import static sh.ocx.gradle.support.FunctionalSupport.PLAIN_ENTRY_BEFORE_9_5;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -49,13 +51,6 @@ class ConfigurationCacheTest {
     private static final String SECOND = "second-secret";
     private static final String THIRD = "third-secret";
     private static final List<String> SECRETS = List.of(FIRST, SECOND, THIRD);
-    // Gradle encrypts the entry by default, which would make every search of it pass. The options
-    // are
-    // internal, and Gradle 8.14 spells the name differently from Gradle 9.
-    private static final String PLAIN_ENTRY =
-            "-Dorg.gradle.internal.configuration-cache.encryption=none";
-    private static final String PLAIN_ENTRY_FLOOR =
-            "-Dorg.gradle.configuration-cache.internal.encryption=false";
     private static final String PATCHES = "{\"registry\": \"patches.invalid/rules\"}";
 
     @Test
@@ -131,7 +126,7 @@ class ConfigurationCacheTest {
                         "pretty",
                         args,
                         PLAIN_ENTRY,
-                        PLAIN_ENTRY_FLOOR,
+                        PLAIN_ENTRY_BEFORE_9_5,
                         "--build-cache");
         BuildResult second =
                 FunctionalSupport.build(
@@ -140,7 +135,7 @@ class ConfigurationCacheTest {
                         "pretty",
                         args,
                         PLAIN_ENTRY,
-                        PLAIN_ENTRY_FLOOR,
+                        PLAIN_ENTRY_BEFORE_9_5,
                         "--build-cache",
                         "--info");
         BuildResult third =
@@ -151,7 +146,7 @@ class ConfigurationCacheTest {
                         "pretty",
                         args,
                         PLAIN_ENTRY,
-                        PLAIN_ENTRY_FLOOR,
+                        PLAIN_ENTRY_BEFORE_9_5,
                         "--build-cache",
                         "--info");
         BuildResult fourth =
@@ -161,7 +156,7 @@ class ConfigurationCacheTest {
                         "pretty",
                         args,
                         PLAIN_ENTRY,
-                        PLAIN_ENTRY_FLOOR,
+                        PLAIN_ENTRY_BEFORE_9_5,
                         "--build-cache",
                         "--rerun-tasks",
                         "--info");
@@ -245,19 +240,24 @@ class ConfigurationCacheTest {
         FunctionalSupport.assertExecuted(third, PRETTY);
     }
 
-    /** The value of a variable the plugin does not read is in no file of the configuration cache directory. */
+    /**
+     * The value of a variable the plugin does not read is in no file of the configuration cache directory. The value of
+     * an {@code OCX_*} name that the manifest does not list is in no file of the project's {@code .gradle} directory,
+     * where Gradle keeps the inputs of an executed task, while a listed name's value is: the control.
+     */
     @Test
     void anUnrelatedVariableStaysOutOfTheConfigurationCache() throws IOException {
         FixtureProject project = baseProject();
         String marker = "unrelated-marker-7f3a91c2";
+        String unknown = "unknown-ocx-value-5d1e84b0";
 
         FunctionalSupport.build(
                 project.dir(),
-                Map.of(UNRELATED, marker),
+                Map.of(UNRELATED, marker, "OCX_DEPLOY_NOTE", unknown, "OCX_PATCHES", PATCHES),
                 "pretty",
                 "--configuration-cache",
                 PLAIN_ENTRY,
-                PLAIN_ENTRY_FLOOR);
+                PLAIN_ENTRY_BEFORE_9_5);
 
         Path entries = project.path(".gradle/configuration-cache");
         assertFalse(
@@ -268,6 +268,16 @@ class ConfigurationCacheTest {
                 List.of(),
                 filesHolding(entries, withoutLastCharacter(marker)),
                 "files below " + entries + " hold the value of an unrelated variable");
+
+        Path history = project.path(".gradle");
+        assertFalse(
+                filesHolding(history, withoutLastCharacter(PATCHES)).isEmpty(),
+                "the control: the execution history holds the value of a listed result name");
+        assertSearchFindsPlantedValues(history, unknown);
+        assertEquals(
+                List.of(),
+                filesHolding(history, withoutLastCharacter(unknown)),
+                "files below " + history + " hold the value of an unknown OCX_ name");
     }
 
     /**

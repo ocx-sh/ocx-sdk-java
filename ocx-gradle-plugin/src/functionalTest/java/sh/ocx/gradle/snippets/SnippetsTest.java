@@ -95,7 +95,7 @@ class SnippetsTest {
     void theBinaryPropertiesAreReadFromGradleProperties() throws IOException {
         assumeFalse(
                 System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win"),
-                "the recording ocx is a sh script; the Windows host is covered by the deep tier");
+                "the recording ocx is a sh script, so no Windows run reads sh.ocx.binary or sh.ocx.download from gradle.properties");
         String text = SnippetLibrary.load().text("binary-properties", "properties");
         assertTrue(text.contains("sh.ocx.binary=" + SAMPLE_BINARY + "\n"), text);
         assertTrue(text.contains("sh.ocx.download=true\n"), text);

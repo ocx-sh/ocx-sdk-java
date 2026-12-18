@@ -126,7 +126,7 @@ class CustomTaskTest {
         BuildResult mirrors =
                 FunctionalSupport.build(
                         project.dir(),
-                        Map.of("OCX_MIRRORS", "mirror.invalid=mirror2.invalid"),
+                        Map.of("OCX_MIRRORS", "{\"mirror.invalid\": \"mirror2.invalid\"}"),
                         variant.task);
         BuildResult token =
                 FunctionalSupport.build(
