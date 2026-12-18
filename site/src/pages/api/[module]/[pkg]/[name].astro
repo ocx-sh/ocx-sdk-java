@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { frag, packageUrl, typeUrl } from '../../../../../api/data.mjs';
-import { PAGE, describe, kindWord, memberOverview, optionalData, simpleName, tocOf, tokenParts, typePaths, typeSections, typeSignature } from '../../../../../api/pages.mjs';
+import { frag, loadData, packageUrl, typeUrl } from '../../../../../api/data.mjs';
+import { PAGE, describe, kindWord, memberOverview, simpleName, tocOf, tokenParts, typePaths, typeSections, typeSignature } from '../../../../../api/pages.mjs';
 import DocBlock from '../../../../components/api/DocBlock.astro';
 import Member from '../../../../components/api/Member.astro';
 import Signature from '../../../../components/api/Signature.astro';
@@ -9,10 +9,10 @@ import SummaryTable from '../../../../components/api/SummaryTable.astro';
 import Tokens from '../../../../components/api/Tokens.astro';
 
 export function getStaticPaths() {
-  const data = optionalData();
-  return data ? typePaths(data) : [];
+  const data = loadData();
+  return typePaths(data);
 }
-const data = optionalData();
+const data = loadData();
 const { type } = Astro.props;
 const sections = typeSections(type);
 const overview = memberOverview(type);

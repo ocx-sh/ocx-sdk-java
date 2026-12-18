@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadData } from '../api/data.mjs';
-import { WRAP_AT, applyApiRoute, apiTrail, flat, memberLabel, memberOverview, memberSignature, optionalData, sectionId, tokenParts, typePaths, typeSections, typeSignature } from '../api/pages.mjs';
+import { WRAP_AT, applyApiRoute, apiTrail, flat, memberLabel, memberOverview, memberSignature, sectionId, tokenParts, typePaths, typeSections, typeSignature } from '../api/pages.mjs';
 import { apiSidebar } from '../api/sidebar.mjs';
 import { checkApi, expectedPages, scanPage } from './check-api.mjs';
 
@@ -97,17 +97,6 @@ test('the table of contents lists h2 groups only, and a group with more than 20 
 
 test('apiSidebar gives one link per module, and no package and no type', () => {
   assert.deepEqual(apiSidebar(data), [{ label: 'fixture', link: '/api/fixture/' }]);
-});
-
-test('apiSidebar is empty without data, and an absent or empty directory is no data', () => {
-  const empty = mkdtempSync(join(tmpdir(), 'api-empty-'));
-  try {
-    assert.equal(optionalData(empty), null);
-    assert.equal(optionalData(join(empty, 'absent')), null);
-    assert.deepEqual(apiSidebar(null), []);
-  } finally {
-    rmSync(empty, { recursive: true });
-  }
 });
 
 test('a link token whose reference names no page throws instead of rendering as text', () => {

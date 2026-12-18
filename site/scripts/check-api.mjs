@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { optionalData } from '../api/pages.mjs';
+import { loadData } from '../api/data.mjs';
 
 const OPEN_TAG = /<([A-Za-z][A-Za-z0-9-]*)((?:\s+[^\s=>/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/?>/g;
 const ATTRIBUTE = /([^\s=>/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
@@ -69,11 +69,7 @@ export function checkApi(dist, data) {
 
 function main(argv) {
   const dist = argv.includes('--dist') ? argv[argv.indexOf('--dist') + 1] : 'dist';
-  const data = optionalData();
-  if (!data) {
-    console.log('check-api: no API data, nothing to check');
-    return 0;
-  }
+  const data = loadData();
   const findings = checkApi(dist, data);
   for (const f of findings) console.error(`check-api: ${f}`);
   if (findings.length === 0) console.log(`check-api: ${expectedPages(data).size} API pages ok`);

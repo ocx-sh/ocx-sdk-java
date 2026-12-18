@@ -64,8 +64,9 @@ test('links between twins are relative and resolve to a twin that exists', () =>
 test('the landing, the module and the package twins list what is below them', () => {
   assert.equal(twins.length, 3 + 7);
   const landing = byPath('api.md');
-  assert.ok(landing.startsWith('# API reference\n') && landing.includes('[Fixture API](api/fixture.md)'), landing);
+  assert.ok(landing.startsWith('# API reference\n') && landing.includes('[fixture API](api/fixture.md)'), landing);
   assert.ok(byPath('api/fixture.md').includes('[`fx`](fixture/fx.md)'));
+  assert.ok(byPath('api/fixture.md').startsWith('# fixture API\n'));
   const pkg = byPath('api/fixture/fx.md');
   assert.ok(pkg.includes('The fixture package of the API data tests.'));
   assert.ok(pkg.includes('| [`Box`](fx/Box.md) | class |'), pkg);
@@ -104,6 +105,12 @@ test('htmlToMarkdown covers the elements of the allow-list and nothing else', ()
   assert.equal(md('<code>a`b</code>'), '`` a`b ``');
   assert.equal(md('a &amp; b &#65; &copy; &unknown;'), 'a & b A © &unknown;');
   assert.equal(md('1 * 2 [x] \\ `t`'), '1 \\* 2 \\[x\\] \\\\ \\`t\\`');
+});
+
+test('a decoded link target cannot end the Markdown link early or open a second one', () => {
+  const md = htmlToMarkdown('<a href="https://x.org/a&#41;[y](https://z&#32;w">t</a>', 'api/x.md');
+  assert.equal(md, '[t](https://x.org/a%29[y]%28https://z%20w)');
+  assert.equal((md.match(/\]\(/g) ?? []).length, 1, md);
 });
 
 test('htmlToMarkdown refuses an element the allow-list does not have', () => {

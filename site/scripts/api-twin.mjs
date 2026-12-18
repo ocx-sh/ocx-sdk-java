@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { API_ROOT, BASE, checkFragment, loadData, moduleUrl, packageUrl, twinOf, twinUrl, typeUrl } from '../api/data.mjs';
+import { moduleLabel } from '../api/pages.mjs';
 
 /** A constants or fields group above this size is a table of name and summary, as on the page. */
 const TABLE_ABOVE = 20;
@@ -77,10 +78,13 @@ const code = (s) => {
 /** Path of a twin as a link target seen from the twin at `from`; both are paths under the site base. */
 const link = (from, url) => posix.relative(posix.dirname(`/${from}`), url.slice(BASE.length - 1));
 
+// A decoded href may hold `)` or a space, which would end the Markdown link early and start a second one.
+const safeTarget = (s) => s.replace(/[()<>\\\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+
 // An in-page `#` link has no anchor in a twin, and an `a` with no target is only its text.
 function anchor(n, ctx, text) {
   const ref = n.attrs['data-ref'];
-  const target = ref !== undefined ? link(ctx.from, twinUrl(ref, ctx.data)) : n.attrs.href && decode(n.attrs.href);
+  const target = ref !== undefined ? link(ctx.from, twinUrl(ref, ctx.data)) : n.attrs.href && safeTarget(decode(n.attrs.href));
   return target && !target.startsWith('#') ? `[${text}](${target})` : text;
 }
 
@@ -273,7 +277,7 @@ function moduleTwin(m, data) {
   const path = pathOf(moduleUrl(m.name, data));
   const ctx = { from: path, data };
   const items = m.packages.map((p) => `- [\`${p.name}\`](${link(path, twinOf(packageUrl(m.name, p.name, data)))}): ${summaryOf(p.doc, ctx) || count(p.types.length, 'type')}`);
-  const title = `${capital(m.name)} API`;
+  const title = `${moduleLabel(m.name)} API`;
   const types = m.packages.reduce((n, p) => n + p.types.length, 0);
   return {
     path,
@@ -286,7 +290,7 @@ function moduleTwin(m, data) {
 
 function landingTwin(data) {
   const path = pathOf(API_ROOT);
-  const items = data.modules.map((m) => `- [${capital(m.name)} API](${link(path, twinOf(moduleUrl(m.name, data)))})`);
+  const items = data.modules.map((m) => `- [${moduleLabel(m.name)} API](${link(path, twinOf(moduleUrl(m.name, data)))})`);
   return {
     path,
     title: 'API reference',
