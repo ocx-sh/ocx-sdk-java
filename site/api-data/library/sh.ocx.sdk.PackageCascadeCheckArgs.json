@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageCascadeCheckArgs",
+  "name": "PackageCascadeCheckArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package cascade check</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

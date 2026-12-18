@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.VersionArgs",
+  "name": "VersionArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx version</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withVerbose",
+      "id": "withVerbose-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "VersionArgs", "r": "sh.ocx.sdk.VersionArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Emit enriched build provenance - commit, dirty flag, build time, target, rustc, CI run URL.",
+        "body": "JSON output always includes the populated subset; this flag only affects plain text"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

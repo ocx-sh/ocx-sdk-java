@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ClosureEdgeOut",
+  "name": "ClosureEdgeOut",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "A declared dependency edge (as authored) of one closure dependency.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getPinnedIdentifier",
+      "id": "getPinnedIdentifier",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The dependency, digest-pinned.",
+        "body": "A <code>PinnedPackageRef</code>."
+      }
+    },
+    {
+      "name": "getVisibility",
+      "id": "getVisibility",
+      "modifiers": ["public"],
+      "returns": [{"t": "Visibility", "r": "sh.ocx.sdk.types.Visibility"}],
+      "doc": {
+        "summary": "The visibility the edge declares.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getName",
+      "id": "getName",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The dependency's name as the edge declares it.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ClosureEdgeOut", "r": "sh.ocx.sdk.types.ClosureEdgeOut"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

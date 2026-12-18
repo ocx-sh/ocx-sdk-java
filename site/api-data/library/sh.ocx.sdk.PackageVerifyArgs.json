@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageVerifyArgs",
+  "name": "PackageVerifyArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package verify</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifier",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Platform of an image index to act on; defaults to the host platform",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCertificateIdentity",
+      "id": "withCertificateIdentity-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Expected certificate SAN (exact match)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCertificateOidcIssuer",
+      "id": "withCertificateOidcIssuer-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Expected certificate OIDC issuer (exact match)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSigstore",
+      "id": "withSigstore-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sigstore instance the signer used, named by the host of its Fulcio (<code>host[:port]</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withKey",
+      "id": "withKey-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sign or verify with a key pair instead of keyless Sigstore",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRekorUrl",
+      "id": "withRekorUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Rekor transparency-log endpoint [config: sigstore.{name}.rekor_url]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withAttestation",
+      "id": "withAttestation-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Verify a signed in-toto attestation instead of an artifact signature",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPredicateType",
+      "id": "withPredicateType-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to one predicate type (for example cyclonedx or spdx); requires\n<code>--attestation</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withAllowUnloggedSignature",
+      "id": "withAllowUnloggedSignature-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Accept a keyless cosign sidecar that carries no transparency-log entry",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoCache",
+      "id": "withNoCache-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Bypass the referrers-capability cache for this invocation",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTrustedRoot",
+      "id": "withTrustedRoot-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Trust-root override: a Sigstore trusted-root JSON (or a directory holding trusted_root.json),\nnamed by a bare path or a file:// one.",
+        "body": "A file over 1 MiB or unreadable exits 74 [env:\nOCX_SIGSTORE_TRUSTED_ROOT] [config: sigstore.{name}.trusted_root]"
+      }
+    },
+    {
+      "name": "withSignatureFormat",
+      "id": "withSignatureFormat-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Signature wire format to accept: bundle or simplesigning",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

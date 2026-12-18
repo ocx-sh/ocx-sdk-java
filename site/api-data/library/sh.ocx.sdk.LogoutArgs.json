@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.LogoutArgs",
+  "name": "LogoutArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx logout</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withRegistry",
+      "id": "withRegistry-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "LogoutArgs", "r": "sh.ocx.sdk.LogoutArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Registry hostname (e.g.",
+        "body": "<code>ghcr.io</code>). Optional - falls back to\n<code>OCX_DEFAULT_REGISTRY</code>"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

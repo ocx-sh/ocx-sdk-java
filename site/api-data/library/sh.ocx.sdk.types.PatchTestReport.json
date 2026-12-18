@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.PatchTestReport",
+  "name": "PatchTestReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Report emitted by <code>ocx patch test</code> (env-inspection mode, no script/command).",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getBase",
+      "id": "getBase",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The base identifier the descriptor was composed onto.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCompanions",
+      "id": "getCompanions",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Companion identifiers that matched the base under the descriptor's rules.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getItems",
+      "id": "getItems",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "PatchTestEntry", "r": "sh.ocx.sdk.types.PatchTestEntry"}, ">"],
+      "doc": {
+        "summary": "Composed env entries: the base's interface surface (private under <code>--self</code>), then\nthe companion overlay.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRules",
+      "id": "getRules",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "RuleOut", "r": "sh.ocx.sdk.types.RuleOut"}, ">"],
+      "doc": {
+        "summary": "How each rule of <code>--rules</code> applied to the base; JSON only, omitted under\n<code>--descriptor</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getUnannotatedBases",
+      "id": "getUnannotatedBases",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Base identities that carry no version annotation; JSON only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "PatchTestReport", "r": "sh.ocx.sdk.types.PatchTestReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

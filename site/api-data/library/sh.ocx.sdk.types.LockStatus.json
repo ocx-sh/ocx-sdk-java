@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.LockStatus",
+  "name": "LockStatus",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "The <code>ocx.lock</code> header, plus whether the lock agrees with <code>ocx.toml</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getPresent",
+      "id": "getPresent",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether an <code>ocx.lock</code> exists beside <code>ocx.toml</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMessage",
+      "id": "getMessage",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Why the lock could not be parsed.",
+        "body": "Its presence IS the unreadable state &#x2014; no separate\nboolean, which could only ever repeat what this key already says. The header fields and every\nbinding's <code>platform_digests</code> are absent alongside it: nothing was read."
+      }
+    },
+    {
+      "name": "getCurrent",
+      "id": "getCurrent",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockVerdict", "r": "sh.ocx.sdk.types.LockVerdict"}],
+      "doc": {
+        "summary": "Whether the lock binds to <code>ocx.toml</code>; <code>no_lock</code> when there is nothing\nreadable to compare.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getLockVersion",
+      "id": "getLockVersion",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The lock file format version.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDeclarationHash",
+      "id": "getDeclarationHash",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The hash stored in <code>ocx.lock</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDeclarationHashExpected",
+      "id": "getDeclarationHashExpected",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The hash recomputed from <code>ocx.toml</code> &#x2014; what the lock's stored hash would\nhave to be for <code>current</code> to be <code>current</code>, so a consumer sees *why* it\nis <code>stale</code> without recomputing the project's canonicalization.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getGeneratedBy",
+      "id": "getGeneratedBy",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The ocx version that wrote the lock.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getGeneratedAt",
+      "id": "getGeneratedAt",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "When the lock was written; absent when its recorded time is not an RFC 3339 instant.",
+        "body": "A\n<code>Timestamp</code>."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LockStatus", "r": "sh.ocx.sdk.types.LockStatus"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

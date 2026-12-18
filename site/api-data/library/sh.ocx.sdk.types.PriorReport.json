@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.PriorReport",
+  "name": "PriorReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "abstract"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "What a variable held before ocx set it.",
+    "body": ""
+  },
+  "subtypes": [
+    "sh.ocx.sdk.types.PriorReport.Unknown",
+    "sh.ocx.sdk.types.PriorReport.Unset",
+    "sh.ocx.sdk.types.PriorReport.Value",
+    "sh.ocx.sdk.types.PriorReport.Withheld"
+  ],
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "nested": [
+    "sh.ocx.sdk.types.PriorReport.Unset",
+    "sh.ocx.sdk.types.PriorReport.Value",
+    "sh.ocx.sdk.types.PriorReport.Withheld",
+    "sh.ocx.sdk.types.PriorReport.Unknown"
+  ],
+  "methods": [
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "PriorReport", "r": "sh.ocx.sdk.types.PriorReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known arm or <code>Unknown</code> holding the whole object;\n<code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

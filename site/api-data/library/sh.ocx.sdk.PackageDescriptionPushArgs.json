@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageDescriptionPushArgs",
+  "name": "PackageDescriptionPushArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package description push</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifier",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withFrom",
+      "id": "withFrom-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Copy the whole description from another package repository; a source with no description or\nno repository exits 79 and leaves the target untouched",
+        "body": ""
+      }
+    },
+    {
+      "name": "withReadme",
+      "id": "withReadme-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to the README markdown file; required on the first push to a repository with no\ndescription",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLogo",
+      "id": "withLogo-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to an optional logo image (PNG or SVG); bytes that do not match the extension exit 65\nand leave the published description untouched",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTitle",
+      "id": "withTitle-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Short title for catalog display (sets org.opencontainers.image.title)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDescription",
+      "id": "withDescription-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "One-line summary for catalog display (sets org.opencontainers.image.description)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withKeywords",
+      "id": "withKeywords-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Comma-separated search keywords (sets sh.ocx.keywords)",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

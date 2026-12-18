@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.IndexSyncArgs",
+  "name": "IndexSyncArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx index sync</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "registries",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withDryRun",
+      "id": "withDryRun-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexSyncArgs", "r": "sh.ocx.sdk.IndexSyncArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Print the packages this would refresh and refresh none; nothing is written, not even\n<code>config.json</code>, and no <code>[patches]</code> sync runs",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVerify",
+      "id": "withVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexSyncArgs", "r": "sh.ocx.sdk.IndexSyncArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Check the signed index catalog even when <code>OCX_NO_VERIFY</code> is set",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoVerify",
+      "id": "withNoVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexSyncArgs", "r": "sh.ocx.sdk.IndexSyncArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the signed index catalog check for this run [env: OCX_NO_VERIFY]",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

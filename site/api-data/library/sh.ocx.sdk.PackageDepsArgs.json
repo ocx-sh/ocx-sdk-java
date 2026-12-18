@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageDepsArgs",
+  "name": "PackageDepsArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package deps</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withSelfView",
+      "id": "withSelfView-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDepsArgs", "r": "sh.ocx.sdk.PackageDepsArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Expose the package's full dep set, including private (self-only) edges.",
+        "body": "Affects\n<code>--flat</code>. See <code>ocx exec --help</code> for the full surface semantics"
+      }
+    },
+    {
+      "name": "withFlat",
+      "id": "withFlat-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDepsArgs", "r": "sh.ocx.sdk.PackageDepsArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Show the flattened evaluation order instead of the tree",
+        "body": ""
+      }
+    },
+    {
+      "name": "withWhy",
+      "id": "withWhy-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDepsArgs", "r": "sh.ocx.sdk.PackageDepsArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Explain why a dependency is pulled in (matches by registry and repository; tag is ignored)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDepth",
+      "id": "withDepth-long",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDepsArgs", "r": "sh.ocx.sdk.PackageDepsArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "Limit tree depth (default: unlimited).",
+        "body": "Only applies to tree view"
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDepsArgs", "r": "sh.ocx.sdk.PackageDepsArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

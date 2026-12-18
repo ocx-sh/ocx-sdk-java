@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxExtension",
+  "name": "OcxExtension",
+  "kind": "CLASS",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "The <code>ocx</code> extension: where <code>ocx.toml</code> is, which groups to use, and the factories of launchers.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-ProjectLayout-ProviderFactory-ObjectFactory",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "layout",
+          "type": [{"t": "ProjectLayout", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/ProjectLayout.html"}]
+        },
+        {
+          "name": "providers",
+          "type": [{"t": "ProviderFactory", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ProviderFactory.html"}]
+        },
+        {
+          "name": "objects",
+          "type": [{"t": "ObjectFactory", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/model/ObjectFactory.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Creates the extension; Gradle instantiates it and sets the conventions.",
+        "body": "",
+        "params": {
+          "layout": "the project layout",
+          "providers": "the provider factory",
+          "objects": "the object factory"
+        }
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "getProjectFile",
+      "id": "getProjectFile",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "RegularFileProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/RegularFileProperty.html"}],
+      "doc": {
+        "summary": "The project file.",
+        "body": "The convention is <code>ocx.toml</code> in the settings directory. It is passed as <code>--project</code>,\nand <code>ocx.lock</code> is always its sibling. Every launcher of this project reads it unless its own\n<code><a data-ref=\"sh.ocx.gradle.OcxToolSpec#getProjectFile\">projectFile</a></code> is set. The lifecycle tasks of the root project handle only the\nfile of the root extension.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getGroups",
+      "id": "getGroups",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "ListProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ListProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The groups of <code>ocx.toml</code>.",
+        "body": "The convention is empty, which means the default group.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getHostIndependent",
+      "id": "getHostIndependent",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}, ">"],
+      "doc": {
+        "summary": "Whether launchers leave <code>os.name</code> and <code>os.arch</code> out of their key.",
+        "body": "The convention is false.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getSession",
+      "id": "getSession",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxSession", "r": "sh.ocx.gradle.OcxSession"}],
+      "doc": {
+        "summary": "The session settings.",
+        "body": "The object is created with the extension, because Gradle cannot make a managed property\nof <code><a data-ref=\"sh.ocx.gradle.OcxSession\">OcxSession</a></code>.",
+        "returns": "the session"
+      }
+    },
+    {
+      "name": "session",
+      "id": "session-Action",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "action",
+          "type": [{"t": "Action", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Action.html"}, "<", "?", " super ", {"t": "OcxSession", "r": "sh.ocx.gradle.OcxSession"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Configures the session settings.",
+        "body": "",
+        "params": {
+          "action": "the block"
+        }
+      }
+    },
+    {
+      "name": "launcherFor",
+      "id": "launcherFor-StringArray",
+      "modifiers": ["public"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}, ">"],
+      "params": [
+        {
+          "name": "bindings",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, "[]"],
+          "varargs": true
+        }
+      ],
+      "doc": {
+        "summary": "Project mode: the named bindings of <code>ocx.toml</code>, composed together, in the extension's groups.",
+        "body": "",
+        "params": {
+          "bindings": "the bindings"
+        },
+        "returns": "the provider of the launcher"
+      }
+    },
+    {
+      "name": "launcherFor",
+      "id": "launcherFor-Action",
+      "modifiers": ["public"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}, ">"],
+      "params": [
+        {
+          "name": "action",
+          "type": [{"t": "Action", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Action.html"}, "<", "?", " super ", {"t": "OcxToolSpec", "r": "sh.ocx.gradle.OcxToolSpec"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Project mode with per-launcher groups and project file.",
+        "body": "",
+        "params": {
+          "action": "the block"
+        },
+        "returns": "the provider of the launcher"
+      }
+    },
+    {
+      "name": "launcherForPackage",
+      "id": "launcherForPackage-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}, ">"],
+      "params": [
+        {
+          "name": "identifier",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Ad-hoc mode: one identifier pinned by digest.",
+        "body": "The shape is checked in this call, before the provider exists.",
+        "params": {
+          "identifier": "the identifier with its <code>@sha256:</code> digest"
+        },
+        "returns": "the provider of the launcher"
+      }
+    },
+    {
+      "name": "capture",
+      "id": "capture-Action",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxCapture", "r": "sh.ocx.gradle.OcxCapture"}],
+      "params": [
+        {
+          "name": "action",
+          "type": [{"t": "Action", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/Action.html"}, "<", "?", " super ", {"t": "OcxCaptureSpec", "r": "sh.ocx.gradle.OcxCaptureSpec"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "A configuration-time run, backed by one value source per part read.",
+        "body": "",
+        "params": {
+          "action": "the block"
+        },
+        "returns": "the capture"
+      }
+    },
+    {
+      "name": "environment",
+      "id": "environment-Provider",
+      "modifiers": ["public"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxEnvironment", "r": "sh.ocx.gradle.OcxEnvironment"}, ">"],
+      "params": [
+        {
+          "name": "launcher",
+          "type": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "A configuration-time <code>ocx env --pinned</code> report, backed by a value source.",
+        "body": "",
+        "params": {
+          "launcher": "a launcher this extension created"
+        },
+        "returns": "the provider of the report"
+      }
+    }
+  ]
+}

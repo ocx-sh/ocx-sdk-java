@@ -1,0 +1,357 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxExec",
+  "name": "OcxExec",
+  "kind": "CLASS",
+  "modifiers": ["public", "abstract"],
+  "extends": [
+    [{"t": "DefaultTask", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/DefaultTask.html"}]
+  ],
+  "doc": {
+    "summary": "Runs a tool that <code>ocx</code> composes, the counterpart of Gradle's <code>Exec</code>.",
+    "body": "Caching is opt in: declare the inputs\nand outputs of the tool, then call <code>outputs.cacheIf</code>."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "DefaultTask", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/DefaultTask.html"}],
+      "names": [
+        "compareTo",
+        "configure",
+        "dependsOn",
+        "doFirst",
+        "doLast",
+        "finalizedBy",
+        "getActions",
+        "getAnt",
+        "getDependsOn",
+        "getDescription",
+        "getDestroyables",
+        "getDidWork",
+        "getEnabled",
+        "getExtensions",
+        "getFinalizedBy",
+        "getGroup",
+        "getInputs",
+        "getLocalState",
+        "getLogger",
+        "getLogging",
+        "getMustRunAfter",
+        "getName",
+        "getOutputs",
+        "getPath",
+        "getProject",
+        "getShouldRunAfter",
+        "getState",
+        "getTaskDependencies",
+        "getTemporaryDir",
+        "getTimeout",
+        "hasProperty",
+        "mustRunAfter",
+        "onlyIf",
+        "property",
+        "setActions",
+        "setDependsOn",
+        "setDescription",
+        "setDidWork",
+        "setEnabled",
+        "setFinalizedBy",
+        "setGroup",
+        "setMustRunAfter",
+        "setOnlyIf",
+        "setProperty",
+        "setShouldRunAfter",
+        "shouldRunAfter",
+        "usesService"
+      ]
+    },
+    {
+      "from": [{"t": "AbstractTask", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/internal/AbstractTask.html"}],
+      "names": [
+        "acceptServiceReferences",
+        "appendParallelSafeAction",
+        "doNotTrackState",
+        "doNotTrackStateIf",
+        "getAsDynamicObject",
+        "getIdentityPath",
+        "getImpliesSubProjects",
+        "getLifecycleDependencies",
+        "getLoggingManager",
+        "getOnlyIf",
+        "getReasonNotToTrackState",
+        "getReasonTaskIsIncompatibleWithConfigurationCache",
+        "getReasonsNotToTrackState",
+        "getRequiredServices",
+        "getSharedResources",
+        "getStandardOutputCapture",
+        "getTaskActions",
+        "getTaskIdentity",
+        "getTemporaryDirFactory",
+        "hasTaskActions",
+        "injectIntoNewInstance",
+        "isCompatibleWithConfigurationCache",
+        "isEnabled",
+        "isHasCustomActions",
+        "notCompatibleWithConfigurationCache",
+        "prependParallelSafeAction",
+        "restoreOnlyIf",
+        "restoreTaskActions",
+        "setImpliesSubProjects"
+      ]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Creates the task; Gradle instantiates it.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "getLauncher",
+      "id": "getLauncher",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}, ">"],
+      "doc": {
+        "summary": "The launcher that composes the tool.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getExecutable",
+      "id": "getExecutable",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The executable name, looked up in the composed <code>PATH</code>.",
+        "body": "The convention is the default executable of the launcher.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getArgs",
+      "id": "getArgs",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "ListProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ListProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The literal arguments.",
+        "body": "Files go through the argument providers.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "args",
+      "id": "args-ObjectArray",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxExec", "r": "sh.ocx.gradle.OcxExec"}],
+      "params": [
+        {
+          "name": "args",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}, "[]"],
+          "varargs": true
+        }
+      ],
+      "doc": {
+        "summary": "Appends arguments.",
+        "body": "",
+        "params": {
+          "args": "the arguments, each rendered with <code>String.valueOf</code>; a file renders as its path"
+        },
+        "returns": "this task"
+      }
+    },
+    {
+      "name": "args",
+      "id": "args-Iterable",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxExec", "r": "sh.ocx.gradle.OcxExec"}],
+      "params": [
+        {
+          "name": "args",
+          "type": [{"t": "Iterable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Iterable.html"}, "<", "?", ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Appends arguments.",
+        "body": "",
+        "params": {
+          "args": "the arguments, each rendered with <code>String.valueOf</code>; a file renders as its path"
+        },
+        "returns": "this task"
+      }
+    },
+    {
+      "name": "getArgumentProviders",
+      "id": "getArgumentProviders",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "ListProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ListProperty.html"}, "<", {"t": "CommandLineArgumentProvider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/process/CommandLineArgumentProvider.html"}, ">"],
+      "doc": {
+        "summary": "The argument providers, the relocatable way to pass files.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getEnvironment",
+      "id": "getEnvironment",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "MapProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/MapProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The variables of the child, tracked as inputs.",
+        "body": "The values are part of the up-to-date and build cache key and\nare stored in the configuration cache entry, so a credential belongs in <code><a data-ref=\"sh.ocx.gradle.OcxExec#getPassEnvironment\">getPassEnvironment()</a></code> and not\nhere.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "environment",
+      "id": "environment-String-Object",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxExec", "r": "sh.ocx.gradle.OcxExec"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets one variable of the child.",
+        "body": "The value is tracked and stored in the configuration cache entry; pass a\ncredential with <code><a data-ref=\"sh.ocx.gradle.OcxExec#passEnvironment-StringArray\">passEnvironment(String...)</a></code> instead.",
+        "params": {
+          "name": "the name; an empty name, a name with <code>=</code>, <code>:</code> or a NUL, a name that starts with\n    <code>OCX_</code> and <code>PATH</code> are refused",
+          "value": "the value"
+        },
+        "returns": "this task"
+      }
+    },
+    {
+      "name": "getPassEnvironment",
+      "id": "getPassEnvironment",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "SetProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/SetProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The names of the daemon variables the child inherits.",
+        "body": "The values are not tracked.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "passEnvironment",
+      "id": "passEnvironment-StringArray",
+      "modifiers": ["public"],
+      "returns": [{"t": "OcxExec", "r": "sh.ocx.gradle.OcxExec"}],
+      "params": [
+        {
+          "name": "names",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, "[]"],
+          "varargs": true
+        }
+      ],
+      "doc": {
+        "summary": "Adds names of daemon variables the child inherits.",
+        "body": "The values are not tracked.",
+        "params": {
+          "names": "the names; an empty name, a name with <code>=</code>, <code>:</code> or a NUL and a name that starts with\n    <code>OCX_</code> are refused"
+        },
+        "returns": "this task"
+      }
+    },
+    {
+      "name": "getWorkingDir",
+      "id": "getWorkingDir",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "DirectoryProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/DirectoryProperty.html"}],
+      "doc": {
+        "summary": "The working directory.",
+        "body": "The convention is the project directory.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getStandardInputFile",
+      "id": "getStandardInputFile",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "RegularFileProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/RegularFileProperty.html"}],
+      "doc": {
+        "summary": "The file that feeds the standard input.",
+        "body": "Unset means an empty input.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getStandardOutputFile",
+      "id": "getStandardOutputFile",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "RegularFileProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/RegularFileProperty.html"}],
+      "doc": {
+        "summary": "The file that receives the standard output.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getErrorOutputFile",
+      "id": "getErrorOutputFile",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "RegularFileProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/file/RegularFileProperty.html"}],
+      "doc": {
+        "summary": "The file that receives the error output.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getIgnoreExitValue",
+      "id": "getIgnoreExitValue",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}, ">"],
+      "doc": {
+        "summary": "Whether a non-zero exit value of the tool is tolerated.",
+        "body": "The convention is false.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getExecutionResult",
+      "id": "getExecutionResult",
+      "modifiers": ["public"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxExecResult", "r": "sh.ocx.gradle.OcxExecResult"}, ">"],
+      "doc": {
+        "summary": "The result of the run, available after the task ran.",
+        "body": "",
+        "returns": "the provider"
+      }
+    },
+    {
+      "name": "getOcxService",
+      "id": "getOcxService",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "OcxService", "r": "sh.ocx.gradle.OcxService"}, ">"],
+      "doc": {
+        "summary": "The shared service.",
+        "body": "It is absent when the plugin is not applied; the action then fails naming <code>sh.ocx</code>.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "exec",
+      "id": "exec",
+      "modifiers": ["protected"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Runs the tool.",
+        "body": ""
+      }
+    }
+  ]
+}

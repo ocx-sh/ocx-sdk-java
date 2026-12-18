@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.AnnounceReport",
+  "name": "AnnounceReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Result of a successful <code>ocx package announce</code>.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getIdentifier",
+      "id": "getIdentifier",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The announced package, registry-qualified; never pinned.",
+        "body": "A <code>PackageRef</code>."
+      }
+    },
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "WriteStatus", "r": "sh.ocx.sdk.types.WriteStatus"}],
+      "doc": {
+        "summary": "<code>unchanged</code> when the rebuilt root was byte-identical to the committed one and the\nbase already carries every object it references, so nothing was committed;\n<code>updated</code> otherwise.",
+        "body": "An unchanged <code>--fork</code> run still ensures a pull\nrequest when its announce branch is ahead of the index base, and still reports one when the\nbranch has diverged from the index base but its open pull request can still merge."
+      }
+    },
+    {
+      "name": "getDescriptionStatus",
+      "id": "getDescriptionStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "WriteStatus", "r": "sh.ocx.sdk.types.WriteStatus"}],
+      "doc": {
+        "summary": "<code>updated</code> when the package's <code>__ocx.desc</code> artifact moved, so the root's\n<code>desc</code> object was rebuilt and its readme (and logo) written as new\ncontent-addressed objects; <code>unchanged</code> when the description sits where the\ncommitted root already recorded it, or there is none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getForge",
+      "id": "getForge",
+      "modifiers": ["public"],
+      "returns": [{"t": "Forge", "r": "sh.ocx.sdk.types.Forge"}],
+      "doc": {
+        "summary": "The resolved forge kind, after <code>--forge</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getTransport",
+      "id": "getTransport",
+      "modifiers": ["public"],
+      "returns": [{"t": "Transport", "r": "sh.ocx.sdk.types.Transport"}],
+      "doc": {
+        "summary": "The selected write transport.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCredentialKind",
+      "id": "getCredentialKind",
+      "modifiers": ["public"],
+      "returns": [{"t": "CredentialKind", "r": "sh.ocx.sdk.types.CredentialKind"}],
+      "doc": {
+        "summary": "The API credential's kind.",
+        "body": "<code>job_token</code> only when the credential is this\nenvironment's own <code>CI_JOB_TOKEN</code> &#x2014; ocx cannot tell a personal from a\nproject, group or OAuth token, so it reports no kind it cannot observe."
+      }
+    },
+    {
+      "name": "getPushCredentialKind",
+      "id": "getPushCredentialKind",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "PushCredentialKind", "r": "sh.ocx.sdk.types.PushCredentialKind"}],
+      "doc": {
+        "summary": "The push credential's kind; absent under the <code>api</code> transport, which pushes\nnothing.",
+        "body": "<code>git_helper</code> means nothing was injected and git's own credential helpers\nauthenticated the push."
+      }
+    },
+    {
+      "name": "getBranch",
+      "id": "getBranch",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The announce branch; absent under <code>--output</code>, which opens no request and so has no\nbranch.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPullRequestUrl",
+      "id": "getPullRequestUrl",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The opened or updated pull request's web URL.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPullRequestNumber",
+      "id": "getPullRequestNumber",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The opened or updated pull request's number; absent under the same conditions as\n<code>pull_request_url</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFork",
+      "id": "getFork",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The verified fork, as <code>owner/repo</code>; absent for <code>--output</code>, and in\n<code>--fork</code> mode only when the run made no pull request.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBranchState",
+      "id": "getBranchState",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "doc": {
+        "summary": "The announce branch's state when the run began; absent under <code>--output</code>, which has\nno branch.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBaseSha",
+      "id": "getBaseSha",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The index commit the run read the committed root at, and the base of its commit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRefUpdate",
+      "id": "getRefUpdate",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "BranchRefUpdate", "r": "sh.ocx.sdk.types.BranchRefUpdate"}],
+      "doc": {
+        "summary": "How the run moved the announce branch; absent when it committed nothing.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCarried",
+      "id": "getCarried",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Tags carried onto the rebuilt root from a <code>stale</code> branch, sorted; absent when none\nwere.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPullRequestAuthor",
+      "id": "getPullRequestAuthor",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The login of the pull request's author; absent when the run made no pull request or the forge\ndid not name one.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getWrittenPaths",
+      "id": "getWrittenPaths",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The relative paths written under the <code>--output</code> directory; empty outside\n<code>--output</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCapabilityChecks",
+      "id": "getCapabilityChecks",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "CapabilityCheckEntry", "r": "sh.ocx.sdk.types.CapabilityCheckEntry"}, ">"],
+      "doc": {
+        "summary": "Every preflight row, including the ones that did not apply.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getReservedTagsDropped",
+      "id": "getReservedTagsDropped",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Tags dropped from the curated set because they are reserved.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRemoved",
+      "id": "getRemoved",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Tags whose rows this run removed from the index because the registry no longer has them.",
+        "body": "Always an array, empty rather than absent."
+      }
+    },
+    {
+      "name": "getDurableMissing",
+      "id": "getDurableMissing",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Durable tags the registry no longer has, found by <code>--refresh</code> or\n<code>--tags-from-registry</code> and kept in the index; name them with <code>--tags</code>\nor <code>--tags-file</code> to remove them.",
+        "body": "Always an array, empty rather than absent."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "AnnounceReport", "r": "sh.ocx.sdk.types.AnnounceReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxContractMismatchException",
+  "name": "OcxContractMismatchException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "The contract version of something differs from the one this SDK was generated for.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand", "isRetryable"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getSubject",
+      "id": "getSubject",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "What differs, as display text such as <code>report `VersionData`</code>.",
+        "body": "<p>The wording is for people; no code branches on it.</p>",
+        "returns": "the display text of the subject"
+      }
+    },
+    {
+      "name": "getExpected",
+      "id": "getExpected",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "The version this SDK was generated for.",
+        "body": "",
+        "returns": "the expected version"
+      }
+    },
+    {
+      "name": "getFound",
+      "id": "getFound",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "The version the binary reports.",
+        "body": "",
+        "returns": "the found version, or zero when the binary reports none"
+      }
+    }
+  ]
+}

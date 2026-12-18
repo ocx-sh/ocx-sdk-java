@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ErrorBody",
+  "name": "ErrorBody",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "The <code>error</code> object of an error document.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getKind",
+      "id": "getKind",
+      "modifiers": ["public"],
+      "returns": [{"t": "ErrorCategory", "r": "sh.ocx.sdk.types.ErrorCategory"}],
+      "doc": {
+        "summary": "Coarse error category.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDetail",
+      "id": "getDetail",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "ErrorDetail", "r": "sh.ocx.sdk.types.ErrorDetail"}],
+      "doc": {
+        "summary": "The specific error within its category (e.g., <code>&quot;oidc_token_rejected&quot;</code>).",
+        "body": ""
+      }
+    },
+    {
+      "name": "getMessage",
+      "id": "getMessage",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Full user-facing message.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRetryable",
+      "id": "getRetryable",
+      "modifiers": ["public"],
+      "returns": [{"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}],
+      "doc": {
+        "summary": "Whether the same command may succeed if run again unchanged.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getContext",
+      "id": "getContext",
+      "modifiers": ["public"],
+      "returns": [{"t": "ErrorContext", "r": "sh.ocx.sdk.types.ErrorContext"}],
+      "doc": {
+        "summary": "The packages the failure is about; always emitted, possibly empty.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ErrorBody", "r": "sh.ocx.sdk.types.ErrorBody"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

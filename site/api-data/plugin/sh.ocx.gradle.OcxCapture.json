@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxCapture",
+  "name": "OcxCapture",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "A configuration-time run, shaped like Gradle's <code>ExecOutput</code>.",
+    "body": "Each part is its own value source."
+  },
+  "nested": ["sh.ocx.gradle.OcxCapture.Content"],
+  "methods": [
+    {
+      "name": "getStandardOutput",
+      "id": "getStandardOutput",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Content", "r": "sh.ocx.gradle.OcxCapture.Content"}],
+      "doc": {
+        "summary": "The standard output of the tool.",
+        "body": "",
+        "returns": "the content"
+      }
+    },
+    {
+      "name": "getStandardError",
+      "id": "getStandardError",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Content", "r": "sh.ocx.gradle.OcxCapture.Content"}],
+      "doc": {
+        "summary": "The standard error of the tool.",
+        "body": "",
+        "returns": "the content"
+      }
+    },
+    {
+      "name": "getResult",
+      "id": "getResult",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "OcxExecResult", "r": "sh.ocx.gradle.OcxExecResult"}, ">"],
+      "doc": {
+        "summary": "The result of the run.",
+        "body": "",
+        "returns": "the provider"
+      }
+    }
+  ]
+}

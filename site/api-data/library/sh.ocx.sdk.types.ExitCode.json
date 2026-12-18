@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ExitCode",
+  "name": "ExitCode",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "The process exit code.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "SUCCESS",
+      "id": "SUCCESS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The command succeeded",
+        "body": ""
+      }
+    },
+    {
+      "name": "FAILURE",
+      "id": "FAILURE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The command failed and no more specific code applies",
+        "body": ""
+      }
+    },
+    {
+      "name": "USAGE_ERROR",
+      "id": "USAGE_ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The command line is invalid: unknown flag, wrong argument count or bad syntax",
+        "body": ""
+      }
+    },
+    {
+      "name": "DATA_ERROR",
+      "id": "DATA_ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "Input data is malformed or fails verification",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNAVAILABLE",
+      "id": "UNAVAILABLE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "A required service is unavailable and rerunning will not help",
+        "body": ""
+      }
+    },
+    {
+      "name": "IO_ERROR",
+      "id": "IO_ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "A filesystem read or write failed",
+        "body": ""
+      }
+    },
+    {
+      "name": "TEMP_FAIL",
+      "id": "TEMP_FAIL",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "A transient failure; the same command may succeed on retry",
+        "body": ""
+      }
+    },
+    {
+      "name": "PERMISSION_DENIED",
+      "id": "PERMISSION_DENIED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The operation was refused for lack of permission",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONFIG_ERROR",
+      "id": "CONFIG_ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "Configuration is invalid or incomplete",
+        "body": ""
+      }
+    },
+    {
+      "name": "NOT_FOUND",
+      "id": "NOT_FOUND",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "A named package, tag, file or resource does not exist",
+        "body": ""
+      }
+    },
+    {
+      "name": "AUTH_ERROR",
+      "id": "AUTH_ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "Authentication failed or credentials are missing",
+        "body": ""
+      }
+    },
+    {
+      "name": "POLICY_BLOCKED",
+      "id": "POLICY_BLOCKED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "A local policy or safeguard refused the operation; loosen the flag or pass --force",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNSUPPORTED",
+      "id": "UNSUPPORTED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The operation as requested is not supported or not enabled by this registry, forge or build;\nretrying will not help",
+        "body": ""
+      }
+    },
+    {
+      "name": "PENDING_WORK",
+      "id": "PENDING_WORK",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "A --check found work pending; run the command without --check to apply it.",
+        "body": "A --check that\ncould not run fails with the code of its cause instead"
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-long",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["long"]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": ["long"],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCategory",
+      "id": "getCategory",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "ErrorCategory", "r": "sh.ocx.sdk.types.ErrorCategory"}],
+      "doc": {
+        "summary": "The category of failure the code stands for, or <code>null</code> when the SDK does not know\none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isSuccess",
+      "id": "isSuccess",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether the process succeeded.",
+        "body": "Any other code, one the SDK does not know included, is a\nfailure."
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonNumber", "r": "sh.ocx.sdk.json.JsonNumber"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

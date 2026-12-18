@@ -1,0 +1,2696 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Ocx",
+  "name": "Ocx",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "One <code>ocx</code> binary and how to run it: one method per command, its report decoded into a type.",
+    "body": "<p>A client is immutable and safe to share between threads. Every <code>with</code> method returns a copy that\nshares the cached <code><a data-ref=\"sh.ocx.sdk.Ocx#handshake\">handshake()</a></code> with its origin, because the handshake depends on the binary alone.</p>"
+  },
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-Path",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "binary",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Uses the binary at <code>binary</code>, resolved to an absolute path now so that a later change of the\nworking directory cannot swap it.",
+        "body": "On Windows only a name ending in <code>.exe</code>, in any letter case,\nis accepted, because the system runs a <code>.cmd</code> or <code>.bat</code> file through a shell.",
+        "params": {
+          "binary": "the path of the <code>ocx</code> binary"
+        },
+        "returns": "a client for that binary",
+        "throws": [
+          {
+            "type": [{"t": "OcxInvalidArgumentException", "r": "sh.ocx.sdk.OcxInvalidArgumentException"}],
+            "doc": "when a Windows name does not end in <code>.exe</code>"
+          },
+          {
+            "type": [{"t": "OcxSpawnException", "r": "sh.ocx.sdk.OcxSpawnException"}],
+            "doc": "when the path names no regular file"
+          }
+        ]
+      }
+    },
+    {
+      "name": "discover",
+      "id": "discover",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "doc": {
+        "summary": "Finds the binary: the file <code>OCX_BINARY_PIN</code> names when it is not empty, else the first\n<code>ocx</code> (<code>ocx.exe</code> on Windows) in an absolute <code>PATH</code> entry.",
+        "body": "A relative or\nempty entry is skipped, because it would run a file planted in the working directory.",
+        "returns": "a client for the binary found",
+        "throws": [
+          {
+            "type": [{"t": "OcxBinaryNotFoundException", "r": "sh.ocx.sdk.OcxBinaryNotFoundException"}],
+            "doc": "when neither names a file"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withEnv",
+      "id": "withEnv-String-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets a variable in the environment of every child, replacing an inherited one of the same name.",
+        "body": "A later call\nfor the same name replaces the value and clears the mark of <code><a data-ref=\"sh.ocx.sdk.Ocx#withSecretEnv-String-String\">withSecretEnv</a></code>.\n\n<p><code><a data-ref=\"sh.ocx.sdk.Ocx#toString\">toString()</a></code> hides the value only when <code>name</code> is a secret variable\n<code>ocx</code> declares; use <code><a data-ref=\"sh.ocx.sdk.Ocx#withSecretEnv-String-String\">withSecretEnv</a></code> for a secret under any other name.</p>",
+        "params": {
+          "name": "the variable name",
+          "value": "the value"
+        },
+        "returns": "a copy with the variable set",
+        "throws": [
+          {
+            "type": [{"t": "OcxInvalidArgumentException", "r": "sh.ocx.sdk.OcxInvalidArgumentException"}],
+            "doc": "when the name is empty or holds <code>=</code> or a NUL, or the value\n    holds a NUL or cannot be encoded by the running JVM"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withSecretEnv",
+      "id": "withSecretEnv-String-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets a variable like <code><a data-ref=\"sh.ocx.sdk.Ocx#withEnv-String-String\">withEnv</a></code> and marks it secret: <code><a data-ref=\"sh.ocx.sdk.Ocx#toString\">toString()</a></code> prints its name and\n<code>&lt;redacted&gt;</code> whatever the name is, and the child still gets the real value.",
+        "body": "",
+        "params": {
+          "name": "the variable name",
+          "value": "the value"
+        },
+        "returns": "a copy with the variable set",
+        "throws": [
+          {
+            "type": [{"t": "OcxInvalidArgumentException", "r": "sh.ocx.sdk.OcxInvalidArgumentException"}],
+            "doc": "as <code><a data-ref=\"sh.ocx.sdk.Ocx#withEnv-String-String\">withEnv</a></code> does"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withoutEnv",
+      "id": "withoutEnv-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Removes a variable from what every child inherits, such as a credential of this process that\n<code>ocx</code> must not use.",
+        "body": "The last call for a name wins, so a later <code><a data-ref=\"sh.ocx.sdk.Ocx#withEnv-String-String\">withEnv</a></code> sets it again.\nOn Windows the name matches in any letter case, and <code>SystemRoot</code> cannot be removed, because the\nJDK puts it back. <code>OCX_BINARY_PIN</code> cannot be removed either: every child gets the path of the\nbinary this client runs.",
+        "params": {
+          "name": "the variable name"
+        },
+        "returns": "a copy that removes the variable",
+        "throws": [
+          {
+            "type": [{"t": "OcxInvalidArgumentException", "r": "sh.ocx.sdk.OcxInvalidArgumentException"}],
+            "doc": "when the name is empty or holds <code>=</code> or a NUL"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withGlobals",
+      "id": "withGlobals-GlobalOptions",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "globals",
+          "type": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the options placed before every command.",
+        "body": "",
+        "params": {
+          "globals": "the global options"
+        },
+        "returns": "a copy that uses them"
+      }
+    },
+    {
+      "name": "withLimits",
+      "id": "withLimits-Limits",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "limits",
+          "type": [{"t": "Limits", "r": "sh.ocx.sdk.Limits"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sets the output, time and grace limits of every call.",
+        "body": "",
+        "params": {
+          "limits": "the limits"
+        },
+        "returns": "a copy that uses them"
+      }
+    },
+    {
+      "name": "withCancel",
+      "id": "withCancel-CancelToken",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "token",
+          "type": [{"t": "CancelToken", "r": "sh.ocx.sdk.CancelToken"}]
+        }
+      ],
+      "doc": {
+        "summary": "Ends every call of the copy when <code>token</code> is cancelled.",
+        "body": "",
+        "params": {
+          "token": "the cancel token"
+        },
+        "returns": "a copy that watches it"
+      }
+    },
+    {
+      "name": "withStderrHandler",
+      "id": "withStderrHandler-StderrHandler",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "handler",
+          "type": [{"t": "StderrHandler", "r": "sh.ocx.sdk.StderrHandler"}]
+        }
+      ],
+      "doc": {
+        "summary": "Calls <code>handler</code> with the command words and everything a process wrote to stderr, once for each\nprocess that wrote some, whatever its exit code.",
+        "body": "The handler runs on the calling thread before the call\nreturns, and the version check before the first command is reported as <code>version</code>. A call that\nwas cancelled, timed out or passed an output limit reports nothing, and the child of a stream call writes\nto the caller's stream instead. The bytes are the child's own: nothing in them is redacted.",
+        "params": {
+          "handler": "the handler"
+        },
+        "returns": "a copy that reports to it"
+      }
+    },
+    {
+      "name": "withWorkingDir",
+      "id": "withWorkingDir-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "Ocx", "r": "sh.ocx.sdk.Ocx"}],
+      "params": [
+        {
+          "name": "directory",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs every child in <code>directory</code>, which is the working directory of <code>ocx</code> and of the\ntool it runs.",
+        "body": "It does not change which <code>ocx.toml</code> is used when the project is given explicitly.\nA relative path is made absolute now, against the working directory of this JVM, and nothing is checked\nuntil a child starts. Without this call a child inherits the working directory of this JVM.",
+        "params": {
+          "directory": "the working directory of every child"
+        },
+        "returns": "a copy that starts its children there",
+        "throws": [
+          {
+            "type": [{"t": "OcxSpawnException", "r": "sh.ocx.sdk.OcxSpawnException"}],
+            "doc": "when a child starts and the directory does not exist or is not a directory"
+          }
+        ]
+      }
+    },
+    {
+      "name": "getBinary",
+      "id": "getBinary",
+      "modifiers": ["public"],
+      "returns": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}],
+      "doc": {
+        "summary": "The absolute path of the binary this client runs.",
+        "body": "",
+        "returns": "the binary"
+      }
+    },
+    {
+      "name": "handshake",
+      "id": "handshake",
+      "modifiers": ["public"],
+      "returns": [{"t": "Handshake", "r": "sh.ocx.sdk.Handshake"}],
+      "doc": {
+        "summary": "Asks the binary for its version and contract (<code>ocx --format=json version</code>).",
+        "body": "The answer is kept\nand shared by every copy of this client, so every command after the first reuses it. Two threads that race\nmay both ask once, and the first answer stored wins.",
+        "returns": "the version and contract versions of the binary",
+        "throws": [
+          {
+            "type": [{"t": "OcxUnsupportedException", "r": "sh.ocx.sdk.OcxUnsupportedException"}],
+            "doc": "when the binary predates the contract"
+          },
+          {
+            "type": [{"t": "OcxContractMismatchException", "r": "sh.ocx.sdk.OcxContractMismatchException"}],
+            "doc": "when the binary reports another version of its own answer"
+          },
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when running the binary or decoding its answer fails"
+          }
+        ]
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The binary, the global options and the caller's environment.",
+        "body": "A value shows as <code>&lt;redacted&gt;</code>\nwhen <code><a data-ref=\"sh.ocx.sdk.Ocx#withSecretEnv-String-String\">withSecretEnv</a></code> marked it or <code><a data-ref=\"sh.ocx.sdk.PublicEnv#isSecret-String\">PublicEnv#isSecret</a></code> holds for its name. A <code><a data-ref=\"sh.ocx.sdk.Ocx#withEnv-String-String\">withEnv</a></code>\nvalue under any other name shows verbatim, so this form is for debugging and never a log line."
+      }
+    },
+    {
+      "name": "about",
+      "id": "about-AboutArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "About", "r": "sh.ocx.sdk.types.About"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "AboutArgs", "r": "sh.ocx.sdk.AboutArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Print OCX version, registry, platform, shell, and home directory",
+        "body": "<p>Runs <code>ocx about</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about",
+      "id": "about",
+      "modifiers": ["public"],
+      "returns": [{"t": "About", "r": "sh.ocx.sdk.types.About"}],
+      "doc": {
+        "summary": "Print OCX version, registry, platform, shell, and home directory",
+        "body": "<p>Runs <code>ocx about</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add",
+      "id": "add-AddArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockReport", "r": "sh.ocx.sdk.types.LockReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "AddArgs", "r": "sh.ocx.sdk.AddArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Add one or more package bindings to ocx.toml",
+        "body": "<p>Runs <code>ocx add</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clean",
+      "id": "clean-CleanArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Clean", "r": "sh.ocx.sdk.types.Clean"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "CleanArgs", "r": "sh.ocx.sdk.CleanArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Remove unreferenced objects, stale temp directories and the entry-point directories of other\nOCX builds",
+        "body": "<p>Runs <code>ocx clean</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clean",
+      "id": "clean",
+      "modifiers": ["public"],
+      "returns": [{"t": "Clean", "r": "sh.ocx.sdk.types.Clean"}],
+      "doc": {
+        "summary": "Remove unreferenced objects, stale temp directories and the entry-point directories of other\nOCX builds",
+        "body": "<p>Runs <code>ocx clean</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configPush",
+      "id": "configPush-ConfigPushArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PushReport", "r": "sh.ocx.sdk.types.PushReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ConfigPushArgs", "r": "sh.ocx.sdk.ConfigPushArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Push a config file as a <code>config.v2</code> document",
+        "body": "<p>Runs <code>ocx config push</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configSetup",
+      "id": "configSetup-ConfigSetupArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigSetupData", "r": "sh.ocx.sdk.types.ConfigSetupData"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ConfigSetupArgs", "r": "sh.ocx.sdk.ConfigSetupArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Adopt (or clear) the corporate managed-config tier",
+        "body": "<p>Runs <code>ocx config setup</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configSetup",
+      "id": "configSetup",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigSetupData", "r": "sh.ocx.sdk.types.ConfigSetupData"}],
+      "doc": {
+        "summary": "Adopt (or clear) the corporate managed-config tier",
+        "body": "<p>Runs <code>ocx config setup</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configTest",
+      "id": "configTest-ConfigTestArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigTestData", "r": "sh.ocx.sdk.types.ConfigTestData"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ConfigTestArgs", "r": "sh.ocx.sdk.ConfigTestArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Test a config file and preview the configuration it would produce",
+        "body": "<p>Runs <code>ocx config test</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configUpdate",
+      "id": "configUpdate-ConfigUpdateArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "ConfigUpdateData", "r": "sh.ocx.sdk.types.ConfigUpdateData"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ConfigUpdateArgs", "r": "sh.ocx.sdk.ConfigUpdateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Refresh the managed-config snapshot from the registry",
+        "body": "<p>Runs <code>ocx config update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configUpdate",
+      "id": "configUpdate",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "ConfigUpdateData", "r": "sh.ocx.sdk.types.ConfigUpdateData"}, ">"],
+      "doc": {
+        "summary": "Refresh the managed-config snapshot from the registry",
+        "body": "<p>Runs <code>ocx config update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configUpgrade",
+      "id": "configUpgrade-ConfigUpgradeArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "ConfigUpgradeReport", "r": "sh.ocx.sdk.types.ConfigUpgradeReport"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ConfigUpgradeArgs", "r": "sh.ocx.sdk.ConfigUpgradeArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Move this host to the successor its configuration names",
+        "body": "<p>Runs <code>ocx config upgrade</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configUpgrade",
+      "id": "configUpgrade",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "ConfigUpgradeReport", "r": "sh.ocx.sdk.types.ConfigUpgradeReport"}, ">"],
+      "doc": {
+        "summary": "Move this host to the successor its configuration names",
+        "body": "<p>Runs <code>ocx config upgrade</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configWhy",
+      "id": "configWhy-ConfigWhyArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigWhyReport", "r": "sh.ocx.sdk.types.ConfigWhyReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ConfigWhyArgs", "r": "sh.ocx.sdk.ConfigWhyArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Explain where the configuration comes from and which layer decided each key",
+        "body": "<p>Runs <code>ocx config why</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "configWhy",
+      "id": "configWhy",
+      "modifiers": ["public"],
+      "returns": [{"t": "ConfigWhyReport", "r": "sh.ocx.sdk.types.ConfigWhyReport"}],
+      "doc": {
+        "summary": "Explain where the configuration comes from and which layer decided each key",
+        "body": "<p>Runs <code>ocx config why</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direnvExport",
+      "id": "direnvExport-DirenvExportArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Export the project toolchain as stateless shell exports (direnv entry point)",
+        "body": "<p>Runs <code>ocx direnv export</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direnvExport",
+      "id": "direnvExport",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Export the project toolchain as stateless shell exports (direnv entry point)",
+        "body": "<p>Runs <code>ocx direnv export</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direnvInit",
+      "id": "direnvInit-DirenvInitArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "DirenvInitArgs", "r": "sh.ocx.sdk.DirenvInitArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Create a <code>.envrc</code> wiring <code>ocx direnv export</code> into direnv",
+        "body": "<p>Runs <code>ocx direnv init</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direnvInit",
+      "id": "direnvInit",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Create a <code>.envrc</code> wiring <code>ocx direnv export</code> into direnv",
+        "body": "<p>Runs <code>ocx direnv init</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "env",
+      "id": "env-EnvArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Compose and print the toolchain environment",
+        "body": "<p>Runs <code>ocx env</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "env",
+      "id": "env",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Compose and print the toolchain environment",
+        "body": "<p>Runs <code>ocx env</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exec",
+      "id": "exec-ExecArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Run a command with the composed environment from the project toolchain",
+        "body": "<p>Runs <code>ocx exec</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exec",
+      "id": "exec-ExecArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ExecArgs", "r": "sh.ocx.sdk.ExecArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx exec</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "export",
+      "id": "export-ExportArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportReport", "r": "sh.ocx.sdk.types.ExportReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ExportArgs", "r": "sh.ocx.sdk.ExportArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "(experimental) Write every package the project lock pins to a directory or archive file",
+        "body": "<p>Runs <code>ocx export</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "importCommand",
+      "id": "importCommand-ImportArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ImportReport", "r": "sh.ocx.sdk.types.ImportReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ImportArgs", "r": "sh.ocx.sdk.ImportArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "(experimental) Assemble the project lock's packages from an export directory or archive,\noffline",
+        "body": "<p>Runs <code>ocx import</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexCatalog",
+      "id": "indexCatalog-IndexCatalogArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Catalog", "r": "sh.ocx.sdk.types.Catalog"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "IndexCatalogArgs", "r": "sh.ocx.sdk.IndexCatalogArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "List available repositories in the registry",
+        "body": "<p>Runs <code>ocx index catalog</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexCatalog",
+      "id": "indexCatalog",
+      "modifiers": ["public"],
+      "returns": [{"t": "Catalog", "r": "sh.ocx.sdk.types.Catalog"}],
+      "doc": {
+        "summary": "List available repositories in the registry",
+        "body": "<p>Runs <code>ocx index catalog</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexList",
+      "id": "indexList-IndexListArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Tags", "r": "sh.ocx.sdk.types.Tags"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "IndexListArgs", "r": "sh.ocx.sdk.IndexListArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "List available versions of a package",
+        "body": "<p>Runs <code>ocx index list</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexRegenerate",
+      "id": "indexRegenerate-IndexRegenerateArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "RegenerateReport", "r": "sh.ocx.sdk.types.RegenerateReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "IndexRegenerateArgs", "r": "sh.ocx.sdk.IndexRegenerateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Rebuild a local index source's catalog from the root documents on disk",
+        "body": "<p>Runs <code>ocx index regenerate</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexSign",
+      "id": "indexSign-IndexSignArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "IndexSignReport", "r": "sh.ocx.sdk.types.IndexSignReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "IndexSignArgs", "r": "sh.ocx.sdk.IndexSignArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sign a local index catalog",
+        "body": "<p>Runs <code>ocx index sign</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexSync",
+      "id": "indexSync-IndexSyncArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "IndexSyncArgs", "r": "sh.ocx.sdk.IndexSyncArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Refresh every package one or more registries' catalogs list",
+        "body": "<p>Runs <code>ocx index sync</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "indexUpdate",
+      "id": "indexUpdate-IndexUpdateArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "IndexUpdateArgs", "r": "sh.ocx.sdk.IndexUpdateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Refresh the local index for one or more packages",
+        "body": "<p>Runs <code>ocx index update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "init",
+      "id": "init-InitArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "InitArgs", "r": "sh.ocx.sdk.InitArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Create a minimal ocx.toml in the current directory",
+        "body": "<p>Runs <code>ocx init</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "init",
+      "id": "init",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Create a minimal ocx.toml in the current directory",
+        "body": "<p>Runs <code>ocx init</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "inspect",
+      "id": "inspect-InspectArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "InspectReport", "r": "sh.ocx.sdk.types.InspectReport"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "InspectArgs", "r": "sh.ocx.sdk.InspectArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Inspect what the project toolchain resolves to, without installing",
+        "body": "<p>Runs <code>ocx inspect</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "inspect",
+      "id": "inspect",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "InspectReport", "r": "sh.ocx.sdk.types.InspectReport"}, ">"],
+      "doc": {
+        "summary": "Inspect what the project toolchain resolves to, without installing",
+        "body": "<p>Runs <code>ocx inspect</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcherExec",
+      "id": "launcherExec-LauncherExecArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LauncherExecArgs", "r": "sh.ocx.sdk.LauncherExecArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Execute an installed package entry point from a generated launcher",
+        "body": "<p>Runs <code>ocx launcher exec</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcherExec",
+      "id": "launcherExec-LauncherExecArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LauncherExecArgs", "r": "sh.ocx.sdk.LauncherExecArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx launcher exec</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcherShim",
+      "id": "launcherShim-LauncherShimArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LauncherShimArgs", "r": "sh.ocx.sdk.LauncherShimArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Materialize a deferred package and run one of its declared names",
+        "body": "<p>Runs <code>ocx launcher shim</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcherShim",
+      "id": "launcherShim-LauncherShimArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LauncherShimArgs", "r": "sh.ocx.sdk.LauncherShimArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx launcher shim</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lock",
+      "id": "lock-LockArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve package tags to digests and write ocx.lock",
+        "body": "<p>Runs <code>ocx lock</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lock",
+      "id": "lock",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Resolve package tags to digests and write ocx.lock",
+        "body": "<p>Runs <code>ocx lock</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "login",
+      "id": "login-LoginArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginResult", "r": "sh.ocx.sdk.types.LoginResult"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Authenticate to a registry and persist credentials",
+        "body": "<p>Runs <code>ocx login</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "login",
+      "id": "login",
+      "modifiers": ["public"],
+      "returns": [{"t": "LoginResult", "r": "sh.ocx.sdk.types.LoginResult"}],
+      "doc": {
+        "summary": "Authenticate to a registry and persist credentials",
+        "body": "<p>Runs <code>ocx login</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "logout",
+      "id": "logout-LogoutArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "LogoutResult", "r": "sh.ocx.sdk.types.LogoutResult"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "LogoutArgs", "r": "sh.ocx.sdk.LogoutArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Remove credentials for a registry",
+        "body": "<p>Runs <code>ocx logout</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "logout",
+      "id": "logout",
+      "modifiers": ["public"],
+      "returns": [{"t": "LogoutResult", "r": "sh.ocx.sdk.types.LogoutResult"}],
+      "doc": {
+        "summary": "Remove credentials for a registry",
+        "body": "<p>Runs <code>ocx logout</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageAnnounce",
+      "id": "packageAnnounce-PackageAnnounceArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "AnnounceReport", "r": "sh.ocx.sdk.types.AnnounceReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageAnnounceArgs", "r": "sh.ocx.sdk.PackageAnnounceArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Observe an owner-curated set of registry tags and publish the rebuilt entry into the index",
+        "body": "<p>Runs <code>ocx package announce</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageAttest",
+      "id": "packageAttest-PackageAttestArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageAttestArgs", "r": "sh.ocx.sdk.PackageAttestArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Attach an in-toto attestation to a published package manifest",
+        "body": "<p>Runs <code>ocx package attest</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageCascadeCheck",
+      "id": "packageCascadeCheck-PackageCascadeCheckArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PackageCascadeCheck", "r": "sh.ocx.sdk.types.PackageCascadeCheck"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageCascadeCheckArgs", "r": "sh.ocx.sdk.PackageCascadeCheckArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Check where a package's rolling tags disagree with its versions",
+        "body": "<p>Runs <code>ocx package cascade check</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageCascadeRepair",
+      "id": "packageCascadeRepair-PackageCascadeRepairArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PackageCascadeRepair", "r": "sh.ocx.sdk.types.PackageCascadeRepair"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageCascadeRepairArgs", "r": "sh.ocx.sdk.PackageCascadeRepairArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Re-point a package's rolling tags at the content its versions imply",
+        "body": "<p>Runs <code>ocx package cascade repair</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageClaim",
+      "id": "packageClaim-PackageClaimArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ClaimReport", "r": "sh.ocx.sdk.types.ClaimReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Claim a package in the index so its tags can be announced",
+        "body": "<p>Runs <code>ocx package claim</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageCopy",
+      "id": "packageCopy-PackageCopyArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "CopyReport", "r": "sh.ocx.sdk.types.CopyReport"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Promote an already-published package to another registry or repository",
+        "body": "<p>Runs <code>ocx package copy</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageCreate",
+      "id": "packageCreate-PackageCreateArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Creates an archive from a local package directory",
+        "body": "<p>Runs <code>ocx package create</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageDeps",
+      "id": "packageDeps-PackageDepsArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageDepsArgs", "r": "sh.ocx.sdk.PackageDepsArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Show the dependency tree for one or more installed packages",
+        "body": "<p>Runs <code>ocx package deps</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageDescriptionPull",
+      "id": "packageDescriptionPull-PackageDescriptionPullArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageDescriptions", "r": "sh.ocx.sdk.types.PackageDescriptions"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageDescriptionPullArgs", "r": "sh.ocx.sdk.PackageDescriptionPullArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Fetch description metadata (title, description, keywords) for one or more packages",
+        "body": "<p>Runs <code>ocx package description pull</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageDescriptionPush",
+      "id": "packageDescriptionPush-PackageDescriptionPushArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageDescriptionPushArgs", "r": "sh.ocx.sdk.PackageDescriptionPushArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Push or update description metadata for a package repository",
+        "body": "<p>Runs <code>ocx package description push</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageDeselect",
+      "id": "packageDeselect-PackageDeselectArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Removed", "r": "sh.ocx.sdk.types.Removed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageDeselectArgs", "r": "sh.ocx.sdk.PackageDeselectArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Unmark the current version of one or more packages",
+        "body": "<p>Runs <code>ocx package deselect</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageEnv",
+      "id": "packageEnv-PackageEnvArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageEnvArgs", "r": "sh.ocx.sdk.PackageEnvArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Print the resolved environment variables for one or more installed packages",
+        "body": "<p>Runs <code>ocx package env</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageExec",
+      "id": "packageExec-PackageExecArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs installed packages",
+        "body": "<p>Runs <code>ocx package exec</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageExec",
+      "id": "packageExec-PackageExecArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageExecArgs", "r": "sh.ocx.sdk.PackageExecArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx package exec</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageExport",
+      "id": "packageExport-PackageExportArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExportReport", "r": "sh.ocx.sdk.types.ExportReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageExportArgs", "r": "sh.ocx.sdk.PackageExportArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "(experimental) Write packages and their blobs to a directory or archive file for offline\ntransfer",
+        "body": "<p>Runs <code>ocx package export</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageImport",
+      "id": "packageImport-PackageImportArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "ImportReport", "r": "sh.ocx.sdk.types.ImportReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageImportArgs", "r": "sh.ocx.sdk.PackageImportArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "(experimental) Import packages from an export directory or archive without network access",
+        "body": "<p>Runs <code>ocx package import</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageInspect",
+      "id": "packageInspect-PackageInspectArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "InspectReport", "r": "sh.ocx.sdk.types.InspectReport"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageInspectArgs", "r": "sh.ocx.sdk.PackageInspectArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Inspect one or more package references (platforms, metadata, or resolution chain)",
+        "body": "<p>Runs <code>ocx package inspect</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageInstall",
+      "id": "packageInstall-PackageInstallArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Installs", "r": "sh.ocx.sdk.types.Installs"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageInstallArgs", "r": "sh.ocx.sdk.PackageInstallArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Install packages from a local or remote index (no <code>ocx.toml</code> touched)",
+        "body": "<p>Runs <code>ocx package install</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packagePrune",
+      "id": "packagePrune-PackagePruneArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PruneOutcome", "r": "sh.ocx.sdk.types.PruneOutcome"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Delete tags from a package's registry repository, guarded by the index",
+        "body": "<p>Runs <code>ocx package prune</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packagePull",
+      "id": "packagePull-PackagePullArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Paths", "r": "sh.ocx.sdk.types.Paths"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackagePullArgs", "r": "sh.ocx.sdk.PackagePullArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Downloads packages into the local object store without creating install symlinks",
+        "body": "<p>Runs <code>ocx package pull</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packagePush",
+      "id": "packagePush-PackagePushArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PushReport", "r": "sh.ocx.sdk.types.PushReport"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Push a package's layers and metadata to a registry",
+        "body": "<p>Runs <code>ocx package push</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packagePush",
+      "id": "packagePush",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PushReport", "r": "sh.ocx.sdk.types.PushReport"}, ">"],
+      "doc": {
+        "summary": "Push a package's layers and metadata to a registry",
+        "body": "<p>Runs <code>ocx package push</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageReceipt",
+      "id": "packageReceipt-PackageReceiptArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageReceipt", "r": "sh.ocx.sdk.types.PackageReceipt"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageReceiptArgs", "r": "sh.ocx.sdk.PackageReceiptArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Print the build receipt <code>ocx package create</code> wrote beside a bundle",
+        "body": "<p>Runs <code>ocx package receipt</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageSbom",
+      "id": "packageSbom-PackageSbomArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "List or extract the SBOM attestations a published package carries",
+        "body": "<p>Runs <code>ocx package sbom</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageSelect",
+      "id": "packageSelect-PackageSelectArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Installs", "r": "sh.ocx.sdk.types.Installs"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageSelectArgs", "r": "sh.ocx.sdk.PackageSelectArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Mark the current version of one or more packages",
+        "body": "<p>Runs <code>ocx package select</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageSign",
+      "id": "packageSign-PackageSignArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageSignArgs", "r": "sh.ocx.sdk.PackageSignArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sign a published package's manifest (keyless Sigstore, via OCI Referrers)",
+        "body": "<p>Runs <code>ocx package sign</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageTest",
+      "id": "packageTest-PackageTestArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Test a package locally (no registry round-trip) by running a command in its env",
+        "body": "<p>Runs <code>ocx package test</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageTest",
+      "id": "packageTest-PackageTestArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageTestArgs", "r": "sh.ocx.sdk.PackageTestArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx package test</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageUninstall",
+      "id": "packageUninstall-PackageUninstallArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Removed", "r": "sh.ocx.sdk.types.Removed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageUninstallArgs", "r": "sh.ocx.sdk.PackageUninstallArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Remove an installed candidate for one or more packages",
+        "body": "<p>Runs <code>ocx package uninstall</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageVendor",
+      "id": "packageVendor-PackageVendorArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorReport", "r": "sh.ocx.sdk.types.VendorReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "(experimental) Write packages, launchers and a manifest to a relocatable directory",
+        "body": "<p>Runs <code>ocx package vendor</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageVerify",
+      "id": "packageVerify-PackageVerifyArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "VerificationReport", "r": "sh.ocx.sdk.types.VerificationReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Verify a published package's Sigstore signature (keyless, via OCI Referrers)",
+        "body": "<p>Runs <code>ocx package verify</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "packageWhich",
+      "id": "packageWhich-PackageWhichArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "LocatedPaths", "r": "sh.ocx.sdk.types.LocatedPaths"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Resolve installed packages and print their package-root (or, with\n<code>--candidate</code>/<code>--current</code>, install-symlink) paths",
+        "body": "<p>Runs <code>ocx package which</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchFreeze",
+      "id": "patchFreeze-PatchFreezeArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchFreezeReport", "r": "sh.ocx.sdk.types.PatchFreezeReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchFreezeArgs", "r": "sh.ocx.sdk.PatchFreezeArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Freeze companion package digests to a snapshot for reproducible builds",
+        "body": "<p>Runs <code>ocx patch freeze</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchFreeze",
+      "id": "patchFreeze",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchFreezeReport", "r": "sh.ocx.sdk.types.PatchFreezeReport"}],
+      "doc": {
+        "summary": "Freeze companion package digests to a snapshot for reproducible builds",
+        "body": "<p>Runs <code>ocx patch freeze</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchPublish",
+      "id": "patchPublish-PatchPublishArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchPublishReport", "r": "sh.ocx.sdk.types.PatchPublishReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchPublishArgs", "r": "sh.ocx.sdk.PatchPublishArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Publish a patch descriptor to the patch registry",
+        "body": "<p>Runs <code>ocx patch publish</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchPush",
+      "id": "patchPush-PatchPushArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PushReport", "r": "sh.ocx.sdk.types.PushReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Push a patch rule document to the patch registry",
+        "body": "<p>Runs <code>ocx patch push</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchSync",
+      "id": "patchSync-PatchSyncArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PatchSyncReport", "r": "sh.ocx.sdk.types.PatchSyncReport"}, ">"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchSyncArgs", "r": "sh.ocx.sdk.PatchSyncArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sync patch rule sets from the registry; refresh older descriptors",
+        "body": "<p>Runs <code>ocx patch sync</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchSync",
+      "id": "patchSync",
+      "modifiers": ["public"],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", {"t": "PatchSyncReport", "r": "sh.ocx.sdk.types.PatchSyncReport"}, ">"],
+      "doc": {
+        "summary": "Sync patch rule sets from the registry; refresh older descriptors",
+        "body": "<p>Runs <code>ocx patch sync</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchTest",
+      "id": "patchTest-PatchTestArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Compose a patch rule document onto a base locally, without publishing",
+        "body": "<p>Runs <code>ocx patch test</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchTest",
+      "id": "patchTest-PatchTestArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchTestArgs", "r": "sh.ocx.sdk.PatchTestArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx patch test</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "patchWhy",
+      "id": "patchWhy-PatchWhyArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "PatchWhyReport", "r": "sh.ocx.sdk.types.PatchWhyReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PatchWhyArgs", "r": "sh.ocx.sdk.PatchWhyArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Show which companion contributes each patched env var to a base, and by which rule",
+        "body": "<p>Runs <code>ocx patch why</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pull",
+      "id": "pull-PullArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "PullArgs", "r": "sh.ocx.sdk.PullArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Pre-warm the object store, then render the project toolchain",
+        "body": "<p>Runs <code>ocx pull</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pull",
+      "id": "pull",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Pre-warm the object store, then render the project toolchain",
+        "body": "<p>Runs <code>ocx pull</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "remove",
+      "id": "remove-RemoveArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "LockReport", "r": "sh.ocx.sdk.types.LockReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "RemoveArgs", "r": "sh.ocx.sdk.RemoveArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Remove one or more package bindings from ocx.toml",
+        "body": "<p>Runs <code>ocx remove</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selfActivate",
+      "id": "selfActivate-SelfActivateArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "SelfActivateArgs", "r": "sh.ocx.sdk.SelfActivateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sourced from <code>$OCX_HOME/env.sh</code> at shell startup to activate OCX in the current\nshell.",
+        "body": "Prepends <code>$OCX_HOME/symlinks/.../bin</code> to <code>PATH</code>, injects\ncompletions (unless <code>OCX_NO_COMPLETION=1</code>) and evaluates the global toolchain env,\nidempotently, so a re-source never duplicates an entry\n\n<p>Runs <code>ocx self activate</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selfActivate",
+      "id": "selfActivate",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Sourced from <code>$OCX_HOME/env.sh</code> at shell startup to activate OCX in the current\nshell.",
+        "body": "Prepends <code>$OCX_HOME/symlinks/.../bin</code> to <code>PATH</code>, injects\ncompletions (unless <code>OCX_NO_COMPLETION=1</code>) and evaluates the global toolchain env,\nidempotently, so a re-source never duplicates an entry\n\n<p>Runs <code>ocx self activate</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selfSetup",
+      "id": "selfSetup-SelfSetupArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupData", "r": "sh.ocx.sdk.types.SelfSetupData"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Set up OCX shell integration (create or refresh it)",
+        "body": "<p>Runs <code>ocx self setup</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selfSetup",
+      "id": "selfSetup",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfSetupData", "r": "sh.ocx.sdk.types.SelfSetupData"}],
+      "doc": {
+        "summary": "Set up OCX shell integration (create or refresh it)",
+        "body": "<p>Runs <code>ocx self setup</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selfUpdate",
+      "id": "selfUpdate-SelfUpdateArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "SelfUpdateArgs", "r": "sh.ocx.sdk.SelfUpdateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Update OCX itself to the latest released version.",
+        "body": "Without <code>--check</code>, downloads the\nnewest release and activates it; with <code>--check</code>, reports the result without\ninstalling\n\n<p>Runs <code>ocx self update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selfUpdate",
+      "id": "selfUpdate",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Update OCX itself to the latest released version.",
+        "body": "Without <code>--check</code>, downloads the\nnewest release and activates it; with <code>--check</code>, reports the result without\ninstalling\n\n<p>Runs <code>ocx self update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shell",
+      "id": "shell-ShellArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Open your shell inside the project environment",
+        "body": "<p>Runs <code>ocx shell</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shell",
+      "id": "shell",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Open your shell inside the project environment",
+        "body": "<p>Runs <code>ocx shell</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shell",
+      "id": "shell-ShellArgs-Stdio",
+      "modifiers": ["public"],
+      "returns": [{"t": "Streamed", "r": "sh.ocx.sdk.Streamed"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ShellArgs", "r": "sh.ocx.sdk.ShellArgs"}]
+        },
+        {
+          "name": "stdio",
+          "type": [{"t": "Stdio", "r": "sh.ocx.sdk.Stdio"}]
+        }
+      ],
+      "doc": {
+        "summary": "Runs <code>ocx shell</code>, streaming the child's stdin, stdout and stderr through\n<code>stdio</code>.",
+        "body": "",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellAllow",
+      "id": "shellAllow-ShellAllowArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ShellAllowArgs", "r": "sh.ocx.sdk.ShellAllowArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Consent to a project's shell activation",
+        "body": "<p>Runs <code>ocx shell allow</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellAllow",
+      "id": "shellAllow",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Consent to a project's shell activation",
+        "body": "<p>Runs <code>ocx shell allow</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellCompletion",
+      "id": "shellCompletion-ShellCompletionArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ShellCompletionArgs", "r": "sh.ocx.sdk.ShellCompletionArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Generate shell completion scripts",
+        "body": "<p>Runs <code>ocx shell completion</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellCompletion",
+      "id": "shellCompletion",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Generate shell completion scripts",
+        "body": "<p>Runs <code>ocx shell completion</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellRevoke",
+      "id": "shellRevoke-ShellRevokeArgs",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ShellRevokeArgs", "r": "sh.ocx.sdk.ShellRevokeArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Withdraw a project's consent stamp",
+        "body": "<p>Runs <code>ocx shell revoke</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellRevoke",
+      "id": "shellRevoke",
+      "modifiers": ["public"],
+      "returns": ["void"],
+      "doc": {
+        "summary": "Withdraw a project's consent stamp",
+        "body": "<p>Runs <code>ocx shell revoke</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellState",
+      "id": "shellState-ShellStateArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "ShellStateArgs", "r": "sh.ocx.sdk.ShellStateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Report the shell integration's state, and why it is inert when it is",
+        "body": "<p>Runs <code>ocx shell state</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shellState",
+      "id": "shellState",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Report the shell integration's state, and why it is inert when it is",
+        "body": "<p>Runs <code>ocx shell state</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "status",
+      "id": "status-StatusArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "StatusReport", "r": "sh.ocx.sdk.types.StatusReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "StatusArgs", "r": "sh.ocx.sdk.StatusArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Show what ocx.toml and ocx.lock declare, without resolving anything",
+        "body": "<p>Runs <code>ocx status</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "status",
+      "id": "status",
+      "modifiers": ["public"],
+      "returns": [{"t": "StatusReport", "r": "sh.ocx.sdk.types.StatusReport"}],
+      "doc": {
+        "summary": "Show what ocx.toml and ocx.lock declare, without resolving anything",
+        "body": "<p>Runs <code>ocx status</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "update",
+      "id": "update-UpdateArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "UpdateArgs", "r": "sh.ocx.sdk.UpdateArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Re-resolve declared tags against the registry; the default group or a subset",
+        "body": "<p>Runs <code>ocx update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "update",
+      "id": "update",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Re-resolve declared tags against the registry; the default group or a subset",
+        "body": "<p>Runs <code>ocx update</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade",
+      "id": "upgrade-UpgradeArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "UpgradeArgs", "r": "sh.ocx.sdk.UpgradeArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Move declared tags in ocx.toml to the newest published release",
+        "body": "<p>Runs <code>ocx upgrade</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade",
+      "id": "upgrade",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Move declared tags in ocx.toml to the newest published release",
+        "body": "<p>Runs <code>ocx upgrade</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vendor",
+      "id": "vendor-VendorArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorReport", "r": "sh.ocx.sdk.types.VendorReport"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "(experimental) Write the project's tools, entry points and a manifest to a relocatable\ndirectory",
+        "body": "<p>Runs <code>ocx vendor</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "version",
+      "id": "version-VersionArgs",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "params": [
+        {
+          "name": "arguments",
+          "type": [{"t": "VersionArgs", "r": "sh.ocx.sdk.VersionArgs"}]
+        }
+      ],
+      "doc": {
+        "summary": "Print the version of OCX",
+        "body": "<p>Runs <code>ocx version</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "version",
+      "id": "version",
+      "modifiers": ["public"],
+      "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
+      "doc": {
+        "summary": "Print the version of OCX",
+        "body": "<p>Runs <code>ocx version</code>.</p>",
+        "throws": [
+          {
+            "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+            "doc": "when ocx fails or its output cannot be decoded"
+          }
+        ]
+      }
+    }
+  ]
+}

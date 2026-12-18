@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageUninstallArgs",
+  "name": "PackageUninstallArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package uninstall</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-List",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "packages",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withDeselect",
+      "id": "withDeselect-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageUninstallArgs", "r": "sh.ocx.sdk.PackageUninstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also remove the current symlink (equivalent to also running <code>ocx package\ndeselect</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPurge",
+      "id": "withPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageUninstallArgs", "r": "sh.ocx.sdk.PackageUninstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Also delete each package this command unlinks, when nothing else references it",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoPurge",
+      "id": "withNoPurge-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageUninstallArgs", "r": "sh.ocx.sdk.PackageUninstallArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Leave unlinked packages on disk for <code>ocx clean</code>.",
+        "body": "The default"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

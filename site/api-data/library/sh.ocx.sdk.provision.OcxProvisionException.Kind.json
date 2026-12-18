@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.OcxProvisionException.Kind",
+  "name": "OcxProvisionException.Kind",
+  "kind": "ENUM",
+  "modifiers": ["public", "static", "final"],
+  "enclosing": "sh.ocx.sdk.provision.OcxProvisionException",
+  "doc": {
+    "summary": "The reason provision failed.",
+    "body": "A <code>switch</code> over it keeps a default branch: a later release may add a kind."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "NOT_FOUND",
+      "id": "NOT_FOUND",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "No candidate was acceptable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PIN_REJECTED",
+      "id": "PIN_REJECTED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The explicit binary or the pin is unusable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "INCOMPATIBLE",
+      "id": "INCOMPATIBLE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "A binary was refused after it ran: contract, version or platform.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NOT_HTTPS",
+      "id": "NOT_HTTPS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "A URL, redirect or manifest row is not https.",
+        "body": ""
+      }
+    },
+    {
+      "name": "URL_CREDENTIALS",
+      "id": "URL_CREDENTIALS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "A URL carries userinfo.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NETWORK",
+      "id": "NETWORK",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The network failed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PROXY",
+      "id": "PROXY",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The proxy setting is unusable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PROXY_AUTH",
+      "id": "PROXY_AUTH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The proxy demands authentication the JDK does not offer.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CA_BUNDLE",
+      "id": "CA_BUNDLE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The CA bundle is unusable.",
+        "body": ""
+      }
+    },
+    {
+      "name": "HTTP",
+      "id": "HTTP",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The server answered with an error status.",
+        "body": ""
+      }
+    },
+    {
+      "name": "MANIFEST",
+      "id": "MANIFEST",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The dist manifest is malformed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NO_RELEASE",
+      "id": "NO_RELEASE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The manifest holds no release for the version and platform.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CHECKSUM_MISMATCH",
+      "id": "CHECKSUM_MISMATCH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "A digest differs from the one the manifest names.",
+        "body": ""
+      }
+    },
+    {
+      "name": "TOO_LARGE",
+      "id": "TOO_LARGE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "A size cap was hit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNSUPPORTED_PLATFORM",
+      "id": "UNSUPPORTED_PLATFORM",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The platform has no release target.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UNSUPPORTED_ARCHIVE",
+      "id": "UNSUPPORTED_ARCHIVE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The archive format is not tar.gz or zip.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ARCHIVE",
+      "id": "ARCHIVE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The archive is malformed or holds no single <code>ocx</code> member.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CACHE",
+      "id": "CACHE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "The cache directory is untrusted, unusable or changed under the call.",
+        "body": ""
+      }
+    },
+    {
+      "name": "IO",
+      "id": "IO",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "doc": {
+        "summary": "Another file system failure.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Kind", "r": "sh.ocx.sdk.provision.OcxProvisionException.Kind"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    }
+  ]
+}

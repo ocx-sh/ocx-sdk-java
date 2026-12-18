@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SkipReason",
+  "name": "SkipReason",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Why <code>ocx upgrade</code> leaves a binding's tag where it is; a report row, never an error.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "DIGEST_PINNED",
+      "id": "DIGEST_PINNED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "doc": {
+        "summary": "The binding names a digest, so there is no tag to move.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LATEST",
+      "id": "LATEST",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "doc": {
+        "summary": "The binding tracks <code>latest</code>, which already follows every release.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NOT_A_VERSION",
+      "id": "NOT_A_VERSION",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "doc": {
+        "summary": "The tag is not a version (<code>nightly</code>, a bare variant name).",
+        "body": ""
+      }
+    },
+    {
+      "name": "PRERELEASE_OR_BUILD",
+      "id": "PRERELEASE_OR_BUILD",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "doc": {
+        "summary": "The tag carries a prerelease or build suffix, which pins one exact artifact.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UP_TO_DATE",
+      "id": "UP_TO_DATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "doc": {
+        "summary": "No newer release exists within the policy.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SkipReason", "r": "sh.ocx.sdk.types.SkipReason"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

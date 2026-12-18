@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxFailedException",
+  "name": "OcxFailedException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "<code>ocx</code> failed and printed an error document: a typed exit code, category and detail.",
+    "body": "<p>Branch on the typed getters. An exit code or detail this SDK does not know arrives in the same class\nwith <code>isKnown()</code> false.</p>"
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-ErrorDocument",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "OcxFailedException", "r": "sh.ocx.sdk.OcxFailedException"}],
+      "params": [
+        {
+          "name": "document",
+          "type": [{"t": "ErrorDocument", "r": "sh.ocx.sdk.types.ErrorDocument"}]
+        }
+      ],
+      "doc": {
+        "summary": "Wraps an error document, so a caller can build the failure a test needs.",
+        "body": "",
+        "params": {
+          "document": "the error document"
+        },
+        "returns": "the failure that carries it"
+      }
+    },
+    {
+      "name": "getDocument",
+      "id": "getDocument",
+      "modifiers": ["public"],
+      "returns": [{"t": "ErrorDocument", "r": "sh.ocx.sdk.types.ErrorDocument"}],
+      "doc": {
+        "summary": "The error document the binary printed.",
+        "body": "",
+        "returns": "the document"
+      }
+    },
+    {
+      "name": "getExitCode",
+      "id": "getExitCode",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The exit code of the failed command.",
+        "body": "",
+        "returns": "the exit code, known or not"
+      }
+    },
+    {
+      "name": "getCategory",
+      "id": "getCategory",
+      "modifiers": ["public"],
+      "returns": [{"t": "ErrorCategory", "r": "sh.ocx.sdk.types.ErrorCategory"}],
+      "doc": {
+        "summary": "The coarse class of the error.",
+        "body": "",
+        "returns": "the category, known or not"
+      }
+    },
+    {
+      "name": "getDetail",
+      "id": "getDetail",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "ErrorDetail", "r": "sh.ocx.sdk.types.ErrorDetail"}],
+      "doc": {
+        "summary": "The specific error within its category.",
+        "body": "",
+        "returns": "the detail, or null when the document names none"
+      }
+    },
+    {
+      "name": "isRetryable",
+      "id": "isRetryable",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether the document marks the failure as retryable.",
+        "body": "",
+        "returns": "the <code>retryable</code> flag of the document"
+      }
+    }
+  ]
+}

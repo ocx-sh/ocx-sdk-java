@@ -1,0 +1,384 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackagePushArgs",
+  "name": "PackagePushArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package push</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withCascade",
+      "id": "withCascade-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Will cascade rolling releases, ie.",
+        "body": "pushing 1.2.3 will also update 1.2, 1, etc"
+      }
+    },
+    {
+      "name": "withDefault",
+      "id": "withDefault-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Let the pushed tag's variant also own the un-prefixed version track",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoKeepTag",
+      "id": "withNoKeepTag-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the keep tag",
+        "body": ""
+      }
+    },
+    {
+      "name": "withBuildTimestamp",
+      "id": "withBuildTimestamp-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Append a UTC build-metadata segment to the published tag",
+        "body": ""
+      }
+    },
+    {
+      "name": "withMetadata",
+      "id": "withMetadata-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Path to the package metadata JSON file.",
+        "body": "Defaults to a sibling of the first file layer (e.g.\n<code>pkg.tar.gz</code> -&gt; <code>pkg-metadata.json</code>). Required when no file layers\nare provided"
+      }
+    },
+    {
+      "name": "withAnnotation",
+      "id": "withAnnotation-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Record an OCI annotation on the platform manifests and the published image index.",
+        "body": "Repeatable"
+      }
+    },
+    {
+      "name": "withNoDefaultAnnotations",
+      "id": "withNoDefaultAnnotations-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the annotations a push writes on the platform manifest by default",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCiAnnotations",
+      "id": "withCiAnnotations-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Stamp OCI annotations from the CI environment",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTagsFile",
+      "id": "withTagsFile-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "After a successful push, append the pushed tag and any cascade tags to this file, one per\nline (creating it if absent), so <code>ocx package announce --tags-file</code> can pick them\nup",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSbom",
+      "id": "withSbom-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Attest this CycloneDX SBOM against the pushed manifest",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSign",
+      "id": "withSign-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Sign each platform manifest this push writes, inline",
+        "body": ""
+      }
+    },
+    {
+      "name": "withFulcioUrl",
+      "id": "withFulcioUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Fulcio CA endpoint (the keyless certificate issuer)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRekorUrl",
+      "id": "withRekorUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Rekor transparency-log endpoint [config: sigstore.{name}.rekor_url]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSignatureFormat",
+      "id": "withSignatureFormat-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Signature wire format: bundle (default), simplesigning, or both.",
+        "body": "A sidecar appends a layer,\nnever replacing one; <code>attest</code> with no signing identity refuses it (exit 64)"
+      }
+    },
+    {
+      "name": "withKey",
+      "id": "withKey-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sign or verify with a key pair instead of keyless Sigstore",
+        "body": ""
+      }
+    },
+    {
+      "name": "withRekorUpload",
+      "id": "withRekorUpload-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoRekorUpload",
+      "id": "withNoRekorUpload-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Skip the Rekor entry [config: sigstore.{name}.rekor_upload]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform (e.g.",
+        "body": "<code>linux/amd64</code>, or <code>any</code> for platform-agnostic\ncontent)"
+      }
+    },
+    {
+      "name": "withIdentifier",
+      "id": "withIdentifier-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Identifier under which the package is published (e.g.",
+        "body": "<code>repo:2.0.0</code>)"
+      }
+    },
+    {
+      "name": "withLayers",
+      "id": "withLayers-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Layers to push, in order (base layer first, top layer last)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLayersFrom",
+      "id": "withLayersFrom-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Read more layers from a file, or from stdin with <code>-</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withKeepTag",
+      "id": "withKeepTag-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write a <code>__ocx.keep.sha256-&lt;hex&gt;</code> tag for each platform manifest published\n(default)",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

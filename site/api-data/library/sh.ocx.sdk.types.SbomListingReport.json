@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SbomListingReport",
+  "name": "SbomListingReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Every verified attestation a package carries, plus what was refused.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "ListingStatus", "r": "sh.ocx.sdk.types.ListingStatus"}],
+      "doc": {
+        "summary": "Whether any candidate was refused.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getVerification",
+      "id": "getVerification",
+      "modifiers": ["public"],
+      "returns": [{"t": "ListingVerification", "r": "sh.ocx.sdk.types.ListingVerification"}],
+      "doc": {
+        "summary": "Which trust contract produced this listing: <code>verified</code> or <code>unverified</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCandidateCounts",
+      "id": "getCandidateCounts",
+      "modifiers": ["public"],
+      "returns": [{"t": "CandidateCounts", "r": "sh.ocx.sdk.types.CandidateCounts"}],
+      "doc": {
+        "summary": "One-glance counts, so a consumer branches on a field instead of measuring an array.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getAttestations",
+      "id": "getAttestations",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "SbomEntry", "r": "sh.ocx.sdk.types.SbomEntry"}, ">"],
+      "doc": {
+        "summary": "One entry per listed attestation, in listing order.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getRefused",
+      "id": "getRefused",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "RefusedEntry", "r": "sh.ocx.sdk.types.RefusedEntry"}, ">"],
+      "doc": {
+        "summary": "Every candidate examined and refused, in listing order.",
+        "body": "Never truncated in JSON."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SbomListingReport", "r": "sh.ocx.sdk.types.SbomListingReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

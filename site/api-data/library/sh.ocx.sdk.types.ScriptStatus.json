@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.ScriptStatus",
+  "name": "ScriptStatus",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Overall outcome of a scripted test run.",
+    "body": "Mirrors <code>ocx_script::ScriptOutcomeKind</code> at the\nOCX-facing level."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "PASSED",
+      "id": "PASSED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "doc": {
+        "summary": "Script ran to completion; all assertions passed.",
+        "body": ""
+      }
+    },
+    {
+      "name": "FAILED",
+      "id": "FAILED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "doc": {
+        "summary": "An assertion failed, <code>expect.fail</code>/<code>fail()</code>, or a host-fn failure.",
+        "body": ""
+      }
+    },
+    {
+      "name": "USAGE",
+      "id": "USAGE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "doc": {
+        "summary": "The script could not be used as given (unreadable script file).",
+        "body": ""
+      }
+    },
+    {
+      "name": "SCRIPT_ERROR",
+      "id": "SCRIPT_ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "doc": {
+        "summary": "Syntax / arity / type error in the script source.",
+        "body": ""
+      }
+    },
+    {
+      "name": "IO",
+      "id": "IO",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "doc": {
+        "summary": "A sandboxed filesystem operation failed for I/O reasons.",
+        "body": ""
+      }
+    },
+    {
+      "name": "TIMEOUT",
+      "id": "TIMEOUT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "doc": {
+        "summary": "The wall-clock budget elapsed before the script finished.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ScriptStatus", "r": "sh.ocx.sdk.types.ScriptStatus"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isSuccess",
+      "id": "isSuccess",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether the status is one the SDK vouches for as success.",
+        "body": "Any other, one it does not know\nincluded, is not."
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

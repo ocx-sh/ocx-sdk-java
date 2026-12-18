@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ShellCompletionArgs",
+  "name": "ShellCompletionArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx shell completion</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new",
+      "modifiers": ["public"],
+      "doc": {
+        "summary": "Every argument unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withIfEnabled",
+      "id": "withIfEnabled-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellCompletionArgs", "r": "sh.ocx.sdk.ShellCompletionArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Print nothing when completions are switched off for this session",
+        "body": ""
+      }
+    },
+    {
+      "name": "withShell",
+      "id": "withShell-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "ShellCompletionArgs", "r": "sh.ocx.sdk.ShellCompletionArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The shell to generate the completions for: bash, elvish, fish, powershell or zsh.",
+        "body": "Omitted, it\nis detected from the parent shell"
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

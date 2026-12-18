@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.AliasState.Diverged",
+  "name": "AliasState.Diverged",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "AliasState", "r": "sh.ocx.sdk.types.AliasState"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.AliasState",
+  "doc": {
+    "summary": "An image index whose slots are all right, but which is not the bytes of the one build it is\nmade of: the same entries in another order, or with other index-level fields.",
+    "body": "Repair points\nit at that build's own index."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "AliasState", "r": "sh.ocx.sdk.types.AliasState"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    },
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getObservedDigest",
+      "id": "getObservedDigest",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The index the alias holds now.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getSourceVersion",
+      "id": "getSourceVersion",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The build whose entries make up the whole alias.",
+        "body": "A <code>PackageVersion</code>."
+      }
+    },
+    {
+      "name": "getSourceDigest",
+      "id": "getSourceDigest",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest of that build's own index.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

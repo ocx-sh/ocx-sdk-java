@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Contract",
+  "name": "Contract",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The contract versions this SDK was generated for, the command sets and decoding by root name.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "errorsVersion",
+      "id": "errorsVersion",
+      "modifiers": ["public", "static"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "The <code>schema_version</code> of the error document.",
+        "body": "",
+        "returns": "the version"
+      }
+    },
+    {
+      "name": "commandVersion",
+      "id": "commandVersion-String",
+      "modifiers": ["public", "static"],
+      "returns": ["int"],
+      "params": [
+        {
+          "name": "command",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The contract version of a command, 0 for one this SDK does not know, which no binary reports.",
+        "body": "",
+        "params": {
+          "command": "the command words, separated by one space"
+        },
+        "returns": "the version"
+      }
+    },
+    {
+      "name": "reportVersion",
+      "id": "reportVersion-String",
+      "modifiers": ["public", "static"],
+      "returns": ["int"],
+      "params": [
+        {
+          "name": "root",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The <code>schema_version</code> of a report root, 0 for one this SDK does not know.",
+        "body": "The error document is\nnot a report: its version is <code>errorsVersion()</code>.",
+        "params": {
+          "root": "the root name"
+        },
+        "returns": "the version"
+      }
+    },
+    {
+      "name": "commands",
+      "id": "commands",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SortedSet", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/SortedSet.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Every command this SDK has a method for, sorted.",
+        "body": "",
+        "returns": "an unmodifiable set of command words"
+      }
+    },
+    {
+      "name": "reports",
+      "id": "reports",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SortedSet", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/SortedSet.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Every report root a binary publishes a version for, sorted.",
+        "body": "The error document is not one.",
+        "returns": "an unmodifiable set of root names"
+      }
+    },
+    {
+      "name": "isKnownCommand",
+      "id": "isKnownCommand-String",
+      "modifiers": ["public", "static"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "command",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Whether this SDK has a method for the command.",
+        "body": "",
+        "params": {
+          "command": "the command words, separated by one space"
+        },
+        "returns": "true for a known command"
+      }
+    },
+    {
+      "name": "isMutating",
+      "id": "isMutating-String",
+      "modifiers": ["public", "static"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "command",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Whether a blind retry of the command is unsafe: a repeat can leave another state or a second external\neffect.",
+        "body": "",
+        "params": {
+          "command": "the command words, separated by one space"
+        },
+        "returns": "true for a mutating command"
+      }
+    },
+    {
+      "name": "isPassthrough",
+      "id": "isPassthrough-String",
+      "modifiers": ["public", "static"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "command",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Whether the command hands stdio to a child program, which then owns stdout and the exit.",
+        "body": "",
+        "params": {
+          "command": "the command words, separated by one space"
+        },
+        "returns": "true for a passthrough command"
+      }
+    }
+  ]
+}

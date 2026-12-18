@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.OcxExitedException",
+  "name": "OcxExitedException",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}]
+  ],
+  "doc": {
+    "summary": "<code>ocx</code> failed without an error document.",
+    "body": "<p>The exception keeps the first 2,000 bytes of stderr, cut on a character boundary.</p>"
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
+      "names": ["getCommand"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Integer", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html"}],
+      "doc": {
+        "summary": "The exit status of the process.",
+        "body": "<p>The JVM reports a process that a signal ended as <code>128</code> plus the signal number on POSIX, so such a\nprocess has a status above 128.</p>",
+        "returns": "the status, or null when the exit code does not fit an <code>int</code>"
+      }
+    },
+    {
+      "name": "getStderr",
+      "id": "getStderr",
+      "modifiers": ["public"],
+      "returns": ["byte", "[]"],
+      "doc": {
+        "summary": "The start of what the process wrote to stderr.",
+        "body": "",
+        "returns": "a copy of at most 2,000 bytes"
+      }
+    },
+    {
+      "name": "isRetryable",
+      "id": "isRetryable",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Tells whether the status is the temporary-failure exit code.",
+        "body": "",
+        "returns": "true when the status maps to the temporary-failure category in the generated table"
+      }
+    }
+  ]
+}

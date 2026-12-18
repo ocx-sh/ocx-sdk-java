@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Raw",
+  "name": "Raw",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "What a command returns when its stdout is not one report: the output of a child program, or one of\nseveral documents.",
+    "body": "<p>For a command that runs another program, the exit code is the exit of that program, unless\n<code>ocx</code> refused the run with an error document, which is thrown instead.</p>"
+  },
+  "methods": [
+    {
+      "name": "getExitCode",
+      "id": "getExitCode",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The exit code of the process that ran.",
+        "body": "",
+        "returns": "the exit code"
+      }
+    },
+    {
+      "name": "getStdout",
+      "id": "getStdout",
+      "modifiers": ["public"],
+      "returns": ["byte", "[]"],
+      "doc": {
+        "summary": "The bytes the process wrote to stdout.",
+        "body": "",
+        "returns": "a copy of the bytes"
+      }
+    },
+    {
+      "name": "getStdoutText",
+      "id": "getStdoutText",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The stdout as text.",
+        "body": "",
+        "returns": "the text of stdout, read as strict UTF-8",
+        "throws": [
+          {
+            "type": [{"t": "OcxDecodeException", "r": "sh.ocx.sdk.OcxDecodeException"}],
+            "doc": "when stdout is not valid UTF-8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "getStderr",
+      "id": "getStderr",
+      "modifiers": ["public"],
+      "returns": ["byte", "[]"],
+      "doc": {
+        "summary": "The bytes the process wrote to stderr.",
+        "body": "",
+        "returns": "a copy of the bytes"
+      }
+    },
+    {
+      "name": "getCommand",
+      "id": "getCommand",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The command that ran.",
+        "body": "",
+        "returns": "the command words, as the contract spells them"
+      }
+    },
+    {
+      "name": "decode",
+      "id": "decode-Root",
+      "modifiers": ["public"],
+      "typeParams": [
+        {
+          "name": "T",
+          "bounds": [
+            [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+          ]
+        }
+      ],
+      "returns": ["T"],
+      "params": [
+        {
+          "name": "root",
+          "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", "T", ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes stdout as the report <code>root</code>, after its <code>schema_version</code> matched.",
+        "body": "",
+        "params": {
+          "<T>": "the report type",
+          "root": "the key of the report"
+        },
+        "returns": "the report",
+        "throws": [
+          {
+            "type": [{"t": "OcxContractMismatchException", "r": "sh.ocx.sdk.OcxContractMismatchException"}],
+            "doc": "when the document has another <code>schema_version</code>"
+          },
+          {
+            "type": [{"t": "OcxDecodeException", "r": "sh.ocx.sdk.OcxDecodeException"}],
+            "doc": "when stdout is not that report"
+          }
+        ]
+      }
+    },
+    {
+      "name": "toOutcome",
+      "id": "toOutcome-Root",
+      "modifiers": ["public"],
+      "typeParams": [
+        {
+          "name": "T",
+          "bounds": [
+            [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+          ]
+        }
+      ],
+      "returns": [{"t": "Outcome", "r": "sh.ocx.sdk.Outcome"}, "<", "T", ">"],
+      "params": [
+        {
+          "name": "root",
+          "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", "T", ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Reads the run as a command that can print a report and still fail.",
+        "body": "A report with exit code zero is a\nsuccess, a report with another exit code is a failed outcome, and anything else is the error the\nfailure stands for.",
+        "params": {
+          "<T>": "the report type",
+          "root": "the key of the report"
+        },
+        "returns": "the outcome, carrying the report in both arms",
+        "throws": [
+          {
+            "type": [{"t": "OcxFailedException", "r": "sh.ocx.sdk.OcxFailedException"}],
+            "doc": "when stdout is an error document"
+          },
+          {
+            "type": [{"t": "OcxExitedException", "r": "sh.ocx.sdk.OcxExitedException"}],
+            "doc": "when the run failed and printed nothing the contract describes"
+          },
+          {
+            "type": [{"t": "OcxContractMismatchException", "r": "sh.ocx.sdk.OcxContractMismatchException"}],
+            "doc": "when a document has another <code>schema_version</code>"
+          },
+          {
+            "type": [{"t": "OcxDecodeException", "r": "sh.ocx.sdk.OcxDecodeException"}],
+            "doc": "when stdout is not that report"
+          }
+        ]
+      }
+    }
+  ]
+}

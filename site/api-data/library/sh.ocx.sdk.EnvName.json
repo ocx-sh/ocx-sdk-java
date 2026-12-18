@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.EnvName",
+  "name": "EnvName",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The name of one public environment variable.",
+    "body": "A value comes only from the constants of <code><a data-ref=\"sh.ocx.sdk.PublicEnv\">PublicEnv</a></code> and\nfrom <code><a data-ref=\"sh.ocx.sdk.EnvPattern#fill-String\">EnvPattern#fill</a></code>, so a name the contract does not publish cannot be written by accident."
+  },
+  "methods": [
+    {
+      "name": "getName",
+      "id": "getName",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The name as the environment spells it.",
+        "body": "",
+        "returns": "the variable name"
+      }
+    },
+    {
+      "name": "isSecret",
+      "id": "isSecret",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether the value of this variable must stay out of logs.",
+        "body": "",
+        "returns": "true for a secret variable"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

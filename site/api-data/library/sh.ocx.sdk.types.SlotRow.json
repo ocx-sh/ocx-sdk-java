@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SlotRow",
+  "name": "SlotRow",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "One row of the diff: what one alias holds for one platform versus what the fold says it should\nhold.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getTag",
+      "id": "getTag",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The rolling tag this slot belongs to.",
+        "body": "A <code>AliasTag</code>."
+      }
+    },
+    {
+      "name": "getPlatform",
+      "id": "getPlatform",
+      "modifiers": ["public"],
+      "returns": [{"t": "Platform", "r": "sh.ocx.sdk.types.Platform"}],
+      "doc": {
+        "summary": "The slot's platform.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getStatus",
+      "id": "getStatus",
+      "modifiers": ["public"],
+      "returns": [{"t": "SlotStatus", "r": "sh.ocx.sdk.types.SlotStatus"}],
+      "doc": {
+        "summary": "The slot's verdict.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getObserved",
+      "id": "getObserved",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest the alias carries for this platform; absent when it carries none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getExpected",
+      "id": "getExpected",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest the fold expects; absent when it expects none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSourceVersion",
+      "id": "getSourceVersion",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The version the expectation was folded from.",
+        "body": "A <code>PackageVersion</code>."
+      }
+    },
+    {
+      "name": "getObservedSource",
+      "id": "getObservedSource",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The version the observed digest belongs to, when the observed content is recognisable as some\npublished version's &#x2014; absent when the alias points at content no observed leaf\ncarries.",
+        "body": "A <code>PackageVersion</code>."
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SlotRow", "r": "sh.ocx.sdk.types.SlotRow"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

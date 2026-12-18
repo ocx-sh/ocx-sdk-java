@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Streamed",
+  "name": "Streamed",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "What a stream call returns once the child has ended and every byte has reached the caller's streams.",
+    "body": "<p>A failure of <code>ocx</code> itself never arrives here: it throws instead.</p>"
+  },
+  "methods": [
+    {
+      "name": "getExitCode",
+      "id": "getExitCode",
+      "modifiers": ["public"],
+      "returns": [{"t": "ExitCode", "r": "sh.ocx.sdk.types.ExitCode"}],
+      "doc": {
+        "summary": "The exit code of the child.",
+        "body": "",
+        "returns": "the exit code of the program that ran, never an <code>ocx</code> failure"
+      }
+    },
+    {
+      "name": "getCommand",
+      "id": "getCommand",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The command that ran.",
+        "body": "",
+        "returns": "the command words, as the contract spells them"
+      }
+    }
+  ]
+}

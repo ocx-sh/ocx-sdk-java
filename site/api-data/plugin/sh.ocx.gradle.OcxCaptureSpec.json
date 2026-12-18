@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxCaptureSpec",
+  "name": "OcxCaptureSpec",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract"],
+  "doc": {
+    "summary": "The settings of one <code><a data-ref=\"sh.ocx.gradle.OcxExtension#capture-Action\">OcxExtension#capture</a></code> call.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getLauncher",
+      "id": "getLauncher",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "OcxLauncher", "r": "sh.ocx.gradle.OcxLauncher"}, ">"],
+      "doc": {
+        "summary": "The launcher; required.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getExecutable",
+      "id": "getExecutable",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The executable; the convention is the default executable of the launcher.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getArgs",
+      "id": "getArgs",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "ListProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/ListProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The arguments.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getEnvironment",
+      "id": "getEnvironment",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "MapProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/MapProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The variables of the child.",
+        "body": "The values become stored parameters of the capture, so never put a secret here.",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getPassEnvironment",
+      "id": "getPassEnvironment",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "SetProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/SetProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The names of the daemon variables the child inherits.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
+      "name": "getIgnoreExitValue",
+      "id": "getIgnoreExitValue",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Property", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Property.html"}, "<", {"t": "Boolean", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html"}, ">"],
+      "doc": {
+        "summary": "Whether a non-zero exit value is tolerated; the convention is false.",
+        "body": "",
+        "returns": "the property"
+      }
+    }
+  ]
+}

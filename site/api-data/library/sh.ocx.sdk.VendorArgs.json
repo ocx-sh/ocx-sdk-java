@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.VendorArgs",
+  "name": "VendorArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx vendor</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-Path",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "output",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Target platform to resolve packages against",
+        "body": ""
+      }
+    },
+    {
+      "name": "withGroups",
+      "id": "withGroups-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to the named group(s)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withManifestOnly",
+      "id": "withManifestOnly-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Write <code>manifest.json</code> only: no package content and no launcher",
+        "body": ""
+      }
+    },
+    {
+      "name": "withLinkMode",
+      "id": "withLinkMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "How links are written: keep, copy or skip.",
+        "body": "Default: keep"
+      }
+    },
+    {
+      "name": "withSymlinkMode",
+      "id": "withSymlinkMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Mode for symbolic links; overrides <code>--link-mode</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withHardlinkMode",
+      "id": "withHardlinkMode-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Mode for hard links; overrides <code>--link-mode</code>",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNames",
+      "id": "withNames-List",
+      "modifiers": ["public"],
+      "returns": [{"t": "VendorArgs", "r": "sh.ocx.sdk.VendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"]
+        }
+      ],
+      "doc": {
+        "summary": "Tool names to vendor; every tool of the selected groups when omitted",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

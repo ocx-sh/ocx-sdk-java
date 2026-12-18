@@ -1,0 +1,645 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.Roots",
+  "name": "Roots",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "One handle for every report root of the contract, the error document included.",
+    "body": "A handle names the root, knows\nits version and decodes a document into the root's payload type."
+  },
+  "fields": [
+    {
+      "name": "ABOUT",
+      "id": "ABOUT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "About", "r": "sh.ocx.sdk.types.About"}, ">"],
+      "doc": {
+        "summary": "The report root <code>About</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ANNOUNCE_REPORT",
+      "id": "ANNOUNCE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "AnnounceReport", "r": "sh.ocx.sdk.types.AnnounceReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>AnnounceReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ATTESTATION_REPORT",
+      "id": "ATTESTATION_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "AttestationReport", "r": "sh.ocx.sdk.types.AttestationReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>AttestationReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CATALOG",
+      "id": "CATALOG",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "Catalog", "r": "sh.ocx.sdk.types.Catalog"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Catalog</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CATALOG_PREVIEW",
+      "id": "CATALOG_PREVIEW",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "CatalogPreview", "r": "sh.ocx.sdk.types.CatalogPreview"}, ">"],
+      "doc": {
+        "summary": "The report root <code>CatalogPreview</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CLAIM_REPORT",
+      "id": "CLAIM_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ClaimReport", "r": "sh.ocx.sdk.types.ClaimReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ClaimReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CLEAN",
+      "id": "CLEAN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "Clean", "r": "sh.ocx.sdk.types.Clean"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Clean</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONFIG_SETUP_DATA",
+      "id": "CONFIG_SETUP_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ConfigSetupData", "r": "sh.ocx.sdk.types.ConfigSetupData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ConfigSetupData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONFIG_TEST_DATA",
+      "id": "CONFIG_TEST_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ConfigTestData", "r": "sh.ocx.sdk.types.ConfigTestData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ConfigTestData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONFIG_UPDATE_DATA",
+      "id": "CONFIG_UPDATE_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ConfigUpdateData", "r": "sh.ocx.sdk.types.ConfigUpdateData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ConfigUpdateData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONFIG_UPGRADE_REPORT",
+      "id": "CONFIG_UPGRADE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ConfigUpgradeReport", "r": "sh.ocx.sdk.types.ConfigUpgradeReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ConfigUpgradeReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CONFIG_WHY_REPORT",
+      "id": "CONFIG_WHY_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ConfigWhyReport", "r": "sh.ocx.sdk.types.ConfigWhyReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ConfigWhyReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "COPY_REPORT",
+      "id": "COPY_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "CopyReport", "r": "sh.ocx.sdk.types.CopyReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>CopyReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "DEPENDENCIES",
+      "id": "DEPENDENCIES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "DependencyTree", "r": "sh.ocx.sdk.types.DependencyTree"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Dependencies</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "DEPENDENCIES_TRACE",
+      "id": "DEPENDENCIES_TRACE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "DependenciesTrace", "r": "sh.ocx.sdk.types.DependenciesTrace"}, ">"],
+      "doc": {
+        "summary": "The report root <code>DependenciesTrace</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ENV_VARS",
+      "id": "ENV_VARS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "EnvVars", "r": "sh.ocx.sdk.types.EnvVars"}, ">"],
+      "doc": {
+        "summary": "The report root <code>EnvVars</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ERROR_DOCUMENT",
+      "id": "ERROR_DOCUMENT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ErrorDocument", "r": "sh.ocx.sdk.types.ErrorDocument"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ErrorDocument</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "EXPORT_REPORT",
+      "id": "EXPORT_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ExportReport", "r": "sh.ocx.sdk.types.ExportReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ExportReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "FLAT_DEPENDENCIES",
+      "id": "FLAT_DEPENDENCIES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "FlatDependencies", "r": "sh.ocx.sdk.types.FlatDependencies"}, ">"],
+      "doc": {
+        "summary": "The report root <code>FlatDependencies</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "IMPORT_REPORT",
+      "id": "IMPORT_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ImportReport", "r": "sh.ocx.sdk.types.ImportReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ImportReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "INDEX_SIGN_REPORT",
+      "id": "INDEX_SIGN_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "IndexSignReport", "r": "sh.ocx.sdk.types.IndexSignReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>IndexSignReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "INSPECT_REPORT",
+      "id": "INSPECT_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "InspectReport", "r": "sh.ocx.sdk.types.InspectReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>InspectReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "INSTALLS",
+      "id": "INSTALLS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "Installs", "r": "sh.ocx.sdk.types.Installs"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Installs</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LOCATED_PATHS",
+      "id": "LOCATED_PATHS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "LocatedPaths", "r": "sh.ocx.sdk.types.LocatedPaths"}, ">"],
+      "doc": {
+        "summary": "The report root <code>LocatedPaths</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LOCK_REPORT",
+      "id": "LOCK_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "LockReport", "r": "sh.ocx.sdk.types.LockReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>LockReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LOGIN_RESULT",
+      "id": "LOGIN_RESULT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "LoginResult", "r": "sh.ocx.sdk.types.LoginResult"}, ">"],
+      "doc": {
+        "summary": "The report root <code>LoginResult</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LOGOUT_RESULT",
+      "id": "LOGOUT_RESULT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "LogoutResult", "r": "sh.ocx.sdk.types.LogoutResult"}, ">"],
+      "doc": {
+        "summary": "The report root <code>LogoutResult</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PACKAGE_CASCADE_CHECK",
+      "id": "PACKAGE_CASCADE_CHECK",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PackageCascadeCheck", "r": "sh.ocx.sdk.types.PackageCascadeCheck"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PackageCascadeCheck</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PACKAGE_CASCADE_REPAIR",
+      "id": "PACKAGE_CASCADE_REPAIR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PackageCascadeRepair", "r": "sh.ocx.sdk.types.PackageCascadeRepair"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PackageCascadeRepair</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PACKAGE_DESCRIPTIONS",
+      "id": "PACKAGE_DESCRIPTIONS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PackageDescriptions", "r": "sh.ocx.sdk.types.PackageDescriptions"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PackageDescriptions</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PACKAGE_PRUNE",
+      "id": "PACKAGE_PRUNE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PruneOutcome", "r": "sh.ocx.sdk.types.PruneOutcome"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PackagePrune</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PACKAGE_RECEIPT",
+      "id": "PACKAGE_RECEIPT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PackageReceipt", "r": "sh.ocx.sdk.types.PackageReceipt"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PackageReceipt</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATCH_FREEZE_REPORT",
+      "id": "PATCH_FREEZE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PatchFreezeReport", "r": "sh.ocx.sdk.types.PatchFreezeReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PatchFreezeReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATCH_PUBLISH_REPORT",
+      "id": "PATCH_PUBLISH_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PatchPublishReport", "r": "sh.ocx.sdk.types.PatchPublishReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PatchPublishReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATCH_SYNC_REPORT",
+      "id": "PATCH_SYNC_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PatchSyncReport", "r": "sh.ocx.sdk.types.PatchSyncReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PatchSyncReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATCH_TEST_REPORT",
+      "id": "PATCH_TEST_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PatchTestReport", "r": "sh.ocx.sdk.types.PatchTestReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PatchTestReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATCH_WHY_REPORT",
+      "id": "PATCH_WHY_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PatchWhyReport", "r": "sh.ocx.sdk.types.PatchWhyReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PatchWhyReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATHS",
+      "id": "PATHS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "Paths", "r": "sh.ocx.sdk.types.Paths"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Paths</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PULL_DRY_RUN",
+      "id": "PULL_DRY_RUN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PullDryRun", "r": "sh.ocx.sdk.types.PullDryRun"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PullDryRun</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PUSH_REPORT",
+      "id": "PUSH_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "PushReport", "r": "sh.ocx.sdk.types.PushReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>PushReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "REGENERATE_REPORT",
+      "id": "REGENERATE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "RegenerateReport", "r": "sh.ocx.sdk.types.RegenerateReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>RegenerateReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "REMOVED",
+      "id": "REMOVED",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "Removed", "r": "sh.ocx.sdk.types.Removed"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Removed</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SBOM_LISTING_REPORT",
+      "id": "SBOM_LISTING_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "SbomListingReport", "r": "sh.ocx.sdk.types.SbomListingReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>SbomListingReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SCRIPT_RUN_REPORT",
+      "id": "SCRIPT_RUN_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ScriptRunReport", "r": "sh.ocx.sdk.types.ScriptRunReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ScriptRunReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SELF_SETUP_DATA",
+      "id": "SELF_SETUP_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "SelfSetupData", "r": "sh.ocx.sdk.types.SelfSetupData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>SelfSetupData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SELF_UPDATE_DATA",
+      "id": "SELF_UPDATE_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "SelfUpdateData", "r": "sh.ocx.sdk.types.SelfUpdateData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>SelfUpdateData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SHELL_STATE_REPORT",
+      "id": "SHELL_STATE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "ShellStateReport", "r": "sh.ocx.sdk.types.ShellStateReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>ShellStateReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SIGNATURE_REPORT",
+      "id": "SIGNATURE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "SignatureReport", "r": "sh.ocx.sdk.types.SignatureReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>SignatureReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "STATUS_REPORT",
+      "id": "STATUS_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "StatusReport", "r": "sh.ocx.sdk.types.StatusReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>StatusReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SWEEP_REPORT_ATTESTATION_REPORT",
+      "id": "SWEEP_REPORT_ATTESTATION_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "AttestationReportSweep", "r": "sh.ocx.sdk.types.AttestationReportSweep"}, ">"],
+      "doc": {
+        "summary": "The report root <code>SweepReport&lt;AttestationReport&gt;</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SWEEP_REPORT_SIGNATURE_REPORT",
+      "id": "SWEEP_REPORT_SIGNATURE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "SignatureReportSweep", "r": "sh.ocx.sdk.types.SignatureReportSweep"}, ">"],
+      "doc": {
+        "summary": "The report root <code>SweepReport&lt;SignatureReport&gt;</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "TAGS",
+      "id": "TAGS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "Tags", "r": "sh.ocx.sdk.types.Tags"}, ">"],
+      "doc": {
+        "summary": "The report root <code>Tags</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UPDATE_CHECK_DATA",
+      "id": "UPDATE_CHECK_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "UpdateCheckData", "r": "sh.ocx.sdk.types.UpdateCheckData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>UpdateCheckData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UPDATE_REPORT",
+      "id": "UPDATE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "UpdateReport", "r": "sh.ocx.sdk.types.UpdateReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>UpdateReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "UPGRADE_REPORT",
+      "id": "UPGRADE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "UpgradeReport", "r": "sh.ocx.sdk.types.UpgradeReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>UpgradeReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VENDOR_REPORT",
+      "id": "VENDOR_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VendorReport", "r": "sh.ocx.sdk.types.VendorReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VendorReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VERBOSE_SHELL_STATE",
+      "id": "VERBOSE_SHELL_STATE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VerboseShellState", "r": "sh.ocx.sdk.types.VerboseShellState"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VerboseShellState</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VERBOSE_UPDATE_REPORT",
+      "id": "VERBOSE_UPDATE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VerboseUpdateReport", "r": "sh.ocx.sdk.types.VerboseUpdateReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VerboseUpdateReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VERBOSE_UPGRADE_REPORT",
+      "id": "VERBOSE_UPGRADE_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VerboseUpgradeReport", "r": "sh.ocx.sdk.types.VerboseUpgradeReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VerboseUpgradeReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VERBOSE_VERSION_DATA",
+      "id": "VERBOSE_VERSION_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VerboseVersionData", "r": "sh.ocx.sdk.types.VerboseVersionData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VerboseVersionData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VERIFICATION_REPORT",
+      "id": "VERIFICATION_REPORT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VerificationReport", "r": "sh.ocx.sdk.types.VerificationReport"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VerificationReport</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "VERSION_DATA",
+      "id": "VERSION_DATA",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "VersionData", "r": "sh.ocx.sdk.types.VersionData"}, ">"],
+      "doc": {
+        "summary": "The report root <code>VersionData</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "WARMED_PATHS",
+      "id": "WARMED_PATHS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Root", "r": "sh.ocx.sdk.Root"}, "<", {"t": "WarmedPaths", "r": "sh.ocx.sdk.types.WarmedPaths"}, ">"],
+      "doc": {
+        "summary": "The report root <code>WarmedPaths</code>.",
+        "body": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.BranchState",
+  "name": "BranchState",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "What the announce branch was worth when the run began.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "ABSENT",
+      "id": "ABSENT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "doc": {
+        "summary": "No announce branch yet: the first announce for the package.",
+        "body": ""
+      }
+    },
+    {
+      "name": "LIVE",
+      "id": "LIVE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "doc": {
+        "summary": "Unmerged commits that fast-forward onto the index base; the run adds to them.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SPENT",
+      "id": "SPENT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "doc": {
+        "summary": "Nothing the index base needs (merged, or closed unmerged); the run rebuilds from the base.",
+        "body": ""
+      }
+    },
+    {
+      "name": "STALE",
+      "id": "STALE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "doc": {
+        "summary": "Unmerged commits the index base moved away from, with a pull request still open; the run\nrebuilds on the base and carries the branch's tags.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "of",
+      "id": "of-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The constant for a known value, otherwise an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "BranchState", "r": "sh.ocx.sdk.types.BranchState"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value, a known constant or an instance that keeps the value as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getValue",
+      "id": "getValue",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The wire value, verbatim.",
+        "body": ""
+      }
+    },
+    {
+      "name": "isKnown",
+      "id": "isKnown",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "doc": {
+        "summary": "Whether this SDK was generated knowing the value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonString", "r": "sh.ocx.sdk.json.JsonString"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

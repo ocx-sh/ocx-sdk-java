@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.WriteOutcome.Raced",
+  "name": "WriteOutcome.Raced",
+  "kind": "CLASS",
+  "modifiers": ["public", "static", "final"],
+  "extends": [
+    [{"t": "WriteOutcome", "r": "sh.ocx.sdk.types.WriteOutcome"}]
+  ],
+  "enclosing": "sh.ocx.sdk.types.WriteOutcome",
+  "doc": {
+    "summary": "The alias moved between the gather this plan was computed from and the write, so nothing was\nwritten.",
+    "body": "Not a fault and not unrepairable: a publish landed in the middle of the run, and\nre-running the repair against the new state is the whole fix."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    },
+    {
+      "from": [{"t": "WriteOutcome", "r": "sh.ocx.sdk.types.WriteOutcome"}],
+      "names": ["equals", "fromJson", "hashCode"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getObservedDigest",
+      "id": "getObservedDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest the plan expected; absent when the plan expected no alias.",
+        "body": "A\n<code>Digest</code>."
+      }
+    },
+    {
+      "name": "getLiveDigest",
+      "id": "getLiveDigest",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest the alias holds now; absent when the alias is gone.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getType",
+      "id": "getType",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The <code>type</code> tag as sent.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    }
+  ]
+}

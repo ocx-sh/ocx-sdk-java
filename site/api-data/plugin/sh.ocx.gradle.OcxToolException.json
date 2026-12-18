@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxToolException",
+  "name": "OcxToolException",
+  "kind": "CLASS",
+  "modifiers": ["public"],
+  "extends": [
+    [{"t": "GradleException", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/GradleException.html"}]
+  ],
+  "doc": {
+    "summary": "The tool ran and exited non-zero.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Throwable", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html"}],
+      "names": [
+        "addSuppressed",
+        "fillInStackTrace",
+        "getCause",
+        "getLocalizedMessage",
+        "getMessage",
+        "getStackTrace",
+        "getSuppressed",
+        "initCause",
+        "printStackTrace",
+        "setStackTrace",
+        "toString"
+      ]
+    },
+    {
+      "from": [{"t": "GradleException", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/GradleException.html"}],
+      "names": ["addResolution", "clearResolutions", "getResolutions"]
+    }
+  ],
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String-int-String-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "message",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "exitValue",
+          "type": ["int"]
+        },
+        {
+          "name": "executable",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        },
+        {
+          "name": "toolDisplayName",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Creates the exception.",
+        "body": "",
+        "params": {
+          "message": "the message",
+          "exitValue": "the exit value of the tool",
+          "executable": "the executable name",
+          "toolDisplayName": "the display name of the launcher"
+        }
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "getExitValue",
+      "id": "getExitValue",
+      "modifiers": ["public"],
+      "returns": ["int"],
+      "doc": {
+        "summary": "Returns the exit value of the tool.",
+        "body": "",
+        "returns": "the exit value"
+      }
+    },
+    {
+      "name": "getExecutable",
+      "id": "getExecutable",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the executable name.",
+        "body": "",
+        "returns": "the name"
+      }
+    },
+    {
+      "name": "getToolDisplayName",
+      "id": "getToolDisplayName",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Returns the display name of the launcher.",
+        "body": "",
+        "returns": "the display name"
+      }
+    }
+  ]
+}

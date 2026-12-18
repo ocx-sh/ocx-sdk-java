@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "module": "plugin",
+  "package": "sh.ocx.gradle",
+  "id": "sh.ocx.gradle.OcxCapture.Content",
+  "name": "OcxCapture.Content",
+  "kind": "INTERFACE",
+  "modifiers": ["public", "abstract", "static"],
+  "enclosing": "sh.ocx.gradle.OcxCapture",
+  "doc": {
+    "summary": "One captured stream.",
+    "body": ""
+  },
+  "methods": [
+    {
+      "name": "getAsText",
+      "id": "getAsText",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The content as UTF-8 text.",
+        "body": "",
+        "returns": "the provider"
+      }
+    },
+    {
+      "name": "getAsBytes",
+      "id": "getAsBytes",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "Provider", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/Provider.html"}, "<", "byte", "[]", ">"],
+      "doc": {
+        "summary": "The content as bytes; each read maps a fresh copy.",
+        "body": "",
+        "returns": "the provider"
+      }
+    }
+  ]
+}

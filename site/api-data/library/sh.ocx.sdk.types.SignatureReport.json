@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.SignatureReport",
+  "name": "SignatureReport",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "Summary of a signing operation, keyless or under a key.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getIdentifier",
+      "id": "getIdentifier",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The package as the caller addressed it, without a digest.",
+        "body": "A <code>PackageRef</code>."
+      }
+    },
+    {
+      "name": "getPinnedIdentifier",
+      "id": "getPinnedIdentifier",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The one artifact the identity pinned.",
+        "body": "A <code>PinnedPackageRef</code>."
+      }
+    },
+    {
+      "name": "getDigest",
+      "id": "getDigest",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The digest of <code>pinned_identifier</code>.",
+        "body": "A <code>Digest</code>."
+      }
+    },
+    {
+      "name": "getLegs",
+      "id": "getLegs",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "SignatureLegReport", "r": "sh.ocx.sdk.types.SignatureLegReport"}, ">"],
+      "doc": {
+        "summary": "One entry per wire shape that was written or attempted, in write order.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPlatform",
+      "id": "getPlatform",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Platform", "r": "sh.ocx.sdk.types.Platform"}],
+      "doc": {
+        "summary": "The <code>--platform</code> the run narrowed into; absent when none was given and the run\nsigned whatever the identifier resolved to.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getSigner",
+      "id": "getSigner",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Signing mechanism used: <code>&quot;keyless-fulcio&quot;</code>, or the key backend's own slug under a\nkey.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCertificateIdentity",
+      "id": "getCertificateIdentity",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Certificate SAN (identity) embedded in the Fulcio cert.",
+        "body": "Absent under a key, and when no leg\nwas written."
+      }
+    },
+    {
+      "name": "getCertificateOidcIssuer",
+      "id": "getCertificateOidcIssuer",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "Certificate OIDC issuer URL embedded in the Fulcio cert.",
+        "body": "Absent under a key, and when no leg\nwas written."
+      }
+    },
+    {
+      "name": "getKeyBackend",
+      "id": "getKeyBackend",
+      "modifiers": ["public"],
+      "returns": [{"t": "KeyBackendKind", "r": "sh.ocx.sdk.types.KeyBackendKind"}],
+      "doc": {
+        "summary": "Which key model produced this signature: <code>keyless</code>, <code>file</code>, or a\nkey-backend scheme.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getPublicKeyHint",
+      "id": "getPublicKeyHint",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The signing key's cosign hint, in key mode only.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getTransparencyLogIndex",
+      "id": "getTransparencyLogIndex",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "Long", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html"}],
+      "doc": {
+        "summary": "The Rekor log index of the transparency record this run created.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SignatureReport", "r": "sh.ocx.sdk.types.SignatureReport"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

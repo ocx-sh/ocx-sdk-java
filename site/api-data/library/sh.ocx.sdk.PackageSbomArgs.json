@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.PackageSbomArgs",
+  "name": "PackageSbomArgs",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The arguments of <code>ocx package sbom</code>.",
+    "body": ""
+  },
+  "constructors": [
+    {
+      "name": "<init>",
+      "id": "new-String",
+      "modifiers": ["public"],
+      "params": [
+        {
+          "name": "identifier",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "The required arguments, every other one unset.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "withPlatform",
+      "id": "withPlatform-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Platform of an image index to act on; defaults to the host platform",
+        "body": ""
+      }
+    },
+    {
+      "name": "withOutput",
+      "id": "withOutput-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Write the SBOM document to PATH (&quot;-&quot; for stdout).",
+        "body": "Several candidates of one type resolve to\nthe newest; otherwise exit 65 (<code>multiple_attestations</code>), a terminal exits 64;\nunder <code>--no-verify</code> a stderr warning names the referrer digest"
+      }
+    },
+    {
+      "name": "withSummary",
+      "id": "withSummary-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Parse each SBOM and report component counts (CycloneDX 1.5-1.7 only)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withPredicateType",
+      "id": "withPredicateType-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Restrict to one predicate type (for example cyclonedx or spdx)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCertificateIdentity",
+      "id": "withCertificateIdentity-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Expected certificate SAN (exact match)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withCertificateOidcIssuer",
+      "id": "withCertificateOidcIssuer-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Expected certificate OIDC issuer (exact match)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSigstore",
+      "id": "withSigstore-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sigstore instance the signer used, named by the host of its Fulcio (<code>host[:port]</code>)",
+        "body": ""
+      }
+    },
+    {
+      "name": "withDependencies",
+      "id": "withDependencies-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Cover the named package and every package in its dependency closure",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoDependencies",
+      "id": "withNoDependencies-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Cover the named package alone",
+        "body": ""
+      }
+    },
+    {
+      "name": "withKey",
+      "id": "withKey-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Sign or verify with a key pair instead of keyless Sigstore",
+        "body": ""
+      }
+    },
+    {
+      "name": "withTrustedRoot",
+      "id": "withTrustedRoot-Path",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "Path", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Path.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Trust-root override: a Sigstore trusted-root JSON (or a directory holding trusted_root.json),\nnamed by a bare path or a file:// one.",
+        "body": "A file over 1 MiB or unreadable exits 74 [env:\nOCX_SIGSTORE_TRUSTED_ROOT] [config: sigstore.{name}.trusted_root]"
+      }
+    },
+    {
+      "name": "withRekorUrl",
+      "id": "withRekorUrl-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Rekor transparency-log endpoint [config: sigstore.{name}.rekor_url]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoCache",
+      "id": "withNoCache-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Bypass the referrers-capability cache for this invocation",
+        "body": ""
+      }
+    },
+    {
+      "name": "withVerify",
+      "id": "withVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Require a verified signature; refuse unsigned attachments",
+        "body": ""
+      }
+    },
+    {
+      "name": "withNoVerify",
+      "id": "withNoVerify-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "List documents without verifying anything; <code>--output</code> still writes the document,\nwith one stderr warning naming the referrer digest [env: OCX_NO_VERIFY]",
+        "body": ""
+      }
+    },
+    {
+      "name": "withSignatureFormat",
+      "id": "withSignatureFormat-String",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ],
+      "doc": {
+        "summary": "Signature wire format to accept: bundle or simplesigning",
+        "body": ""
+      }
+    },
+    {
+      "name": "toString",
+      "id": "toString",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+    }
+  ]
+}

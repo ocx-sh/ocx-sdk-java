@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.types",
+  "id": "sh.ocx.sdk.types.About",
+  "name": "About",
+  "kind": "CLASS",
+  "modifiers": ["public", "final"],
+  "extends": [
+    [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}]
+  ],
+  "doc": {
+    "summary": "System information about the ocx installation.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Model", "r": "sh.ocx.sdk.types.Model"}],
+      "names": ["toString", "unknownPointers"]
+    }
+  ],
+  "methods": [
+    {
+      "name": "getVersion",
+      "id": "getVersion",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The version ocx reports for itself.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getDefaultRegistry",
+      "id": "getDefaultRegistry",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The default registry a bare identifier resolves against.",
+        "body": "A <code>RegistryHost</code>."
+      }
+    },
+    {
+      "name": "getPlatforms",
+      "id": "getPlatforms",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "Platform", "r": "sh.ocx.sdk.types.Platform"}, ">"],
+      "doc": {
+        "summary": "The host platform as ocx matches it, <code>os.features</code> included.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getFeatures",
+      "id": "getFeatures",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The host's full <code>os.features</code> (a superset of <code>libc</code>); a package is\nrunnable when its offered features are a subset of these.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getLibc",
+      "id": "getLibc",
+      "modifiers": ["public"],
+      "returns": [{"t": "List", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "Detected host libc <code>os.features</code> tags (e.g.",
+        "body": "<code>[&quot;libc.glibc&quot;]</code>,\n<code>[&quot;libc.glibc&quot;,&quot;libc.musl&quot;]</code>), empty when none detected (non-Linux, NixOS, failed\nprobe). Reflects the same host detection the index-resolution path uses; a host may advertise\nmultiple families."
+      }
+    },
+    {
+      "name": "getShell",
+      "id": "getShell",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The shell ocx detected; absent when it detected none.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getOcxHome",
+      "id": "getOcxHome",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The ocx home directory.",
+        "body": "A <code>AbsolutePath</code>."
+      }
+    },
+    {
+      "name": "getChannel",
+      "id": "getChannel",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The release channel the binary was built for (<code>dev</code>, <code>stable</code>).",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCommit",
+      "id": "getCommit",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "CommitInfo", "r": "sh.ocx.sdk.types.CommitInfo"}],
+      "doc": {
+        "summary": "The git commit the binary was built from.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getBuild",
+      "id": "getBuild",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "BuildInfo", "r": "sh.ocx.sdk.types.BuildInfo"}],
+      "doc": {
+        "summary": "The build environment.",
+        "body": ""
+      }
+    },
+    {
+      "name": "getCi",
+      "id": "getCi",
+      "modifiers": ["public"],
+      "returns": ["@Nullable ", {"t": "CiInfo", "r": "sh.ocx.sdk.types.CiInfo"}],
+      "doc": {
+        "summary": "The CI run that built the binary.",
+        "body": ""
+      }
+    },
+    {
+      "name": "fromJson",
+      "id": "fromJson-JsonValue",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "About", "r": "sh.ocx.sdk.types.About"}],
+      "params": [
+        {
+          "name": "json",
+          "type": [{"t": "JsonValue", "r": "sh.ocx.sdk.json.JsonValue"}]
+        }
+      ],
+      "doc": {
+        "summary": "Decodes the value; <code>JsonException</code> names the first property that does not fit.",
+        "body": ""
+      }
+    },
+    {
+      "name": "toJson",
+      "id": "toJson",
+      "modifiers": ["public"],
+      "returns": [{"t": "JsonObject", "r": "sh.ocx.sdk.json.JsonObject"}],
+      "doc": {
+        "summary": "Writes the value back as JSON: known fields in contract order, a union's <code>type</code> first, unset optional\nfields omitted, an unknown enum value or union object verbatim.",
+        "body": "",
+        "returns": "the JSON value; decoding it yields an equal instance"
+      }
+    },
+    {
+      "name": "equals",
+      "id": "equals-Object",
+      "modifiers": ["public"],
+      "returns": ["boolean"],
+      "params": [
+        {
+          "name": "other",
+          "type": ["@Nullable ", {"t": "Object", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"}]
+        }
+      ]
+    },
+    {
+      "name": "hashCode",
+      "id": "hashCode",
+      "modifiers": ["public"],
+      "returns": ["int"]
+    }
+  ]
+}

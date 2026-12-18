@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk.provision",
+  "id": "sh.ocx.sdk.provision.Source",
+  "name": "Source",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "Where an accepted binary came from.",
+    "body": "A <code>switch</code> over it keeps a default branch: a later release may add a\nconstant."
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "EXPLICIT",
+      "id": "EXPLICIT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "doc": {
+        "summary": "The binary named with <code>ProvisionOptions.withBinary</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PIN",
+      "id": "PIN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "doc": {
+        "summary": "The path in <code>OCX_BINARY_PIN</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "PATH",
+      "id": "PATH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "doc": {
+        "summary": "The first <code>ocx</code> on <code>PATH</code>.",
+        "body": ""
+      }
+    },
+    {
+      "name": "CACHE",
+      "id": "CACHE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "doc": {
+        "summary": "An entry of the SDK cache that an earlier download wrote.",
+        "body": ""
+      }
+    },
+    {
+      "name": "DOWNLOAD",
+      "id": "DOWNLOAD",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "doc": {
+        "summary": "A binary this call downloaded.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "Source", "r": "sh.ocx.sdk.provision.Source"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    }
+  ]
+}
