@@ -130,6 +130,10 @@ The page does not exist. It may have moved, or the link that brought you here ma
 - Check the address for a missing or extra trailing slash.
 `;
 
+// A page with a recording ships the player script on top of the outline script; together with the code frames they pass
+// the script budget of docs:lighthouse (11 KiB) only when the page has no outline. These pages are short quickstarts.
+const OUTLINE_OFF = (body) => (body.includes('<Terminal') ? 'tableOfContents: false\n' : '');
+
 /** Writes the content collection under `out`, the twins and llms.txt under `pub`. Returns the page list. */
 export function generate({ docs, out, pub, base = BASE }) {
   rmSync(out, { recursive: true, force: true });
@@ -141,7 +145,7 @@ export function generate({ docs, out, pub, base = BASE }) {
     const { title, body, summary } = parsePage(rel, readFileSync(abs, 'utf8'));
     const file = join(out, rel);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `---\ntitle: ${JSON.stringify(title)}\n---\n\n${siteBody(rel, body).trimEnd()}\n`);
+    writeFileSync(file, `---\ntitle: ${JSON.stringify(title)}\n${OUTLINE_OFF(body)}---\n\n${siteBody(rel, body).trimEnd()}\n`);
     const twin = join(pub, `${slugOf(rel)}.md`);
     mkdirSync(dirname(twin), { recursive: true });
     writeFileSync(twin, twinBody(rel, title, body));
