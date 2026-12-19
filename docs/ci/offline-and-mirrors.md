@@ -121,18 +121,20 @@ reference](../reference/plugin.md#provision). They beat the variables. Or export
 the variables in the environment of the Gradle daemon, where `ocxProvision`
 reads them.
 
-## Set a proxy
+## Set a proxy {#proxy}
 
 The library picks the proxy in this order:
 
-1. The JVM properties `https.proxyHost` and `https.proxyPort`. With
-   `https.proxyUser` and `https.proxyPassword` it answers proxy challenges.
-   The JDK selector applies `http.nonProxyHosts`.
-2. The first variable that is set, in the order `https_proxy`, `HTTPS_PROXY`,
-   `all_proxy`, `ALL_PROXY`. The value must be an `http://` URL. An
-   `https://` proxy URL is refused, because the JDK client cannot use TLS to
-   a proxy. `no_proxy` or `NO_PROXY` lists the hosts that bypass it.
-3. The JDK default selector, which honours `java.net.useSystemProxies`.
+1. A non-empty JVM property `https.proxyHost`. Only with it do
+   `https.proxyPort`, `https.proxyUser` and `https.proxyPassword` apply. The
+   user and password answer proxy challenges. The JDK selector applies
+   `http.nonProxyHosts`.
+2. Otherwise the first variable that is set, in the order `https_proxy`,
+   `HTTPS_PROXY`, `all_proxy`, `ALL_PROXY`. The value must be an `http://`
+   URL. An `https://` proxy URL is refused, because the JDK client cannot use
+   TLS to a proxy. `no_proxy` or `NO_PROXY` lists the hosts that bypass it.
+3. Otherwise the JDK default selector, which reads `http.nonProxyHosts` and
+   `java.net.useSystemProxies`.
 
 `HTTP_PROXY` is not read.
 

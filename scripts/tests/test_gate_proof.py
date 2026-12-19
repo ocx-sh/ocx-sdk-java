@@ -136,6 +136,7 @@ class DocsCases(unittest.TestCase):
         "example key no test runs": "example key 'start-library-java' has no DocExample.run",
         "setup-inputs row of a knob removed": "DOC-KNOB-02: knob 'OCX_INSTALL_FORCE' is honoured and is missing from the download table",
         "plugin download property without a row": "DOC-KNOB-06: the Gradle property 'sh.ocx.download.gateProbe' is missing from the download table",
+        "page names a download property the source lacks": "DOC-KNOB-06: 'sh.ocx.download.gateBogus' is in the download table, but DownloadSettings.java has no such property",
         "docs:sources removed from ci:docs": "docs:sources",
         "page removed, sidebar entry kept": "INV-01: page 'library/session' is missing",
         "claim twice in the installed theme": "the claim appears 2 times",
@@ -146,7 +147,7 @@ class DocsCases(unittest.TestCase):
     # Pure Python commands: each runs on the scratch copy with no site install and no browser.
     SCRIPT_CASES = [
         "changed fence character", "orphan example key", "example key no test runs", "page removed, sidebar entry kept",
-        "setup-inputs row of a knob removed", "plugin download property without a row", "claim twice in the installed theme", "cast with a home path",
+        "setup-inputs row of a knob removed", "plugin download property without a row", "page names a download property the source lacks", "claim twice in the installed theme", "cast with a home path",
     ]
     NEEDS_TASK = ["docs:sources removed from ci:docs", "docs:record in ci:docs"]
 

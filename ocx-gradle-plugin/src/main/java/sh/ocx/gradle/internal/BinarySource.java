@@ -120,8 +120,8 @@ public final class BinarySource {
 
     /**
      * Returns the client of an accepted binary as {@link #clientFor(Found)} does. A binary from the plugin cache gets
-     * the CA bundle of the download that installed it as {@code OCX_EXTRA_CA_CERTS}, unless the environment names that
-     * variable. A session value applied later wins over it.
+     * the CA bundle configured for this build ({@code sh.ocx.download.caBundle}, else {@code OCX_INSTALL_CA_BUNDLE}) as
+     * {@code OCX_EXTRA_CA_CERTS}, unless the environment names that variable. A session value applied later wins over it.
      *
      * @param found the binary
      * @param settings the download properties

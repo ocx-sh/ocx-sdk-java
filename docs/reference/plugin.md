@@ -138,8 +138,8 @@ version, which have no variable.
 
 A property wins over its variable in the environment of the Gradle daemon, and
 the variable wins over the default. A blank property counts as unset, and
-surrounding whitespace is stripped. These values fail with a message that names
-the property or the key:
+surrounding whitespace is stripped. These values fail every task that uses
+`ocx`, also when `sh.ocx.download` is false, naming the property or the key:
 
 - A channel other than `stable` or `next`.
 - A force value other than `true` or `false`.
@@ -150,9 +150,6 @@ the property or the key:
 
 The [options table](../library/provide-ocx.mdx#options) lists each variable.
 
-A bad value fails every task that uses `ocx`, also when `sh.ocx.download` is
-false.
-
 The version and the minimum version also filter the binary that a tool task
 finds, as `OCX_INSTALL_VERSION` does. A channel word in that variable makes a
 tool task find no binary, so the variable holds an exact version or stays
@@ -161,21 +158,21 @@ unset. A value set with `ocx { session { ... } }` does not reach the download.
 A binary from the plugin cache runs with `OCX_EXTRA_CA_CERTS` set to the CA
 bundle of this build: `sh.ocx.download.caBundle`, else `OCX_INSTALL_CA_BUNDLE`,
 not the bundle of the earlier download. A build that sets neither hands over
-nothing. A value of `OCX_EXTRA_CA_CERTS` in the
-session or in the environment of the Gradle daemon wins. Tool tasks and
-captures get the hand-off, and the `ocx.environment` reports do not.
+nothing. A value of `OCX_EXTRA_CA_CERTS` in the session or the daemon
+environment wins. Tool tasks and captures get the hand-off, and the
+`ocx.environment` reports do not.
 
-The hand-off value is no task input, so it leaves the up-to-date state alone.
-The property is a configuration input: changing it drops the configuration
-cache entry.
+The hand-off is no task input, so up-to-date checks ignore it.
+Each download property is a configuration input: changing one drops the cache
+entry. `sh.ocx.binary` and `sh.ocx.download` are not: a change applies to the
+reused entry.
 
 The plugin cache belongs to the Gradle user home and every build there shares
-it. A build with `sh.ocx.download=true` chooses, through these
-properties and variables, the origin and the trust roots of what enters that
-cache. A later build of any project adopts the binary of the highest version
-there, unless `sh.ocx.binary`, `OCX_BINARY_PIN` or `PATH` supplies an accepted
-one first.
-These properties are as trusted as the build script. A build that must not
+it. A build with `sh.ocx.download=true` chooses the origin and the trust roots
+of what enters that cache. A later build of any project adopts the
+highest-version cached binary that passes the version filter and the
+handshake, after any accepted `sh.ocx.binary`, `OCX_BINARY_PIN` or `PATH` binary.
+These properties are as trusted as the build script, so a build that must not
 adopt a shared binary sets `sh.ocx.binary`.
 
 ## Exceptions {#exceptions}

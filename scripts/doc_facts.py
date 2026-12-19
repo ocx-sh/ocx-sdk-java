@@ -37,7 +37,8 @@ heading `{#anchor}` and before the next heading. The names are the backticked sp
 A name in a section whose knob row has another class, or no knob row, fails too (DOC-KNOB-03). On the setup-inputs page the
 cells of the tables also name the setters: {#download} every public `with*` of ProvisionOptions as `withX`, {#setup} every
 public `with*` of SelfSetupArgs and ConfigSetupArgs as `SelfSetupArgs.withX` and `ConfigSetupArgs.withX`, {#download} the seven
-Gradle properties that DownloadSettings.java names. A setter name that no source holds fails as well (DOC-KNOB-04 to -06).
+Gradle properties that DownloadSettings.java names. A setter name that no source holds fails as well (DOC-KNOB-04 to -06),
+and so does a `sh.ocx.download.` name on the page that DownloadSettings.java lacks (DOC-KNOB-06).
 
 `tabs` (SDK-DOC-02) fails on a `<Tabs>` group without `syncKey="lang"`, and on one whose `<TabItem label>` list is not, in
 order, a subsequence of Java, Kotlin, Groovy with at least two labels. Without PAGE it reads docs/.
@@ -50,6 +51,7 @@ Prints `path:line: RULE: message`. Exit 0 clean, 1 findings, 2 usage or missing 
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import tomllib
@@ -219,8 +221,15 @@ def key_names(lines: list[str], anchor: str, column: str | None) -> tuple[int, d
     return start, names
 
 
+PREFIX_USE = re.compile(r"\b[A-Z][A-Z_]*\s*=[^;]*\bPREFIX\b")
+
+
 def gradle_properties(root: Path) -> list[str]:
-    """The `PREFIX + "name"` constants of DownloadSettings; ValueError (exit 2) when the file or the pattern is missing."""
+    """The `PREFIX + "name"` constants of DownloadSettings.
+
+    ValueError (exit 2) when the file or the pattern is missing, or when a one-line constant under PREFIX is written in a
+    form the pattern does not read. A constant split over several lines is not seen.
+    """
     path = root / DOWNLOAD_SETTINGS
     if not path.is_file():
         raise ValueError(f"{DOWNLOAD_SETTINGS} is missing, so the Gradle properties are unknown")
@@ -229,6 +238,9 @@ def gradle_properties(root: Path) -> list[str]:
     names = PREFIXED.findall(text)
     if prefix is None or not names:
         raise ValueError(f'{DOWNLOAD_SETTINGS} has no PREFIX = "..." constant or no String X = PREFIX + "name" constant')
+    for line in text.splitlines():
+        if PREFIX_USE.search(line) and not PREFIX_DECL.search(line) and not PREFIXED.search(line):
+            raise ValueError(f"{DOWNLOAD_SETTINGS}: the constant '{line.strip()}' is written in a form the property pattern does not read")
     return [prefix.group(1) + n for n in names]
 
 
@@ -249,9 +261,15 @@ def setter_findings(root: Path, rel: str, lines: list[str]) -> list[str]:
     for name, n in named.items():
         if re.fullmatch(r"with[A-Z]\w*", name) and name not in options:
             out.append(f"{rel}:{n}: DOC-KNOB-04: '{name}' is in the download table, but ProvisionOptions has no such setter")
-    for prop in gradle_properties(root):
+    props = gradle_properties(root)
+    for prop in props:
         if prop not in named:
             out.append(f"{rel}:{(download or (0,))[0] + 1}: DOC-KNOB-06: the Gradle property '{prop}' is missing from the download table")
+    prefix = os.path.commonprefix(props) if props else ""
+    prefix = prefix[: prefix.rfind(".") + 1]
+    for name, n in named.items():
+        if prefix and name.startswith(prefix) and name not in props:
+            out.append(f"{rel}:{n}: DOC-KNOB-06: '{name}' is in the download table, but DownloadSettings.java has no such property")
     held = {cls: setters(root / SETUP_ARGS_DIR / f"{cls}.java") for cls in SETUP_ARGS}
     named = spans(setup)
     for cls, names in held.items():

@@ -338,6 +338,14 @@ class Setters(unittest.TestCase):
         out = self.out(files={doc_facts.DOWNLOAD_SETTINGS: extra})[1]
         self.assertIn("DOC-KNOB-06: the Gradle property 'sh.ocx.download.channel' is missing from the download table", out)
 
+    def test_a_download_property_the_plugin_source_lacks_is_named(self):
+        out = self.out(SETUP_GOOD.replace("`sh.ocx.download.minVersion`", "`sh.ocx.download.minVersion`, `sh.ocx.download.bogus`"))[1]
+        self.assertIn("DOC-KNOB-06: 'sh.ocx.download.bogus' is in the download table, but DownloadSettings.java has no such property", out)
+
+    def test_a_constant_under_the_prefix_in_another_form_exits_2(self):
+        odd = DOWNLOAD_SETTINGS_JAVA.replace("}\n", '    private static final String CHANNEL = PREFIX.concat("channel");\n}\n')
+        self.assertEqual(self.out(files={doc_facts.DOWNLOAD_SETTINGS: odd})[0], 2)
+
     def test_a_missing_plugin_source_or_pattern_exits_2(self):
         self.assertEqual(self.out(files={doc_facts.DOWNLOAD_SETTINGS: "final class DownloadSettings {}\n"})[0], 2)
         tmp, root = knob_tree()
