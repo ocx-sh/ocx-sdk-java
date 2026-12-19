@@ -134,6 +134,7 @@ class DocsCases(unittest.TestCase):
         "changed fence character": "DOC-EX-07: fence start-library-kotlin differs",
         "orphan example key": "source declares key 'gate-probe-java' and no page cites it",
         "example key no test runs": "example key 'start-library-java' has no DocExample.run",
+        "setup-inputs row of a knob removed": "DOC-KNOB-02: knob 'OCX_INSTALL_FORCE' is honoured and is missing from the download table",
         "docs:sources removed from ci:docs": "docs:sources",
         "page removed, sidebar entry kept": "INV-01: page 'library/session' is missing",
         "claim twice in the installed theme": "the claim appears 2 times",
@@ -144,7 +145,7 @@ class DocsCases(unittest.TestCase):
     # Pure Python commands: each runs on the scratch copy with no site install and no browser.
     SCRIPT_CASES = [
         "changed fence character", "orphan example key", "example key no test runs", "page removed, sidebar entry kept",
-        "claim twice in the installed theme", "cast with a home path",
+        "setup-inputs row of a knob removed", "claim twice in the installed theme", "cast with a home path",
     ]
     NEEDS_TASK = ["docs:sources removed from ci:docs", "docs:record in ci:docs"]
 
@@ -160,7 +161,7 @@ class DocsCases(unittest.TestCase):
             code = gate_proof.run(cases, gate_proof.ROOT)
         return code, out.getvalue()
 
-    def test_the_nine_docs_cases_carry_their_marker(self):
+    def test_the_docs_cases_carry_their_marker(self):
         markers = {c.name: c.marker for c in gate_proof.CASES}
         for name, marker in self.EXPECTED.items():
             with self.subTest(name):

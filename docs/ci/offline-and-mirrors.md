@@ -111,8 +111,8 @@ Rules for every URL:
 - It must carry no user name or password.
 
 The library never runs `ocx self setup` and never edits `PATH` or a profile.
-The installer variables it ignores are in [the second
-table](../library/provide-ocx.mdx#ignored). The managed config and the offline
+The installer variables it ignores are in [the inputs
+page](../reference/setup-inputs.md#ignored). The managed config and the offline
 switch are session variables, and a download never reads them. [Set them on a
 session](../library/session.mdx#managed-config).
 
