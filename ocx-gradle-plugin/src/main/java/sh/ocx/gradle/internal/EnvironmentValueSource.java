@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
@@ -74,6 +75,14 @@ public abstract class EnvironmentValueSource
         Property<Boolean> getDownload();
 
         /**
+         * The {@code sh.ocx.download.*} properties by name; only the version values reach discovery, because this value
+         * source runs no command that touches the network.
+         *
+         * @return the property
+         */
+        MapProperty<String, String> getDownloadSettings();
+
+        /**
          * The ambient-free view of the launcher.
          *
          * @return the property
@@ -136,11 +145,16 @@ public abstract class EnvironmentValueSource
 
     private static Found adopt(Parameters parameters, boolean offline, String display) {
         String cacheDir = parameters.getCacheDir().getOrNull();
+        DownloadSettings settings =
+                OcxServiceState.downloadSettings(
+                        parameters.getDownloadSettings().getOrElse(Map.of()), TASK);
         try {
             return BinarySource.adopt(
                     parameters.getBinary().getOrNull(),
                     null,
-                    cacheDir == null ? null : Path.of(cacheDir));
+                    cacheDir == null ? null : Path.of(cacheDir),
+                    null,
+                    settings);
         } catch (OcxProvisionException failure) {
             if (failure.getKind() != OcxProvisionException.Kind.NOT_FOUND) {
                 throw ExecRunner.classify(failure, display, TASK, offline, null);

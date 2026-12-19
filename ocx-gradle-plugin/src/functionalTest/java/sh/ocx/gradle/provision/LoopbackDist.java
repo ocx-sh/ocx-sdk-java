@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An https server on the loopback address that serves a {@code dist.json} and one {@code .tar.gz} archive of the binary
@@ -51,6 +52,7 @@ final class LoopbackDist implements AutoCloseable {
     private final AtomicInteger manifestRequests = new AtomicInteger();
     private final AtomicInteger archiveRequests = new AtomicInteger();
     private volatile String advertised;
+    private volatile @Nullable String advertisedUrl;
 
     private LoopbackDist(
             HttpsServer server,
@@ -139,6 +141,11 @@ final class LoopbackDist implements AutoCloseable {
         return URI.create("https://" + HOST + ":" + server.getAddress().getPort() + "/dist.json");
     }
 
+    /** Returns the file name of the archive, which a mirror serves below the tag. */
+    String filename() {
+        return filename;
+    }
+
     /** Returns the PEM file of the certificate, for {@code OCX_INSTALL_CA_BUNDLE}. */
     Path caPem() {
         return caPem;
@@ -159,6 +166,16 @@ final class LoopbackDist implements AutoCloseable {
         this.advertised = sha256;
     }
 
+    /** Makes the manifest name this URL for the archive, so only a mirror can serve it; null restores the real one. */
+    void advertiseArchiveUrl(@Nullable String url) {
+        this.advertisedUrl = url;
+    }
+
+    /** Returns the host and port part of every URL this server answers, such as {@code https://ocx-dist.test:4431}. */
+    String base() {
+        return "https://" + HOST + ":" + server.getAddress().getPort();
+    }
+
     /** Returns how many times {@code dist.json} was requested. */
     int manifestRequests() {
         return manifestRequests.get();
@@ -171,15 +188,8 @@ final class LoopbackDist implements AutoCloseable {
 
     private void manifest(HttpExchange exchange) throws IOException {
         manifestRequests.incrementAndGet();
-        String url =
-                "https://"
-                        + HOST
-                        + ":"
-                        + server.getAddress().getPort()
-                        + "/"
-                        + TAG
-                        + "/"
-                        + filename;
+        String named = advertisedUrl;
+        String url = named != null ? named : base() + "/" + TAG + "/" + filename;
         String body =
                 "{\"schema\":1,\"latest\":{\"version\":\""
                         + version

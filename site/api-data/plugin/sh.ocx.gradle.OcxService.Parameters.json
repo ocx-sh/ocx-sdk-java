@@ -38,6 +38,17 @@
       }
     },
     {
+      "name": "getDownloadSettings",
+      "id": "getDownloadSettings",
+      "modifiers": ["public", "abstract"],
+      "returns": [{"t": "MapProperty", "u": "https://docs.gradle.org/9.9.4/javadoc/org/gradle/api/provider/MapProperty.html"}, "<", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ", ", {"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}, ">"],
+      "doc": {
+        "summary": "The Gradle properties <code>sh.ocx.download.version</code>, <code>.channel</code>, <code>.minVersion</code>, <code>\n.distUrl</code>, <code>.mirrorUrl</code>, <code>.caBundle</code> and <code>.force</code>, by property name; a property that is not\nset has no entry.",
+        "body": "",
+        "returns": "the property"
+      }
+    },
+    {
       "name": "getOffline",
       "id": "getOffline",
       "modifiers": ["public", "abstract"],

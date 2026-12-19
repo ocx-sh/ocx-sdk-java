@@ -2,6 +2,7 @@ package sh.ocx.gradle;
 
 import org.gradle.api.Action;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.services.BuildService;
 import org.gradle.api.services.BuildServiceParameters;
@@ -91,6 +92,15 @@ public abstract class OcxService implements BuildService<OcxService.Parameters>,
          * @return the property
          */
         Property<Boolean> getDownload();
+
+        /**
+         * The Gradle properties {@code sh.ocx.download.version}, {@code .channel}, {@code .minVersion}, {@code
+         * .distUrl}, {@code .mirrorUrl}, {@code .caBundle} and {@code .force}, by property name; a property that is not
+         * set has no entry.
+         *
+         * @return the property
+         */
+        MapProperty<String, String> getDownloadSettings();
 
         /**
          * Whether Gradle runs with {@code --offline}.

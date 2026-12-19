@@ -82,6 +82,7 @@ public final class ConfigTime {
                             parameters.getCacheDir().set(settings.cacheDir());
                             parameters.getOffline().set(settings.offline());
                             parameters.getDownload().set(settings.download());
+                            DownloadSettings.collect(parameters.getDownloadSettings(), providers);
                             parameters.getLauncher().set(settings.view());
                             parameters.getExecutable().set(settings.executable());
                             parameters.getArgs().set(settings.spec().getArgs());
@@ -125,6 +126,8 @@ public final class ConfigTime {
                                     parameters.getCacheDir().set(cacheDir);
                                     parameters.getOffline().set(offline);
                                     parameters.getDownload().set(download);
+                                    DownloadSettings.collect(
+                                            parameters.getDownloadSettings(), providers);
                                     parameters.getLauncher().set(view);
                                 }))
                 .map(new AsEnvironment());

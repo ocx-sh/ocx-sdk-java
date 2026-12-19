@@ -38,6 +38,7 @@ public final class ServiceRegistration {
                                             providers
                                                     .gradleProperty("sh.ocx.download")
                                                     .map(Boolean::parseBoolean));
+                            DownloadSettings.collect(parameters.getDownloadSettings(), providers);
                             parameters.getOffline().set(offline);
                             parameters.getCacheDir().set(cacheDir);
                         });

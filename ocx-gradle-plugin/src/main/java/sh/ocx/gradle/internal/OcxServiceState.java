@@ -109,15 +109,16 @@ public final class OcxServiceState {
             if (ready != null) {
                 return ready;
             }
+            DownloadSettings settings = downloadSettings(taskPath);
             Found found;
             try {
-                found = BinarySource.adopt(binary(), null, cacheDir(), environment);
+                found = BinarySource.adopt(binary(), null, cacheDir(), environment, settings);
             } catch (OcxProvisionException failure) {
                 throw refusal(failure, taskPath);
             }
             Ocx built;
             try {
-                built = BinarySource.clientFor(found);
+                built = BinarySource.clientFor(found, settings, this::variable);
             } catch (RuntimeException failure) {
                 throw ExecRunner.classify(
                         failure,
@@ -354,10 +355,14 @@ public final class OcxServiceState {
                     "ocxProvision needs the network. Run ./gradlew ocxProvision without --offline.",
                     null);
         }
-        ProvisionOptions options = ProvisionOptions.defaults();
+        DownloadSettings settings = downloadSettings(PROVISION_TASK);
+        ProvisionOptions options = settings.forDownload(ProvisionOptions.defaults());
         Path cache = cacheDir();
         if (cache != null) {
             options = options.withCacheDir(cache);
+        }
+        if (environment != null) {
+            options = options.withEnvironment(environment);
         }
         try {
             return Provision.download(options).getPath();
@@ -444,7 +449,7 @@ public final class OcxServiceState {
         return ExecRunner.classify(failure, DISPLAY, taskPath, offline(), label);
     }
 
-    private static OcxCommandException setup(
+    static OcxCommandException setup(
             String taskPath, String what, String hint, @Nullable Throwable cause) {
         return new OcxCommandException(
                 "Could not run ocx tool '"
@@ -461,6 +466,31 @@ public final class OcxServiceState {
                 null,
                 null,
                 false);
+    }
+
+    /** Parses the {@code sh.ocx.download.*} properties; a bad value is a setup error that names the property. */
+    private DownloadSettings downloadSettings(String taskPath) {
+        return downloadSettings(parameters.getDownloadSettings().getOrElse(Map.of()), taskPath);
+    }
+
+    /**
+     * Parses the raw {@code sh.ocx.download.*} properties for a caller that has no service.
+     *
+     * @param raw the values by property name
+     * @param taskPath the path of the calling task, shown in a failure
+     * @return the settings
+     * @throws OcxCommandException when a value is not valid
+     */
+    static DownloadSettings downloadSettings(Map<String, String> raw, String taskPath) {
+        DownloadSettings.Parsed parsed = DownloadSettings.parse(raw);
+        if (parsed.problem() != null) {
+            throw setup(taskPath, "a download property is not valid", parsed.problem(), null);
+        }
+        return parsed.settings();
+    }
+
+    private @Nullable String variable(String name) {
+        return environment != null ? environment.get(name) : System.getenv(name);
     }
 
     private @Nullable String binary() {
