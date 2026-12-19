@@ -101,7 +101,27 @@ class TaskSurface(unittest.TestCase):
         """A clean clone has no site/node_modules: docs:sources and the gate proof must not rely on an earlier task."""
         out = subprocess.run(["task", "--summary", "docs:sources", "--color=false"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         self.assertRegex(out, r"dependencies:\s*\n\s*- docs:install")
-        self.assertIn("docs:install", self.summary_commands("gates:prove"))
+        gates = (ROOT / "taskfiles/gates.taskfile.yml").read_text(encoding="utf-8")
+        head, linux = gates.split("  prove-linux:", 1)
+        self.assertIn("task: prove-linux", head)
+        self.assertIn("platforms: [linux]", linux)
+        self.assertLess(linux.index("task: :docs:install"), linux.index("scripts/gate_proof.py"))
+
+    def test_no_task_call_carries_a_platform_filter(self):
+        """Task ignores `platforms` on a `- task:` call and runs the call on every system: the filter belongs on the called task."""
+        bad = []
+        for path in [ROOT / "taskfile.yml", *sorted((ROOT / "taskfiles").glob("*.yml"))]:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for at, line in enumerate(lines):
+                if not line.lstrip().startswith("- task:"):
+                    continue
+                indent = len(line) - len(line.lstrip())
+                for more in lines[at + 1:]:
+                    if more.strip() and len(more) - len(more.lstrip()) <= indent:
+                        break
+                    if more.strip().startswith("platforms:"):
+                        bad.append(f"{path.name}:{at + 1}")
+        self.assertEqual(bad, [])
 
     def test_release_verify_runs_the_pr_gate_then_the_dry_run(self):
         self.assertEqual(self.summary_commands("release:verify"), ["verify", "release:dry-run"])

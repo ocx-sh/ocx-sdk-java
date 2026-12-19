@@ -7,8 +7,13 @@ tasks:
       - cmd: 'echo "gates:prove SKIPPED: the proof runs on Linux only"'
         silent: true
         platforms: [darwin, windows]
+      - task: prove-linux
+
+  prove-linux:
+    internal: true
+    # Task ignores `platforms` on a task call: with the filter there, Windows ran the site install and failed.
+    platforms: [linux]
+    cmds:
       # Two cases run the site generator on a borrowed `site/node_modules`; the nightly job has no install of its own.
       - task: :docs:install
-        platforms: [linux]
-      - cmd: "{{.PYTHON}} scripts/gate_proof.py"
-        platforms: [linux]
+      - "{{.PYTHON}} scripts/gate_proof.py"
