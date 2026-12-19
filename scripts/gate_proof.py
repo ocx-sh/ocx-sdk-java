@@ -45,6 +45,7 @@ CORPUS_FILE = "ocx-sdk/src/test/resources/conformance/captured_about/expect.json
 # The documentation gates (C-406, C-402, C-404, C-413, C-403): one case plants one violation of each script-level gate.
 # The Lighthouse and dead-link gates need the built site and a browser, so `task verify` proves those instead.
 DOCS_PAGE = "docs/start/library.mdx"
+SETUP_PAGE = "docs/reference/setup-inputs.md"
 DOCS_TEST = "ocx-docs-examples/src/test/java/docs/start/StartLibraryTest.java"
 GEN_CONTENT = "site/scripts/gen-content.mjs"
 NAV = "site/node_modules/@ocx-sh/theme/src/nav.json"
@@ -298,6 +299,9 @@ public abstract class BadTask extends DefaultTask {
          adds=(("ocx-docs-examples/src/docs/java/GateProbe.java", "// doc: gate-probe-java\n// doc-begin\nclass GateProbe {}\n// doc-end\n"),)),
     Case("example key no test runs", [sys.executable, "scripts/doc_examples_jvm.py", "--tests"], "example key 'start-library-java' has no DocExample.run",
          subs=((DOCS_TEST, 'DocExample.run("start-library-java"', 'DocExample.run("renamed-java"'),)),
+    Case("setup-inputs row of a knob removed", [sys.executable, "scripts/doc_facts.py", "knobs"],
+         "DOC-KNOB-02: knob 'OCX_INSTALL_FORCE' is honoured and is missing from the download table",
+         subs=((SETUP_PAGE, "| `OCX_INSTALL_FORCE` |", "| `OCX_INSTALL_FORC` |"),)),
     Case("docs:sources removed from ci:docs", [sys.executable, "-m", "unittest", "scripts.tests.test_task_surface"], "docs:sources",
          subs=(("taskfile.yml", "      - task: docs:sources\n", ""),)),
     Case("page removed, sidebar entry kept", [sys.executable, "scripts/docs_inventory.py", "check"], "INV-01: page 'library/session' is missing",

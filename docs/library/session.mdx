@@ -116,8 +116,8 @@ The token does not appear in the output.
 reads neither. The installer passes the managed config to `ocx self setup`,
 which the SDK never runs. Set both on a session:
 `Session.empty().withVar(PublicEnv.OCX_MANAGED_CONFIG, "<reference>")`, then
-`applyTo(found.toOcx())`. The value is an OCI reference. [Make sure an ocx binary
-exists](provide-ocx.mdx#ignored) lists the installer variables the SDK ignores.
+`applyTo(found.toOcx())`. The value is an OCI reference. To persist it, see
+[Setup inputs](../reference/setup-inputs.md#setup).
 
 ## Remove a variable {#remove}
 

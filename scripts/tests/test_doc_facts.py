@@ -137,6 +137,10 @@ class = "ignored"
 [[knob]]
 name = "OCX_HOME"
 class = "session"
+
+[[knob]]
+name = "OCX_OFFLINE"
+class = "session"
 """
 KNOB_JVM = """[[knob]]
 name = "https.proxyHost"
@@ -150,7 +154,9 @@ class = "ignored"
 name = "jdk.http.auth.tunneling.disabledSchemes"
 class = "named"
 """
-KNOB_PAGE_GOOD = """{/* doc_type: how-to */}
+PROPS = ", ".join(f"`{p}`" for p in doc_facts.GRADLE_PROPERTIES)
+# The heading of {#options} sits on line 7: the tests name the line.
+PROVIDE_GOOD = """{/* doc_type: how-to */}
 
 # Provision
 
@@ -163,28 +169,53 @@ Text with `OCX_HOME` outside any table.
 | Option | Variable | Default | Effect |
 | --- | --- | --- | --- |
 | `withVersion(String)` | `OCX_INSTALL_VERSION` | none | The version. |
-| none | `https.proxyHost`, `HOME_NOT_A_ROW_IN_EFFECT_ONLY` | none | The proxy. |
+| none | `https.proxyHost` | none | The proxy. |
+"""
+SETUP_GOOD = f"""<!-- doc_type: reference -->
 
-### Ignored {#ignored}
+# Inputs
+
+## Download inputs {{#download}}
+
+| Input | Library | Gradle plugin |
+| --- | --- | --- |
+| `OCX_INSTALL_VERSION`, `--version`, `https.proxyHost` | `withVersion`, `withForce` | {PROPS} |
+| none | a pinned URL | none |
+
+## Setup inputs {{#setup}}
+
+| Input | What setup does | Library route |
+| --- | --- | --- |
+| `--hook` | Writes the key. | `SelfSetupArgs.withHook` |
+| `--managed-config`, `OCX_HOME` | Adopts it. | `SelfSetupArgs.withManagedConfig`, `ConfigSetupArgs.withManagedConfig` |
+
+## Session variables {{#session}}
+
+| Variable | Effect |
+| --- | --- |
+| `OCX_HOME`, `OCX_OFFLINE` | Set for one client. |
+
+## Inputs with no effect {{#ignored}}
 
 | Variable | Why |
 | --- | --- |
 | `OCX_INSTALL_QUIET` | Nothing is printed. |
-| `user.name` | Never the identity. |
-
-#### Session {#session}
-
-`OCX_HOME` is a session variable.
+| `user.name`, `jdk.http.auth.tunneling.disabledSchemes` | Never the identity. |
 """
+JAVA = {
+    doc_facts.PROVISION_OPTIONS: "public final class ProvisionOptions {\n    public ProvisionOptions withVersion(String v) { return this; }\n    public ProvisionOptions withForce(boolean f) { return this; }\n    public static ProvisionOptions defaults() { return null; }\n}\n",
+    f"{doc_facts.SETUP_ARGS_DIR}/SelfSetupArgs.java": "public final class SelfSetupArgs {\n    public SelfSetupArgs withHook(boolean value) { return this; }\n    public SelfSetupArgs withManagedConfig(String value) { return this; }\n}\n",
+    f"{doc_facts.SETUP_ARGS_DIR}/ConfigSetupArgs.java": "public final class ConfigSetupArgs {\n    public ConfigSetupArgs withManagedConfig(String value) { return this; }\n}\n",
+}
 KNOB_FILES = {
     "ocx-sdk/src/test/resources/knobs/www-setup-knobs.toml": KNOB_WWW,
     "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml": KNOB_JVM,
+    **JAVA,
 }
 
 
-def knob_tree(page):
-    tmp, root = tree(files={**KNOB_FILES, "docs/library/provide-ocx.mdx": page})
-    return tmp, root
+def knob_tree(provide=PROVIDE_GOOD, setup=SETUP_GOOD):
+    return tree(files={**KNOB_FILES, doc_facts.KNOB_PAGE: provide, doc_facts.SETUP_PAGE: setup})
 
 
 def knob_run(root):
@@ -192,62 +223,107 @@ def knob_run(root):
 
 
 class Knobs(unittest.TestCase):
-    def good(self):
-        return KNOB_PAGE_GOOD.replace(", `HOME_NOT_A_ROW_IN_EFFECT_ONLY`", "")
-
-    def test_a_page_whose_tables_equal_the_knob_files_is_clean(self):
-        tmp, root = knob_tree(self.good())
+    def test_pages_whose_tables_equal_the_sources_are_clean(self):
+        tmp, root = knob_tree()
         self.assertEqual(knob_run(root), (0, ""))
 
-    def test_a_setter_name_is_no_variable_and_a_session_row_needs_no_table(self):
-        tmp, root = knob_tree(self.good())
+    def test_a_setter_name_is_no_variable_and_a_session_knob_may_sit_in_the_setup_table(self):
+        tmp, root = knob_tree()
         self.assertNotIn("with_force", knob_run(root)[1])
-        self.assertNotIn("OCX_HOME", knob_run(root)[1])
+        tmp, root = knob_tree(setup=SETUP_GOOD.replace("`--managed-config`, `OCX_HOME`", "`--managed-config`, `OCX_HOME`, `OCX_INSTALL_QUIET`, `OCX_INSTALL_VERSION`"))
+        self.assertEqual(knob_run(root), (0, ""))
 
     def test_an_honoured_knob_missing_from_the_options_table_names_it(self):
-        tmp, root = knob_tree(self.good().replace("`OCX_INSTALL_VERSION`", "none"))
+        tmp, root = knob_tree(provide=PROVIDE_GOOD.replace("`OCX_INSTALL_VERSION`", "none"))
         code, out = knob_run(root)
         self.assertEqual(code, 1)
         self.assertIn("provide-ocx.mdx:7: DOC-KNOB-02: knob 'OCX_INSTALL_VERSION' is honoured and is missing from the options table", out)
 
-    def test_an_ignored_knob_missing_from_the_ignored_table_names_it(self):
-        tmp, root = knob_tree(self.good().replace("| `user.name` | Never the identity. |\n", ""))
-        self.assertIn("DOC-KNOB-02: knob 'user.name' is ignored and is missing from the ignored table", knob_run(root)[1])
+    def test_every_class_is_held_to_the_table_of_its_section(self):
+        for old, new, kind, anchor in (
+            ("`OCX_INSTALL_VERSION`, `--version`", "`--version`", "honoured", "download"),
+            ("`OCX_HOME`, `OCX_OFFLINE` | Set", "`OCX_OFFLINE` | Set", "session", "session"),
+            ("| `OCX_INSTALL_QUIET` | Nothing is printed. |\n", "", "ignored", "ignored"),
+            ("`user.name`, `jdk.http.auth.tunneling.disabledSchemes`", "`user.name`", "named", "ignored"),
+        ):
+            with self.subTest(anchor, kind=kind):
+                tmp, root = knob_tree(setup=SETUP_GOOD.replace(old, new, 1))
+                self.assertIn(f"is {kind} and is missing from the {anchor} table", knob_run(root)[1])
 
     def test_a_misspelled_variable_has_no_knob_row(self):
-        tmp, root = knob_tree(self.good().replace("`OCX_INSTALL_VERSION`", "`OCX_INSTALL_VERSON`"))
+        tmp, root = knob_tree(provide=PROVIDE_GOOD.replace("`OCX_INSTALL_VERSION`", "`OCX_INSTALL_VERSON`"))
         out = knob_run(root)[1]
         self.assertIn("DOC-KNOB-03: 'OCX_INSTALL_VERSON' is in the options table, but no knob row names it", out)
         self.assertIn("knob 'OCX_INSTALL_VERSION' is honoured and is missing", out)
 
     def test_a_variable_in_the_table_of_the_wrong_class_is_named_with_its_class(self):
-        tmp, root = knob_tree(self.good().replace("| `user.name` |", "| `OCX_HOME` |").replace("| `OCX_INSTALL_QUIET` |", "| `OCX_INSTALL_VERSION` |"))
+        tmp, root = knob_tree(setup=SETUP_GOOD.replace("| `OCX_INSTALL_QUIET` |", "| `OCX_HOME` |").replace("| `OCX_HOME`, `OCX_OFFLINE` |", "| `OCX_INSTALL_VERSION`, `OCX_OFFLINE` |"))
         out = knob_run(root)[1]
         self.assertIn("DOC-KNOB-03: 'OCX_HOME' is in the ignored table, but its knob row has the class session", out)
-        self.assertIn("DOC-KNOB-03: 'OCX_INSTALL_VERSION' is in the ignored table, but its knob row has the class honoured", out)
+        self.assertIn("DOC-KNOB-03: 'OCX_INSTALL_VERSION' is in the session table, but its knob row has the class honoured", out)
 
-    def test_a_section_without_a_table_or_a_variable_column_is_reported(self):
-        tmp, root = knob_tree(self.good().replace("| Variable | Why |", "| Name | Why |"))
-        self.assertIn("DOC-KNOB-01: no table with a column Variable after the heading {#ignored}", knob_run(root)[1])
-        tmp, root = knob_tree(self.good().replace("### Ignored {#ignored}", "### Ignored"))
-        self.assertIn("DOC-KNOB-01: no table with a column Variable after the heading {#ignored}", knob_run(root)[1])
+    def test_a_section_without_a_table_or_a_key_column_is_reported(self):
+        tmp, root = knob_tree(provide=PROVIDE_GOOD.replace("| Option | Variable |", "| Option | Name |"))
+        self.assertIn("DOC-KNOB-01: no table with a column Variable after the heading {#options}", knob_run(root)[1])
+        tmp, root = knob_tree(setup=SETUP_GOOD.replace("## Inputs with no effect {#ignored}", "## Inputs with no effect"))
+        self.assertIn("DOC-KNOB-01: no table with a column of names after the heading {#ignored}", knob_run(root)[1])
 
     def test_a_blank_line_inside_a_table_cuts_it(self):
-        tmp, root = knob_tree(self.good().replace("| `withVersion(String)`", "\n| `withVersion(String)`"))
+        tmp, root = knob_tree(provide=PROVIDE_GOOD.replace("| `withVersion(String)`", "\n| `withVersion(String)`"))
         self.assertIn("DOC-KNOB-01", knob_run(root)[1])
 
     def test_a_fence_between_heading_and_table_hides_nothing_and_a_fenced_pipe_is_no_row(self):
-        page = self.good().replace("### Options {#options}\n", "### Options {#options}\n\n```text\n| Variable |\n| `X_Y` |\n```\n")
-        tmp, root = knob_tree(page)
+        page = PROVIDE_GOOD.replace("### Options {#options}\n", "### Options {#options}\n\n```text\n| Variable |\n| `X_Y` |\n```\n")
+        tmp, root = knob_tree(provide=page)
         self.assertEqual(knob_run(root), (0, ""))
 
-    def test_a_missing_knob_file_exits_2(self):
-        tmp, root = knob_tree(self.good())
+    def test_a_missing_knob_file_or_page_exits_2(self):
+        tmp, root = knob_tree()
         (root / "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml").unlink()
         self.assertEqual(knob_run(root)[0], 2)
+        tmp, root = knob_tree()
+        (root / doc_facts.SETUP_PAGE).unlink()
+        self.assertEqual(knob_run(root)[0], 2)
 
-    def test_the_provision_page_of_the_repository_equals_the_vendored_knob_files(self):
-        self.assertEqual(run("knobs"), (0, ""))
+    def test_a_page_with_no_binding_exits_2(self):
+        tmp, root = knob_tree()
+        (root / "docs/reference/other.md").write_text("# X\n", encoding="utf-8")
+        self.assertEqual(run("knobs", "--root", str(root), "docs/reference/other.md")[0], 2)
+
+
+class Setters(unittest.TestCase):
+    """DOC-KNOB-04 to -06: the setters and the Gradle properties are held to their sources."""
+
+    def out(self, setup=SETUP_GOOD, files=None):
+        tmp, root = knob_tree(setup=setup)
+        for rel, text in (files or {}).items():
+            (root / rel).write_text(text, encoding="utf-8")
+        self.tmp = tmp
+        return knob_run(root)
+
+    def test_a_setter_of_provision_options_missing_from_the_download_table_is_named(self):
+        code, out = self.out(SETUP_GOOD.replace("`withVersion`, ", ""))
+        self.assertEqual(code, 1)
+        self.assertIn("setup-inputs.md:5: DOC-KNOB-04: the ProvisionOptions setter 'withVersion' is missing from the download table", out)
+
+    def test_a_new_setter_in_the_source_must_reach_the_page(self):
+        extra = JAVA[doc_facts.PROVISION_OPTIONS].replace("    public static", "    public ProvisionOptions withMirrorUrl(String u) { return this; }\n    public static")
+        self.assertIn("'withMirrorUrl' is missing", self.out(files={doc_facts.PROVISION_OPTIONS: extra})[1])
+
+    def test_a_setter_the_source_lacks_is_named(self):
+        self.assertIn("DOC-KNOB-04: 'withVerzion' is in the download table, but ProvisionOptions has no such setter", self.out(SETUP_GOOD.replace("`withVersion`", "`withVerzion`"))[1])
+
+    def test_a_setup_setter_must_name_its_class(self):
+        out = self.out(SETUP_GOOD.replace(", `ConfigSetupArgs.withManagedConfig`", ""))[1]
+        self.assertIn("DOC-KNOB-05: the setter 'ConfigSetupArgs.withManagedConfig' is missing from the setup table", out)
+        self.assertNotIn("SelfSetupArgs.withManagedConfig", out)
+
+    def test_a_setup_setter_the_source_lacks_is_named(self):
+        self.assertIn("DOC-KNOB-05: 'SelfSetupArgs.withHoook' is in the setup table, but SelfSetupArgs has no such setter", self.out(SETUP_GOOD.replace("withHook", "withHoook"))[1])
+
+    def test_a_gradle_property_missing_from_the_download_table_is_named(self):
+        out = self.out(SETUP_GOOD.replace("`sh.ocx.download.minVersion`, ", ""))[1]
+        self.assertIn("DOC-KNOB-06: the Gradle property 'sh.ocx.download.minVersion' is missing from the download table", out)
 
 
 GROUP = """<Tabs syncKey="lang">

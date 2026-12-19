@@ -512,6 +512,7 @@ Prose words come from `strip_prose.py`. Every page below `docs/` is new; the tre
 | docs/concepts/plugin-cache.mdx | 0 | explanation | nav label Concepts | none | UC-15 |
 | docs/reference/library.md | 0 | reference | nav label Reference | none | UC-14 |
 | docs/reference/plugin.md | 0 | reference | nav label Reference | none | UC-14 |
+| docs/reference/setup-inputs.md | 0 | reference | nav label Reference | none | UC-14 |
 | docs/reference/compatibility.md | 0 | reference | nav label Reference | none | UC-14 |
 | docs/troubleshooting/index.md | 0 | troubleshooting | content read | none | UC-13 |
 | docs/troubleshooting/find-ocx.md | 0 | troubleshooting | content read | none | UC-13 |

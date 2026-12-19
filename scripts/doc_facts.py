@@ -24,16 +24,20 @@ Without PAGE it reads docs/reference/*.md. `--require` also fails when a fact is
 (`OCX_BINARY_PIN`) or plugin task name (`ocxLock`) that no source, property file or task registration of the repository
 holds.
 
-`knobs` holds the provision page to the two vendored knob files under ocx-sdk/src/test/resources/knobs. Without PAGE it reads
-docs/library/provide-ocx.mdx. The section of the heading `{#options}` holds a table with a column `Variable`, and the section
-of the heading `{#ignored}` another one. The first section is the first table after the heading and before the next heading.
-The backticked names of the column `Variable` and the knob rows must be one set each:
+`knobs` holds two pages to the sources they describe. Without PAGE it reads both. A section is the first table after the
+heading `{#anchor}` and before the next heading. The names are the backticked spans of the key column.
 
-  options table   every row of class `honoured`, except a setter name that starts with `with_`
-  ignored table   every row of class `ignored`
+  docs/library/provide-ocx.mdx   {#options}   column `Variable`: every knob of class honoured, except a setter name that
+                                              starts with `with_`
+  docs/reference/setup-inputs.md {#download}  first column: every knob of class honoured, plus the installer flag `--version`
+                                 {#session}   first column: every knob of class session
+                                 {#ignored}   first column: every knob of class ignored or named
+                                 {#setup}     any knob may appear; no class check
 
-A name in a table whose row has another class, or no row, fails too. A row of class `session` or `named` belongs in neither
-table.
+A name in a section whose knob row has another class, or no knob row, fails too (DOC-KNOB-03). On the setup-inputs page the
+cells of the tables also name the setters: {#download} every public `with*` of ProvisionOptions as `withX`, {#setup} every
+public `with*` of SelfSetupArgs and ConfigSetupArgs as `SelfSetupArgs.withX` and `ConfigSetupArgs.withX`, {#download} the seven
+Gradle properties of GRADLE_PROPERTIES. A setter name that no source holds fails as well (DOC-KNOB-04 to -06).
 
 `tabs` (SDK-DOC-02) fails on a `<Tabs>` group without `syncKey="lang"`, and on one whose `<TabItem label>` list is not, in
 order, a subsequence of Java, Kotlin, Groovy with at least two labels. Without PAGE it reads docs/.
@@ -61,6 +65,26 @@ NAME = [
 ]
 KNOB_FILES = ("ocx-sdk/src/test/resources/knobs/www-setup-knobs.toml", "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml")
 KNOB_PAGE = "docs/library/provide-ocx.mdx"
+SETUP_PAGE = "docs/reference/setup-inputs.md"
+# Page -> (anchor, key column, classes the section holds); the class "named" sits with "ignored" because the SDK only names it.
+# `None` for the classes of {#setup}: a setup input may be a knob of any class, so only its setters are checked.
+BINDINGS = {
+    KNOB_PAGE: (("options", "Variable", ("honoured",)),),
+    SETUP_PAGE: (
+        ("download", None, ("honoured",)),
+        ("session", None, ("session",)),
+        ("ignored", None, ("ignored", "named")),
+        ("setup", None, None),
+    ),
+}
+# Installer flags of {#download} that are no knob rows.
+DOWNLOAD_FLAGS = ("--version",)
+PROVISION_OPTIONS = "ocx-sdk/src/main/java/sh/ocx/sdk/provision/ProvisionOptions.java"
+SETUP_ARGS = ("SelfSetupArgs", "ConfigSetupArgs")
+SETUP_ARGS_DIR = "ocx-sdk/src/generated/java/sh/ocx/sdk"
+# shortcut: a fixed list until the plugin source names the properties, bind it to ocx-gradle-plugin then.
+GRADLE_PROPERTIES = tuple(f"sh.ocx.download.{n}" for n in ("version", "channel", "minVersion", "distUrl", "mirrorUrl", "caBundle", "force"))
+SETTER = re.compile(r"public\s+[\w.<>]+\s+(with[A-Z]\w*)\(")
 CACHE_PAGE = "docs/concepts/plugin-cache.mdx"
 CACHE_HEADINGS = ("What enters the cache key", "Where the tool comes from", "What a remote cache carries", "How strict the model is")
 TAB_LABELS = ("Java", "Kotlin", "Groovy")
@@ -149,12 +173,12 @@ def knob_classes(root: Path) -> dict[str, str]:
     return out
 
 
-def variable_column(lines: list[str], anchor: str) -> tuple[int, dict[str, int]] | None:
-    """The line of the heading `{#anchor}` and the backticked names of the column `Variable` of its table, by line."""
+def table_rows(lines: list[str], anchor: str) -> tuple[int, list[str], list[tuple[int, list[str]]]] | None:
+    """The line of the heading `{#anchor}`, the header cells and the (line, cells) rows of the first table below it."""
     start = next((i for i, line in enumerate(lines) if (m := HEADING.match(line)) and m.group(2) == anchor), None)
     if start is None:
         return None
-    column, names, fenced = None, {}, False
+    header, rows, fenced = None, [], False
     for i in range(start + 1, len(lines)):
         line = lines[i].strip()
         if line.startswith(("```", "~~~")):
@@ -164,39 +188,93 @@ def variable_column(lines: list[str], anchor: str) -> tuple[int, dict[str, int]]
         if HEADING.match(lines[i]):
             break
         if not line.startswith("|"):
-            if column is not None:
+            if header is not None:
                 break
             continue
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if column is None:
-            if "Variable" not in cells:
-                return start, {}
-            column = cells.index("Variable")
+        if header is None:
+            header = cells
         elif not set("".join(cells)) <= set("-: "):
-            for name in SPAN.findall(cells[column] if column < len(cells) else ""):
-                names.setdefault(name, i + 1)
-    return (start, names) if column is not None else (start, {})
+            rows.append((i + 1, cells))
+    return start, header or [], rows
+
+
+def key_names(lines: list[str], anchor: str, column: str | None) -> tuple[int, dict[str, int]] | None:
+    """The line of the heading `{#anchor}` and the backticked names of the key column of its table, by line.
+
+    The key column is the one headed `column`, or the first one. A section without a table, or without that column, has no names.
+    """
+    found = table_rows(lines, anchor)
+    if found is None:
+        return None
+    start, header, rows = found
+    if not header or (column is not None and column not in header):
+        return start, {}
+    index = header.index(column) if column else 0
+    names: dict[str, int] = {}
+    for line, cells in rows:
+        for name in SPAN.findall(cells[index] if index < len(cells) else ""):
+            names.setdefault(name, line)
+    return start, names
+
+
+def setters(path: Path) -> set[str]:
+    return set(SETTER.findall(path.read_text(encoding="utf-8")))
+
+
+def setter_findings(root: Path, rel: str, lines: list[str]) -> list[str]:
+    """DOC-KNOB-04 to -06: the setters and the Gradle properties the cells of the setup-inputs page must name."""
+    out = []
+    download, setup = table_rows(lines, "download"), table_rows(lines, "setup")
+    cells = lambda found: [(n, c) for n, row in (found[2] if found else []) for c in row]
+    spans = lambda found: {name: n for n, c in cells(found) for name in SPAN.findall(c)}
+    options = setters(root / PROVISION_OPTIONS)
+    named = spans(download)
+    for name in sorted(options - named.keys()):
+        out.append(f"{rel}:{(download or (0,))[0] + 1}: DOC-KNOB-04: the ProvisionOptions setter '{name}' is missing from the download table")
+    for name, n in named.items():
+        if re.fullmatch(r"with[A-Z]\w*", name) and name not in options:
+            out.append(f"{rel}:{n}: DOC-KNOB-04: '{name}' is in the download table, but ProvisionOptions has no such setter")
+    for prop in GRADLE_PROPERTIES:
+        if prop not in named:
+            out.append(f"{rel}:{(download or (0,))[0] + 1}: DOC-KNOB-06: the Gradle property '{prop}' is missing from the download table")
+    held = {cls: setters(root / SETUP_ARGS_DIR / f"{cls}.java") for cls in SETUP_ARGS}
+    named = spans(setup)
+    for cls, names in held.items():
+        for name in sorted(names):
+            if f"{cls}.{name}" not in named:
+                out.append(f"{rel}:{(setup or (0,))[0] + 1}: DOC-KNOB-05: the setter '{cls}.{name}' is missing from the setup table")
+    for name, n in named.items():
+        cls, _, member = name.partition(".")
+        if cls in held and member not in held[cls]:
+            out.append(f"{rel}:{n}: DOC-KNOB-05: '{name}' is in the setup table, but {cls} has no such setter")
+    return out
 
 
 def knobs(root: Path, pages: list[Path]) -> list[str]:
     classes = knob_classes(root)
-    wanted = {"options": "honoured", "ignored": "ignored"}
     out = []
     for page in pages:
         rel = page.relative_to(root).as_posix() if page.is_relative_to(root) else str(page)
         lines = page.read_text(encoding="utf-8").splitlines()
-        for anchor, kind in wanted.items():
-            found = variable_column(lines, anchor)
+        if rel not in BINDINGS:
+            raise ValueError(f"no knob binding for {rel}; the pages are {', '.join(BINDINGS)}")
+        for anchor, column, kinds in BINDINGS[rel]:
+            found = key_names(lines, anchor, column)
             if found is None or not found[1]:
-                out.append(f"{rel}:{(found or (0,))[0] + 1}: DOC-KNOB-01: no table with a column Variable after the heading {{#{anchor}}}")
+                out.append(f"{rel}:{(found or (0,))[0] + 1}: DOC-KNOB-01: no table with a column {column or 'of names'} after the heading {{#{anchor}}}")
                 continue
             line, names = found
-            for name in sorted(n for n, c in classes.items() if c == kind and n not in names):
-                out.append(f"{rel}:{line + 1}: DOC-KNOB-02: knob '{name}' is {kind} and is missing from the {anchor} table")
+            if kinds is None:
+                continue
+            for name in sorted(n for n, c in classes.items() if c in kinds and n not in names):
+                out.append(f"{rel}:{line + 1}: DOC-KNOB-02: knob '{name}' is {classes[name]} and is missing from the {anchor} table")
             for name, where in names.items():
-                if classes.get(name) != kind:
+                if classes.get(name) not in kinds and not (anchor == "download" and name in DOWNLOAD_FLAGS):
                     why = f"its knob row has the class {classes[name]}" if name in classes else "no knob row names it"
                     out.append(f"{rel}:{where}: DOC-KNOB-03: '{name}' is in the {anchor} table, but {why}")
+        if rel == SETUP_PAGE:
+            out += setter_findings(root, rel, lines)
     return out
 
 
@@ -258,7 +336,7 @@ def main(argv: list[str]) -> int:
             return 2
         root = Path(rest[i + 1]).resolve()
         del rest[i : i + 2]
-    default = {"facts": ["docs/reference"], "knobs": [KNOB_PAGE], "tabs": ["docs"], "cache": [CACHE_PAGE]}.get(mode, [])
+    default = {"facts": ["docs/reference"], "knobs": [KNOB_PAGE, SETUP_PAGE], "tabs": ["docs"], "cache": [CACHE_PAGE]}.get(mode, [])
     pages = expand(root, rest or default)
     if pages is None:
         return 2

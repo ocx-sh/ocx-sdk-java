@@ -89,9 +89,9 @@ A setter on `ProvisionOptions` wins over the variable of the same job.
 
 The list is the column Variable of the options table in [Choose where the
 binary comes from](../library/provide-ocx.mdx#options). The same table gives
-the setter, the default and the effect of each variable. [A second
-table](../library/provide-ocx.mdx#ignored) names the installer variables that
-the SDK ignores.
+the setter, the default and the effect of each variable. [Installer and setup
+inputs](setup-inputs.md#download) lists every installer input, the ones the
+SDK [ignores](setup-inputs.md#ignored) and the setup inputs.
 
 ## The dist manifest {#dist-manifest}
 

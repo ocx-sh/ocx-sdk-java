@@ -54,7 +54,7 @@ export default defineConfig({
         },
         { label: 'Integration', items: ['ci/reproducible-builds', 'ci/offline-and-mirrors'] },
         { label: 'Concepts', items: ['concepts/layers', 'concepts/plugin-cache'] },
-        { label: 'Reference', items: ['reference/library', 'reference/plugin', 'reference/compatibility'] },
+        { label: 'Reference', items: ['reference/library', 'reference/plugin', 'reference/setup-inputs', 'reference/compatibility'] },
         // Beside Reference, not inside it: docs_inventory.py reads every quoted word of a literal items array as a page slug.
         ...(api.length > 0 ? [{ label: 'API', items: api }] : []),
         {
