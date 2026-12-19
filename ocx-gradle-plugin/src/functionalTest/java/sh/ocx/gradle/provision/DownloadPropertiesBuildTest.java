@@ -121,6 +121,21 @@ class DownloadPropertiesBuildTest {
             assertFalse(stored.getOutput().contains(REUSED), stored.getOutput());
             assertTrue(reused.getOutput().contains(REUSED), reused.getOutput());
             FunctionalSupport.assertUpToDate(reused, PRETTY);
+
+            // The properties are configuration inputs: a changed one drops the entry.
+            project.write(
+                    "gradle.properties",
+                    project.read("gradle.properties") + "sh.ocx.download.minVersion=0.0.1\n");
+            BuildResult changed =
+                    runner(
+                                    project,
+                                    home,
+                                    true,
+                                    noDownloadEnvironment(),
+                                    "pretty",
+                                    "--configuration-cache")
+                            .build();
+            assertFalse(changed.getOutput().contains(REUSED), changed.getOutput());
         }
     }
 }

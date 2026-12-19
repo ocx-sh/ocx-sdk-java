@@ -103,7 +103,7 @@ beats the default. An empty variable counts as unset.
 | `withDistUrl(String)` | `OCX_INSTALL_DIST_URL` | `https://setup.ocx.sh/dist.json` | The URL of the [dist manifest](../reference/library.md#dist-manifest). It is https only. |
 | `withMirrorUrl(String)` | `OCX_INSTALL_MIRROR_URL` | none | Serves the archive from `<mirror>/<tag>/<filename>` instead of the `url` of the row. |
 | `withCaBundle(String)` | `OCX_INSTALL_CA_BUNDLE`, `OCX_EXTRA_CA_CERTS` | the JVM trust store | A PEM file path or PEM text that replaces the trust roots. `OCX_EXTRA_CA_CERTS` is no trust source: `Found.toOcx()` hands the bundle to the child under this name. |
-| `withForce(boolean)` | `OCX_INSTALL_FORCE` | false | `ensure` skips the search. `1`, `true` and `yes` are true, in three letter cases. |
+| `withForce(boolean)` | `OCX_INSTALL_FORCE` | false | `ensure` skips the search, an explicit binary and the pin included. `1`, `true` and `yes` are true, in three letter cases. |
 | `withCacheDir(Path)` | `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA` | `XDG_CACHE_HOME` or `HOME/.cache` on Linux, `HOME/Library/Caches` on macOS, `LOCALAPPDATA` on Windows | The cache root. The SDK writes `ocx-sdk/v1` below it. |
 | `withEnvironment(Map)` | none | the process environment | The snapshot every variable is read from. The map is copied. |
 | none | `HTTPS_PROXY`, `https_proxy`, `ALL_PROXY`, `all_proxy`, `NO_PROXY`, `no_proxy`, `https.proxyHost`, `https.proxyPort`, `https.proxyUser`, `https.proxyPassword`, `http.nonProxyHosts`, `java.net.useSystemProxies` | unset, then the JDK default | The proxy of the download. A JVM property beats a variable. A variable holds an `http://` URL. |

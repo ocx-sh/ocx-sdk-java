@@ -25,8 +25,9 @@ import sh.ocx.gradle.support.FunctionalSupport;
 
 /**
  * Where the plugin finds {@code ocx}, and how {@code ocxProvision} downloads it. The test needs a loopback https server,
- * a CONNECT proxy and a certificate made at run time, which is minutes of setup the basic tier does not pay. The
- * library's own provision tests cover the download mechanics.
+ * a CONNECT proxy and a certificate made at run time, which is minutes of setup this deep test pays and the basic tier
+ * does not. {@code DownloadPropertiesTest} is the one basic-tier test that starts such a server, on purpose, because it
+ * is fast. The library's own provision tests cover the download mechanics.
  */
 @Tag("deep")
 @Tag("provision")

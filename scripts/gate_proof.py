@@ -45,6 +45,7 @@ CORPUS_FILE = "ocx-sdk/src/test/resources/conformance/captured_about/expect.json
 # The documentation gates (C-406, C-402, C-404, C-413, C-403): one case plants one violation of each script-level gate.
 # The Lighthouse and dead-link gates need the built site and a browser, so `task verify` proves those instead.
 DOCS_PAGE = "docs/start/library.mdx"
+DOWNLOAD_SETTINGS = "ocx-gradle-plugin/src/main/java/sh/ocx/gradle/internal/DownloadSettings.java"
 SETUP_PAGE = "docs/reference/setup-inputs.md"
 DOCS_TEST = "ocx-docs-examples/src/test/java/docs/start/StartLibraryTest.java"
 GEN_CONTENT = "site/scripts/gen-content.mjs"
@@ -302,6 +303,9 @@ public abstract class BadTask extends DefaultTask {
     Case("setup-inputs row of a knob removed", [sys.executable, "scripts/doc_facts.py", "knobs"],
          "DOC-KNOB-02: knob 'OCX_INSTALL_FORCE' is honoured and is missing from the download table",
          subs=((SETUP_PAGE, "| `OCX_INSTALL_FORCE` |", "| `OCX_INSTALL_FORC` |"),)),
+    Case("plugin download property without a row", [sys.executable, "scripts/doc_facts.py", "knobs"],
+         "DOC-KNOB-06: the Gradle property 'sh.ocx.download.gateProbe' is missing from the download table",
+         subs=((DOWNLOAD_SETTINGS, 'FORCE = PREFIX + "force";', 'FORCE = PREFIX + "force";\n    private static final String GATE_PROBE = PREFIX + "gateProbe";'),)),
     Case("docs:sources removed from ci:docs", [sys.executable, "-m", "unittest", "scripts.tests.test_task_surface"], "docs:sources",
          subs=(("taskfile.yml", "      - task: docs:sources\n", ""),)),
     Case("page removed, sidebar entry kept", [sys.executable, "scripts/docs_inventory.py", "check"], "INV-01: page 'library/session' is missing",

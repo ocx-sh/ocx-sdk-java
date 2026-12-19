@@ -35,7 +35,8 @@ import sh.ocx.gradle.support.RecordingOcx;
 /**
  * The {@code sh.ocx.download.*} properties against a loopback https server that serves a manifest and an archive of the
  * binary under test, with no Gradle build. Each test builds its own service state, so the daemon environment of the test
- * is a map and a property can be set against its variable. The loopback host resolves nowhere, so the downloads go
+ * is a map and a property can be set against its variable. It is basic-tier on purpose: it is fast and the only basic
+ * coverage of the CA hand-off. The loopback host resolves nowhere, so the downloads go
  * through a CONNECT proxy named by {@code HTTPS_PROXY}.
  */
 @Timeout(1200)
@@ -197,6 +198,8 @@ class DownloadPropertiesTest {
         for (Bad bad :
                 List.of(
                         new Bad("channel", "nightly", "stable, next"),
+                        new Bad("version", "latest-next", "sh.ocx.download.channel"),
+                        new Bad("minversion", "0.0.1", "sh.ocx.download.minVersion"),
                         new Bad("caBundle", "certs/ca.pem", "absolute"),
                         new Bad("force", "yes", "true or false"))) {
             Map<String, String> props = properties();
@@ -229,9 +232,8 @@ class DownloadPropertiesTest {
     void theVersionAndMinVersionPropertiesFilterTheCachedBinaryLikeTheVariable() {
         Path cache = dir("cache-filter");
         state(cache, properties(), Map.of()).provision();
-        Map<String, String> found = new LinkedHashMap<>();
 
-        assertEquals("the ocx cache", sourceOf(cache, found, Map.of()));
+        assertEquals("the ocx cache", sourceOf(cache, Map.of(), Map.of()));
 
         Map<String, String> tooNew = Map.of("sh.ocx.download.minVersion", "99.0.0");
         Map<String, String> otherVersion = Map.of("sh.ocx.download.version", "0.0.1");
@@ -284,7 +286,7 @@ class DownloadPropertiesTest {
         assertEquals(
                 EXTRA_CA + "=unset",
                 daemon,
-                "the child inherits the daemon value, the hand-off adds none");
+                "the daemon environment is only a map here, so the child sees nothing and the hand-off adds none");
     }
 
     @Test

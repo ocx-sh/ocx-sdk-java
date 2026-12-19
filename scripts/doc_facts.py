@@ -37,7 +37,7 @@ heading `{#anchor}` and before the next heading. The names are the backticked sp
 A name in a section whose knob row has another class, or no knob row, fails too (DOC-KNOB-03). On the setup-inputs page the
 cells of the tables also name the setters: {#download} every public `with*` of ProvisionOptions as `withX`, {#setup} every
 public `with*` of SelfSetupArgs and ConfigSetupArgs as `SelfSetupArgs.withX` and `ConfigSetupArgs.withX`, {#download} the seven
-Gradle properties of GRADLE_PROPERTIES. A setter name that no source holds fails as well (DOC-KNOB-04 to -06).
+Gradle properties that DownloadSettings.java names. A setter name that no source holds fails as well (DOC-KNOB-04 to -06).
 
 `tabs` (SDK-DOC-02) fails on a `<Tabs>` group without `syncKey="lang"`, and on one whose `<TabItem label>` list is not, in
 order, a subsequence of Java, Kotlin, Groovy with at least two labels. Without PAGE it reads docs/.
@@ -82,8 +82,9 @@ DOWNLOAD_FLAGS = ("--version",)
 PROVISION_OPTIONS = "ocx-sdk/src/main/java/sh/ocx/sdk/provision/ProvisionOptions.java"
 SETUP_ARGS = ("SelfSetupArgs", "ConfigSetupArgs")
 SETUP_ARGS_DIR = "ocx-sdk/src/generated/java/sh/ocx/sdk"
-# shortcut: a fixed list until the plugin source names the properties, bind it to ocx-gradle-plugin then.
-GRADLE_PROPERTIES = tuple(f"sh.ocx.download.{n}" for n in ("version", "channel", "minVersion", "distUrl", "mirrorUrl", "caBundle", "force"))
+DOWNLOAD_SETTINGS = "ocx-gradle-plugin/src/main/java/sh/ocx/gradle/internal/DownloadSettings.java"
+PREFIX_DECL = re.compile(r'\bPREFIX\s*=\s*"([^"]+)"')
+PREFIXED = re.compile(r'\bString\s+[A-Z_]+\s*=\s*PREFIX\s*\+\s*"([^"]+)"')
 SETTER = re.compile(r"public\s+[\w.<>]+\s+(with[A-Z]\w*)\(")
 CACHE_PAGE = "docs/concepts/plugin-cache.mdx"
 CACHE_HEADINGS = ("What enters the cache key", "Where the tool comes from", "What a remote cache carries", "How strict the model is")
@@ -218,6 +219,19 @@ def key_names(lines: list[str], anchor: str, column: str | None) -> tuple[int, d
     return start, names
 
 
+def gradle_properties(root: Path) -> list[str]:
+    """The `PREFIX + "name"` constants of DownloadSettings; ValueError (exit 2) when the file or the pattern is missing."""
+    path = root / DOWNLOAD_SETTINGS
+    if not path.is_file():
+        raise ValueError(f"{DOWNLOAD_SETTINGS} is missing, so the Gradle properties are unknown")
+    text = path.read_text(encoding="utf-8")
+    prefix = PREFIX_DECL.search(text)
+    names = PREFIXED.findall(text)
+    if prefix is None or not names:
+        raise ValueError(f'{DOWNLOAD_SETTINGS} has no PREFIX = "..." constant or no String X = PREFIX + "name" constant')
+    return [prefix.group(1) + n for n in names]
+
+
 def setters(path: Path) -> set[str]:
     return set(SETTER.findall(path.read_text(encoding="utf-8")))
 
@@ -235,7 +249,7 @@ def setter_findings(root: Path, rel: str, lines: list[str]) -> list[str]:
     for name, n in named.items():
         if re.fullmatch(r"with[A-Z]\w*", name) and name not in options:
             out.append(f"{rel}:{n}: DOC-KNOB-04: '{name}' is in the download table, but ProvisionOptions has no such setter")
-    for prop in GRADLE_PROPERTIES:
+    for prop in gradle_properties(root):
         if prop not in named:
             out.append(f"{rel}:{(download or (0,))[0] + 1}: DOC-KNOB-06: the Gradle property '{prop}' is missing from the download table")
     held = {cls: setters(root / SETUP_ARGS_DIR / f"{cls}.java") for cls in SETUP_ARGS}

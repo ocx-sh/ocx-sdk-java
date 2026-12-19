@@ -107,6 +107,68 @@ class DownloadSettingsTest {
     }
 
     @Test
+    void theVersionIsAnExactVersionAndNeverAChannelWord() {
+        for (String word : new String[] {"latest", "latest-next", " latest "}) {
+            String problem = problem(raw("version", word));
+
+            assertTrue(problem.contains("sh.ocx.download.version"), problem);
+            assertTrue(problem.contains("sh.ocx.download.channel"), problem);
+        }
+        assertEquals(
+                "ProvisionOptions{version=latest-nightly}",
+                of(raw("version", "latest-nightly"))
+                        .forDiscovery(ProvisionOptions.defaults())
+                        .toString());
+    }
+
+    @Test
+    void everyValueIsStrippedOnce() {
+        DownloadSettings settings =
+                of(
+                        raw(
+                                "version",
+                                "0.7.0 ",
+                                "minVersion",
+                                "\t0.6.0\n",
+                                "distUrl",
+                                " https://d.example "));
+
+        assertEquals(
+                "ProvisionOptions{version=0.7.0, distUrl=https://d.example, minVersion=0.6.0}",
+                settings.forDownload(ProvisionOptions.defaults()).toString());
+    }
+
+    @Test
+    void aMisspelledKeyUnderThePrefixNamesTheKeyAndTheAllowedNames() {
+        for (String key : new String[] {"minversion", "mirrorURL", "", "extra.deep"}) {
+            String problem = problem(raw(key, "x"));
+
+            assertTrue(problem.contains("'sh.ocx.download." + key + "'"), problem);
+            for (String allowed :
+                    new String[] {
+                        "version",
+                        "channel",
+                        "minVersion",
+                        "distUrl",
+                        "mirrorUrl",
+                        "caBundle",
+                        "force"
+                    }) {
+                assertTrue(problem.contains("sh.ocx.download." + allowed), problem);
+            }
+        }
+    }
+
+    @Test
+    void aKeyOutsideThePrefixIsIgnored() {
+        Map<String, String> other = new LinkedHashMap<>();
+        other.put("sh.ocx.downloadX", "1");
+        other.put("sh.ocx.download", "true");
+
+        assertNull(DownloadSettings.parse(other).problem());
+    }
+
+    @Test
     void aForceValueThatIsNeitherTrueNorFalseNamesTheProperty() {
         String problem = problem(raw("force", "yes"));
 
@@ -130,7 +192,7 @@ class DownloadSettingsTest {
 
         DownloadSettings settings = of(raw("caBundle", pem));
 
-        assertEquals(pem, settings.handoff(Source.CACHE, name -> null));
+        assertEquals(pem.strip(), settings.handoff(Source.CACHE, name -> null));
     }
 
     @Test

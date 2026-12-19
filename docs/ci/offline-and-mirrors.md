@@ -116,8 +116,10 @@ page](../reference/setup-inputs.md#ignored). The managed config and the offline
 switch are session variables, and a download never reads them. [Set them on a
 session](../library/session.mdx#managed-config).
 
-For the plugin, export the variables in the environment of the Gradle daemon.
-`ocxProvision` reads them from there.
+For the plugin, set the Gradle properties of [the plugin
+reference](../reference/plugin.md#provision). They beat the variables. Or export
+the variables in the environment of the Gradle daemon, where `ocxProvision`
+reads them.
 
 ## Set a proxy
 

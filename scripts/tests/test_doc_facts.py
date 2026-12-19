@@ -154,7 +154,7 @@ class = "ignored"
 name = "jdk.http.auth.tunneling.disabledSchemes"
 class = "named"
 """
-PROPS = ", ".join(f"`{p}`" for p in doc_facts.GRADLE_PROPERTIES)
+PROPS = ", ".join(f"`sh.ocx.download.{n}`" for n in ("version", "minVersion", "force"))
 # The heading of {#options} sits on line 7: the tests name the line.
 PROVIDE_GOOD = """{/* doc_type: how-to */}
 
@@ -207,7 +207,15 @@ JAVA = {
     f"{doc_facts.SETUP_ARGS_DIR}/SelfSetupArgs.java": "public final class SelfSetupArgs {\n    public SelfSetupArgs withHook(boolean value) { return this; }\n    public SelfSetupArgs withManagedConfig(String value) { return this; }\n}\n",
     f"{doc_facts.SETUP_ARGS_DIR}/ConfigSetupArgs.java": "public final class ConfigSetupArgs {\n    public ConfigSetupArgs withManagedConfig(String value) { return this; }\n}\n",
 }
+DOWNLOAD_SETTINGS_JAVA = """final class DownloadSettings {
+    private static final String PREFIX = "sh.ocx.download.";
+    private static final String VERSION = PREFIX + "version";
+    private static final String MIN_VERSION = PREFIX + "minVersion";
+    private static final String FORCE = PREFIX + "force";
+}
+"""
 KNOB_FILES = {
+    doc_facts.DOWNLOAD_SETTINGS: DOWNLOAD_SETTINGS_JAVA,
     "ocx-sdk/src/test/resources/knobs/www-setup-knobs.toml": KNOB_WWW,
     "ocx-sdk/src/test/resources/knobs/jvm-knobs.toml": KNOB_JVM,
     **JAVA,
@@ -324,6 +332,22 @@ class Setters(unittest.TestCase):
     def test_a_gradle_property_missing_from_the_download_table_is_named(self):
         out = self.out(SETUP_GOOD.replace("`sh.ocx.download.minVersion`, ", ""))[1]
         self.assertIn("DOC-KNOB-06: the Gradle property 'sh.ocx.download.minVersion' is missing from the download table", out)
+
+    def test_a_new_constant_in_the_plugin_source_must_reach_the_page(self):
+        extra = DOWNLOAD_SETTINGS_JAVA.replace("}\n", '    private static final String CHANNEL = PREFIX + "channel";\n}\n')
+        out = self.out(files={doc_facts.DOWNLOAD_SETTINGS: extra})[1]
+        self.assertIn("DOC-KNOB-06: the Gradle property 'sh.ocx.download.channel' is missing from the download table", out)
+
+    def test_a_missing_plugin_source_or_pattern_exits_2(self):
+        self.assertEqual(self.out(files={doc_facts.DOWNLOAD_SETTINGS: "final class DownloadSettings {}\n"})[0], 2)
+        tmp, root = knob_tree()
+        (root / doc_facts.DOWNLOAD_SETTINGS).unlink()
+        self.assertEqual(knob_run(root)[0], 2)
+
+
+class Repository(unittest.TestCase):
+    def test_the_repository_pages_agree_with_their_sources(self):
+        self.assertEqual(run("knobs", "--root", str(Path(__file__).resolve().parents[2])), (0, ""))
 
 
 GROUP = """<Tabs syncKey="lang">

@@ -476,7 +476,7 @@ README, which stays a `readme` page and routes to the landing page.
 | UC-11 reproducible CI | docs/ci/reproducible-builds.md | write |
 | UC-12 proxy, mirror, offline | docs/ci/offline-and-mirrors.md | write |
 | UC-13 find an error message | docs/troubleshooting/index.md and five entry pages | write |
-| UC-14 look up a fact | docs/reference/library.md, plugin.md, compatibility.md | write |
+| UC-14 look up a fact | docs/reference/library.md, plugin.md, setup-inputs.md, compatibility.md | write |
 | UC-15 how it fits | docs/concepts/layers.md, plugin-cache.mdx | write |
 | UC-16 repository front page | README.md | expand |
 | landing for UC-01 and UC-02 | docs/index.md | write |
@@ -527,7 +527,7 @@ Eleven pages are `.mdx` instead of `.md`: the two that embed a recording (`docs/
 `tools.mdx`, `custom-task.mdx`, `configuration-time.mdx`), because language tabs need MDX imports. Their slugs in the sidebar are unchanged.
 
 The API reference is not part of this inventory. Its pages (the landing page, the module, package and type pages under
-`/integrations/java/api/`) are generated from `site/api-data/` and are no file of `docs/`, so the inventory keeps its 27
+`/integrations/java/api/`) are generated from `site/api-data/` and are no file of `docs/`, so the inventory keeps its 28
 rows. The sidebar group `API` is `items: apiSidebar()`, which the parity check does not read as a slug. See
 [design_api_reference.md](../adrs/design_api_reference.md).
 
@@ -579,6 +579,7 @@ ia_plan:
       pages:
         - {path: docs/reference/library.md, doc_type: reference, action: write, serves: [UC-14]}
         - {path: docs/reference/plugin.md, doc_type: reference, action: write, serves: [UC-14]}
+        - {path: docs/reference/setup-inputs.md, doc_type: reference, action: write, serves: [UC-14]}
         - {path: docs/reference/compatibility.md, doc_type: reference, action: write, serves: [UC-14]}
     - label: "Troubleshooting"
       pages:
@@ -591,7 +592,7 @@ ia_plan:
   deletes: []
 ```
 
-Nav depth is two levels (group, page), under the three-level cap. Twelve of the 27 pages sit in the two guide
+Nav depth is two levels (group, page), under the three-level cap. Twelve of the 28 pages sit in the two guide
 groups, which is under the grouping floor per group. The first-steps group and the everyday groups are different
 top-level groups.
 
@@ -608,7 +609,7 @@ docs/library/*.md (4)                 <!-- doc_type: how-to -->           <!-- d
 docs/plugin/*.md (4)                  <!-- doc_type: how-to -->           <!-- doc_tier: everyday -->
 docs/ci/*.md (2)                      <!-- doc_type: how-to -->           <!-- doc_tier: integration -->
 docs/concepts/*.md (2)                <!-- doc_type: explanation -->
-docs/reference/*.md (3)               <!-- doc_type: reference -->
+docs/reference/*.md (4)               <!-- doc_type: reference -->
 docs/troubleshooting/*.md (6)         <!-- doc_type: troubleshooting -->
 README.md                             <!-- doc_type: readme -->          <!-- doc_tier: first-steps -->   (exists)
 CHANGELOG.md                          <!-- doc_type: changelog -->       <!-- doc_tier: everyday -->      (exists)

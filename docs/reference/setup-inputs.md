@@ -21,7 +21,7 @@ counts as unset. A row with `none` has no installer input: the SDK adds it.
 <!-- markdownlint-disable MD013 -->
 | Input | Library | Gradle plugin |
 | --- | --- | --- |
-| `OCX_INSTALL_VERSION`, `--version` | `withVersion`, same variable | `sh.ocx.download.version` |
+| `OCX_INSTALL_VERSION`, `--version` | `withVersion`, same variable | `sh.ocx.download.version`: an exact version only |
 | none | `withChannel`: `STABLE` or `NEXT`, when no exact version is set | `sh.ocx.download.channel` |
 | none | `withMinVersion`: the lowest acceptable core version | `sh.ocx.download.minVersion` |
 | `OCX_INSTALL_DIST_URL` | `withDistUrl`, same variable. https only. | `sh.ocx.download.distUrl` |
@@ -29,11 +29,11 @@ counts as unset. A row with `none` has no installer input: the SDK adds it.
 | `OCX_INSTALL_MIRROR_URL` | `withMirrorUrl`, same variable. Archives come from `<mirror>/<tag>/<filename>`. | `sh.ocx.download.mirrorUrl` |
 | `OCX_INSTALL_CA_BUNDLE` | `withCaBundle`, same variable. A PEM file or PEM text that replaces the trust roots. | `sh.ocx.download.caBundle` |
 | `OCX_EXTRA_CA_CERTS` | No trust source. `Found.toOcx()` sets it from the bundle after a download, unless the environment names one. | The child gets it from the bundle when the binary is the downloaded one, unless the session or the daemon sets it. |
-| `OCX_INSTALL_FORCE` | `withForce`, same variable. `1`, `true` and `yes` are true. | `sh.ocx.download.force` |
+| `OCX_INSTALL_FORCE` | `withForce`, same variable. True: `1`, `true`, `yes` and their `TRUE`/`True` forms. | `sh.ocx.download.force`: `true` or `false` only |
 | `OCX_BINARY_PIN` | `withBinary` beats the variable. The pin is an absolute path. | `sh.ocx.binary`, then the variable |
 | `PATH`, `Path` | The directories searched for `ocx`. `Path` is the Windows spelling. | The environment of the daemon |
 | `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA` | The cache root. `withCacheDir` beats them. | none: the cache is `caches/sh.ocx` of the Gradle user home |
-| `HTTPS_PROXY`, `https_proxy`, `ALL_PROXY`, `all_proxy`, `NO_PROXY`, `no_proxy`, `https.proxyHost`, `https.proxyPort`, `https.proxyUser`, `https.proxyPassword`, `http.nonProxyHosts`, `java.net.useSystemProxies` | The proxy of the download. A JVM property beats a variable. `HTTP_PROXY` is not read. | The environment and the JVM properties of the daemon |
+| `HTTPS_PROXY`, `https_proxy`, `ALL_PROXY`, `all_proxy`, `NO_PROXY`, `no_proxy`, `https.proxyHost`, `https.proxyPort`, `https.proxyUser`, `https.proxyPassword`, `http.nonProxyHosts`, `java.net.useSystemProxies` | The proxy of the download. `https.proxyHost` beats the variables and `NO_PROXY`. The other properties apply only when no variable names a proxy. `HTTP_PROXY` is not read. | The environment and the JVM properties of the daemon |
 | `os.name`, `os.arch` | The JVM values pick the release target. | The JVM of the daemon |
 | none | `withEnvironment`: the snapshot every variable is read from | none |
 <!-- markdownlint-enable MD013 -->
@@ -45,7 +45,8 @@ gives each default.
 
 `ocx config setup` writes only the managed-config seed and its snapshot, and
 touches no profile. `ocx self setup` also writes the shell profiles and the
-session `PATH`. The library and the plugin run neither on their own. A caller
+session `PATH`. With nothing configured, `config setup` is a usage error (exit
+64) and `self setup` is a no-op. The SDK runs neither on its own. A caller
 runs `Ocx.selfSetup(SelfSetupArgs)` or `Ocx.configSetup(ConfigSetupArgs)`.
 
 A setter writes the input for that run, and the run keeps what it writes in the
@@ -57,7 +58,7 @@ persists nothing.
 | Input | What setup does with it | Library route |
 | --- | --- | --- |
 | `VERSION` | `self setup` installs this release: a tag, `sha256:<hex>` or `tag@sha256:<hex>`. The default is the latest. | `SelfSetupArgs.withVersion`. It is no `ProvisionOptions` setter. |
-| `--managed-config`, `OCX_MANAGED_CONFIG` | Both commands fetch a snapshot, then write the `[managed]` seed to `config.toml`. An empty value clears the seed and the snapshot. | `SelfSetupArgs.withManagedConfig`, `ConfigSetupArgs.withManagedConfig`, `PublicEnv.OCX_MANAGED_CONFIG` |
+| `--managed-config`, `OCX_MANAGED_CONFIG` | Both commands fetch a snapshot, then write the `[managed]` seed to `config.toml`. An empty flag (`withManagedConfig("")`) clears both. An empty variable is unset. | `SelfSetupArgs.withManagedConfig`, `ConfigSetupArgs.withManagedConfig`, `PublicEnv.OCX_MANAGED_CONFIG` |
 | `--hook`, `--no-hook`, `OCX_NO_HOOK` | `self setup` writes `[shell] hook` as true or false. With neither flag the key stays. | `SelfSetupArgs.withHook`, `SelfSetupArgs.withNoHook`, `PublicEnv.OCX_NO_HOOK` |
 | `--completion`, `--no-completion`, `OCX_NO_COMPLETION` | `self setup` writes `[shell] completions` as true or false. With neither flag the key stays. | `SelfSetupArgs.withCompletion`, `SelfSetupArgs.withNoCompletion`, `PublicEnv.OCX_NO_COMPLETION` |
 | `--toolchain-activate`, `OCX_TOOLCHAIN_ACTIVATE` | `self setup` writes `activate` (`env`, `bin` or `none`) to `$OCX_HOME/ocx.toml`. | `SelfSetupArgs.withToolchainActivate`, `PublicEnv.OCX_TOOLCHAIN_ACTIVATE` |
@@ -65,7 +66,7 @@ persists nothing.
 | `--no-profile` | `self setup` writes no profile block. Env files and the session `PATH` are still written. | `SelfSetupArgs.withNoProfile` |
 | `--no-modify-path`, `OCX_NO_MODIFY_PATH` | `self setup` touches neither a profile nor the session `PATH`. Persisted as `[shell] modify_path = false`. | `SelfSetupArgs.withNoModifyPath`, `PublicEnv.OCX_NO_MODIFY_PATH` |
 | `--dry-run` | Both commands report the intended actions and write nothing. | `SelfSetupArgs.withDryRun`, `ConfigSetupArgs.withDryRun` |
-| `--force` | Both commands overwrite a managed block that carries user edits. Without it the run ends with `skipped_dirty` and exit 81. | `SelfSetupArgs.withForce`, `ConfigSetupArgs.withForce`. They are no `ProvisionOptions` setter. |
+| `--force` | Both commands overwrite a managed block that carries user edits. Without it both report `skipped_dirty`, and `self setup` exits 81. | `SelfSetupArgs.withForce`, `ConfigSetupArgs.withForce`. They are no `ProvisionOptions` setter. |
 | `OCX_EXTRA_CA_CERTS` | `self setup` persists a corporate CA, a path or PEM text, as `extra_ca_certs_pem` before the bootstrap. `config setup` does not. | `PublicEnv.OCX_EXTRA_CA_CERTS`. No setter. |
 | `OCX_HOME` | Both commands read and write `config.toml` below it. `self setup` also writes the env files and `ocx.toml`. | `PublicEnv.OCX_HOME`. No setter. |
 <!-- markdownlint-enable MD013 -->
@@ -105,7 +106,8 @@ none of them.
 
 ## Inputs with no effect {#ignored}
 
-The installer accepts these inputs. The SDK reads or sets none of them.
+None of these changes a download: the installer or the JDK owns it, or the SDK
+takes no value from it.
 
 <!-- markdownlint-disable MD013 -->
 | Variable | Why it changes nothing |
@@ -130,5 +132,6 @@ the baked-in value, the built-in default. The baked-in managed config applies
 only when `OCX_MANAGED_CONFIG` is empty.
 
 The SDK has no baked-in tier. An organisation sets the variables. It can also
-set the Gradle properties in an init script or in the `gradle.properties` of the
-Gradle user home. A third route wraps `ProvisionOptions` in its own code.
+set the Gradle properties in the `gradle.properties` of the Gradle user home,
+or with `-P` on the command line. A third route wraps `ProvisionOptions` in
+its own code.

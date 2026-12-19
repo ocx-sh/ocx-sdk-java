@@ -2,6 +2,7 @@ package sh.ocx.gradle.internal;
 
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -30,6 +31,8 @@ public final class DownloadSettings {
     private static final String MIRROR_URL = PREFIX + "mirrorUrl";
     private static final String CA_BUNDLE = PREFIX + "caBundle";
     private static final String FORCE = PREFIX + "force";
+    private static final List<String> KNOWN =
+            List.of(VERSION, CHANNEL, MIN_VERSION, DIST_URL, MIRROR_URL, CA_BUNDLE, FORCE);
     private static final String INSTALL_CA_BUNDLE = "OCX_INSTALL_CA_BUNDLE";
     private static final DownloadSettings NONE =
             new DownloadSettings(null, null, null, null, null, null, null);
@@ -69,16 +72,17 @@ public final class DownloadSettings {
     }
 
     /**
-     * Sets a map parameter to the {@code sh.ocx.download.*} properties that are set. One provider reads them all, so
-     * Gradle records each as an input of the configuration cache as it does {@code sh.ocx.binary}, and an unset
-     * property adds no entry. A provider per name would not do: a map entry from an absent provider makes the whole map
-     * absent.
+     * Sets a map parameter to the {@code sh.ocx.download.*} properties that are set. One provider reads them all, and
+     * it is read here at once: Gradle records a property read at configuration time as an input of the configuration
+     * cache, but not a provider that only a build service parameter holds, so a changed property would otherwise reuse
+     * the stored entry with the old value. An unset property adds no entry. A provider per name would not do: a map
+     * entry from an absent provider makes the whole map absent.
      *
      * @param target the map parameter, keyed by property name
      * @param providers the provider factory of the build
      */
     public static void collect(MapProperty<String, String> target, ProviderFactory providers) {
-        target.set(providers.gradlePropertiesPrefixedBy(PREFIX));
+        target.set(providers.gradlePropertiesPrefixedBy(PREFIX).get());
     }
 
     /**
@@ -91,14 +95,33 @@ public final class DownloadSettings {
     public record Parsed(DownloadSettings settings, @Nullable String problem) {}
 
     /**
-     * Parses the raw values of the properties. A channel that is unknown, a force value that is not true or false and
+     * Parses the raw values of the properties. A key under the prefix that is not one of the seven, a
+     * version that is a channel word, a channel that is unknown, a force value that is not true or false and
      * a CA bundle that is neither PEM text nor an absolute path are refused.
      *
      * @param raw the values by property name; a blank or missing value is unset
      * @return the settings, or the first problem
      */
     public static Parsed parse(Map<String, String> raw) {
+        for (String key : raw.keySet()) {
+            if (key.startsWith(PREFIX) && !KNOWN.contains(key)) {
+                return refused(
+                        "'"
+                                + key
+                                + "' is not a download property. The allowed names are "
+                                + String.join(", ", KNOWN));
+            }
+        }
         String version = text(raw, VERSION);
+        if ("latest".equals(version) || "latest-next".equals(version)) {
+            return refused(
+                    VERSION
+                            + " must be an exact version, but it is '"
+                            + version
+                            + "'. Name a channel with "
+                            + CHANNEL
+                            + " instead.");
+        }
         String minVersion = text(raw, MIN_VERSION);
         String distUrl = text(raw, DIST_URL);
         String mirrorUrl = text(raw, MIRROR_URL);
@@ -146,7 +169,7 @@ public final class DownloadSettings {
 
     private static @Nullable String text(Map<String, String> raw, String name) {
         String value = raw.get(name);
-        return value == null || value.isBlank() ? null : value;
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private static @Nullable Channel channel(String value) {
