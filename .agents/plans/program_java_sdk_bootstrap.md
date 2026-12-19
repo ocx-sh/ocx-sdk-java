@@ -121,6 +121,8 @@ Review, two rounds at most:
 - Round 2, on the fix diff: 3 findings, 2 confirmed, none functional and none security, so the loop ends. Both were one stale sentence each.
 - The gate after the fixes failed by one byte on the HTML budget of the cache page. [`f81707e`](https://github.com/ocx-sh/ocx-sdk-java/commit/f81707e) tightened the prose of four pages, and no budget changed.
 - On [`f81707e`](https://github.com/ocx-sh/ocx-sdk-java/commit/f81707e): [verify-basic 50416251969](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50416251969) and the [site deploy 50416252027](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50416252027) passed.
+- The deep tier on that commit failed on Windows in `gates:prove`: a round-1 fix put `platforms: [linux]` on the call of `docs:install`, and Task ignores the filter on a call. [`1851689`](https://github.com/ocx-sh/ocx-sdk-java/commit/1851689) moved the filter to a helper task, and a script test now fails on a filtered task call.
+- On [`1851689`](https://github.com/ocx-sh/ocx-sdk-java/commit/1851689): [verify-basic 50422406765](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50422406765) and [verify-deep 50422409413](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50422409413) passed on Linux, macOS and Windows.
 
 Left open:
 
