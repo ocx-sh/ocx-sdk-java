@@ -3,8 +3,10 @@ package sh.ocx.gradle.internal;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.sdk.Ocx;
+import sh.ocx.sdk.PublicEnv;
 import sh.ocx.sdk.provision.Found;
 import sh.ocx.sdk.provision.Provision;
 import sh.ocx.sdk.provision.ProvisionOptions;
@@ -49,7 +51,27 @@ public final class BinarySource {
             @Nullable String pinEnv,
             @Nullable Path cacheDir,
             @Nullable Map<String, String> environment) {
-        ProvisionOptions options = ProvisionOptions.defaults();
+        return adopt(explicitPath, pinEnv, cacheDir, environment, DownloadSettings.none());
+    }
+
+    /**
+     * Adopts a binary as {@link #adopt(String, String, Path, Map)} does, and lets the {@code sh.ocx.download.version}
+     * and {@code sh.ocx.download.minVersion} properties filter the candidates, as {@code OCX_INSTALL_VERSION} does.
+     *
+     * @param explicitPath the value of {@code sh.ocx.binary}, or null
+     * @param pinEnv the value of {@code OCX_BINARY_PIN}, or null; it replaces the pin of the snapshot
+     * @param cacheDir the cache directory an earlier {@code ocxProvision} filled, or null
+     * @param environment the variables the library reads, or null for the process environment
+     * @param settings the download properties
+     * @return the binary that passed the acceptance checks
+     */
+    public static Found adopt(
+            @Nullable String explicitPath,
+            @Nullable String pinEnv,
+            @Nullable Path cacheDir,
+            @Nullable Map<String, String> environment,
+            DownloadSettings settings) {
+        ProvisionOptions options = settings.forDiscovery(ProvisionOptions.defaults());
         if (explicitPath != null && !explicitPath.isBlank()) {
             Path explicit = Path.of(explicitPath);
             if (!explicit.isAbsolute()) {
@@ -93,7 +115,26 @@ public final class BinarySource {
      * @return the client
      */
     public static Ocx clientFor(Found found) {
+        return clientFor(found, DownloadSettings.none(), name -> null);
+    }
+
+    /**
+     * Returns the client of an accepted binary as {@link #clientFor(Found)} does. A binary from the plugin cache gets
+     * the CA bundle of the download that installed it as {@code OCX_EXTRA_CA_CERTS}, unless the environment names that
+     * variable. A session value applied later wins over it.
+     *
+     * @param found the binary
+     * @param settings the download properties
+     * @param variable reads a variable of the environment the library reads, by name
+     * @return the client
+     */
+    public static Ocx clientFor(
+            Found found, DownloadSettings settings, Function<String, @Nullable String> variable) {
         Ocx client = found.toOcx();
+        String handoff = settings.handoff(found.getSource(), variable);
+        if (handoff != null) {
+            client = client.withEnv(PublicEnv.OCX_EXTRA_CA_CERTS.getName(), handoff);
+        }
         client.handshake();
         return client;
     }

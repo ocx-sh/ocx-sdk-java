@@ -101,7 +101,8 @@ sh.ocx.download=true
 ```
 
 A relative path in `sh.ocx.binary` is refused. The plugin cache is
-`caches/sh.ocx` in the Gradle user home.
+`caches/sh.ocx` in the Gradle user home. Seven `sh.ocx.download.*` properties
+are listed under [Find or download ocx](#provision).
 
 ## Find or download ocx {#provision}
 
@@ -119,13 +120,38 @@ A relative path in `sh.ocx.binary` is refused. The plugin cache is
 The first four rows are the sources of the binary, in search order. A tool task
 never downloads.
 
-The plugin has no Gradle property for the mirror, the dist URL, the CA bundle or
-the version. They reach a download only through the `OCX_INSTALL_*` variables in
-the environment of the Gradle daemon: `OCX_INSTALL_MIRROR_URL`,
-`OCX_INSTALL_DIST_URL`, `OCX_INSTALL_CA_BUNDLE`, `OCX_INSTALL_VERSION` and
-`OCX_INSTALL_FORCE`. A value set with `ocx { session { ... } }` does not reach
-the download. The [options table](../library/provide-ocx.mdx#options) of the
+Seven more properties set what a download reads. Each is the twin of an
+`OCX_INSTALL_*` variable of the installer, except the channel and the minimum
+version, which have no variable.
+
+<!-- markdownlint-disable MD013 -->
+| Property | Variable | Effect |
+| --- | --- | --- |
+| `sh.ocx.download.version` | `OCX_INSTALL_VERSION` | The exact version to download and to accept. |
+| `sh.ocx.download.channel` | none | `stable` or `next`: the newest release of that channel when no version is set. |
+| `sh.ocx.download.minVersion` | none | The lowest acceptable version, written `X.Y.Z`. |
+| `sh.ocx.download.distUrl` | `OCX_INSTALL_DIST_URL` | The https URL of the dist manifest. |
+| `sh.ocx.download.mirrorUrl` | `OCX_INSTALL_MIRROR_URL` | An https mirror that serves archives as `<mirror>/<tag>/<filename>`. |
+| `sh.ocx.download.caBundle` | `OCX_INSTALL_CA_BUNDLE` | PEM text, or the absolute path of a PEM file, that replaces the trust roots of the download. |
+| `sh.ocx.download.force` | `OCX_INSTALL_FORCE` | `true` installs a fresh binary even when the cache holds one built from the same archive. |
+<!-- markdownlint-enable MD013 -->
+
+A property wins over its variable in the environment of the Gradle daemon, and
+the variable wins over the default. A blank property counts as unset. A channel
+other than `stable` or `next`, a force value other than `true` or `false` and a
+relative path in `sh.ocx.download.caBundle` fail with a message that names the
+property. The [options table](../library/provide-ocx.mdx#options) of the
 library lists each variable.
+
+The version and the minimum version also filter the binary that a tool task
+finds, as `OCX_INSTALL_VERSION` does. A value set with `ocx { session { ... } }`
+does not reach the download.
+
+A binary that `ocxProvision` installed runs with `OCX_EXTRA_CA_CERTS` set to the
+CA bundle of its download, so its registry calls trust the same roots. A value
+of `OCX_EXTRA_CA_CERTS` in the session or in the environment of the Gradle
+daemon wins. The value is no input of a task, so it changes neither the
+up-to-date state nor the configuration cache entry.
 
 ## Exceptions {#exceptions}
 

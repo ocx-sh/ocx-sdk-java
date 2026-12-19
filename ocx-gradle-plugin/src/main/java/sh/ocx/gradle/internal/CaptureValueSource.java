@@ -79,6 +79,13 @@ public abstract class CaptureValueSource
         Property<Boolean> getDownload();
 
         /**
+         * The {@code sh.ocx.download.*} properties by name.
+         *
+         * @return the property
+         */
+        MapProperty<String, String> getDownloadSettings();
+
+        /**
          * The ambient-free view of the launcher.
          *
          * @return the property
@@ -133,11 +140,12 @@ public abstract class CaptureValueSource
         Parameters parameters = getParameters();
         boolean offline = parameters.getOffline().getOrElse(false);
         OcxLauncherView launcher = parameters.getLauncher().get();
-        Found found = adopt(parameters, offline, launcher.getDisplayName());
+        DownloadSettings settings = settings(parameters);
+        Found found = adopt(parameters, settings, offline, launcher.getDisplayName());
         String source = BinarySource.describe(found.getSource());
         Ocx client;
         try {
-            client = BinarySource.clientFor(found);
+            client = BinarySource.clientFor(found, settings, name -> System.getenv(name));
         } catch (RuntimeException failure) {
             throw ExecRunner.classify(failure, launcher.getDisplayName(), TASK, offline, source);
         }
@@ -165,13 +173,21 @@ public abstract class CaptureValueSource
         };
     }
 
-    private static Found adopt(Parameters parameters, boolean offline, String display) {
+    private static DownloadSettings settings(Parameters parameters) {
+        return OcxServiceState.downloadSettings(
+                parameters.getDownloadSettings().getOrElse(Map.of()), TASK);
+    }
+
+    private static Found adopt(
+            Parameters parameters, DownloadSettings settings, boolean offline, String display) {
         String cacheDir = parameters.getCacheDir().getOrNull();
         try {
             return BinarySource.adopt(
                     parameters.getBinary().getOrNull(),
                     null,
-                    cacheDir == null ? null : Path.of(cacheDir));
+                    cacheDir == null ? null : Path.of(cacheDir),
+                    null,
+                    settings);
         } catch (OcxProvisionException failure) {
             if (failure.getKind() != OcxProvisionException.Kind.NOT_FOUND) {
                 throw ExecRunner.classify(failure, display, TASK, offline, null);

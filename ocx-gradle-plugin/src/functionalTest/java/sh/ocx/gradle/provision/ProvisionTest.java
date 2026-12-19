@@ -5,21 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static sh.ocx.gradle.provision.ProvisionSupport.installed;
+import static sh.ocx.gradle.provision.ProvisionSupport.noDownloadEnvironment;
+import static sh.ocx.gradle.provision.ProvisionSupport.runner;
+import static sh.ocx.gradle.provision.ProvisionSupport.versionOf;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
-import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -38,7 +33,6 @@ import sh.ocx.gradle.support.FunctionalSupport;
 @Timeout(1800)
 class ProvisionTest {
     private static final String USING = "sh.ocx: using ocx ";
-    private static final Pattern VERSION = Pattern.compile("\"version\"\\s*:\\s*\"([^\"]+)\"");
 
     @BeforeAll
     static void linuxOnly() {
@@ -279,13 +273,6 @@ class ProvisionTest {
         return env;
     }
 
-    private static Map<String, String> noDownloadEnvironment() {
-        Map<String, String> env = new LinkedHashMap<>();
-        env.put("OCX_BINARY_PIN", "");
-        env.put("PATH", "/usr/bin:/bin");
-        return env;
-    }
-
     private static BuildResult build(
             FixtureProject project,
             Path home,
@@ -293,32 +280,6 @@ class ProvisionTest {
             Map<String, String> env,
             String... arguments) {
         return runner(project, home, offline, env, arguments).build();
-    }
-
-    /** A runner with a Gradle user home of its own, no {@code sh.ocx.binary} and, when asked, online. */
-    private static GradleRunner runner(
-            FixtureProject project,
-            Path home,
-            boolean offline,
-            Map<String, String> env,
-            String... arguments) {
-        GradleRunner base = FunctionalSupport.runner(project.dir(), env, List.of(arguments));
-        List<String> kept =
-                base.getArguments().stream()
-                        .filter(argument ->
-                                !argument.equals(
-                                        "-Psh.ocx.binary="
-                                                + FunctionalSupport.environment(
-                                                        "OCX_SDK_TEST_BINARY")))
-                        .filter(argument -> offline || !argument.equals("--offline"))
-                        .toList();
-        List<String> all = new java.util.ArrayList<>(kept);
-        try {
-            Files.createDirectories(home);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return base.withTestKitDir(home.toFile()).withArguments(all);
     }
 
     private static String using(BuildResult result) {
@@ -331,44 +292,11 @@ class ProvisionTest {
         throw new AssertionError("no '" + USING + "' line in: " + result.getOutput());
     }
 
-    private static boolean installed(Path home) throws IOException {
-        Path cache = home.resolve("caches").resolve("sh.ocx");
-        if (!Files.isDirectory(cache)) {
-            return false;
-        }
-        try (Stream<Path> walk = Files.walk(cache)) {
-            return walk.anyMatch(
-                    p -> p.getFileName().toString().equals("ocx") && Files.isRegularFile(p));
-        }
-    }
-
     private static Path copy(Path binary, Path dir) throws IOException {
         Files.createDirectories(dir);
         Path target = dir.resolve("ocx");
         Files.copy(binary, target);
         target.toFile().setExecutable(true);
         return target;
-    }
-
-    private static String versionOf(Path binary) throws IOException {
-        Process process =
-                new ProcessBuilder(binary.toString(), "--format", "json", "version")
-                        .redirectErrorStream(true)
-                        .start();
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        try {
-            if (!process.waitFor(120, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                throw new IOException("ocx version did not end");
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("interrupted", e);
-        }
-        Matcher found = VERSION.matcher(output);
-        if (!found.find()) {
-            throw new IOException("no version in: " + output);
-        }
-        return found.group(1);
     }
 }
