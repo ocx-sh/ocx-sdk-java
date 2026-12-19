@@ -77,11 +77,13 @@ Verification: unverified: reading heuristic. A reviewer reads the lookup in the 
 
 ## SDK-DOC-08
 
-Rule: the provision page documents every option of the shared installer knob list in one table. The list holds the `OCX_INSTALL_*` variables, the mirror, the dist manifest and the managed configuration. A check fails when the table and the vendored knob list differ.
+Rule: the docs give one complete view of what the installer and the setup step evaluate. Every knob of the shared installer knob list has a row, whatever its class: a download option, a session variable or a knob without effect. Every argument of the setup commands has a row too. Each row names the route in the SDK: the option, the session variable, the command argument, or none. A check fails when a table and its source differ.
 
-Rationale: a reader cannot use an option the page does not name. A table written by hand drifts when the installer adds a knob. The vendored list is the copy the SDK already checks against `www-setup`.
+The how-to page may keep a short table of the download options. A knob that is no download option still has its row in the complete view. The managed configuration is one, and the how-to links its row.
 
-Verification: a test or script that reads the knob table of the page and the vendored knob list. It fails on any knob that is in one and not in the other. Where the SDK does not implement an option yet, the table says so in that row.
+Rationale: a reader cannot use an option the page does not name. A table written by hand drifts when the installer adds a knob. A check that reads only the download options lets the managed configuration fall off the page, and a reader then takes it for unsupported. The vendored list is the copy the SDK already checks against `www-setup`.
+
+Verification: a test or script that reads each table and its source. The sources are the vendored knob list, by class, and the setters of the provision options and of the setup command arguments. It fails on any name that is in one and not in the other, and on a knob in the table of another class. Where the SDK does not implement an option yet, the table says so in that row.
 
 ## SDK-DOC-09
 

@@ -127,7 +127,31 @@ Review, two rounds at most:
 Left open:
 
 - The docs example test writes to the real cache on macOS. A fix moves `HOME` for every `ocx` child and cannot be tested from Linux.
-- The plugin has no Gradle property for the mirror, the dist URL or the CA bundle. They reach `ocxProvision` through `OCX_INSTALL_*` in the daemon environment, and the reference says so.
+- Closed on 2026-12-19, see the next section: the plugin had no Gradle property for the mirror, the dist URL or the CA bundle.
 - The API sidebar holds two links. Nine pushed six guide pages over a budget.
 - Owner review: `build-logic/src/main/kotlin/ocx.api-data.gradle.kts`, the plugin line in both module build files, `taskfile.yml` and the two taskfiles.
 
+
+### Installer and setup inputs
+
+The owner asked on 2026-12-19 why `ProvisionOptions` has no `withManagedConfig`. A second message asked for a complete view of what install and setup evaluate.
+
+- The answer. Provision only gets a binary and never runs `ocx self setup` (SDK-PROV-01, SDK-SURF-01). The setup inputs are arguments of `Ocx.selfSetup` and `Ocx.configSetup`, and the run-time inputs are session variables. No page showed that map.
+- One page. `docs/reference/setup-inputs.md` lists every input of the installer, of `ocx self setup` and of `ocx config setup`, each with its route in the library and in the plugin. `doc_facts.py knobs` holds it to the two knob files and to the setters of `ProvisionOptions`, `SelfSetupArgs` and `ConfigSetupArgs`. It holds the plugin properties in both directions.
+- Plugin properties. The seven `sh.ocx.download.*` Gradle properties are twins of the installer variables. A binary from the plugin cache gets the CA bundle of the build as `OCX_EXTRA_CA_CERTS`. ADR 0003 records the change.
+- Family rule. [ocx-sh/grimoire-lore#51](https://github.com/ocx-sh/grimoire-lore/pull/51) rewrote `SDK-DOC-08`: one page carries a row per input of every class and per setup argument, each with its SDK route. `ocx-sdk-reference` is at 0.1.3.
+
+Review, two rounds at most:
+
+- Round 1, on the two lanes: 23 findings, 22 confirmed, 5 of them functional, 1 tagged security. Three of the five were one defect: the version property took `latest`, which makes discovery refuse every binary. The other two were wrong statements about an empty managed config value and about the hand-off. The fix pass found one more defect by its own test: a changed download property kept a stale configuration cache entry, so the properties are now read eagerly. The fix is [`79d992e`](https://github.com/ocx-sh/ocx-sdk-java/commit/79d992e).
+- The security finding changed no code. A checked-in `gradle.properties` can choose the download origin and the CA bundle for the plugin cache that builds share. A build already runs code as the user and can write that cache, so the properties add no trust boundary. `docs/reference/plugin.md` and ADR 0003 state it.
+- Round 2, on the fix diff: 10 findings, 8 confirmed, none functional and none security, so the loop ends. Two tests settled the one unclear finding: a changed `sh.ocx.binary` or `sh.ocx.download` applies on a reused configuration cache entry. The fix is [`0464c66`](https://github.com/ocx-sh/ocx-sdk-java/commit/0464c66).
+- The full gate passed on the tree of [`0464c66`](https://github.com/ocx-sh/ocx-sdk-java/commit/0464c66), with 73 Lighthouse pages audited fresh. The merge is [`819cff6`](https://github.com/ocx-sh/ocx-sdk-java/commit/819cff6).
+- On [`819cff6`](https://github.com/ocx-sh/ocx-sdk-java/commit/819cff6): [verify-basic 50471535948](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50471535948) and the [site deploy 50471535934](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50471535934) passed. [verify-deep 50471543304](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50471543304) passed on Linux, macOS and Windows.
+Left open:
+
+- `ProvisionOptions.withManagedConfig` is not added. It would change SDK-SURF-01 for all three SDKs, and a managed config must also apply to an adopted binary. The owner decides.
+- `DownloadSettings.handoff` repeats the rule of `Resolved.caHandoff()`, because the library has no public hook for a discovered cache entry.
+- The hand-off functional tests run on Linux only, and no test downloads through an inline PEM `caBundle`.
+- The exit codes 81 and 64 on the page were checked against the help text and an older `ocx` source, not the pinned binary.
+- Owner review: `OcxService.Parameters.getDownloadSettings` and the amendment of ADR 0003.
