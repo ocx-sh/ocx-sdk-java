@@ -113,12 +113,14 @@ The owner read the published site on 2026-12-18 and sent eleven remarks. This se
 - The project file. `OcxToolSpec.projectFile` gives one launcher its own `ocx.toml`. The pages show the default, the override and the missing walk up.
 - The API reference. A doclet under `tools/apidoc` writes the public API of both modules as data under `site/api-data`, and `api:check` regenerates and compares it. The site renders 502 API pages in its own layout. Generated API pages carry no page budget, and Lighthouse audits the four categories on a sample. The decision record is `.agents/adrs/design_api_reference.md`.
 - Provisioning options. The code had every option. `docs/library/provide-ocx.mdx` now lists them in one table, and `doc_facts.py knobs` fails when the table and the vendored knob list differ.
-- Family rules. [ocx-sh/grimoire-lore#48](https://github.com/ocx-sh/grimoire-lore/pull/48) added the docs rules `SDK-DOC-01` to `SDK-DOC-09` and the section "Keep this rule current". [ocx-sh/grimoire-lore#49](https://github.com/ocx-sh/grimoire-lore/pull/49) corrected its update command. The entries are at `ocx-sdk` 0.1.2 and `ocx-sdk-reference` 0.1.1.
+- Family rules. [ocx-sh/grimoire-lore#48](https://github.com/ocx-sh/grimoire-lore/pull/48) added the docs rules `SDK-DOC-01` to `SDK-DOC-09` and the section "Keep this rule current". [ocx-sh/grimoire-lore#49](https://github.com/ocx-sh/grimoire-lore/pull/49) corrected its update command. [ocx-sh/grimoire-lore#50](https://github.com/ocx-sh/grimoire-lore/pull/50) added `SDK-DOC-10` and `SDK-DOC-11` from the review of this chunk: a docs task installs the site it imports, and a guide page keeps 200 bytes under its HTML budget. The entries are at `ocx-sdk` 0.1.3 and `ocx-sdk-reference` 0.1.2.
 
 Review, two rounds at most:
 
 - Round 1, on [`5cde634`](https://github.com/ocx-sh/ocx-sdk-java/commit/5cde634): 19 findings, 18 confirmed, 6 of them functional, none security. Three of the six were one defect: `docs:sources` ran the site's node tests before any install. The others: two gate-proof cases needed the same install, and the lock hints named only `ocxLock`. The fixes are [`f093f6a`](https://github.com/ocx-sh/ocx-sdk-java/commit/f093f6a), [`959ae2f`](https://github.com/ocx-sh/ocx-sdk-java/commit/959ae2f), [`f36548e`](https://github.com/ocx-sh/ocx-sdk-java/commit/f36548e) and [`56186be`](https://github.com/ocx-sh/ocx-sdk-java/commit/56186be).
 - Round 2, on the fix diff: 3 findings, 2 confirmed, none functional and none security, so the loop ends. Both were one stale sentence each.
+- The gate after the fixes failed by one byte on the HTML budget of the cache page. [`f81707e`](https://github.com/ocx-sh/ocx-sdk-java/commit/f81707e) tightened the prose of four pages, and no budget changed.
+- On [`f81707e`](https://github.com/ocx-sh/ocx-sdk-java/commit/f81707e): [verify-basic 50416251969](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50416251969) and the [site deploy 50416252027](https://github.com/ocx-sh/ocx-sdk-java/actions/runs/50416252027) passed.
 
 Left open:
 

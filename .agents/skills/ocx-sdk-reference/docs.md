@@ -2,7 +2,7 @@
 
 Lessons for the published site of an SDK. They came from an owner review of the Java SDK site and hold for every SDK. Each section is named by its rule ID. The page-level rules of `docs-quality` still apply. These rules add what an SDK site needs on top.
 
-Contents: [SDK-DOC-01](#sdk-doc-01) · [SDK-DOC-02](#sdk-doc-02) · [SDK-DOC-03](#sdk-doc-03) · [SDK-DOC-04](#sdk-doc-04) · [SDK-DOC-05](#sdk-doc-05) · [SDK-DOC-06](#sdk-doc-06) · [SDK-DOC-07](#sdk-doc-07) · [SDK-DOC-08](#sdk-doc-08) · [SDK-DOC-09](#sdk-doc-09)
+Contents: [SDK-DOC-01](#sdk-doc-01) · [SDK-DOC-02](#sdk-doc-02) · [SDK-DOC-03](#sdk-doc-03) · [SDK-DOC-04](#sdk-doc-04) · [SDK-DOC-05](#sdk-doc-05) · [SDK-DOC-06](#sdk-doc-06) · [SDK-DOC-07](#sdk-doc-07) · [SDK-DOC-08](#sdk-doc-08) · [SDK-DOC-09](#sdk-doc-09) · [SDK-DOC-10](#sdk-doc-10) · [SDK-DOC-11](#sdk-doc-11)
 
 ## SDK-DOC-01
 
@@ -10,9 +10,15 @@ Rule: publish the generated API reference (rustdoc, Javadoc, the Python API page
 
 A hand-written reference page keeps only what the generator cannot say: coordinates, naming rules, environment behaviour and stability. It never repeats item lists.
 
+Where the site renders the API from generated data, that data is committed and a regenerate-and-diff task guards it, like the generated layer. Markup of a doc comment reaches a page only through an allow-list of elements and attributes. The sidebar links the API by module, never by package or type.
+
 Rationale: a reader who wants one method must not unpack a jar. A hand-written item list drifts from the code. The generator is the only source that cannot. A reference in a foreign layout reads as another product, and the site search does not find it. A generated page is as long as the API, so a weight budget on it only pushes content out.
 
+A doc comment is text a contributor wrote, and a page that copies its markup unfiltered runs whatever the comment holds. Every guide page pays for every sidebar link. Nine API links pushed six guide pages of the Java site over their HTML and DOM budgets.
+
 Verification: a link check that the reference page links a URL on the docs host or on the language's own registry host. That the page lists no items is unverified: reading heuristic. A reviewer looks for a table or list of classes, functions or methods. That the API pages wear the site's theme is unverified: reading heuristic. A reviewer opens one API page and looks for the site's header, sidebar and search.
+
+A generated API page still scores 1 in the four Lighthouse categories. A large set is audited on a sample that the data picks, and a structure check reads every page. A test feeds the allow-list a comment with a script element and expects a failure.
 
 ## SDK-DOC-02
 
@@ -84,3 +90,19 @@ Rule: tests that run on three operating systems compare real paths and fold line
 Rationale: a temporary directory is often a link on macOS and a short name on Windows. A text compare breaks on a carriage return. A shell script is not an executable on Windows.
 
 Verification: the matrix run on all three systems. Whether a test avoids these three traps is unverified: reading heuristic.
+
+## SDK-DOC-10
+
+Rule: every task of the docs gate that imports from the site's dependency tree depends on the site install. A check that plants a violation in a scratch tree links the installed dependencies into it. It reports a missing install as an error, never as a catch.
+
+Rationale: a site test that imports the site generator passes on a developer machine, where an earlier task installed the tree. On a clean runner it fails. A planted violation that dies on a failed import looks caught, so the check proves nothing.
+
+Verification: run the docs source task in a copy of the repository that has no installed tree, and expect a pass. A test over the task files fails when such a task does not name the install as a dependency.
+
+## SDK-DOC-11
+
+Rule: keep the HTML of every guide page at least 200 bytes under the site's budget. When a page comes closer, tighten its prose or move a paragraph to the page that owns the topic. A page at the budget is fixed in its text, never by a raised budget.
+
+Rationale: Lighthouse measures the transferred document, and the number moves by about 150 bytes between two runs of the same page. A page that passes by ten bytes fails on the next build or on the CI runner. The Java site failed its gate by one byte.
+
+Verification: after a build, rank the guide pages by compressed size and compare the largest with the budget. Where no script does that: unverified: reading heuristic. A reviewer reads the Lighthouse report for a page within 200 bytes of the budget.
