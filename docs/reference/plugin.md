@@ -101,7 +101,8 @@ sh.ocx.download=true
 ```
 
 A relative path in `sh.ocx.binary` is refused. The plugin cache is
-`caches/sh.ocx` in the Gradle user home.
+`caches/sh.ocx` in the Gradle user home. Seven `sh.ocx.download.*` properties
+are listed under [Find or download ocx](#provision).
 
 ## Find or download ocx {#provision}
 
@@ -119,13 +120,60 @@ A relative path in `sh.ocx.binary` is refused. The plugin cache is
 The first four rows are the sources of the binary, in search order. A tool task
 never downloads.
 
-The plugin has no Gradle property for the mirror, the dist URL, the CA bundle or
-the version. They reach a download only through the `OCX_INSTALL_*` variables in
-the environment of the Gradle daemon: `OCX_INSTALL_MIRROR_URL`,
-`OCX_INSTALL_DIST_URL`, `OCX_INSTALL_CA_BUNDLE`, `OCX_INSTALL_VERSION` and
-`OCX_INSTALL_FORCE`. A value set with `ocx { session { ... } }` does not reach
-the download. The [options table](../library/provide-ocx.mdx#options) of the
-library lists each variable.
+Seven more properties set what a download reads. Each is the twin of an
+`OCX_INSTALL_*` variable of the installer, except the channel and the minimum
+version, which have no variable.
+
+<!-- markdownlint-disable MD013 -->
+| Property | Variable | Effect |
+| --- | --- | --- |
+| `sh.ocx.download.version` | `OCX_INSTALL_VERSION` | The exact version to download and to accept. A channel word (`latest`, `latest-next`) is refused. |
+| `sh.ocx.download.channel` | none | `stable` or `next`: the newest release of that channel when no version is set. |
+| `sh.ocx.download.minVersion` | none | The lowest acceptable version, written `X.Y.Z`. |
+| `sh.ocx.download.distUrl` | `OCX_INSTALL_DIST_URL` | The https URL of the dist manifest. |
+| `sh.ocx.download.mirrorUrl` | `OCX_INSTALL_MIRROR_URL` | An https mirror that serves archives as `<mirror>/<tag>/<filename>`. |
+| `sh.ocx.download.caBundle` | `OCX_INSTALL_CA_BUNDLE` | PEM text, or the absolute path of a PEM file, that replaces the trust roots of the download. |
+| `sh.ocx.download.force` | `OCX_INSTALL_FORCE` | `true` installs a fresh binary even when the cache holds one built from the same archive. |
+<!-- markdownlint-enable MD013 -->
+
+A property wins over its variable in the environment of the Gradle daemon, and
+the variable wins over the default. A blank property counts as unset, and
+surrounding whitespace is stripped. These values fail every task that uses
+`ocx`, also when `sh.ocx.download` is false, naming the property or the key:
+
+- A channel other than `stable` or `next`.
+- A force value other than `true` or `false`.
+- A relative path in `sh.ocx.download.caBundle`.
+- A channel word in `sh.ocx.download.version`: name a channel with
+  `sh.ocx.download.channel`.
+- A key under `sh.ocx.download.` that is none of the seven.
+
+The [options table](../library/provide-ocx.mdx#options) lists each variable.
+
+The version and the minimum version also filter the binary that a tool task
+finds, as `OCX_INSTALL_VERSION` does. A channel word in that variable makes a
+tool task find no binary, so the variable holds an exact version or stays
+unset. A value set with `ocx { session { ... } }` does not reach the download.
+
+A binary from the plugin cache runs with `OCX_EXTRA_CA_CERTS` set to the CA
+bundle of this build: `sh.ocx.download.caBundle`, else `OCX_INSTALL_CA_BUNDLE`,
+not the bundle of the earlier download. A build that sets neither hands over
+nothing. A value of `OCX_EXTRA_CA_CERTS` in the session or the daemon
+environment wins. Tool tasks and captures get the hand-off, and the
+`ocx.environment` reports do not.
+
+The hand-off is no task input, so up-to-date checks ignore it.
+Each download property is a configuration input: changing one drops the cache
+entry. `sh.ocx.binary` and `sh.ocx.download` are not: a change applies to the
+reused entry.
+
+The plugin cache belongs to the Gradle user home and every build there shares
+it. A build with `sh.ocx.download=true` chooses the origin and the trust roots
+of what enters that cache. A later build of any project adopts the
+highest-version cached binary that passes the version filter and the
+handshake, after any accepted `sh.ocx.binary`, `OCX_BINARY_PIN` or `PATH` binary.
+These properties are as trusted as the build script, so a build that must not
+adopt a shared binary sets `sh.ocx.binary`.
 
 ## Exceptions {#exceptions}
 

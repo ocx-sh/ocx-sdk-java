@@ -28,7 +28,7 @@ Path shorthand used below. `DOCS` is `docs`, the source of truth of every page. 
 
 ## Objective
 
-Deliver the Starlight site on `@ocx-sh/theme`, mounted at `/integrations/java/`, with the 27 pages of the inventory in `RES`; every runnable example bound to a test in the required gate; two real recordings made with the tools that `ocx.toml` pins; and the docs gate wired into `ci:docs` and `ci:test`. "Done" is `ocx exec -- task verify` green, `ocx exec -- task baseline:check` green with every template-owned file untouched, and the owner's requirements proven by named checks:
+Deliver the Starlight site on `@ocx-sh/theme`, mounted at `/integrations/java/`, with the 28 pages of the inventory in `RES`; every runnable example bound to a test in the required gate; two real recordings made with the tools that `ocx.toml` pins; and the docs gate wired into `ci:docs` and `ci:test`. "Done" is `ocx exec -- task verify` green, `ocx exec -- task baseline:check` green with every template-owned file untouched, and the owner's requirements proven by named checks:
 
 | Requirement | Proven by |
 |---|---|
@@ -47,7 +47,7 @@ Deliver the Starlight site on `@ocx-sh/theme`, mounted at `/integrations/java/`,
 ### In Scope
 
 - `SITE`: package manifest, pnpm workspace with the theme patch, Astro config with the complete sidebar, content generator, styles, Lighthouse driver and budgets, lockfile, and the `.gitignore` rules for generated output.
-- `DOCS`: the 27 pages of `RES`, each with its declaration, goal, explicit heading anchors and bound examples.
+- `DOCS`: the 28 pages of `RES`, each with its declaration, goal, explicit heading anchors and bound examples.
 - The module `EX` with Java 17, Kotlin and Groovy example sources, its tests and its tasks, and one task `:ocx-gradle-plugin:materializeFixture` used by the recording.
 - Scripts `doc_examples_jvm.py`, `doc_errors.py`, `doc_facts.py`, `docs_inventory.py`, `docs_bridge.py`, `docs_record.py` with unit tests under `scripts/tests/`, and the repository's markdownlint config `config/markdownlint/docs.jsonc` with its test.
 - The recording scripts under `scripts/recordings/`, two committed casts and one GIF.
@@ -82,7 +82,7 @@ Deliver the Starlight site on `@ocx-sh/theme`, mounted at `/integrations/java/`,
 ### Architecture Changes
 
 ```
-docs/                          source of truth: 27 pages, .md (two .mdx), declaration comment, binding line in each run fence
+docs/                          source of truth: 28 pages, .md (two .mdx), declaration comment, binding line in each run fence
 site/
   package.json                 pnpm scripts: gen, dev, build, check, lighthouse, test
   pnpm-workspace.yaml          allowBuilds, minimumReleaseAgeExclude, patchedDependencies (the claim bridge)
@@ -141,7 +141,7 @@ flowchart LR
 
 Every id appears in a pipeline's Scope cell and in at least one step's tests. A contract delivered by the contract wave is proven again end to end by P7.
 
-- **C-401** Site scaffold and build. `SITE` builds with `ocx exec -g docs -- pnpm install --frozen-lockfile` and `pnpm build`. `astro.config.mjs` has `base: '/integrations/java/'`, `trailingSlash: 'always'`, no `site`, `plugins: [ocxTheme()]`, `devToolbar` off, `editLink` to `ocx-sh/ocx-sdk-java/edit/main/docs/`, a `social` link, the complete sidebar of `RES` in six groups plus Troubleshooting, and the `langAlias` map. `package.json` has no `packageManager` field or one equal to the `ocx.toml` pnpm pin (baseline `Q7`). `pnpm check` is `ocx-site check --dist dist` and exits 0 with 27 pages. Red: set `base` to another path; the build stops with "is not a claim path".
+- **C-401** Site scaffold and build. `SITE` builds with `ocx exec -g docs -- pnpm install --frozen-lockfile` and `pnpm build`. `astro.config.mjs` has `base: '/integrations/java/'`, `trailingSlash: 'always'`, no `site`, `plugins: [ocxTheme()]`, `devToolbar` off, `editLink` to `ocx-sh/ocx-sdk-java/edit/main/docs/`, a `social` link, the complete sidebar of `RES` in six groups plus Troubleshooting, and the `langAlias` map. `package.json` has no `packageManager` field or one equal to the `ocx.toml` pnpm pin (baseline `Q7`). `pnpm check` is `ocx-site check --dist dist` and exits 0 with 28 pages. Red: set `base` to another path; the build stops with "is not a claim path".
 - **C-402** Claim bridge. `site/patches/@ocx-sh__theme.patch` changes only `src/nav.json`, adding the claim line after the Rust claim; `pnpm-workspace.yaml` names it under `patchedDependencies` and excludes `@ocx-sh/theme@0.8.0` from the release-age wait. The task `docs:install` runs `pnpm install --frozen-lockfile` and, when pnpm fails (a patch that no longer applies, an unused patch after a theme bump), runs `scripts/docs_bridge.py explain` and exits 1; `docs:build` and `docs:bridge` both depend on it, so the bridge never reads a missing `node_modules`. `scripts/docs_bridge.py check` runs after the install and reads only the installed, patched `site/node_modules/@ocx-sh/theme/src/nav.json`, the patch text and `site/pnpm-lock.yaml`: it exits 0 while the claim appears exactly once, the patch changes only `src/nav.json` and adds exactly that line, and the locked theme version equals the version in the `patchedDependencies` key. It exits 1 with one line naming the three things to remove (the patch file, the workspace entry, the version-pin note) when the claim appears twice (a theme that carries it plus the patch), when the locked theme version differs from the patch key, or when the patch holds a second hunk. A theme release that carries the claim therefore trips the gate in one of three ways (patch failure, duplicate claim, version mismatch), each ending in the same removal line. `deploy-site.yml` is not touched. Red: duplicate the claim line in a copy of the installed `nav.json`; the check exits 1.
 - **C-403** Content generator. `gen-content.mjs` turns `DOCS` into `SITE/src/content/docs`: strips the two declaration comments (`<!--` and `{/*` forms), the leading `// doc: <key>` line of every fence, and the `// doc-begin` markers if a page shows them; takes the title from the H1 (stripping code ticks and a trailing `{#id}`); rewrites relative `.md` and `.mdx` links to directory links; writes `404.md`; copies `.md` and `.mdx`; writes `public/<slug>.md` as a Markdown twin of every page, `.md` and `.mdx` alike (for an `.mdx` page it also drops the `import` lines, the component tags such as `<Terminal ... />` and the `{/* */}` declaration, so the twin is plain Markdown), and `public/llms.txt` in the spec shape (`# title`, a `> ` summary line, `## ` sections of links). `node --test site/scripts/*.test.mjs` covers each transform. Fixture cases: an `.md` page, an `.mdx` page with an import and a component, a link to `start/library.mdx` and one to `reference/library.md`. Red: leave one key line in a fixture page; the test fails.
 - **C-404** Inventory parity. `scripts/docs_inventory.py check` exits 0 only when the set of pages on disk under `DOCS`, the set of sidebar slugs in `astro.config.mjs` and the set of paths in the inventory table of `RES` are equal after one normalisation (a trailing `.md` or `.mdx` becomes the slug; `RES` lists the two start pages as `.md` and states they are `.mdx`), every page has `doc_type` in its first 12 lines and `doc_tier` where the type needs one, the declaration matches the type column of `RES`, and every `##` heading that another page links to has an explicit `{#kebab-id}`. Red: delete one page; the check names it and the sidebar entry.
@@ -343,6 +343,7 @@ graph TD
 | `docs/concepts/plugin-cache.mdx` | explanation | none | P4 | P4.3 |
 | `docs/reference/library.md` | reference | none | P5 | P5.1 |
 | `docs/reference/plugin.md` | reference | none | P5 | P5.2 |
+| `docs/reference/setup-inputs.md` | reference | none | P5 | P5.1 |
 | `docs/reference/compatibility.md` | reference | none | P5 | P5.2 |
 | `docs/troubleshooting/index.md` | troubleshooting | none | P5 | P5.3 |
 | `docs/troubleshooting/find-ocx.md` | troubleshooting | none | P5 | P5.3 |
@@ -620,7 +621,7 @@ Findings file: `FINDINGS/p7.md`. Every composing file. Starts from the tips of P
 
 - [ ] All pipelines merged; hub files edited only by the wave and P7; `site/pnpm-lock.yaml`, `ocx.lock` and the Gradle lockfiles regenerated only by the wave
 - [ ] Integration gate: `ocx exec -- task verify` (concurrent with the review)
-- [ ] `/hex-review` over the landed range, with the `docs-review` skill over the 27 pages and `ux-review` over the built site
+- [ ] `/hex-review` over the landed range, with the `docs-review` skill over the 28 pages and `ux-review` over the built site
 - [ ] Documentation updates: `AGENTS.md`, `README.md`, `CHANGELOG.md`, `agentic/rules/java-library.md` (I.2)
 
 ## Dependencies
@@ -722,7 +723,7 @@ Two review rounds ran on this track, the limit of the goal loop.
 - Round 1 read the whole track with five seats and confirmed 44 of 46 findings: 10 functional, 4 checks that could not fail, the rest page statements and nits. All are fixed. Most functional findings were page statements the code contradicts, such as a command called mutating that the contract does not list.
 - Round 1 also made the error binding real: `doc_errors.py` now compares every quoted SDK and plugin message with its source string.
 - Round 2 read only the fixes with three seats and confirmed 8 findings: 5 functional, 3 nits. All are fixed. Two were gates that could pass wrongly: a Lighthouse page with a crashed run, and a quoted plugin message part with no binding.
-- Integration gate on the final tree: `task verify` exits 0, with all 27 pages inside the Lighthouse budgets.
+- Integration gate on the final tree: `task verify` exits 0, with all 28 pages inside the Lighthouse budgets.
 - Not fixed: the plugin's own `PROXY_AUTH` hint sentence in `ExecRunner` does not name the JVM option. The SDK message printed beside it does, and the pages say so.
 - Not run on this machine: `task test:windows`. The site gates run on Linux only.
 - Accepted limits: the errors and retry pages show the call only and name the whole example file. No library page links a JDK floor entry, because no such entry exists.

@@ -242,7 +242,7 @@ composition, which only costs one cache invalidation to change.
 | Axis | Chosen | Alternatives | Why |
 |---|---|---|---|
 | Plugin ids | one project plugin `sh.ocx` | plus a settings plugin `sh.ocx.settings` | mandate names one id; a settings plugin is additive later |
-| Binary source knobs | Gradle properties `sh.ocx.binary`, `sh.ocx.download`; installer knobs stay `OCX_INSTALL_*` | DSL block in settings | build-wide parameters make every `registerIfAbsent` identical |
+| Binary source knobs | Gradle properties `sh.ocx.binary`, `sh.ocx.download`, and seven `sh.ocx.download.*` twins of the installer inputs (version, channel, minVersion, distUrl, mirrorUrl, caBundle, force); the property wins over the `OCX_INSTALL_*` variable of the daemon, a blank property is unset | DSL block in settings; the variables alone | build-wide parameters make every `registerIfAbsent` identical; the channel and the minimum version have no variable; one `gradlePropertiesPrefixedBy` provider carries the seven, because a map entry from an absent provider makes the whole map absent |
 | Gradle floor | 8.14.9, daemon on Java 17 or newer; raised in the first plugin release after Gradle 10.0.0 GA | lore default 8.11 | `layout.settingsDirectory` needs 8.13; mandate asks for the newest 8.x; Gradle 8 fixes end at 10.0.0 |
 | Library scope | `api` dependency on `sh.ocx:ocx-sdk`, not shaded | `implementation` | `EnvName` and `PublicEnv` appear in the DSL (GRADLE-DEP-01) |
 | Cross-OS cache hits | off: `os.name` and `os.arch` are launcher inputs; opt out with `hostIndependent` | shared across hosts | the host runs its own platform leaf; native tools differ (jq on Windows writes CRLF) |
@@ -314,6 +314,15 @@ tasks.register<OcxExec>("pretty") {
 |---|---|
 | `sh.ocx.binary=/opt/ocx/bin/ocx` | that binary is adopted before `OCX_BINARY_PIN` and `PATH` |
 | `sh.ocx.download=true` | the service may download `ocx` when none is adopted |
+| `sh.ocx.download.version=0.7.0` | the exact version a download fetches; discovery accepts only that version, as `OCX_INSTALL_VERSION` does; the channel words `latest` and `latest-next` fail with a setup error that names the property and points to `sh.ocx.download.channel`, because discovery refuses every candidate for a channel word |
+| `sh.ocx.download.channel=next` | the channel a download follows when no version is set; read without regard to case; an unknown value fails with a setup error that names the property and `stable, next` |
+| `sh.ocx.download.minVersion=0.7.0` | the lowest acceptable version of a download and of discovery; no variable names it |
+| `sh.ocx.download.distUrl=https://…/dist.json` | the dist manifest of a download, as `OCX_INSTALL_DIST_URL` |
+| `sh.ocx.download.mirrorUrl=https://mirror.example` | the mirror that serves the archives, as `OCX_INSTALL_MIRROR_URL` |
+| `sh.ocx.download.caBundle=/etc/ssl/corp.pem` | PEM text or an absolute path that replaces the trust roots of a download, as `OCX_INSTALL_CA_BUNDLE`; a relative path fails with a setup error |
+| `sh.ocx.download.force=true` | a fresh install even when the cache holds the same archive, as `OCX_INSTALL_FORCE`; `true` or `false`, anything else fails with a setup error |
+| a key under `sh.ocx.download.` that is none of the seven | fails with a setup error that names the key and lists the allowed names, so a misspelling is never silently ignored |
+| a CA bundle configured for this build (`sh.ocx.download.caBundle`, else `OCX_INSTALL_CA_BUNDLE`) and a binary from the plugin cache | the `ocx` child gets `OCX_EXTRA_CA_CERTS` set to that bundle, not to the bundle of the earlier download, unless the session or the environment of the daemon sets it; a build with neither hands over nothing; the value is no task input |
 
 :::example[Allow a download in CI]{#ex-props mode=pseudo shape=cli}
 ```console
@@ -322,6 +331,8 @@ $ ./gradlew -Psh.ocx.download=true ocxProvision pretty
 ```
 :::
 ::::
+
+Precedence: Gradle property, then the variable in the environment of the Gradle daemon, then the default. A blank property counts as unset and is never passed to a setter, because the library counts an empty setter value as set. The properties travel as one map parameter of the service and of the capture and environment value sources, so each set property is a configuration input. `sh.ocx.binary` and `sh.ocx.download` are not: the service holds them as lazy providers, so a changed value reuses the stored entry and takes effect at execution (a test observed both). The CA hand-off reaches the client only: `OCX_EXTRA_CA_CERTS` is a transport name, which the cache key never tracks. All seven properties are parsed wherever the plugin uses `ocx`, so a bad value fails every tool task, capture and environment report, also when `sh.ocx.download` is false (decided: fail fast). The value of every property is stripped once. The plugin cache belongs to the Gradle user home and is shared by every build that uses it: a build with `sh.ocx.download=true` chooses, through these properties and variables, the origin and the trust roots of what enters that cache, and a later build of any project adopts the first binary there, highest version first, that passes the version filter and the handshake, unless `sh.ocx.binary`, `OCX_BINARY_PIN` or `PATH` supplies an accepted one first. This adds no trust boundary: the properties are as trusted as the build script, and a build that must not adopt a shared binary names its own with `sh.ocx.binary`.
 
 ::::interface-change[Java API for custom tasks]{#ic-java surface=java-api kind=added compat=compatible option=o2}
 | Type | Role |
@@ -552,3 +563,5 @@ bound Corretto.
 | 2026-12-18 | architect run | Design-review fixes: host key, sibling lock, `--clean` facts and `PATH` append, value equality and ambient-free value sources, cancellation limit, root-only lifecycle tasks, coverage contract; accepted |
 | 2026-12-18 | architect run | Aligned with ADR 0001's amendment: the stream overload and refusal getters close open question 1; the argv INFO line is `GlobalOptions` plus `Args` rendering, never `Ocx.toString()`; L-1 names ADR 0002's `Found.getSource()` |
 | 2026-12-18 | review fix | Amended the not-verified bullet on the launcher provider: the launcher value holds no ambient variable, and design 2.3 says which getter reads what |
+| 2026-12-19 | setup-inputs run | The seven `sh.ocx.download.*` properties were added as twins of the installer variables, because the channel and the minimum version had no route and the owner asked for full coverage of the setup inputs. The CA bundle of a download now reaches the `ocx` child of a binary from the plugin cache, as the library hands it to the client of a downloaded one |
+| 2026-12-19 | review fix | `sh.ocx.download.version` is an exact version only (channel words refused, because discovery refuses every candidate for one); a misspelled key under the prefix is refused; every value is stripped once; a bad value fails every task that uses `ocx`, also when the download is off; the hand-off bundle is the one configured for the current build; the shared plugin cache and its trust are stated |

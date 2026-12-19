@@ -103,28 +103,13 @@ beats the default. An empty variable counts as unset.
 | `withDistUrl(String)` | `OCX_INSTALL_DIST_URL` | `https://setup.ocx.sh/dist.json` | The URL of the [dist manifest](../reference/library.md#dist-manifest). It is https only. |
 | `withMirrorUrl(String)` | `OCX_INSTALL_MIRROR_URL` | none | Serves the archive from `<mirror>/<tag>/<filename>` instead of the `url` of the row. |
 | `withCaBundle(String)` | `OCX_INSTALL_CA_BUNDLE`, `OCX_EXTRA_CA_CERTS` | the JVM trust store | A PEM file path or PEM text that replaces the trust roots. `OCX_EXTRA_CA_CERTS` is no trust source: `Found.toOcx()` hands the bundle to the child under this name. |
-| `withForce(boolean)` | `OCX_INSTALL_FORCE` | false | `ensure` skips the search. `1`, `true` and `yes` are true, in three letter cases. |
+| `withForce(boolean)` | `OCX_INSTALL_FORCE` | false | `ensure` skips the search, an explicit binary and the pin included. `1`, `true`, `True`, `TRUE`, `yes`, `Yes` and `YES` are true. Any other value is false. |
 | `withCacheDir(Path)` | `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA` | `XDG_CACHE_HOME` or `HOME/.cache` on Linux, `HOME/Library/Caches` on macOS, `LOCALAPPDATA` on Windows | The cache root. The SDK writes `ocx-sdk/v1` below it. |
 | `withEnvironment(Map)` | none | the process environment | The snapshot every variable is read from. The map is copied. |
 | none | `HTTPS_PROXY`, `https_proxy`, `ALL_PROXY`, `all_proxy`, `NO_PROXY`, `no_proxy`, `https.proxyHost`, `https.proxyPort`, `https.proxyUser`, `https.proxyPassword`, `http.nonProxyHosts`, `java.net.useSystemProxies` | unset, then the JDK default | The proxy of the download. A JVM property beats a variable. A variable holds an `http://` URL. |
 | none | `os.name`, `os.arch` | the JVM values | Choose the release target. |
 
-For a proxy and a mirror, see [Run behind a proxy, a mirror or with no
+The managed config and the other setup inputs are no download options: see
+[Setup inputs](../reference/setup-inputs.md#setup). For a proxy and a mirror,
+see [Run behind a proxy, a mirror or with no
 network](../ci/offline-and-mirrors.md).
-
-### Installer knobs the SDK ignores {#ignored}
-
-The installer script of `ocx` accepts these variables. The SDK reads none of
-them.
-
-| Variable | Why it changes nothing |
-| --- | --- |
-| `OCX_INSTALL_QUIET`, `NO_COLOR` | The SDK prints nothing. |
-| `OCX_INSTALL_PRINT_PATH` | `download` returns a `Found`. |
-| `OCX_INSTALL_NO_SMOKETEST` | The acceptance check always runs. |
-| `OCX_INSTALL_DOWNLOADER` | The HTTP client of the JDK downloads. |
-| `OCX_INSTALL_REPO` | The URLs come from the manifest. |
-| `OCX_INSTALL_NO_SETUP`, `OCX_NO_MODIFY_PATH`, `GITHUB_PATH` | The SDK never runs setup, edits `PATH` or a profile, or writes outside its cache. |
-| `TMPDIR` | Staging lives in the cache root. |
-| `SSL_CERT_FILE` | The installer sets it for an `ocx` older than 0.7.0, which the SDK refuses. |
-| `user.name` | A `-D` option could change it, so the SDK never takes the identity from it. |

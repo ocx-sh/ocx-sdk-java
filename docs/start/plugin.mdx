@@ -13,7 +13,7 @@ You need:
 - A JDK 17 or later to run Gradle 8.14.9 or later.
   [Supported versions](../reference/compatibility.md) lists the highest JDK of each Gradle version.
 - ocx 0.7.0, the version this plugin is tested with.
-  Another ocx works while its [contract version](../troubleshooting/ocx-version.md#contract) is the same.
+  Another ocx works with the same [contract version](../troubleshooting/ocx-version.md#contract).
 - An `ocx.toml` with the tools, as the section "Declare a tool" shows.
 
 ## Apply the plugin
@@ -22,12 +22,12 @@ Add the plugin to the `plugins` block of `build.gradle.kts` or `build.gradle`.
 The version `0.1.0` is the version of this build.
 
 No release exists yet, so the plugin is not on the Gradle Plugin Portal.
-Publish it to the test repository of this repository from the repository root: `ocx exec -- task gradle:run -- :ocx-gradle-plugin:publishPluginToTestRepo`.
+From the repository root, publish it to the test repository: `ocx exec -- task gradle:run -- :ocx-gradle-plugin:publishPluginToTestRepo`.
 It writes the plugin and `sh.ocx:ocx-sdk` to `<repository root>/build/plugin-repo`.
 
 Add that directory as a `maven` repository to your settings file.
 In both DSLs the block reads `pluginManagement { repositories { maven { url = uri("<repository root>/build/plugin-repo") } } }`.
-Put the snippets of this page in one build script, in the order shown, with the `import` line at the top.
+Put the snippets in one build script, in the order shown, `import` line first.
 
 <Tabs syncKey="lang">
 <TabItem label="Kotlin">
@@ -150,7 +150,7 @@ tasks.register('pretty', OcxExec) {
 </TabItem>
 </Tabs>
 
-`outputs.cacheIf { true }` makes the task eligible for the build cache, and Gradle stores the result
+`outputs.cacheIf { true }` makes the task eligible for the build cache. Gradle stores the result
 only when the cache is on, here through `--build-cache`.
 Opt in only tasks that declare all inputs and outputs, as [the cache page](../concepts/plugin-cache.mdx) explains.
 
