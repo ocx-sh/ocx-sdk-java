@@ -10,29 +10,29 @@ This page shows how to declare tools by project file or by one pinned package.
 
 The plugin needs Gradle 8.14.9 or later and Java 17 or later. If the build does
 not apply the plugin yet, start with [Run a pinned tool from a Gradle
-build](../start/plugin.mdx). It holds the snippet for `ocx.launcherFor`.
+build](../start/plugin.mdx). It has the `ocx.launcherFor` snippet.
 
 ## Choose a mode
 
-- Project mode, declared with `ocx.launcherFor`: the build has an `ocx.toml`, or
-  it runs on more than one OS.
-- Ad-hoc mode, declared with `ocx.launcherForPackage`: one tool is enough and
-  you want to pin it by digest in the build file.
+- Project mode, `ocx.launcherFor`: the build has an `ocx.toml`, or it runs on
+  more than one OS.
+- Ad-hoc mode, `ocx.launcherForPackage`: one tool is enough and you want to pin
+  it by digest in the build file.
 
-Both calls return a provider of a launcher. The launcher is the tool handle you
-pass to a task. No process starts while Gradle configures the build.
+Both calls return a provider of a launcher, the tool handle you pass to a task.
+No process starts while Gradle configures the build.
 
 ## Declare tools in the project file {#project-file}
 
 Project mode reads `ocx.toml` from the settings directory, with `ocx.lock` as
 its sibling. The plugin never walks up the directory tree and always passes the
 file to `ocx` as `--project`, so the working directory never changes the file.
-The `ocx` command line differs: it reads the nearest `ocx.toml` above the
-current directory.
+The `ocx` command line instead reads the nearest `ocx.toml` above the current
+directory.
 
-The extension property `groups` picks the groups of `ocx.toml`. A group is a
-table of `ocx.toml` such as `[group.codegen.tools]`. An unset value selects the
-top-level `[tools]`, and a named group does not add them.
+The extension property `groups` picks the groups of `ocx.toml`, each a table such
+as `[group.codegen.tools]`. An unset value selects the top-level `[tools]`, and a
+named group does not add them.
 
 `ocx.launcherFor("jq")` returns a launcher for one binding. The block form takes
 `bindings` and its own `groups`.
@@ -44,8 +44,8 @@ its own file only when it sets `projectFile`.
 
 The examples read the file `tools/ocx.toml` below the project directory. It
 holds one entry, `task = "ocx.sh/go-task/task:3.53.1"`, in its `[tools]` table.
-
-The first fence points the whole project at that file. The second sets the file for one launcher.
+The first fence points the whole project at that file, and the second sets the
+file for one launcher.
 
 <Tabs syncKey="lang">
 <TabItem label="Kotlin">
@@ -95,17 +95,16 @@ def runner = ocx.launcherFor {
 </Tabs>
 
 The lock file must be named `ocx.lock` and sit beside the project file. The
-plugin never writes a lock, so each extra file needs its own `ocx lock` run. The
-lifecycle tasks `ocxLock`, `ocxPull` and `ocxVerify` handle only the file of the
-root extension.
+plugin never writes a lock, so each extra file needs its own `ocx lock` run, and
+`ocxLock`, `ocxPull` and `ocxVerify` handle only the file of the root
+extension.
 
 ## Pin one package
 
-Ad-hoc mode takes one package identifier with its digest. The plugin checks the
-shape of the identifier in the call, before the provider exists.
-
-Replace `<64 hex>` with the digest of the package. A launcher from
-`launcherForPackage` has no binding, so set `executable` on `OcxExec`.
+Ad-hoc mode takes one package identifier with its digest. The plugin checks its
+shape in the call, before the provider exists. A launcher from
+`launcherForPackage` has no binding, so set `executable` on `OcxExec`. Replace
+`<64 hex>` with the digest of the package.
 
 <Tabs syncKey="lang">
 <TabItem label="Kotlin">
@@ -129,22 +128,20 @@ def shellcheck = ocx.launcherForPackage(
 </Tabs>
 
 Pin an image-index digest only for a tool that is the same on every platform,
-because the registry may reclaim it after a republish. A build that runs on more
-than one OS uses project mode.
+because the registry may reclaim it after a republish.
 
 ## Set where the ocx binary comes from
 
 Two Gradle properties choose the binary: `sh.ocx.binary` names one to run, and
-`sh.ocx.download` lets the task `ocxProvision` download one. The reference shows
-the [properties](../reference/plugin.md#properties) and lists [every setting
-that finds or downloads `ocx`](../reference/plugin.md#provision).
+`sh.ocx.download` lets the task `ocxProvision` download one. [The reference](../reference/plugin.md#provision) lists every setting that finds
+or downloads `ocx`.
 
 ## Set session values
 
 Session values are `OCX_*` variables that every `ocx` call of the build carries.
-You set them by generated name, so a misspelled name does not compile. The value
-passes to `ocx` unparsed. A value that is a provider is read when the launcher
-is read.
+You set them by generated name, so a misspelled name does not compile, and the
+value passes to `ocx` unparsed. A provider value is read when the launcher is
+read.
 
 <Tabs syncKey="lang">
 <TabItem label="Kotlin">
@@ -179,23 +176,15 @@ ocx {
 </TabItem>
 </Tabs>
 
-The plugin refuses two kinds of name in the session and throws an error when you
-call `put`:
-
-- A secret, such as a registry password. `ocx` reads secrets from the inherited
-  environment only.
-- A name the plugin owns: `OCX_BINARY_PIN`, `OCX_PROJECT` and `OCX_NO_PROJECT`.
-  The plugin sets them from the launcher.
-
-Session values reach every `ocx` call of the build, also `ocxLock`, `ocxPull`
-and `ocxVerify`. A session value that is not a secret is stored in the
-configuration cache entry, so never put a credential in one.
+`put` throws an error for a secret and for a name the plugin sets itself. A
+session value that is not a secret is stored in the configuration cache entry,
+so never put a credential in one. [The reference](../reference/plugin.md#session)
+lists the refused names and where the values reach.
 
 ## Apply the plugin in a multi-project build
 
 Apply the plugin with its version in the root project only. A subproject applies
-it by id, with no version. When two copies of the plugin load from different
-classpaths, configuration fails with a message that names the `plugins` line of
-the root project. The lifecycle tasks
-`ocxVerify`, `ocxLock`, `ocxPull` and `ocxProvision` exist in the root project
-only.
+it by id, with no version. The lifecycle tasks `ocxVerify`, `ocxLock`, `ocxPull`
+and `ocxProvision` exist in the root project only. Two copies of the plugin on
+different classpaths fail configuration: see [the plugin is loaded
+twice](../troubleshooting/plugin-setup.md#loading).

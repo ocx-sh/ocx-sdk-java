@@ -9,8 +9,8 @@ import TabItem from '@ocx-sh/theme/components/TabItem.astro'
 This page shows how to find an installed ocx binary and how to download one on
 request.
 
-`Provision.ensure` adopts a binary that exists. It never edits `PATH` or a
-profile, and it never runs `ocx self setup`.
+`Provision.ensure` adopts a binary that exists and never edits `PATH` or a
+profile or runs `ocx self setup`.
 
 ## Find the binary {#find}
 
@@ -21,9 +21,9 @@ profile, and it never runs `ocx self setup`.
 3. The first `ocx` on `PATH`.
 4. An entry of the SDK cache, newest version first.
 
-A binary set with `withBinary` or `OCX_BINARY_PIN` is decisive. If it is
+A binary set with `withBinary` or `OCX_BINARY_PIN` is decisive: if it is
 unusable, the call fails with kind `PIN_REJECTED` and tries nothing else. If
-nothing works, `ensure` downloads one (see [Download a binary](#download)).
+nothing works, `ensure` downloads one.
 
 <Tabs syncKey="lang">
 <TabItem label="Java">
@@ -71,7 +71,7 @@ println "${found.source} ${found.version}"
 </TabItem>
 </Tabs>
 
-The output is the source and the version. The test environment sets
+The output is the source and the version: the test environment sets
 `OCX_BINARY_PIN`, so it reads `PIN 0.7.0`.
 
 The source is one of `EXPLICIT`, `PIN`, `PATH`, `CACHE` or `DOWNLOAD`. Keep a
@@ -81,12 +81,12 @@ default branch in a `switch` over it: a later release may add a value.
 
 A download happens when you call `Provision.download`, and when `ensure` finds
 no binary or force is set. `Provision.discover` never opens a connection. A
-download uses https only. It checks the sha256 digest of the archive against the
-dist manifest before it installs anything.
+download uses https only and checks the sha256 digest of the archive against
+the dist manifest before it installs anything.
 
 A failed download throws an `OcxProvisionException`. Branch on `getKind()`, never
-on the message, and keep a default branch. The kinds are on [the download
-troubleshooting page](../troubleshooting/download.md).
+on the message, with a default branch. [The download troubleshooting
+page](../troubleshooting/download.md) lists the kinds.
 
 ### Choose where the binary comes from {#options}
 
@@ -95,16 +95,16 @@ beats the default. An empty variable counts as unset.
 
 | Option | Variable | Default | Effect |
 | --- | --- | --- | --- |
-| `withBinary(Path)` | none | none | The binary to use. Decisive, and checked before the pin. A relative path resolves against `user.dir`. |
-| none | `OCX_BINARY_PIN`, `PATH`, `Path` | unset, then the process value | The pin is an absolute path and is decisive. `PATH` lists the directories searched for `ocx`. `Path` is the Windows spelling. |
+| `withBinary(Path)` | none | none | The binary to use. A relative path resolves against `user.dir`. |
+| none | `OCX_BINARY_PIN`, `PATH`, `Path` | unset, then the process value | The pin is an absolute path. `PATH` lists the directories searched for `ocx`; `Path` is its Windows spelling. |
 | `withVersion(String)` | `OCX_INSTALL_VERSION` | none; `Provision.testedOcx()` for a download | The exact version, found or downloaded. `latest` and `latest-next` name channels that only a download resolves. |
 | `withChannel(Channel)` | none | none | `STABLE` or `NEXT`: the newest release of the channel, when no exact version is set. |
 | `withMinVersion(String)` | none | none | The lowest acceptable core version, `X.Y.Z`. |
-| `withDistUrl(String)` | `OCX_INSTALL_DIST_URL` | `https://setup.ocx.sh/dist.json` | The URL of the [dist manifest](../reference/library.md#dist-manifest). It uses https. |
+| `withDistUrl(String)` | `OCX_INSTALL_DIST_URL` | `https://setup.ocx.sh/dist.json` | The URL of the [dist manifest](../reference/library.md#dist-manifest). It is https only. |
 | `withMirrorUrl(String)` | `OCX_INSTALL_MIRROR_URL` | none | Serves the archive from `<mirror>/<tag>/<filename>` instead of the `url` of the row. |
-| `withCaBundle(String)` | `OCX_INSTALL_CA_BUNDLE`, `OCX_EXTRA_CA_CERTS` | the trust store of the JVM | A PEM file path or PEM text that replaces the trust roots. `OCX_EXTRA_CA_CERTS` is no trust source: `Found.toOcx()` hands the bundle to the child under this name. |
+| `withCaBundle(String)` | `OCX_INSTALL_CA_BUNDLE`, `OCX_EXTRA_CA_CERTS` | the JVM trust store | A PEM file path or PEM text that replaces the trust roots. `OCX_EXTRA_CA_CERTS` is no trust source: `Found.toOcx()` hands the bundle to the child under this name. |
 | `withForce(boolean)` | `OCX_INSTALL_FORCE` | false | `ensure` skips the search. `1`, `true` and `yes` are true, in three letter cases. |
-| `withCacheDir(Path)` | `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA` | the cache directory of the OS | The cache root, below which the SDK writes `ocx-sdk/v1`. Linux: `XDG_CACHE_HOME` or `HOME/.cache`. macOS: `HOME/Library/Caches`. Windows: `LOCALAPPDATA`. |
+| `withCacheDir(Path)` | `XDG_CACHE_HOME`, `HOME`, `LOCALAPPDATA` | `XDG_CACHE_HOME` or `HOME/.cache` on Linux, `HOME/Library/Caches` on macOS, `LOCALAPPDATA` on Windows | The cache root. The SDK writes `ocx-sdk/v1` below it. |
 | `withEnvironment(Map)` | none | the process environment | The snapshot every variable is read from. The map is copied. |
 | none | `HTTPS_PROXY`, `https_proxy`, `ALL_PROXY`, `all_proxy`, `NO_PROXY`, `no_proxy`, `https.proxyHost`, `https.proxyPort`, `https.proxyUser`, `https.proxyPassword`, `http.nonProxyHosts`, `java.net.useSystemProxies` | unset, then the JDK default | The proxy of the download. A JVM property beats a variable. A variable holds an `http://` URL. |
 | none | `os.name`, `os.arch` | the JVM values | Choose the release target. |
@@ -128,12 +128,3 @@ them.
 | `TMPDIR` | Staging lives in the cache root. |
 | `SSL_CERT_FILE` | The installer sets it for an `ocx` older than 0.7.0, which the SDK refuses. |
 | `user.name` | A `-D` option could change it, so the SDK never takes the identity from it. |
-
-#### The managed config and the offline switch {#session-variables}
-
-`OCX_MANAGED_CONFIG` and `OCX_OFFLINE` are session variables, and a download
-reads neither. The installer passes the managed config to `ocx self setup`,
-which the SDK never runs. Set both on a session:
-`Session.empty().withVar(PublicEnv.OCX_MANAGED_CONFIG, "<reference>")`, then
-`applyTo(found.toOcx())`. The value is an OCI reference. See [Change how ocx
-runs for one client](session.mdx).

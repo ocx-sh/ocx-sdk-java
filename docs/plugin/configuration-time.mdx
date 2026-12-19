@@ -140,3 +140,9 @@ task. What a change does depends on the class of the variable:
 
 A session value that is not a secret is stored in the configuration cache entry.
 A credential never belongs in one.
+
+`capture` and `environment` are Gradle value sources: Gradle compares the new
+result with the stored one, and an unchanged result keeps the entry. They never
+download the `ocx` binary, but `ocx` still installs a missing tool package while
+they run. With `--offline`, a missing package fails the build, see [the offline
+error](../troubleshooting/lock-and-offline.md#offline).

@@ -110,6 +110,15 @@ The token does not appear in the output.
 - A session is immutable. Each `with` method returns a new session and leaves
   the receiver as it was.
 
+## Set the managed config and the offline switch {#managed-config}
+
+`OCX_MANAGED_CONFIG` and `OCX_OFFLINE` are session variables, and a download
+reads neither. The installer passes the managed config to `ocx self setup`,
+which the SDK never runs. Set both on a session:
+`Session.empty().withVar(PublicEnv.OCX_MANAGED_CONFIG, "<reference>")`, then
+`applyTo(found.toOcx())`. The value is an OCI reference. [Make sure an ocx binary
+exists](provide-ocx.mdx#ignored) lists the installer variables the SDK ignores.
+
 ## Remove a variable {#remove}
 
 A session only adds variables. To stop a child from inheriting a variable of

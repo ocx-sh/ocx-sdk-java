@@ -13,14 +13,13 @@ An `OcxExec` task is not cached by default. The build declares the inputs and
 outputs of the tool, then opts in with `outputs.cacheIf`. The plugin supplies
 the part of the input key that comes from `ocx`: the launcher.
 
-The opt-in makes the task eligible and forces nothing. `outputs.cacheIf { true }`
-does not turn caching on. Gradle stores or restores a result only when the build
-cache is enabled, through `--build-cache` or `org.gradle.caching=true`, and only
-when the task declares its outputs. Without the opt-in, a task that declares an
-output still skips as `UP-TO-DATE` when its inputs are unchanged. A task with no
-output always runs.
+The opt-in makes the task eligible and forces nothing. Gradle stores or restores
+a result only when the build cache is on, through `--build-cache` or
+`org.gradle.caching=true`, and only when the task declares its outputs. Without
+the opt-in, a task skips as `UP-TO-DATE` when its inputs are unchanged, but only
+if it declares an output. A task with no output always runs.
 
-A launcher is a value, `OcxLauncher`. It describes which tool runs and in which
+A launcher, `OcxLauncher`, is a value that describes which tool runs and in which
 conditions. It holds file paths, but only the file contents and the names
 `ocx.toml` and `ocx.lock` enter the key.
 
@@ -45,13 +44,12 @@ The launcher adds its own part:
 | Patch snapshot | The content of the file that `OCX_PATCH_SNAPSHOT` names. |
 | Settings | The `OCX_*` values that change what the tool sees. |
 
-In project mode the digest of the tool enters the key only through `ocx.lock`.
-The lock file holds the digests of every tool, group and platform.
-
-An edit of the lock for another tool therefore changes the key of every
-project-mode launcher that reads the file. Each of those tasks misses the cache
-once. A package launcher has no declaration files. Its identifier digest is its
-tool identity, so a lock edit does not touch it.
+In project mode the digest of the tool enters the key only through `ocx.lock`,
+which holds the digests of every tool, group and platform. An edit of the lock
+for another tool therefore changes the key of every project-mode launcher that
+reads the file. Each of those tasks misses the cache once. A package launcher
+has no declaration files: its identifier digest is its tool identity, so a lock
+edit does not touch it.
 
 A CRLF and an LF checkout of `ocx.toml` and `ocx.lock` give the same key. The
 standard input file is hashed as it is.
@@ -71,10 +69,10 @@ the key:
 The plugin sorts every `OCX_*` name into a class. A name that no row matches
 counts as a result setting, so a new name can cause a miss but never a wrong hit.
 
-One thing breaks the rule that these values never change the bytes. Patch
-companions and the content of managed configuration are in no key. Freeze the
-companions with `ocx patch freeze` and set `OCX_PATCH_SNAPSHOT`: the snapshot
-file then enters the key. The user configuration under `OCX_HOME` stays out.
+One exception: patch companions and the content of managed configuration are in
+no key. Freeze the companions with `ocx patch freeze` and set
+`OCX_PATCH_SNAPSHOT`: the snapshot file then enters the key. The user
+configuration under `OCX_HOME` stays out.
 
 ### Up to date and from cache
 
@@ -82,7 +80,7 @@ Gradle compares the key of a task with the key of its last run. An equal key
 with unchanged outputs gives `UP-TO-DATE`.
 
 When the task opts in and the build cache is on, an equal key also lets Gradle
-restore the outputs from the build cache. The plugin adds no absolute path to
+restore the outputs from the cache. The plugin adds no absolute path to
 the key. When the build puts none in `args` or `environment`, another checkout
 or machine of the same host gets `FROM-CACHE`. Pass files through
 `standardInputFile` or an argument provider.
@@ -93,13 +91,13 @@ The recording runs one task three times and shows `UP-TO-DATE` and `FROM-CACHE`.
 
 ## Where the tool comes from
 
-No task pulls on its own, and the plugin never calls `ocx vendor`. `ocx` installs
-a missing locked package into its own store when a task runs, as part of
-`ocx exec` for project mode and `ocx package exec` for package mode. Gradle does
-not fetch anything.
+No task pulls on its own, and the plugin never calls `ocx vendor`. When a task
+runs, `ocx` installs a missing locked package into its own store, through
+`ocx exec` in project mode and `ocx package exec` in package mode. Gradle
+fetches nothing.
 
-The tool is not an input or an output of the task. Its bytes never enter the
-Gradle build cache. The digests of `ocx.lock` or the digest identifier of the
+The tool is no input or output of the task, and its bytes never enter the build
+cache. The digests of `ocx.lock` or the digest identifier of the
 package stand for it, and both are content addressed.
 
 A restored task starts no `ocx` process, so the machine that restores it needs
@@ -113,8 +111,8 @@ launcher.
 
 A remote build cache carries task outputs only: the files that
 `standardOutputFile` and `errorOutputFile` name. It never carries the tool, the
-`ocx` store or `ocx.lock`. The plugin does nothing special for a local or a
-remote cache. The tests of the plugin use a local directory cache.
+`ocx` store or `ocx.lock`. The plugin treats a local and a remote cache alike,
+and its tests use a local directory cache.
 
 Two machines share an entry when their keys are equal. The key has no path, so
 the machines can differ in checkout location, user and `OCX_HOME`. They must
@@ -123,15 +121,14 @@ of `ocx.toml` and `ocx.lock`.
 
 ## How strict the model is
 
-Gradle does not sandbox a task. An `OcxExec` task can read any file the tool can
-open. The working directory is not an input. A file that the tool reads and the
-build does not declare is not in the key, so declaring every input is the
-author's job. A task with an undeclared input can hit the cache with a stale
-result.
+Gradle does not sandbox a task, so an `OcxExec` task can read any file the tool
+can open. The working directory is not an input. A file that the tool reads and
+the build does not declare is not in the key, so declaring every input is the
+author's job. An undeclared input can give a stale cache hit.
 
-The plugin makes the identity of the tool strict, not the reads of the tool. The
-digest in `ocx.lock` pins the package, and the key holds that digest. The bytes
-of the package are not tracked.
+The plugin makes the identity of the tool strict, not its reads. The digest in
+`ocx.lock` pins the package, and the key holds that digest. The bytes of the
+package are not tracked.
 
 A chain of two tasks is ordinary Gradle content hashing. Task `B` reads the
 output file of task `A` through a provider, and the content of that file enters
@@ -144,7 +141,7 @@ absolute store location. As a task input it breaks relocation, and as an
 untracked value it leaves the tool out of the key.
 
 Three gaps remain. Patch companions and managed configuration resolve live and
-are in no key, unless `OCX_PATCH_SNAPSHOT` names a frozen snapshot. The values
+are in no key unless you freeze them, as above. The values
 behind `passEnvironment` are untracked, so a `PATH` that changes between
 machines gives equal keys. The release of `ocx` is in no key either: a new
 release under the same contract version may compose the environment differently
@@ -153,27 +150,14 @@ implementation.
 
 ## The configuration cache
 
-The launcher holds declared state only. The ambient `OCX_*` environment is read
-when Gradle fingerprints a task, not when the build is configured. A change of a
-result setting runs the task again and keeps the configuration cache entry. A
-change of a transport or secret variable keeps both.
+The launcher holds declared state only. The plugin reads the ambient `OCX_*`
+environment when Gradle fingerprints a task, not when the build is configured. A
+change of a result setting runs the task again and keeps the configuration cache
+entry. A change of a transport or secret variable keeps both.
 
-`OCX_PATCH_SNAPSHOT` is the one variable the plugin reads while it builds the
-task graph, and only when the session holds no value for it. A change of it
-configures the build again.
-
-An ambient `OCX_*` name that the SDK does not list enters the key as a SHA-256
-hash of its value, never as text. A session value that is not a secret is
-stored in the configuration cache entry, so a credential never belongs in one.
-
-Two features read a tool while the build is configured: `capture` and
-`environment`. Each one is a Gradle value source. Gradle compares the new result
-with the stored one. An unchanged result keeps the configuration cache entry.
-
-These sources never download the `ocx` binary. `ocx` still installs a missing
-tool package into its store while they run. With `--offline`, a missing package
-fails the build, see [the offline
-error](../troubleshooting/lock-and-offline.md#offline).
-
-See [Read a tool's output while the build is
-configured](../plugin/configuration-time.mdx) for how to use them.
+[Use the configuration cache](../plugin/configuration-time.mdx#use-the-configuration-cache)
+covers `OCX_PATCH_SNAPSHOT`, the one variable the plugin reads while it builds
+the task graph. It also covers the key of an `OCX_*` name that the SDK does not
+list. See
+[Read a tool's output while the build is configured](../plugin/configuration-time.mdx)
+for `capture` and `environment`, which read a tool at configuration time.

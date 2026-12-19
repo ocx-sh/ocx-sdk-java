@@ -113,7 +113,8 @@ Rules for every URL:
 The library never runs `ocx self setup` and never edits `PATH` or a profile.
 The installer variables it ignores are in [the second
 table](../library/provide-ocx.mdx#ignored). The managed config and the offline
-switch are session variables, and a download never reads them.
+switch are session variables, and a download never reads them. [Set them on a
+session](../library/session.mdx#managed-config).
 
 For the plugin, export the variables in the environment of the Gradle daemon.
 `ocxProvision` reads them from there.

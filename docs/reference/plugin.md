@@ -56,12 +56,15 @@ Snippets: [Declare the tools a build uses](../plugin/tools.mdx#project-file).
 [`EnvName`](api:sh.ocx.sdk.EnvName) of the library. The value is a string or
 a provider of a string. It passes to `ocx` unparsed.
 
-The plugin refuses a secret name and a name it sets itself. Both raise an
-`InvalidUserDataException`.
+The plugin refuses a secret name, such as a registry password, because `ocx`
+reads secrets from the inherited environment only. It also refuses a name it
+sets from the launcher: `OCX_BINARY_PIN`, `OCX_PROJECT` and `OCX_NO_PROJECT`.
+Both raise an `InvalidUserDataException`.
 
 Session values reach every `ocx` call of the build: the tool runs, the
 captures and the lifecycle tasks `ocxLock`, `ocxPull` and `ocxVerify`. A
-session value that is not a secret is stored in the configuration cache entry.
+session value that is not a secret is stored in the configuration cache entry, so
+a credential never belongs in one.
 
 ## Lifecycle tasks {#tasks}
 
