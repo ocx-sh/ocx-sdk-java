@@ -5,6 +5,7 @@
 **Status:** Accepted
 Amended 2026-12-18: a stream overload for the seven passthrough commands (C-128 to C-130), refusal data on the handshake exceptions (C-131), a pinned argv log rendering (C-132) and the shared-client rule (C-133), for the Gradle plugin's library requirements (ADR 0003 design section 13)
 Amended a second time 2026-12-18: two additive static members the hand layer asked for in ADR 0002, `OcxCancelledException.of` (C-134) and `Contract.reports()` (C-135)
+Amended a third time 2026-12-22: the argument shapes of [ocx-sh/ocx#878](https://github.com/ocx-sh/ocx/pull/878), a flag pair as one optional boolean, choice types and bare setters (C-136); C-107 stays the rule for every value read from the wire
 **Status note:** accepted by the planning run under the owner's goal of 2026-12-18; open questions proceed on their recommendations
 **Date:** 2026-12-18
 **Deciders:** the repository owner (ratified the mandate on 2026-12-18) and this run
@@ -337,7 +338,7 @@ Each SDK family clause (`.claude/rules/ocx-sdk.md`) maps to the contracts that c
 | SDK-ERR-01 | C-121, C-122, C-129, C-131, C-134 |
 | SDK-RETRY-01 | C-121 (`isRetryable()` from the wire), C-123 (`isMutating`, `isPassthrough`) and C-130 (a stream call is never retried) |
 | SDK-IDIOM-01 | C-101 (plumbing package-private), C-133 and the dependency gate |
-| SDK-API-01 | C-106 to C-109, C-113, C-124, C-128, C-134, C-135 |
+| SDK-API-01 | C-106 to C-109, C-113, C-124, C-128, C-134, C-135, C-136 |
 
 ### 1. Generation and layout
 
@@ -399,7 +400,7 @@ required field throws `JsonException`; inside opaque JSON, `null` stays `JsonNul
 ### 4. Client
 
 **C-113 Arguments.** Every command has one `<Words>Args` class. Its required arguments, never a switch, are the
-constructor parameters in contract order; each optional argument has one `withX` setter that returns a new
+constructor parameters in contract order; each optional argument has a `withX` setter (C-136) that returns a new
 instance and leaves the receiver unchanged. Each `Ocx` command method takes its `Args`; a no-argument overload
 exists exactly when the `Args` class has no required argument; a passthrough command also has the stream overload
 of C-128.
@@ -450,7 +451,7 @@ command and `isRetryable()` equal to the document's flag; an unknown code or slu
 `OcxFailedException` included, without `ErrorDocument` being `Serializable`.
 
 **C-123 Tables.** `Contract.isMutating`, `isPassthrough` and `isKnownCommand` agree with the IR's sets;
-`PublicEnv.all()` lists the 57 public names of `cli.json`, sorted, with their secret flags; `EnvName` and
+`PublicEnv.all()` lists the 58 public names of `cli.json`, sorted, with their secret flags; `EnvName` and
 `EnvPattern` have no public constructor.
 
 **C-124 Additive proof.** For each additive mutation of the vendored contract, the regenerated jar shows no
@@ -548,6 +549,13 @@ names today. The Contract emitter writes it from the IR roots the Rust backend f
 name has a `Roots` constant. It is a method, never a constant (C-109). The hand discovery layer (ADR 0002) checks
 a binary's handshake against exactly this set, because a binary's `reports` map holds no `ErrorDocument`.
 
+**C-136 Argument shapes.** A `--x` and `--no-x` pair has one setter `withX(boolean)`: true sends `--x`, false sends
+`--no-x`, and without a call neither flag is sent. A lone `no-` switch keeps its own setter. A flag with a closed
+value set takes a Java `enum` of `sh.ocx.sdk` named `<Flag>Choice`, whose `value()` is the text on the command line.
+It may be a Java `enum`, against C-107, because it is input only: no report, getter or method returns one, so no
+unknown value can arrive. A flag whose value is optional also has a `withX()` without a parameter that sends the flag
+alone; of the two setters the last call wins.
+
 ## Scenarios
 
 | ID | Given | When | Then | Contracts | Test |
@@ -636,3 +644,4 @@ a binary's handshake against exactly this set, because a binary's `reports` map 
 | 2026-12-18 | architect run | Amended for ADR 0003's library requirements L-1 to L-15: stream overload, held head and stream lifetime (C-128 to C-130), refusal data (C-131), log rendering (C-132), shared client (C-133); S-137 to S-145 |
 | 2026-12-18 | architect run | Amendment review fixes: only pumps touch caller streams, and the post-exit loop keeps the token, interrupt and deadline checks; post-exit caller writes are back-pressure, pipe-read time is bounded; per-pump write gate; head released after the first object; rendering through `Argv.tokens()`; log line without `Ocx.toString()`; stdin closed by its pump only; fixture modes pinned; S-146 |
 | 2026-12-18 | architect run | Second amendment for ADR 0002's asks A1 and A2: `OcxCancelledException.of` (C-134) and `Contract.reports()` (C-135); S-147 and S-148; no new template file, no count change |
+| 2026-12-22 | argument-shapes run | Third amendment: the argument shapes `ocx-sdkgen` emits since ocx-sh/ocx#878 (C-136); C-113 refers to it |
