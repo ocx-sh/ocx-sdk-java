@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ShellChoice",
+  "name": "ShellChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--shell</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "ASH",
+      "id": "ASH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>ash</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "KSH",
+      "id": "KSH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>ksh</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "DASH",
+      "id": "DASH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>dash</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "BASH",
+      "id": "BASH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>bash</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ELVISH",
+      "id": "ELVISH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>elvish</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "FISH",
+      "id": "FISH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>fish</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "BATCH",
+      "id": "BATCH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>batch</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "POWERSHELL",
+      "id": "POWERSHELL",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>powershell</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ZSH",
+      "id": "ZSH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>zsh</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NUSHELL",
+      "id": "NUSHELL",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "doc": {
+        "summary": "The <code>nushell</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

@@ -147,7 +147,8 @@ class ValueCoverageTest {
     void argumentsThatCannotBePassedAreRefusedBeforeASpawn() throws IOException {
         Ocx ocx = ScriptBinary.in(dir).current();
         assertThrows(
-                OcxInvalidArgumentException.class, () -> ocx.env(new EnvArgs().withCi("a\0b")));
+                OcxInvalidArgumentException.class,
+                () -> ocx.env(new EnvArgs().withPlatform("a\0b")));
         assertThrows(
                 OcxInvalidArgumentException.class,
                 () -> ocx.exec(new ExecArgs(List.of("tool")).withNames(List.of("-x"))));
@@ -156,9 +157,6 @@ class ValueCoverageTest {
                 () -> ocx.exec(new ExecArgs(List.of("tool")).withNames(List.of(""))));
         assertThrows(
                 OcxInvalidArgumentException.class, () -> ocx.exec(new ExecArgs(List.of("a\0b"))));
-        assertThrows(
-                OcxInvalidArgumentException.class,
-                () -> ocx.env(new EnvArgs().withShell("no-such-shell")));
         assertThrows(
                 OcxInvalidArgumentException.class,
                 () -> ocx.env(new EnvArgs().withGroups(List.of("a\0"))));

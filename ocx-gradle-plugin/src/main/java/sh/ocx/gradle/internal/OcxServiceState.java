@@ -20,9 +20,12 @@ import sh.ocx.gradle.OcxLauncher;
 import sh.ocx.gradle.OcxService;
 import sh.ocx.gradle.OcxToolException;
 import sh.ocx.sdk.CancelToken;
+import sh.ocx.sdk.ColorChoice;
 import sh.ocx.sdk.EnvArgs;
 import sh.ocx.sdk.GlobalOptions;
+import sh.ocx.sdk.LazyModeChoice;
 import sh.ocx.sdk.LockArgs;
+import sh.ocx.sdk.LogLevelChoice;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.PackageEnvArgs;
 import sh.ocx.sdk.PullArgs;
@@ -219,7 +222,8 @@ public final class OcxServiceState {
     public OcxEnvironment environment(OcxLauncher launcher) {
         OcxLauncherView view = viewOf(launcher);
         Ocx base = baseClient(ENV_TASK);
-        GlobalOptions globals = new GlobalOptions().withLogLevel("warn").withColor("never");
+        GlobalOptions globals =
+                new GlobalOptions().withLogLevel(LogLevelChoice.WARN).withColor(ColorChoice.NEVER);
         if (offline()) {
             globals = globals.withOffline(true);
         }
@@ -231,7 +235,8 @@ public final class OcxServiceState {
                 if (identifier == null) {
                     throw new IllegalStateException("a package launcher has no identifier");
                 }
-                PackageEnvArgs args = new PackageEnvArgs(List.of(identifier)).withLazyMode("never");
+                PackageEnvArgs args =
+                        new PackageEnvArgs(List.of(identifier)).withLazyMode(LazyModeChoice.NEVER);
                 Ocx configured = child.withGlobals(globals);
                 done =
                         RetryPolicy.defaults()
@@ -245,7 +250,7 @@ public final class OcxServiceState {
                 EnvArgs args =
                         new EnvArgs()
                                 .withGroups(view.getGroups())
-                                .withLazyMode("never")
+                                .withLazyMode(LazyModeChoice.NEVER)
                                 .withPinned(true);
                 Ocx configured = child.withGlobals(globals.withProject(projectFile.toPath()));
                 done = RetryPolicy.defaults().withCancel(token).call(() -> configured.env(args));
@@ -332,11 +337,7 @@ public final class OcxServiceState {
                 "ocx pull",
                 projectFile,
                 session,
-                ocx ->
-                        ocx.pull(
-                                new PullArgs()
-                                        .withNoConsent(true)
-                                        .withGroups(List.copyOf(groups))));
+                ocx -> ocx.pull(new PullArgs().withConsent(false).withGroups(List.copyOf(groups))));
     }
 
     /**
@@ -387,8 +388,8 @@ public final class OcxServiceState {
         try {
             GlobalOptions globals =
                     new GlobalOptions()
-                            .withLogLevel("warn")
-                            .withColor("never")
+                            .withLogLevel(LogLevelChoice.WARN)
+                            .withColor(ColorChoice.NEVER)
                             .withProject(projectFile.toPath());
             if (offline()) {
                 globals = globals.withOffline(true);

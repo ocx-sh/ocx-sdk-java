@@ -18,10 +18,13 @@ import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxCommandException;
 import sh.ocx.gradle.OcxToolException;
 import sh.ocx.sdk.CancelToken;
+import sh.ocx.sdk.ColorChoice;
 import sh.ocx.sdk.EnvName;
 import sh.ocx.sdk.EnvPattern;
 import sh.ocx.sdk.ExecArgs;
 import sh.ocx.sdk.GlobalOptions;
+import sh.ocx.sdk.LazyModeChoice;
+import sh.ocx.sdk.LogLevelChoice;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.OcxBinaryNotFoundException;
 import sh.ocx.sdk.OcxCancelledException;
@@ -317,7 +320,8 @@ public final class ExecRunner {
         List<String> command = new ArrayList<>();
         command.add(inputs.getExecutable());
         command.addAll(inputs.getArgs());
-        GlobalOptions globals = new GlobalOptions().withLogLevel("warn").withColor("never");
+        GlobalOptions globals =
+                new GlobalOptions().withLogLevel(LogLevelChoice.WARN).withColor(ColorChoice.NEVER);
         if (offline) {
             globals = globals.withOffline(true);
         }
@@ -330,7 +334,7 @@ public final class ExecRunner {
                     new PackageExecArgs(List.of(identifier), command)
                             .withClean(true)
                             .withEnv(env)
-                            .withLazyMode("never");
+                            .withLazyMode(LazyModeChoice.NEVER);
             return new Call(globals, null, args);
         }
         java.io.File projectFile = launcher.getProjectFile();
@@ -343,9 +347,9 @@ public final class ExecRunner {
                         .withGroups(launcher.getGroups())
                         .withClean(true)
                         .withEnv(env)
-                        .withLazyMode("never")
+                        .withLazyMode(LazyModeChoice.NEVER)
                         .withPinned(true)
-                        .withNoConsent(true)
+                        .withConsent(false)
                         .withNames(launcher.getBindings());
         return new Call(globals, args, null);
     }

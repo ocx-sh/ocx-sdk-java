@@ -34,24 +34,8 @@
         }
       ],
       "doc": {
-        "summary": "Record a consent stamp (the default unless OCX_NO_CONSENT is set)",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoConsent",
-      "id": "withNoConsent-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "InitArgs", "r": "sh.ocx.sdk.InitArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Run without consenting to this project's shell activation [env: OCX_NO_CONSENT]",
-        "body": ""
+        "summary": "Record a consent stamp (the default unless OCX_NO_CONSENT is set).",
+        "body": "<code>true</code> passes\n<code>--consent</code>. <code>false</code> passes <code>--no-consent</code>. Run without\nconsenting to this project's shell activation [env: OCX_NO_CONSENT]. <code>unset</code>\npasses neither flag and leaves the choice to ocx."
       }
     },
     {

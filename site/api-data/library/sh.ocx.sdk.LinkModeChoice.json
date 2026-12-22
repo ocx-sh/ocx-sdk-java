@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.LinkModeChoice",
+  "name": "LinkModeChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--link-mode</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KEEP",
+      "id": "KEEP",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LinkModeChoice", "r": "sh.ocx.sdk.LinkModeChoice"}],
+      "doc": {
+        "summary": "The <code>keep</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "COPY",
+      "id": "COPY",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LinkModeChoice", "r": "sh.ocx.sdk.LinkModeChoice"}],
+      "doc": {
+        "summary": "The <code>copy</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SKIP",
+      "id": "SKIP",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LinkModeChoice", "r": "sh.ocx.sdk.LinkModeChoice"}],
+      "doc": {
+        "summary": "The <code>skip</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LinkModeChoice", "r": "sh.ocx.sdk.LinkModeChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LinkModeChoice", "r": "sh.ocx.sdk.LinkModeChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

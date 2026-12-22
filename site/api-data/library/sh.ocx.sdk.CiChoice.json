@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.CiChoice",
+  "name": "CiChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--ci</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "GITHUB",
+      "id": "GITHUB",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "CiChoice", "r": "sh.ocx.sdk.CiChoice"}],
+      "doc": {
+        "summary": "The <code>github</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "GITLAB",
+      "id": "GITLAB",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "CiChoice", "r": "sh.ocx.sdk.CiChoice"}],
+      "doc": {
+        "summary": "The <code>gitlab</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "CiChoice", "r": "sh.ocx.sdk.CiChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "CiChoice", "r": "sh.ocx.sdk.CiChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

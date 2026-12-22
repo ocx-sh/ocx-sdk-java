@@ -100,6 +100,7 @@ class LifecycleSessionBuildTest {
             if (calls.get(i).contains("pull")) {
                 pulls++;
                 assertEquals("OCX_HOME=" + store, environments.get(i), calls.get(i));
+                assertTrue(calls.get(i).contains("--no-consent"), calls.get(i));
             }
         }
         assertTrue(pulls > 0, "the restored run did not run pull: " + calls);

@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 /** C-113, S-117: every {@code <Words>Args} class returns a new object from each {@code withX} and leaves the base as it was. */
 class ArgsTest {
     private static final int FLOOR = 78;
-    private static final int SETTER_FLOOR = 400;
+    private static final int SETTER_FLOOR = 380;
+    private static final int BARE_SETTER_FLOOR = 7;
 
     private static List<Class<?>> argsClasses()
             throws IOException, URISyntaxException, ClassNotFoundException {
@@ -44,7 +45,7 @@ class ArgsTest {
         return classes;
     }
 
-    /** A plausible value of a parameter type: the types of the generated layer are strings, paths, lists, flags and secrets. */
+    /** A plausible value of a parameter type: the types of the generated layer are strings, paths, lists, flags, choices and secrets. */
     private static Object placeholder(Type type) throws ReflectiveOperationException {
         String name = type.getTypeName();
         if (name.equals("boolean") || name.equals("java.lang.Boolean")) {
@@ -66,6 +67,9 @@ class ArgsTest {
             return name.contains("Path") ? List.of(Path.of("x")) : List.of("x");
         }
         Class<?> cls = Class.forName(name);
+        if (cls.isEnum()) {
+            return cls.getEnumConstants()[0];
+        }
         Method of = cls.getMethod("of", String.class);
         assertTrue(Modifier.isStatic(of.getModifiers()), name + ".of is not static");
         return of.invoke(null, "x");
@@ -78,6 +82,7 @@ class ArgsTest {
                 classes.size() >= FLOOR,
                 "found " + classes.size() + " Args classes, floor is " + FLOOR);
         int setters = 0;
+        int bareSetters = 0;
         List<String> lost = new java.util.ArrayList<>();
         for (Class<?> cls : classes) {
             Constructor<?> ctor = null;
@@ -93,25 +98,29 @@ class ArgsTest {
             }
             Object base = ctor.newInstance(required);
             for (Method m : cls.getMethods()) {
-                if (!m.getName().startsWith("with") || m.getParameterCount() != 1) {
+                if (!m.getName().startsWith("with") || m.getParameterCount() > 1) {
                     continue;
                 }
+                boolean bare = m.getParameterCount() == 0;
                 String before = base.toString();
                 setters++;
+                bareSetters += bare ? 1 : 0;
                 Object copy;
                 try {
-                    copy = m.invoke(base, placeholder(m.getGenericParameterTypes()[0]));
+                    copy =
+                            bare
+                                    ? m.invoke(base)
+                                    : m.invoke(base, placeholder(m.getGenericParameterTypes()[0]));
                 } catch (InvocationTargetException e) {
                     throw new AssertionError(
                             cls.getSimpleName() + "." + m.getName() + " threw", e.getCause());
                 }
-                String where = cls.getSimpleName() + "." + m.getName();
+                String where = cls.getSimpleName() + "." + m.getName() + (bare ? "()" : "");
                 assertNotNull(copy, where + " returned null");
                 assertNotSame(base, copy, where + " returned the receiver");
                 assertEquals(cls, copy.getClass(), where + " returned another class");
                 assertEquals(before, base.toString(), where + " changed the receiver");
-                // Field diff, not toString: choice-limited flags refuse the placeholder when
-                // rendered.
+                // Field diff, not toString: the rendering drops a refused value and hides a secret.
                 if (!fieldsDiffer(base, copy)) {
                     lost.add(where);
                 }
@@ -121,6 +130,12 @@ class ArgsTest {
         assertTrue(
                 setters >= SETTER_FLOOR,
                 "exercised " + setters + " setters, floor is " + SETTER_FLOOR);
+        assertTrue(
+                bareSetters >= BARE_SETTER_FLOOR,
+                "exercised "
+                        + bareSetters
+                        + " setters with no argument, floor is "
+                        + BARE_SETTER_FLOOR);
     }
 
     private static boolean fieldsDiffer(Object a, Object b) throws IllegalAccessException {

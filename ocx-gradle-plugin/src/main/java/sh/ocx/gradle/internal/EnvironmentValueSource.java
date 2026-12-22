@@ -12,8 +12,11 @@ import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
 import org.jspecify.annotations.Nullable;
 import sh.ocx.gradle.OcxCommandException;
+import sh.ocx.sdk.ColorChoice;
 import sh.ocx.sdk.EnvArgs;
 import sh.ocx.sdk.GlobalOptions;
+import sh.ocx.sdk.LazyModeChoice;
+import sh.ocx.sdk.LogLevelChoice;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.PackageEnvArgs;
 import sh.ocx.sdk.Raw;
@@ -98,7 +101,8 @@ public abstract class EnvironmentValueSource
         String display = view.getDisplayName();
         Found found = adopt(parameters, offline, display);
         String source = BinarySource.describe(found.getSource());
-        GlobalOptions globals = new GlobalOptions().withLogLevel("warn").withColor("never");
+        GlobalOptions globals =
+                new GlobalOptions().withLogLevel(LogLevelChoice.WARN).withColor(ColorChoice.NEVER);
         if (offline) {
             globals = globals.withOffline(true);
         }
@@ -118,7 +122,8 @@ public abstract class EnvironmentValueSource
                 if (identifier == null) {
                     throw new IllegalStateException("a package launcher has no identifier");
                 }
-                PackageEnvArgs args = new PackageEnvArgs(List.of(identifier)).withLazyMode("never");
+                PackageEnvArgs args =
+                        new PackageEnvArgs(List.of(identifier)).withLazyMode(LazyModeChoice.NEVER);
                 Ocx configured = child.withGlobals(globals);
                 done = RetryPolicy.defaults().call(() -> configured.packageEnv(args));
             } else {
@@ -129,7 +134,7 @@ public abstract class EnvironmentValueSource
                 EnvArgs args =
                         new EnvArgs()
                                 .withGroups(view.getGroups())
-                                .withLazyMode("never")
+                                .withLazyMode(LazyModeChoice.NEVER)
                                 .withPinned(true);
                 Ocx configured = child.withGlobals(globals.withProject(projectFile.toPath()));
                 done = RetryPolicy.defaults().call(() -> configured.env(args));

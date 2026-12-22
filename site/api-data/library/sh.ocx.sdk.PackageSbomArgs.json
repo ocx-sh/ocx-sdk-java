@@ -152,24 +152,8 @@
         }
       ],
       "doc": {
-        "summary": "Cover the named package and every package in its dependency closure",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoDependencies",
-      "id": "withNoDependencies-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Cover the named package alone",
-        "body": ""
+        "summary": "Cover the named package and every package in its dependency closure.",
+        "body": "<code>true</code> passes\n<code>--dependencies</code>. <code>false</code> passes <code>--no-dependencies</code>. Cover\nthe named package alone. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
@@ -248,35 +232,19 @@
         }
       ],
       "doc": {
-        "summary": "Require a verified signature; refuse unsigned attachments",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoVerify",
-      "id": "withNoVerify-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "List documents without verifying anything; <code>--output</code> still writes the document,\nwith one stderr warning naming the referrer digest [env: OCX_NO_VERIFY]",
-        "body": ""
+        "summary": "Require a verified signature; refuse unsigned attachments.",
+        "body": "<code>true</code> passes\n<code>--verify</code>. <code>false</code> passes <code>--no-verify</code>. List documents\nwithout verifying anything; <code>--output</code> still writes the document, with one stderr\nwarning naming the referrer digest [env: OCX_NO_VERIFY]. <code>unset</code> passes neither\nflag and leaves the choice to ocx."
       }
     },
     {
       "name": "withSignatureFormat",
-      "id": "withSignatureFormat-String",
+      "id": "withSignatureFormat-SignatureFormatChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageSbomArgs", "r": "sh.ocx.sdk.PackageSbomArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}]
         }
       ],
       "doc": {

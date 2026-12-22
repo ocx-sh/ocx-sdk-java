@@ -76,24 +76,8 @@
         }
       ],
       "doc": {
-        "summary": "Carry the signatures, SBOMs and attestations of each exported manifest (default)",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoReferrers",
-      "id": "withNoReferrers-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackageExportArgs", "r": "sh.ocx.sdk.PackageExportArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Leave the signatures, SBOMs and attestations out; an offline import cannot verify them",
-        "body": ""
+        "summary": "Carry the signatures, SBOMs and attestations of each exported manifest (default).",
+        "body": "<code>true</code> passes <code>--referrers</code>. <code>false</code> passes\n<code>--no-referrers</code>. Leave the signatures, SBOMs and attestations out; an offline\nimport cannot verify them. <code>unset</code> passes neither flag and leaves the choice to\nocx."
       }
     },
     {

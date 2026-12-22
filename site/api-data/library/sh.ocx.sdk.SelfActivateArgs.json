@@ -24,18 +24,28 @@
   "methods": [
     {
       "name": "withShell",
-      "id": "withShell-String",
+      "id": "withShell-ShellChoice",
       "modifiers": ["public"],
       "returns": [{"t": "SelfActivateArgs", "r": "sh.ocx.sdk.SelfActivateArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}]
         }
       ],
       "doc": {
         "summary": "Target shell for activation output (<code>sh</code> is <code>dash</code>, <code>pwsh</code>\nis <code>powershell</code>, <code>nu</code> is <code>nushell</code>)",
         "body": ""
+      }
+    },
+    {
+      "name": "withShell",
+      "id": "withShell",
+      "modifiers": ["public"],
+      "returns": [{"t": "SelfActivateArgs", "r": "sh.ocx.sdk.SelfActivateArgs"}],
+      "doc": {
+        "summary": "Passes <code>--shell</code> with no value, replacing any value set before.",
+        "body": "Target shell for\nactivation output (<code>sh</code> is <code>dash</code>, <code>pwsh</code> is\n<code>powershell</code>, <code>nu</code> is <code>nushell</code>)."
       }
     },
     {
@@ -50,24 +60,8 @@
         }
       ],
       "doc": {
-        "summary": "Force shell-completion injection on, regardless of session interactivity [config:\nshell.completions]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoCompletion",
-      "id": "withNoCompletion-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "SelfActivateArgs", "r": "sh.ocx.sdk.SelfActivateArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Force shell-completion injection off [env: OCX_NO_COMPLETION] [config: shell.completions]",
-        "body": ""
+        "summary": "Force shell-completion injection on, regardless of session interactivity [config:\nshell.completions].",
+        "body": "<code>true</code> passes <code>--completion</code>. <code>false</code>\npasses <code>--no-completion</code>. Force shell-completion injection off [env:\nOCX_NO_COMPLETION] [config: shell.completions]. <code>unset</code> passes neither flag and\nleaves the choice to ocx."
       }
     },
     {
@@ -82,24 +76,8 @@
         }
       ],
       "doc": {
-        "summary": "Force the per-prompt hook on, regardless of session interactivity [config: shell.hook]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoHook",
-      "id": "withNoHook-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "SelfActivateArgs", "r": "sh.ocx.sdk.SelfActivateArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Force the per-prompt hook off [env: OCX_NO_HOOK] [config: shell.hook]",
-        "body": ""
+        "summary": "Force the per-prompt hook on, regardless of session interactivity [config: shell.hook].",
+        "body": "<code>true</code> passes <code>--hook</code>. <code>false</code> passes\n<code>--no-hook</code>. Force the per-prompt hook off [env: OCX_NO_HOOK] [config:\nshell.hook]. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.CompressionLevelChoice",
+  "name": "CompressionLevelChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--compression-level</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "FAST",
+      "id": "FAST",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "CompressionLevelChoice", "r": "sh.ocx.sdk.CompressionLevelChoice"}],
+      "doc": {
+        "summary": "The <code>fast</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "BEST",
+      "id": "BEST",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "CompressionLevelChoice", "r": "sh.ocx.sdk.CompressionLevelChoice"}],
+      "doc": {
+        "summary": "The <code>best</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "DEFAULT",
+      "id": "DEFAULT",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "CompressionLevelChoice", "r": "sh.ocx.sdk.CompressionLevelChoice"}],
+      "doc": {
+        "summary": "The <code>default</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "CompressionLevelChoice", "r": "sh.ocx.sdk.CompressionLevelChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "CompressionLevelChoice", "r": "sh.ocx.sdk.CompressionLevelChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

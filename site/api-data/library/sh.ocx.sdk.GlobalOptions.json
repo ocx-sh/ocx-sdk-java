@@ -184,13 +184,13 @@
     },
     {
       "name": "withLogLevel",
-      "id": "withLogLevel-String",
+      "id": "withLogLevel-LogLevelChoice",
       "modifiers": ["public"],
       "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}]
         }
       ],
       "doc": {
@@ -200,13 +200,13 @@
     },
     {
       "name": "withColor",
-      "id": "withColor-String",
+      "id": "withColor-ColorChoice",
       "modifiers": ["public"],
       "returns": [{"t": "GlobalOptions", "r": "sh.ocx.sdk.GlobalOptions"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ColorChoice", "r": "sh.ocx.sdk.ColorChoice"}]
         }
       ],
       "doc": {

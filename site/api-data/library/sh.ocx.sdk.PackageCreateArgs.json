@@ -110,13 +110,13 @@
     },
     {
       "name": "withCompressionLevel",
-      "id": "withCompressionLevel-String",
+      "id": "withCompressionLevel-CompressionLevelChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "CompressionLevelChoice", "r": "sh.ocx.sdk.CompressionLevelChoice"}]
         }
       ],
       "doc": {
@@ -152,24 +152,8 @@
         }
       ],
       "doc": {
-        "summary": "Scan the content tree for executables the package puts on <code>PATH</code>, verifying a\ndeclared <code>binaries</code> claim or filling an absent one",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoBinScan",
-      "id": "withNoBinScan-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackageCreateArgs", "r": "sh.ocx.sdk.PackageCreateArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the executable scan; the <code>binaries</code> field passes through unchanged, whether\ndeclared or absent",
-        "body": ""
+        "summary": "Scan the content tree for executables the package puts on <code>PATH</code>, verifying a\ndeclared <code>binaries</code> claim or filling an absent one.",
+        "body": "<code>true</code> passes\n<code>--bin-scan</code>. <code>false</code> passes <code>--no-bin-scan</code>. Skip the\nexecutable scan; the <code>binaries</code> field passes through unchanged, whether declared\nor absent. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {

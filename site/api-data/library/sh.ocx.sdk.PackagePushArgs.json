@@ -55,35 +55,29 @@
       }
     },
     {
-      "name": "withNoKeepTag",
-      "id": "withNoKeepTag-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the keep tag",
-        "body": ""
-      }
-    },
-    {
       "name": "withBuildTimestamp",
-      "id": "withBuildTimestamp-String",
+      "id": "withBuildTimestamp-BuildTimestampChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "BuildTimestampChoice", "r": "sh.ocx.sdk.BuildTimestampChoice"}]
         }
       ],
       "doc": {
         "summary": "Append a UTC build-metadata segment to the published tag",
         "body": ""
+      }
+    },
+    {
+      "name": "withBuildTimestamp",
+      "id": "withBuildTimestamp",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "doc": {
+        "summary": "Passes <code>--build-timestamp</code> with no value, replacing any value set before.",
+        "body": "Append a\nUTC build-metadata segment to the published tag."
       }
     },
     {
@@ -136,18 +130,28 @@
     },
     {
       "name": "withCiAnnotations",
-      "id": "withCiAnnotations-String",
+      "id": "withCiAnnotations-CiAnnotationsChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "CiAnnotationsChoice", "r": "sh.ocx.sdk.CiAnnotationsChoice"}]
         }
       ],
       "doc": {
         "summary": "Stamp OCI annotations from the CI environment",
         "body": ""
+      }
+    },
+    {
+      "name": "withCiAnnotations",
+      "id": "withCiAnnotations",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
+      "doc": {
+        "summary": "Passes <code>--ci-annotations</code> with no value, replacing any value set before.",
+        "body": "Stamp OCI\nannotations from the CI environment."
       }
     },
     {
@@ -232,13 +236,13 @@
     },
     {
       "name": "withSignatureFormat",
-      "id": "withSignatureFormat-String",
+      "id": "withSignatureFormat-SignatureFormatChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}]
         }
       ],
       "doc": {
@@ -274,24 +278,8 @@
         }
       ],
       "doc": {
-        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoRekorUpload",
-      "id": "withNoRekorUpload-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackagePushArgs", "r": "sh.ocx.sdk.PackagePushArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the Rekor entry [config: sigstore.{name}.rekor_upload]",
-        "body": ""
+        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload].",
+        "body": "<code>true</code> passes <code>--rekor-upload</code>. <code>false</code> passes\n<code>--no-rekor-upload</code>. Skip the Rekor entry [config: sigstore.{name}.rekor_upload].\n<code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
@@ -370,8 +358,8 @@
         }
       ],
       "doc": {
-        "summary": "Write a <code>__ocx.keep.sha256-&lt;hex&gt;</code> tag for each platform manifest published\n(default)",
-        "body": ""
+        "summary": "Write a <code>__ocx.keep.sha256-&lt;hex&gt;</code> tag for each platform manifest published\n(default).",
+        "body": "<code>true</code> passes <code>--keep-tag</code>. <code>false</code> passes\n<code>--no-keep-tag</code>. Skip the keep tag. <code>unset</code> passes neither flag and\nleaves the choice to ocx."
       }
     },
     {

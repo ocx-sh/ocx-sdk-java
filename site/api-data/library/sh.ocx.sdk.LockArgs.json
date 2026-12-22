@@ -50,24 +50,8 @@
         }
       ],
       "doc": {
-        "summary": "Materialize resolved packages into the object store, installing on a local miss",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoPull",
-      "id": "withNoPull-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip materialization; resolve against local state only.",
-        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+        "summary": "Materialize resolved packages into the object store, installing on a local miss.",
+        "body": "<code>true</code> passes <code>--pull</code>. <code>false</code> passes\n<code>--no-pull</code>. Skip materialization; resolve against local state only.\nMaterialization is deferred to <code>ocx pull</code> or the first <code>ocx exec</code> /\ndirenv hit. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
@@ -82,24 +66,8 @@
         }
       ],
       "doc": {
-        "summary": "Also delete each package this command unlinks, when nothing else references it",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoPurge",
-      "id": "withNoPurge-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "LockArgs", "r": "sh.ocx.sdk.LockArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Leave unlinked packages on disk for <code>ocx clean</code>.",
-        "body": "The default"
+        "summary": "Also delete each package this command unlinks, when nothing else references it.",
+        "body": "<code>true</code> passes <code>--purge</code>. <code>false</code> passes\n<code>--no-purge</code>. Leave unlinked packages on disk for <code>ocx clean</code>. The\ndefault. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {

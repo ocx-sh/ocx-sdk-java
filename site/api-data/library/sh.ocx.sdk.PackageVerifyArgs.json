@@ -206,13 +206,13 @@
     },
     {
       "name": "withSignatureFormat",
-      "id": "withSignatureFormat-String",
+      "id": "withSignatureFormat-SignatureFormatChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageVerifyArgs", "r": "sh.ocx.sdk.PackageVerifyArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}]
         }
       ],
       "doc": {

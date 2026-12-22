@@ -66,35 +66,19 @@
         }
       ],
       "doc": {
-        "summary": "Materialize resolved packages into the object store, installing on a local miss",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoPull",
-      "id": "withNoPull-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip materialization; resolve against local state only.",
-        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+        "summary": "Materialize resolved packages into the object store, installing on a local miss.",
+        "body": "<code>true</code> passes <code>--pull</code>. <code>false</code> passes\n<code>--no-pull</code>. Skip materialization; resolve against local state only.\nMaterialization is deferred to <code>ocx pull</code> or the first <code>ocx exec</code> /\ndirenv hit. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
       "name": "withLazyMode",
-      "id": "withLazyMode-String",
+      "id": "withLazyMode-LazyModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "DirenvExportArgs", "r": "sh.ocx.sdk.DirenvExportArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LazyModeChoice", "r": "sh.ocx.sdk.LazyModeChoice"}]
         }
       ],
       "doc": {
