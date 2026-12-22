@@ -3,7 +3,7 @@
 - **Date:** 2026-12-18
 - **Status:** Accepted, with ADR 0001; amended 2026-12-18 (stream mode, refusal data, log rendering, shared client), then a second time for two factories of the hand layer (`OcxCancelledException.of`, `Contract.reports()`)
 - **Related:** [ADR 0001, the generated Java layer and the sdkgen Java backend](adr_0001_generated_java_layer.md)
-  (contracts C-101 to C-135, scenarios S-101 to S-148)
+  (contracts C-101 to C-136, scenarios S-101 to S-148)
 
 This is the working specification a builder implements from, in `../ocx` (the backend) and in this repository
 (the gates and tests around the committed output). Every section names the ADR contracts it serves. Java below is a
@@ -29,7 +29,7 @@ Serves C-101, C-102, C-105.
 
 | Package | Holds | Plumbing kept package-private |
 |---|---|---|
-| `sh.ocx.sdk` | the client `Ocx` (template plus 116 spliced methods: 78 commands, 31 no-argument overloads and 7 stream overloads), 78 `<Words>Args`, `GlobalOptions`, `Outcome`, `Raw`, `Streamed`, `Stdio`, `Limits`, `CancelToken`, `Handshake`, `Secret`, `StderrHandler`, `Root`, `Roots`, `Contract`, `PublicEnv`, `EnvName`, `EnvPattern`, `EnvVar`, the 12 exception classes | `Argv`, `Spawn`, `ChildEnvironment`, `Launcher`, `ProcessLauncher`, `ProcessTree`, `Capture`, `Pump`, `Generated`, every `push(Argv)`, `Contract.decodeRoot`, `Roots.byName` |
+| `sh.ocx.sdk` | the client `Ocx` (template plus 116 spliced methods: 78 commands, 31 no-argument overloads and 7 stream overloads), 78 `<Words>Args`, the 16 `<Flag>Choice` enums (C-136), `GlobalOptions`, `Outcome`, `Raw`, `Streamed`, `Stdio`, `Limits`, `CancelToken`, `Handshake`, `Secret`, `StderrHandler`, `Root`, `Roots`, `Contract`, `PublicEnv`, `EnvName`, `EnvPattern`, `EnvVar`, the 12 exception classes | `Argv`, `Spawn`, `ChildEnvironment`, `Launcher`, `ProcessLauncher`, `ProcessTree`, `Capture`, `Pump`, `Generated`, every `push(Argv)`, `Contract.decodeRoot`, `Roots.byName` |
 | `sh.ocx.sdk.types` | 280 contract types (190 structs, 74 open string enums, 2 open integer enums, 14 unions) and the `Model` base | `Wire`, `Unknowns`, `Generated`, `Model.walk` |
 | `sh.ocx.sdk.json` | `JsonValue` and its six kinds, `Json` (parse and write), `JsonException` | `JsonReader`, `JsonWriter` |
 
@@ -154,7 +154,7 @@ header (section 11) and the single splice in `Ocx.java`.
         PatchWhyArgs.java                            emitted; public final
         ProcessLauncher.java                         template; package-private, the one new ProcessBuilder
         ProcessTree.java                             template; package-private tree kill
-        PublicEnv.java                               emitted; public final, 57 names
+        PublicEnv.java                               emitted; public final, 58 names
         PullArgs.java                                emitted; public final
         Pump.java                                    template; package-private stream pump, held-head scanner and write gate
         Raw.java                                     template; public final
@@ -502,7 +502,7 @@ Every item the Rust backend emits (`GOLD/*.rs`), and where it goes.
 | `exit.rs` `ErrorDetail::exit_code` | `ErrorDetail.getExitCode()`, the code a constructor argument of each constant | no 586-arm switch |
 | `exit.rs` six `<Status>::is_success` | `isSuccess()` on those six classes, closed over `policy::SUCCESS_STATUSES` | D10 |
 | `env.rs` `EnvVar`, `EnvName`, `EnvPattern` | `EnvVar.java`, `EnvName.java`, `EnvPattern.java` | no public constructors |
-| `env.rs` `PUBLIC`, 57 constants, `is_secret` | `PublicEnv.java`: `all()`, 54 `EnvName` and 3 `EnvPattern` constants, `isSecret(String)` | C-123 |
+| `env.rs` `PUBLIC`, 58 constants, `is_secret` | `PublicEnv.java`: `all()`, 55 `EnvName` and 3 `EnvPattern` constants, `isSecret(String)` | C-123 |
 | `contract.rs` `MINIMUM_OCX` | `Contract.MINIMUM_OCX`, package-private, `"0.7.0"` | used only in the `OcxUnsupportedException` message; section 12.4 raises it for both backends |
 | `contract.rs` `ERRORS`, `COMMANDS`, `REPORTS` | `Contract.errorsVersion()`, `commandVersion(String)`, `reportVersion(String)`, `commands()`, `reports()` | methods, never compile-time constants (C-109); `reports()` lists the `REPORTS` names, section 9 (C-135) |
 | `contract.rs` `PASSTHROUGH`, `MUTATING` | `Contract.isPassthrough(String)`, `isMutating(String)`, `isKnownCommand(String)` | read by the hand retry layer |
@@ -810,7 +810,7 @@ Serves C-105, C-107. All rules are in `java.rs`; any collision left after them i
 | JDK types outside `java.lang` | always fully qualified (`java.util.List`, `java.nio.file.Path`, `java.math.BigDecimal`) | no import logic; `Var.List` cannot shadow `java.util.List` |
 | Types of another SDK package | fully qualified (`sh.ocx.sdk.json.JsonValue`, `sh.ocx.sdk.types.ExitCode`) | Error Prone `UnnecessarilyFullyQualified` is off by default |
 | Args class | PascalCase of the path words + `Args`, as `args_name` (`SG/src/rust.rs:1430`) | `PackageInstallArgs`, `ImportArgs`, `AboutArgs` |
-| Setter | `with` + PascalCase of the arg id | `withNoPull`, `withPackage`, `withDefault`, `withWith`, `withSelfView` |
+| Setter | `with` + PascalCase of the arg id | `withPull`, `withNoProfile`, `withPackage`, `withDefault`, `withWith`, `withSelfView` |
 | Command method | lowerCamel of the path words; `Command` appended when the result is a Java keyword or equals a frozen `Ocx` member name or an `Object` method | `packageInstall`, `import` to `importCommand` |
 | Frozen `Ocx` members | `of`, `discover`, `withEnv`, `withSecretEnv`, `withoutEnv`, `withGlobals`, `withLimits`, `withCancel`, `withStderrHandler`, `getBinary`, `handshake`, plus `Object` members; a later template member must not equal any existing command method (a `java.rs` test) | |
 | Env constant | the name with `{` and `}` removed (`SG/src/rust.rs:1204-1215`) | `OCX_AUTH_{REGISTRY}_TOKEN` to `OCX_AUTH_REGISTRY_TOKEN` |
@@ -1000,7 +1000,7 @@ public final class PackageAttestArgs {
 |---|---|
 | `Switch` | `boolean` (never a constructor parameter) |
 | `String`, `Identifier`, `Platform` | `String` |
-| `Choice(values)` | `String`, checked against the visible choices in `push`, so a new choice changes no signature |
+| `Choice(values)` | the enum `<Flag>Choice` (C-136); `push` sends its `value()` |
 | `Path` | `java.nio.file.Path` |
 | `Integer` | `long` (Java `withJobs(4)` compiles; a boxed `Long` would need `4L`) |
 | `multiple` | `java.util.List<T>` of the above; no varargs (a Kotlin caller cannot pass generic varargs cleanly) |
@@ -1550,7 +1550,7 @@ Serves C-124. Each additive change of the ledger (`../ocx/.claude/artifacts/adr_
 | New union variant | new nested `public static final class` | the base is not sealed, so Java and Kotlin already need `default` or `else`; the tag stops landing in `Unknown` (behaviour) |
 | New command | new `Ocx` method or two, new `<Words>Args`, new `Contract` rows, maybe new `Roots` and types | `Ocx` is final; method names avoid the frozen template set |
 | New optional argument | new `withX` on its `Args` or on `GlobalOptions` | every command already has an `Args` class (Rust breaks here for `about` and `patch freeze`) |
-| New choice value | nothing in the API | choices are `String` |
+| New choice value | new constant on `<Flag>Choice` | the enum is input only (C-136), so no caller has to switch over it |
 | New public env name | new `PublicEnv` constant and `all()` row | |
 | New report root | new `Roots` constant and type | |
 | Version numbers move (ledgered) | methods return new values | nothing inlined |
@@ -1565,7 +1565,7 @@ Residual hazards, named:
 | H2 A required argument widened to optional (ledger additive, G04 flags only the reverse) drops a constructor parameter | the shared `ic-sdkgen-kept-required` follow-up (Rust D2); Java can then emit the old constructor as a `@Deprecated` delegate; until then a negative control of the additive proof and an ADR Risk |
 | H3 An argument becomes repeatable (`String` to `List<String>`) | a G06 value-type change, ledgered as a break |
 | H4 Record constructors and deconstruction | avoided: no contract type is a record |
-| H5 Exhaustive switch over sealed types or enums | avoided: no contract type is sealed or an enum |
+| H5 Exhaustive switch over sealed types or enums | avoided for every value read from the wire: no such type is sealed or an enum; a `<Flag>Choice` enum is input only (C-136) |
 | H6 Constant inlining | avoided (section 9) |
 | H7 A new type colliding with an emitted name | generation fails (section 4); a human picks the name |
 | H8 Kotlin reading nullness on the classpath | package-scoped `@NullMarked` (section 1) and the classpath compile-fail fixture (section 13); JSpecify scope is ADR open question 2 |

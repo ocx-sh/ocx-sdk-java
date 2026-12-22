@@ -918,13 +918,13 @@ secret), then the rows below, where a pattern row matches every filled name.
 | Owned | `OCX_BINARY_PIN`, `OCX_PROJECT`, `OCX_NO_PROJECT` | never stored | set or removed by library and plugin |
 | Transport | `OCX_HOME`, `OCX_BLOB_DIR`, `OCX_BLOB_CACHE_DIR`, `OCX_INDEX`, `OCX_MIRRORS`, `OCX_DEFAULT_REGISTRY`, `OCX_INSECURE_REGISTRIES`, `OCX_EXTRA_CA_CERTS`, `OCX_SIGSTORE_TRUSTED_ROOT`, `OCX_NO_VERIFY`, `OCX_JOBS`, `OCX_REMOTE`, `OCX_OFFLINE`, `OCX_FROZEN`, `OCX_LOG_CONSOLE`, `OCX_LOG_LEVEL`, `OCX_QUIET`, `OCX_RECORDS_DIR`, `OCX_RECORDS_NAME`, `OCX_TELEMETRY`, `OCX_NO_UPDATE_CHECK`, `OCX_UPDATE_CHECK_INTERVAL`, `OCX_NO_CONSENT`, `OCX_CONSENT_NAMESPACES`, `OCX_CONSENT_PATHS`, `OCX_LAZY_MODE`, `OCX_TOOLCHAIN_PINNED`, `OCX_TOOLCHAIN_DIR`, `OCX_TOOLCHAIN_ACTIVATE`, `OCX_TOOLCHAIN_UPDATE`, `OCX_CEILING_PATH`, `OCX_NO_HOOK`, `OCX_NO_MODIFY_PATH`, `OCX_NO_COMPLETION`, `OCX_SELF_UPDATE`, `OCX_ANNOUNCE_GIT_USERNAME`, the patterns `OCX_AUTH_{REGISTRY}_TYPE` and `OCX_AUTH_{REGISTRY}_USER` (they choose credentials, not bytes), and every `OCX_INSTALL_*` name (installer knobs, not in the manifest) | `@Internal` | session value through `withEnv`; ambient value inherited |
 | Result, file | `OCX_PATCH_SNAPSHOT` | `@InputFiles` on the named file's content (`OcxLauncher.patchSnapshot`) | same |
-| Result | every other name, known or unknown: today `OCX_PATCHES`, `OCX_CONFIG`, `OCX_NO_CONFIG`, `OCX_MANAGED_CONFIG`, `OCX_NO_CONFIG_REFRESH`, `OCX_ALLOW_YANKED`, `OCX_NO_CODESIGN`, `OCX_LAZY_REPORT` | `@Input` (in `OcxLauncher.settings`) | same |
+| Result | every other name, known or unknown: today `OCX_PATCHES`, `OCX_CONFIG`, `OCX_NO_CONFIG`, `OCX_MANAGED_CONFIG`, `OCX_NO_CONFIG_REFRESH`, `OCX_ALLOW_YANKED`, `OCX_NO_CODESIGN`, `OCX_LAZY_REPORT`, `OCX_VENDOR_PATCHES` | `@Input` (in `OcxLauncher.settings`) | same |
 
 The rule that decides a doubtful name: a setting is transport only when it can change whether a fetch succeeds but
 not which bytes the tool sees, given digest pins and the flags of section 5. `OCX_LAZY_MODE` and
 `OCX_TOOLCHAIN_PINNED` are transport because the plugin's flags override them. An unknown name is a result, so it can
 cause a miss but never a wrong hit; its ambient value enters the key as `sha256:` plus the hex SHA-256 of the value, so the value never reaches the execution history. Because Result is the catch-all, `SettingClassesTest.everyPublicNameHasOneClass`
-asserts over the 57 rows of `PublicEnv.all()` (names and patterns, `cli.json` environment manifest) that every
+asserts over the 58 rows of `PublicEnv.all()` (names and patterns, `cli.json` environment manifest) that every
 public name outside the Result list is matched by exactly one explicit row, that the Result list holds only its
 documented names, and that filled pattern names classify right (`OCX_AUTH_GHCR_IO_TOKEN` secret,
 `OCX_AUTH_GHCR_IO_USER` transport).
