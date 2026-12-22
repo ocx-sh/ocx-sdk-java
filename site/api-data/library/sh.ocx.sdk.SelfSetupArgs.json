@@ -34,24 +34,8 @@
         }
       ],
       "doc": {
-        "summary": "Turn the per-prompt shell hook on: writes <code>[shell] hook = true</code> [config:\nshell.hook]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoHook",
-      "id": "withNoHook-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Turn the per-prompt shell hook off: writes <code>[shell] hook = false</code> [env:\nOCX_NO_HOOK] [config: shell.hook]",
-        "body": ""
+        "summary": "Turn the per-prompt shell hook on: writes <code>[shell] hook = true</code> [config:\nshell.hook].",
+        "body": "<code>true</code> passes <code>--hook</code>. <code>false</code> passes\n<code>--no-hook</code>. Turn the per-prompt shell hook off: writes <code>[shell] hook =\nfalse</code> [env: OCX_NO_HOOK] [config: shell.hook]. <code>unset</code> passes neither flag\nand leaves the choice to ocx."
       }
     },
     {
@@ -66,35 +50,19 @@
         }
       ],
       "doc": {
-        "summary": "Turn shell completions on: writes <code>[shell] completions = true</code> [config:\nshell.completions]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoCompletion",
-      "id": "withNoCompletion-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Turn shell completions off: writes <code>[shell] completions = false</code> [env:\nOCX_NO_COMPLETION] [config: shell.completions]",
-        "body": ""
+        "summary": "Turn shell completions on: writes <code>[shell] completions = true</code> [config:\nshell.completions].",
+        "body": "<code>true</code> passes <code>--completion</code>. <code>false</code>\npasses <code>--no-completion</code>. Turn shell completions off: writes <code>[shell]\ncompletions = false</code> [env: OCX_NO_COMPLETION] [config: shell.completions].\n<code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
       "name": "withToolchainActivate",
-      "id": "withToolchainActivate-String",
+      "id": "withToolchainActivate-ToolchainActivateChoice",
       "modifiers": ["public"],
       "returns": [{"t": "SelfSetupArgs", "r": "sh.ocx.sdk.SelfSetupArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ToolchainActivateChoice", "r": "sh.ocx.sdk.ToolchainActivateChoice"}]
         }
       ],
       "doc": {

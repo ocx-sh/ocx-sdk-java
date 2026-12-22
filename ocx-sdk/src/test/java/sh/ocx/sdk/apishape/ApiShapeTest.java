@@ -15,6 +15,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +26,7 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import sh.ocx.sdk.Contract;
+import sh.ocx.sdk.GlobalOptions;
 import sh.ocx.sdk.Ocx;
 import sh.ocx.sdk.Outcome;
 import sh.ocx.sdk.Raw;
@@ -31,7 +34,7 @@ import sh.ocx.sdk.Streamed;
 import sh.ocx.sdk.json.JsonValue;
 
 /**
- * C-104 to C-109, C-113, C-128, S-108, S-118: the shape of the public API, read by reflection from the compiled output
+ * C-104 to C-109, C-113, C-128, C-136, S-108, S-118: the shape of the public API, read by reflection from the compiled output
  * directory of the main source set, so a class the generator adds is checked without a hand list.
  */
 class ApiShapeTest {
@@ -82,6 +85,7 @@ class ApiShapeTest {
     void contractTypesAreOpenFinalClasses() throws Exception {
         List<String> violations = new ArrayList<>();
         Set<String> sealedTypes = new TreeSet<>();
+        Set<Class<?>> choices = choiceTypes();
         for (Class<?> c : publicClasses()) {
             String name = c.getName();
             if (c.isSealed()) {
@@ -89,7 +93,7 @@ class ApiShapeTest {
             }
             boolean contractPackage =
                     c.getPackageName().equals(TYPES) || c.getPackageName().equals(SDK);
-            if (contractPackage && (c.isRecord() || c.isEnum())) {
+            if (contractPackage && (c.isRecord() || (c.isEnum() && !choices.contains(c)))) {
                 violations.add(name + ": a record or Java enum (C-106, C-107)");
             }
             if (contractPackage && c.isSealed()) {
@@ -165,6 +169,66 @@ class ApiShapeTest {
                             + " (C-108)");
         }
         assertEquals(List.of(), violations, "contract type shape violations");
+    }
+
+    /** The enums a caller passes to a setter of an argument class; no other class makes an enum a choice type. */
+    private static Set<Class<?>> choiceTypes() throws IOException, URISyntaxException {
+        Set<Class<?>> choices = new LinkedHashSet<>();
+        for (Class<?> c : publicClasses()) {
+            if (c != GlobalOptions.class
+                    && !(c.getPackageName().equals(SDK) && c.getSimpleName().endsWith("Args"))) {
+                continue;
+            }
+            for (Method m : c.getDeclaredMethods()) {
+                if (Modifier.isPublic(m.getModifiers()) && m.getName().startsWith("with")) {
+                    Stream.of(m.getParameterTypes()).filter(Class::isEnum).forEach(choices::add);
+                }
+            }
+        }
+        return choices;
+    }
+
+    /** C-136: a choice type is a Java enum because {@code ocx} never sends one back, so no value can be unknown. */
+    @Test
+    void choiceTypesAreInputOnly() throws Exception {
+        Set<Class<?>> choices = choiceTypes();
+        assertEquals(16, choices.size(), "choice types: " + choices);
+        List<String> problems = new ArrayList<>();
+        for (Class<?> choice : choices) {
+            if (!choice.getPackageName().equals(SDK)
+                    || !choice.getSimpleName().endsWith("Choice")) {
+                problems.add(choice.getName() + ": not a <Flag>Choice of " + SDK);
+            }
+            Method value = choice.getMethod("value");
+            Set<Object> texts = new HashSet<>();
+            for (Object constant : choice.getEnumConstants()) {
+                Object text = value.invoke(constant);
+                if (!(text instanceof String s) || s.isEmpty() || !texts.add(s)) {
+                    problems.add(choice.getName() + "." + constant + ": wire text " + text);
+                }
+            }
+        }
+        for (Class<?> c : publicClasses()) {
+            for (Method m : c.getDeclaredMethods()) {
+                for (Class<?> choice : choices) {
+                    if (c != choice
+                            && Modifier.isPublic(m.getModifiers())
+                            && m.getGenericReturnType().getTypeName().contains(choice.getName())) {
+                        problems.add(c.getName() + "." + m.getName() + " returns " + choice);
+                    }
+                }
+            }
+            for (Field f : c.getDeclaredFields()) {
+                for (Class<?> choice : choices) {
+                    if (c != choice
+                            && Modifier.isPublic(f.getModifiers())
+                            && f.getGenericType().getTypeName().contains(choice.getName())) {
+                        problems.add(c.getName() + "." + f.getName() + " holds " + choice);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), problems, "choice type violations");
     }
 
     /** One command with its Args class, as the generator names them. */

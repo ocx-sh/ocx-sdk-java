@@ -146,13 +146,13 @@
     },
     {
       "name": "withSignatureFormat",
-      "id": "withSignatureFormat-String",
+      "id": "withSignatureFormat-SignatureFormatChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}]
         }
       ],
       "doc": {
@@ -188,24 +188,8 @@
         }
       ],
       "doc": {
-        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoRekorUpload",
-      "id": "withNoRekorUpload-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PatchPushArgs", "r": "sh.ocx.sdk.PatchPushArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the Rekor entry [config: sigstore.{name}.rekor_upload]",
-        "body": ""
+        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload].",
+        "body": "<code>true</code> passes <code>--rekor-upload</code>. <code>false</code> passes\n<code>--no-rekor-upload</code>. Skip the Rekor entry [config: sigstore.{name}.rekor_upload].\n<code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {

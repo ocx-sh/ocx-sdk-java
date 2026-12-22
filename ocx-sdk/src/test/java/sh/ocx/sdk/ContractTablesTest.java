@@ -88,7 +88,7 @@ class ContractTablesTest {
                         ((JsonBoolean) field(variable, "secret")).value());
             }
         }
-        assertEquals(57, expected.size());
+        assertEquals(58, expected.size());
         Map<String, Boolean> actual = new java.util.LinkedHashMap<>();
         for (EnvVar variable : PublicEnv.all()) {
             actual.put(variable.getName(), variable.isSecret());

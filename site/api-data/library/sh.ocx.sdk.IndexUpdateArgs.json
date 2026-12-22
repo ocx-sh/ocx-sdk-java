@@ -40,24 +40,8 @@
         }
       ],
       "doc": {
-        "summary": "Check the signed index catalog even when <code>OCX_NO_VERIFY</code> is set",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoVerify",
-      "id": "withNoVerify-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "IndexUpdateArgs", "r": "sh.ocx.sdk.IndexUpdateArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the signed index catalog check for this run [env: OCX_NO_VERIFY]",
-        "body": ""
+        "summary": "Check the signed index catalog even when <code>OCX_NO_VERIFY</code> is set.",
+        "body": "<code>true</code>\npasses <code>--verify</code>. <code>false</code> passes <code>--no-verify</code>. Skip the\nsigned index catalog check for this run [env: OCX_NO_VERIFY]. <code>unset</code> passes\nneither flag and leaves the choice to ocx."
       }
     },
     {

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ToolchainActivateChoice",
+  "name": "ToolchainActivateChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--toolchain-activate</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "ENV",
+      "id": "ENV",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ToolchainActivateChoice", "r": "sh.ocx.sdk.ToolchainActivateChoice"}],
+      "doc": {
+        "summary": "The <code>env</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "BIN",
+      "id": "BIN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ToolchainActivateChoice", "r": "sh.ocx.sdk.ToolchainActivateChoice"}],
+      "doc": {
+        "summary": "The <code>bin</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NONE",
+      "id": "NONE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ToolchainActivateChoice", "r": "sh.ocx.sdk.ToolchainActivateChoice"}],
+      "doc": {
+        "summary": "The <code>none</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ToolchainActivateChoice", "r": "sh.ocx.sdk.ToolchainActivateChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ToolchainActivateChoice", "r": "sh.ocx.sdk.ToolchainActivateChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

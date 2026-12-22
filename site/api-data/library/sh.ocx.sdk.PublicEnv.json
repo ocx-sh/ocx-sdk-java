@@ -580,6 +580,16 @@
         "summary": "Throttle interval of the background update checks, <code>&#92;d+[smhd]?</code> (bare digits =\nseconds).",
         "body": ""
       }
+    },
+    {
+      "name": "OCX_VENDOR_PATCHES",
+      "id": "OCX_VENDOR_PATCHES",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "EnvName", "r": "sh.ocx.sdk.EnvName"}],
+      "doc": {
+        "summary": "Boolean &#x2014; <code>ocx vendor</code> and <code>ocx package vendor</code> apply site\npatches to the vendored packages.",
+        "body": "Mirrors <code>--vendor-patches</code>."
+      }
     }
   ],
   "methods": [

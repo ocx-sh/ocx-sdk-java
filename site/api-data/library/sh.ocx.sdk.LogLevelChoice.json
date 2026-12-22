@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.LogLevelChoice",
+  "name": "LogLevelChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--log-level</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "TRACE",
+      "id": "TRACE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "doc": {
+        "summary": "The <code>trace</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "DEBUG",
+      "id": "DEBUG",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "doc": {
+        "summary": "The <code>debug</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "INFO",
+      "id": "INFO",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "doc": {
+        "summary": "The <code>info</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "WARN",
+      "id": "WARN",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "doc": {
+        "summary": "The <code>warn</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ERROR",
+      "id": "ERROR",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "doc": {
+        "summary": "The <code>error</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "OFF",
+      "id": "OFF",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "doc": {
+        "summary": "The <code>off</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "LogLevelChoice", "r": "sh.ocx.sdk.LogLevelChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

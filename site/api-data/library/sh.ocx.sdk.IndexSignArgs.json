@@ -156,24 +156,8 @@
         }
       ],
       "doc": {
-        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload]",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoRekorUpload",
-      "id": "withNoRekorUpload-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "IndexSignArgs", "r": "sh.ocx.sdk.IndexSignArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the Rekor entry [config: sigstore.{name}.rekor_upload]",
-        "body": ""
+        "summary": "Record the signature in the Rekor transparency log [config: sigstore.{name}.rekor_upload].",
+        "body": "<code>true</code> passes <code>--rekor-upload</code>. <code>false</code> passes\n<code>--no-rekor-upload</code>. Skip the Rekor entry [config: sigstore.{name}.rekor_upload].\n<code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {

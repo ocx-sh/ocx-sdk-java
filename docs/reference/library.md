@@ -48,6 +48,13 @@ rules give the names.
   `new PackageInstallArgs(packages)`.
 - An optional argument is a `with` setter named after the argument:
   `withSelect(true)`.
+- A flag pair, `--consent` and `--no-consent`, is one setter that takes a
+  boolean. `withConsent(false)` sends `--no-consent`, and without a call neither
+  flag is sent.
+- A flag with a closed value set takes an enum, named after the flag plus
+  `Choice`: `withLazyMode(LazyModeChoice.NEVER)`.
+- A flag whose value is optional also has a setter without a parameter:
+  `withCi()` sends `--ci` alone. The last call wins.
 - A command with no required argument also has a method without parameters:
   `status()` next to `status(StatusArgs)`.
 - A command that runs a child process has a second method that takes a

@@ -94,13 +94,13 @@
     },
     {
       "name": "withForge",
-      "id": "withForge-String",
+      "id": "withForge-ForgeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackagePruneArgs", "r": "sh.ocx.sdk.PackagePruneArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ForgeChoice", "r": "sh.ocx.sdk.ForgeChoice"}]
         }
       ],
       "doc": {

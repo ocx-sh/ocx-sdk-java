@@ -66,13 +66,13 @@
     },
     {
       "name": "withLinkMode",
-      "id": "withLinkMode-String",
+      "id": "withLinkMode-LinkModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LinkModeChoice", "r": "sh.ocx.sdk.LinkModeChoice"}]
         }
       ],
       "doc": {
@@ -82,13 +82,13 @@
     },
     {
       "name": "withSymlinkMode",
-      "id": "withSymlinkMode-String",
+      "id": "withSymlinkMode-SymlinkModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "SymlinkModeChoice", "r": "sh.ocx.sdk.SymlinkModeChoice"}]
         }
       ],
       "doc": {
@@ -98,18 +98,34 @@
     },
     {
       "name": "withHardlinkMode",
-      "id": "withHardlinkMode-String",
+      "id": "withHardlinkMode-HardlinkModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "HardlinkModeChoice", "r": "sh.ocx.sdk.HardlinkModeChoice"}]
         }
       ],
       "doc": {
         "summary": "Mode for hard links; overrides <code>--link-mode</code>",
         "body": ""
+      }
+    },
+    {
+      "name": "withVendorPatches",
+      "id": "withVendorPatches-boolean",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageVendorArgs", "r": "sh.ocx.sdk.PackageVendorArgs"}],
+      "params": [
+        {
+          "name": "value",
+          "type": ["boolean"]
+        }
+      ],
+      "doc": {
+        "summary": "Apply site patches to the vendored packages [env: OCX_VENDOR_PATCHES].",
+        "body": "<code>true</code>\npasses <code>--vendor-patches</code>. <code>false</code> passes\n<code>--no-vendor-patches</code>. Write the packages as published, without site patches.\n<code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {

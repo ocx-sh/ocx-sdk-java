@@ -82,24 +82,8 @@
         }
       ],
       "doc": {
-        "summary": "Probe the registry with the credentials before storing them (default)",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoProbe",
-      "id": "withNoProbe-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "LoginArgs", "r": "sh.ocx.sdk.LoginArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Store the credentials without probing the registry",
-        "body": ""
+        "summary": "Probe the registry with the credentials before storing them (default).",
+        "body": "<code>true</code>\npasses <code>--probe</code>. <code>false</code> passes <code>--no-probe</code>. Store the\ncredentials without probing the registry. <code>unset</code> passes neither flag and leaves\nthe choice to ocx."
       }
     },
     {

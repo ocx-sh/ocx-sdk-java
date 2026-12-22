@@ -67,7 +67,8 @@ class SettingClassesTest {
                     "OCX_NO_CONFIG_REFRESH",
                     "OCX_ALLOW_YANKED",
                     "OCX_NO_CODESIGN",
-                    "OCX_LAZY_REPORT");
+                    "OCX_LAZY_REPORT",
+                    "OCX_VENDOR_PATCHES");
 
     @Test
     void everyPublicNameHasOneClass() {

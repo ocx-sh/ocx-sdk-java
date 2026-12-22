@@ -94,13 +94,13 @@
     },
     {
       "name": "withLazyMode",
-      "id": "withLazyMode-String",
+      "id": "withLazyMode-LazyModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageWhichArgs", "r": "sh.ocx.sdk.PackageWhichArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LazyModeChoice", "r": "sh.ocx.sdk.LazyModeChoice"}]
         }
       ],
       "doc": {

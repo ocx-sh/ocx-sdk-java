@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.SignatureFormatChoice",
+  "name": "SignatureFormatChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--signature-format</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "BUNDLE",
+      "id": "BUNDLE",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}],
+      "doc": {
+        "summary": "The <code>bundle</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "SIMPLESIGNING",
+      "id": "SIMPLESIGNING",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}],
+      "doc": {
+        "summary": "The <code>simplesigning</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "BOTH",
+      "id": "BOTH",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}],
+      "doc": {
+        "summary": "The <code>both</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "SignatureFormatChoice", "r": "sh.ocx.sdk.SignatureFormatChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

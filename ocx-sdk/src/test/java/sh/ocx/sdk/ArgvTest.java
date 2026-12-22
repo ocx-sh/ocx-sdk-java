@@ -18,6 +18,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -393,6 +394,13 @@ class ArgvTest {
                                 Argv.Presence.OPTIONAL,
                                 List.of("auto", "never"));
         assertEquals("cmd --color=auto", Argv.render(refusedValue, "cmd"));
+        List<String> levels =
+                Stream.of(LogLevelChoice.values()).map(LogLevelChoice::value).toList();
+        assertEquals(
+                "cmd",
+                Argv.render(
+                        a -> a.flag("log-level", List.of("loud"), Argv.Presence.OPTIONAL, levels),
+                        "cmd"));
         Consumer<Argv> refusedAll =
                 a -> {
                     a.positional("name", List.of("-x"), Argv.Presence.REQUIRED, Argv.Hyphen.REFUSE);
@@ -403,11 +411,7 @@ class ArgvTest {
 
         // The generated classes: the global options render as their tokens, and the log line is
         // globals plus args.
-        GlobalOptions globals =
-                new GlobalOptions()
-                        .withOffline(true)
-                        .withConfig(Path.of("my dir"))
-                        .withLogLevel("loud");
+        GlobalOptions globals = new GlobalOptions().withOffline(true).withConfig(Path.of("my dir"));
         Argv globalTokens = new Argv();
         globals.push(globalTokens);
         assertEquals(joined(globalTokens.tokens()), globals.toString());
@@ -423,5 +427,52 @@ class ArgvTest {
         LoginArgs login =
                 new LoginArgs().withPasswordStdin(Secret.of(SECRET_TEXT)).withRegistry("r.example");
         assertEquals("login --password-stdin r.example", login.toString());
+    }
+
+    @Test
+    void aPairSendsItsFlagItsNegativeOrNothing() {
+        PullArgs unset = new PullArgs();
+        assertEquals(List.of("pull"), tokens(unset::push, "pull"));
+        assertEquals(List.of("pull", "--consent"), tokens(unset.withConsent(true)::push, "pull"));
+        assertEquals(
+                List.of("pull", "--no-consent"), tokens(unset.withConsent(false)::push, "pull"));
+        assertEquals(
+                List.of("pull", "--no-consent"),
+                tokens(unset.withConsent(true).withConsent(false)::push, "pull"));
+        // A lone negative switch is no pair: false sends nothing.
+        assertEquals(
+                List.of("setup", "--no-profile"),
+                tokens(new SelfSetupArgs().withNoProfile(true)::push, "setup"));
+        assertEquals(
+                List.of("setup"), tokens(new SelfSetupArgs().withNoProfile(false)::push, "setup"));
+    }
+
+    @Test
+    void anOptionalValueCanBeLeftOutAndTheLastCallWins() {
+        EnvArgs env = new EnvArgs();
+        assertEquals(List.of("env", "--ci"), tokens(env.withCi()::push, "env"));
+        assertEquals(
+                List.of("env", "--ci=github"), tokens(env.withCi(CiChoice.GITHUB)::push, "env"));
+        assertEquals(
+                List.of("env", "--ci=github"),
+                tokens(env.withCi().withCi(CiChoice.GITHUB)::push, "env"));
+        assertEquals(
+                List.of("env", "--ci"), tokens(env.withCi(CiChoice.GITHUB).withCi()::push, "env"));
+    }
+
+    @Test
+    void aChoiceSendsItsWireValue() {
+        assertEquals("never", LazyModeChoice.NEVER.value());
+        assertEquals(
+                List.of("pull", "--lazy-mode=never"),
+                tokens(new PullArgs().withLazyMode(LazyModeChoice.NEVER)::push, "pull"));
+        assertEquals(
+                List.of("cmd", "--log-level=warn", "--color=never"),
+                tokens(
+                        new GlobalOptions()
+                                        .withLogLevel(LogLevelChoice.WARN)
+                                        .withColor(ColorChoice.NEVER)
+                                ::push,
+                        "cmd"));
     }
 }

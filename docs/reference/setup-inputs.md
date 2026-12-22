@@ -59,8 +59,8 @@ persists nothing.
 | --- | --- | --- |
 | `VERSION` | `self setup` installs this release: a tag, `sha256:<hex>` or `tag@sha256:<hex>`. The default is the latest. | `SelfSetupArgs.withVersion`. It is no `ProvisionOptions` setter. |
 | `--managed-config`, `OCX_MANAGED_CONFIG` | Both commands fetch a snapshot, then write the `[managed]` seed to `config.toml`. An empty flag (`withManagedConfig("")`) clears both. An empty variable is unset. | `SelfSetupArgs.withManagedConfig`, `ConfigSetupArgs.withManagedConfig`, `PublicEnv.OCX_MANAGED_CONFIG` |
-| `--hook`, `--no-hook`, `OCX_NO_HOOK` | `self setup` writes `[shell] hook` as true or false. With neither flag the key stays. | `SelfSetupArgs.withHook`, `SelfSetupArgs.withNoHook`, `PublicEnv.OCX_NO_HOOK` |
-| `--completion`, `--no-completion`, `OCX_NO_COMPLETION` | `self setup` writes `[shell] completions` as true or false. With neither flag the key stays. | `SelfSetupArgs.withCompletion`, `SelfSetupArgs.withNoCompletion`, `PublicEnv.OCX_NO_COMPLETION` |
+| `--hook`, `--no-hook`, `OCX_NO_HOOK` | `self setup` writes `[shell] hook` as true or false. With neither flag the key stays. | `SelfSetupArgs.withHook` (`false` sends `--no-hook`), `PublicEnv.OCX_NO_HOOK` |
+| `--completion`, `--no-completion`, `OCX_NO_COMPLETION` | `self setup` writes `[shell] completions` as true or false. With neither flag the key stays. | `SelfSetupArgs.withCompletion` (`false` sends `--no-completion`), `PublicEnv.OCX_NO_COMPLETION` |
 | `--toolchain-activate`, `OCX_TOOLCHAIN_ACTIVATE` | `self setup` writes `activate` (`env`, `bin` or `none`) to `$OCX_HOME/ocx.toml`. | `SelfSetupArgs.withToolchainActivate`, `PublicEnv.OCX_TOOLCHAIN_ACTIVATE` |
 | `--profile` | `self setup` writes the managed block to these files, not the detected ones. Persisted as `[shell] profiles`. | `SelfSetupArgs.withProfile` |
 | `--no-profile` | `self setup` writes no profile block. Env files and the session `PATH` are still written. | `SelfSetupArgs.withNoProfile` |

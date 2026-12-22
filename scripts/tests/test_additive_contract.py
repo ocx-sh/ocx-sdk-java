@@ -97,7 +97,11 @@ class Mutations(unittest.TestCase):
 
     def test_choice_env_and_root_additions(self):
         cli = self.mutated("choice-value")["cli.json"]
-        self.assertEqual(ac._arg(cli, ["env"], "shell")["value"]["choices"][-1]["value"], "proof")
+        shells = [a["value"]["choices"] for c in ac._walk(cli["root"]) for a in c["args"] if a["id"] == "shell"]
+        self.assertGreater(len(shells), 1)
+        for choices in shells:
+            self.assertEqual(choices, shells[0])
+            self.assertEqual([c["value"] for c in choices].count("proof"), 1)
         env = self.mutated("env-name")["cli.json"]["env"][-1]
         self.assertEqual((env["name"], env["visibility"]), ("OCX_PROOF_NAME", "public"))
         reports = self.mutated("report-root")["reports.json"]

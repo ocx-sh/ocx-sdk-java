@@ -56,24 +56,8 @@
         }
       ],
       "doc": {
-        "summary": "Verify the package's Sigstore signature before installing (default)",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoVerify",
-      "id": "withNoVerify-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackagePullArgs", "r": "sh.ocx.sdk.PackagePullArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip Sigstore signature verification [env: OCX_NO_VERIFY]",
-        "body": ""
+        "summary": "Verify the package's Sigstore signature before installing (default).",
+        "body": "<code>true</code> passes\n<code>--verify</code>. <code>false</code> passes <code>--no-verify</code>. Skip Sigstore\nsignature verification [env: OCX_NO_VERIFY]. <code>unset</code> passes neither flag and\nleaves the choice to ocx."
       }
     },
     {

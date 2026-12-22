@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "module": "library",
+  "package": "sh.ocx.sdk",
+  "id": "sh.ocx.sdk.ColorChoice",
+  "name": "ColorChoice",
+  "kind": "ENUM",
+  "modifiers": ["public", "final"],
+  "doc": {
+    "summary": "The values <code>--color</code> accepts.",
+    "body": ""
+  },
+  "inherited": [
+    {
+      "from": [{"t": "Enum", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html"}, "<", "E", ">"],
+      "names": [
+        "compareTo",
+        "describeConstable",
+        "equals",
+        "getDeclaringClass",
+        "hashCode",
+        "name",
+        "ordinal",
+        "toString",
+        "valueOf"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "AUTO",
+      "id": "AUTO",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ColorChoice", "r": "sh.ocx.sdk.ColorChoice"}],
+      "doc": {
+        "summary": "The <code>auto</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "ALWAYS",
+      "id": "ALWAYS",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ColorChoice", "r": "sh.ocx.sdk.ColorChoice"}],
+      "doc": {
+        "summary": "The <code>always</code> value.",
+        "body": ""
+      }
+    },
+    {
+      "name": "NEVER",
+      "id": "NEVER",
+      "modifiers": ["public", "static", "final"],
+      "type": [{"t": "ColorChoice", "r": "sh.ocx.sdk.ColorChoice"}],
+      "doc": {
+        "summary": "The <code>never</code> value.",
+        "body": ""
+      }
+    }
+  ],
+  "methods": [
+    {
+      "name": "values",
+      "id": "values",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ColorChoice", "r": "sh.ocx.sdk.ColorChoice"}, "[]"]
+    },
+    {
+      "name": "valueOf",
+      "id": "valueOf-String",
+      "modifiers": ["public", "static"],
+      "returns": [{"t": "ColorChoice", "r": "sh.ocx.sdk.ColorChoice"}],
+      "params": [
+        {
+          "name": "name",
+          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "id": "value",
+      "modifiers": ["public"],
+      "returns": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}],
+      "doc": {
+        "summary": "The text <code>ocx</code> takes on its command line.",
+        "body": ""
+      }
+    }
+  ]
+}

@@ -59,13 +59,14 @@ class ProofError(Exception):
 # ---- mutations -------------------------------------------------------------------------------------------------------
 
 
-def _command(cli: dict, path: list[str]) -> dict:
-    def walk(node: dict):
-        yield node
-        for child in node["commands"]:
-            yield from walk(child)
+def _walk(node: dict):
+    yield node
+    for child in node["commands"]:
+        yield from _walk(child)
 
-    return next(c for c in walk(cli["root"]) if c["path"] == path)
+
+def _command(cli: dict, path: list[str]) -> dict:
+    return next(c for c in _walk(cli["root"]) if c["path"] == path)
 
 
 def _arg(cli: dict, path: list[str], arg_id: str) -> dict:
@@ -126,7 +127,11 @@ def _optional_argument(docs: Docs) -> None:
 
 
 def _choice_value(docs: Docs) -> None:
-    _arg(docs["cli.json"], ["env"], "shell")["value"]["choices"].append({"value": "proof", "hidden": False})
+    # Every `--shell` shares one value set, and the generator refuses a contract where two of them differ.
+    for command in _walk(docs["cli.json"]["root"]):
+        for arg in command["args"]:
+            if arg["id"] == "shell" and "choices" in arg["value"]:
+                arg["value"]["choices"].append({"value": "proof", "hidden": False})
 
 
 def _env_name(docs: Docs) -> None:

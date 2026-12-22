@@ -34,13 +34,13 @@
   "methods": [
     {
       "name": "withLazyReport",
-      "id": "withLazyReport-String",
+      "id": "withLazyReport-LazyReportChoice",
       "modifiers": ["public"],
       "returns": [{"t": "LauncherShimArgs", "r": "sh.ocx.sdk.LauncherShimArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LazyReportChoice", "r": "sh.ocx.sdk.LazyReportChoice"}]
         }
       ],
       "doc": {

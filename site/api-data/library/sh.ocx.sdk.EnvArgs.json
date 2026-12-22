@@ -56,13 +56,13 @@
     },
     {
       "name": "withShell",
-      "id": "withShell-String",
+      "id": "withShell-ShellChoice",
       "modifiers": ["public"],
       "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}]
         }
       ],
       "doc": {
@@ -71,19 +71,39 @@
       }
     },
     {
+      "name": "withShell",
+      "id": "withShell",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "doc": {
+        "summary": "Passes <code>--shell</code> with no value, replacing any value set before.",
+        "body": "Target shell for\neval-safe export lines. A bare <code>--shell</code> autodetects it from <code>$SHELL</code>\nor the parent process and exits 64 when undetectable."
+      }
+    },
+    {
       "name": "withCi",
-      "id": "withCi-String",
+      "id": "withCi-CiChoice",
       "modifiers": ["public"],
       "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "CiChoice", "r": "sh.ocx.sdk.CiChoice"}]
         }
       ],
       "doc": {
         "summary": "Write the composed environment into a CI system's persistence channel.",
         "body": "Bare <code>--ci</code>\nautodetects the provider and exits 64 when none is found"
+      }
+    },
+    {
+      "name": "withCi",
+      "id": "withCi",
+      "modifiers": ["public"],
+      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
+      "doc": {
+        "summary": "Passes <code>--ci</code> with no value, replacing any value set before.",
+        "body": "Write the composed\nenvironment into a CI system's persistence channel. Bare <code>--ci</code> autodetects the\nprovider and exits 64 when none is found."
       }
     },
     {
@@ -130,24 +150,8 @@
         }
       ],
       "doc": {
-        "summary": "Materialize resolved packages into the object store, installing on a local miss",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoPull",
-      "id": "withNoPull-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip materialization; resolve against local state only.",
-        "body": "Materialization is deferred to\n<code>ocx pull</code> or the first <code>ocx exec</code> / direnv hit"
+        "summary": "Materialize resolved packages into the object store, installing on a local miss.",
+        "body": "<code>true</code> passes <code>--pull</code>. <code>false</code> passes\n<code>--no-pull</code>. Skip materialization; resolve against local state only.\nMaterialization is deferred to <code>ocx pull</code> or the first <code>ocx exec</code> /\ndirenv hit. <code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
@@ -168,13 +172,13 @@
     },
     {
       "name": "withLazyMode",
-      "id": "withLazyMode-String",
+      "id": "withLazyMode-LazyModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LazyModeChoice", "r": "sh.ocx.sdk.LazyModeChoice"}]
         }
       ],
       "doc": {
@@ -194,24 +198,8 @@
         }
       ],
       "doc": {
-        "summary": "Compose digest paths instead of the toolchain links",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoPinned",
-      "id": "withNoPinned-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "EnvArgs", "r": "sh.ocx.sdk.EnvArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Compose through the toolchain links instead of digest paths",
-        "body": ""
+        "summary": "Compose digest paths instead of the toolchain links.",
+        "body": "<code>true</code> passes\n<code>--pinned</code>. <code>false</code> passes <code>--no-pinned</code>. Compose through\nthe toolchain links instead of digest paths. <code>unset</code> passes neither flag and\nleaves the choice to ocx."
       }
     },
     {

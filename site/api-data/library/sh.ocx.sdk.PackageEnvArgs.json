@@ -126,13 +126,13 @@
     },
     {
       "name": "withLazyMode",
-      "id": "withLazyMode-String",
+      "id": "withLazyMode-LazyModeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageEnvArgs", "r": "sh.ocx.sdk.PackageEnvArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "LazyModeChoice", "r": "sh.ocx.sdk.LazyModeChoice"}]
         }
       ],
       "doc": {
@@ -142,13 +142,13 @@
     },
     {
       "name": "withShell",
-      "id": "withShell-String",
+      "id": "withShell-ShellChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageEnvArgs", "r": "sh.ocx.sdk.PackageEnvArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ShellChoice", "r": "sh.ocx.sdk.ShellChoice"}]
         }
       ],
       "doc": {
@@ -157,19 +157,39 @@
       }
     },
     {
+      "name": "withShell",
+      "id": "withShell",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageEnvArgs", "r": "sh.ocx.sdk.PackageEnvArgs"}],
+      "doc": {
+        "summary": "Passes <code>--shell</code> with no value, replacing any value set before.",
+        "body": "Target shell for\neval-safe export lines. A bare <code>--shell</code> autodetects it from <code>$SHELL</code>\nor the parent process and exits 64 when undetectable."
+      }
+    },
+    {
       "name": "withCi",
-      "id": "withCi-String",
+      "id": "withCi-CiChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageEnvArgs", "r": "sh.ocx.sdk.PackageEnvArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "CiChoice", "r": "sh.ocx.sdk.CiChoice"}]
         }
       ],
       "doc": {
         "summary": "Write the composed environment into a CI system's persistence channel.",
         "body": "Bare <code>--ci</code>\nautodetects the provider and exits 64 when none is found"
+      }
+    },
+    {
+      "name": "withCi",
+      "id": "withCi",
+      "modifiers": ["public"],
+      "returns": [{"t": "PackageEnvArgs", "r": "sh.ocx.sdk.PackageEnvArgs"}],
+      "doc": {
+        "summary": "Passes <code>--ci</code> with no value, replacing any value set before.",
+        "body": "Write the composed\nenvironment into a CI system's persistence channel. Bare <code>--ci</code> autodetects the\nprovider and exits 64 when none is found."
       }
     },
     {

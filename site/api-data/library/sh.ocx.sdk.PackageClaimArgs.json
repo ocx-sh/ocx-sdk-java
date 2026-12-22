@@ -50,13 +50,13 @@
     },
     {
       "name": "withForge",
-      "id": "withForge-String",
+      "id": "withForge-ForgeChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "ForgeChoice", "r": "sh.ocx.sdk.ForgeChoice"}]
         }
       ],
       "doc": {
@@ -66,13 +66,13 @@
     },
     {
       "name": "withTransport",
-      "id": "withTransport-String",
+      "id": "withTransport-TransportChoice",
       "modifiers": ["public"],
       "returns": [{"t": "PackageClaimArgs", "r": "sh.ocx.sdk.PackageClaimArgs"}],
       "params": [
         {
           "name": "value",
-          "type": [{"t": "String", "u": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"}]
+          "type": [{"t": "TransportChoice", "r": "sh.ocx.sdk.TransportChoice"}]
         }
       ],
       "doc": {

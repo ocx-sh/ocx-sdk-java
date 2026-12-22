@@ -104,24 +104,8 @@
         }
       ],
       "doc": {
-        "summary": "Write a <code>__ocx.keep.sha256-&lt;hex&gt;</code> tag for each platform manifest published\n(default)",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoKeepTag",
-      "id": "withNoKeepTag-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Skip the keep tag",
-        "body": ""
+        "summary": "Write a <code>__ocx.keep.sha256-&lt;hex&gt;</code> tag for each platform manifest published\n(default).",
+        "body": "<code>true</code> passes <code>--keep-tag</code>. <code>false</code> passes\n<code>--no-keep-tag</code>. Skip the keep tag. <code>unset</code> passes neither flag and\nleaves the choice to ocx."
       }
     },
     {
@@ -136,24 +120,8 @@
         }
       ],
       "doc": {
-        "summary": "Carry the signatures, SBOMs and attestations anchored to each manifest (default)",
-        "body": ""
-      }
-    },
-    {
-      "name": "withNoReferrers",
-      "id": "withNoReferrers-boolean",
-      "modifiers": ["public"],
-      "returns": [{"t": "PackageCopyArgs", "r": "sh.ocx.sdk.PackageCopyArgs"}],
-      "params": [
-        {
-          "name": "value",
-          "type": ["boolean"]
-        }
-      ],
-      "doc": {
-        "summary": "Leave the signatures, SBOMs and attestations behind",
-        "body": ""
+        "summary": "Carry the signatures, SBOMs and attestations anchored to each manifest (default).",
+        "body": "<code>true</code> passes <code>--referrers</code>. <code>false</code> passes\n<code>--no-referrers</code>. Leave the signatures, SBOMs and attestations behind.\n<code>unset</code> passes neither flag and leaves the choice to ocx."
       }
     },
     {
