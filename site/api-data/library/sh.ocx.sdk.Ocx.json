@@ -2201,7 +2201,7 @@
       ],
       "doc": {
         "summary": "Sourced from <code>$OCX_HOME/env.sh</code> at shell startup to activate OCX in the current\nshell.",
-        "body": "Prepends <code>$OCX_HOME/symlinks/.../bin</code> to <code>PATH</code>, injects\ncompletions (unless <code>OCX_NO_COMPLETION=1</code>) and evaluates the global toolchain env,\nidempotently, so a re-source never duplicates an entry\n\n<p>Runs <code>ocx self activate</code>.</p>",
+        "body": "Puts <code>ocx</code> on <code>PATH</code> when it is missing, injects completions\n(unless <code>OCX_NO_COMPLETION=1</code>) and adds what the global <code>activate</code> mode\nselects, so a re-source never duplicates an entry\n\n<p>Runs <code>ocx self activate</code>.</p>",
         "throws": [
           {
             "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
@@ -2217,7 +2217,7 @@
       "returns": [{"t": "Raw", "r": "sh.ocx.sdk.Raw"}],
       "doc": {
         "summary": "Sourced from <code>$OCX_HOME/env.sh</code> at shell startup to activate OCX in the current\nshell.",
-        "body": "Prepends <code>$OCX_HOME/symlinks/.../bin</code> to <code>PATH</code>, injects\ncompletions (unless <code>OCX_NO_COMPLETION=1</code>) and evaluates the global toolchain env,\nidempotently, so a re-source never duplicates an entry\n\n<p>Runs <code>ocx self activate</code>.</p>",
+        "body": "Puts <code>ocx</code> on <code>PATH</code> when it is missing, injects completions\n(unless <code>OCX_NO_COMPLETION=1</code>) and adds what the global <code>activate</code> mode\nselects, so a re-source never duplicates an entry\n\n<p>Runs <code>ocx self activate</code>.</p>",
         "throws": [
           {
             "type": [{"t": "OcxException", "r": "sh.ocx.sdk.OcxException"}],
