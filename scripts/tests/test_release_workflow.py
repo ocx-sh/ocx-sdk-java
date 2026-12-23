@@ -10,7 +10,7 @@ PUBLISH_JOBS = ("publish-central", "publish-plugin-portal")
 UPLOAD_TASKS = {"release:publish-central", "release:publish-plugin"}
 SETUP_OCX = "ocx-sh/setup-ocx"
 # The commit that the setup action of ocx-sh/conventions pins for setup-ocx; the publish jobs call it with the cache off.
-SETUP_OCX_SHA = "25fa771f8572572dc64528db89560de68a163a0e"
+SETUP_OCX_SHA = "808def05c25eb1e127026591d3dedcf104183821"
 # The ocx version that setup action installs; bump it together with SETUP_OCX_SHA, and both publish jobs must carry it.
 SETUP_OCX_VERSION = "0.6.6"
 VERSION_CHECK = r'\[\[ "\$VERSION" =~ \^\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$ \]\]'
